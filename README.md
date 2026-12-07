@@ -1,47 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EsportsTalks v2.0
 
-## Getting Started
+India-first, global-ready esports news, live points tables, power rankings, rostermania transfers, and wiki platform.
 
-First, run the development server:
+## Architecture
+
+- [`frontend/`](./frontend) — Public platform (`www.esportstalks.in`) on **Next.js 16.5.1** + React 19 + Tailwind CSS v4 (ISR + On-Demand Revalidation, `output: "standalone"`).
+- [`cms/`](./cms) — Dedicated Admin & Content Management Portal (`admin.esportstalks.in`) on **Next.js 16.5.1** for managing every page, section, image, match, tournament, roster, transfer, ranking, and article without touching code.
+- [`backend/`](./backend) — Shared PostgreSQL (**Drizzle ORM** + Supabase), **Cloudflare R2** zero-egress media storage client, BR/Bracket scoring & ranking engines, and **Hono** worker API.
+
+## Quick Start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Install all workspace dependencies
+npm install
+
+# 2. Copy env template (optional: works in built-in demo mode without DB)
+cp .env.example .env
+
+# 3. Push schema & seed PostgreSQL (when DATABASE_URL is configured)
+npm run db:push
+npm run db:seed
+
+# 4. Run apps in separate terminals
+npm run dev:frontend   # http://localhost:3000
+npm run dev:cms        # http://localhost:3001
+npm run dev:backend    # http://localhost:4000
 ```
-
-# Project Overview
-
-The project is structured into various small folders to help new developers easily differentiate and navigate between the frontend and backend components.
-
-## Frontend
-
-### app/
-The `app/` folder contains the main application structure, including:
-- **Navbar Buttons:** Navigation links to different sections of the application.
-- **Page.tsx:** Core page of the application.
-
-### components/
-- **/ui**: This folder contains most of the ShadCN components essential for the project. Be sure to explore it.
-- **Other Components:** Contains various component pages such as:
-  - Hero Slider
-  - Join Us
-  - Ongoing Tournament
-### public/
-This Folder contains The site Logo .
-These components collectively form the frontend pages of the project.
-
-## Backend
-
-The backend structure begins after the `components` folder. It includes files related to backend configuration and interface layout pages. Like:
-
-- **Supabase:** Used for database schema definitions and migrations, found under `supabase/migrations`.
-- **Google Firebase:** Provides backend services.
-- **RapidAPI:** Available for future API integrations.
-
-The backend ensures a seamless connection between the frontend and external services, enabling a robust and dynamic application.
-

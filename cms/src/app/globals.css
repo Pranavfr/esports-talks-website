@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+:root {
+  --cms-bg: #07040e;
+  --cms-surface: #100822;
+  --cms-border: rgba(168, 85, 247, 0.22);
+}
+
+body {
+  background-color: var(--cms-bg);
+  color: #f8fafc;
+}

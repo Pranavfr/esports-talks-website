@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --et-bg: #06030d;
+  --et-surface: #0e071d;
+  --et-surface-2: #150b2b;
+  --et-border: rgba(168, 85, 247, 0.18);
+  --et-purple: #7c3aed;
+  --et-purple-glow: #a855f7;
+}
+
+body {
+  background-color: var(--et-bg);
+  color: #f8fafc;
+}
