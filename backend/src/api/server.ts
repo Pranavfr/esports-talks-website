@@ -1,5 +1,12 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { Hono } from 'hono'
 import { serve } from '@hono/node-server'
+
+const rootEnv = path.resolve(process.cwd(), '../.env')
+if (fs.existsSync(rootEnv)) {
+  process.loadEnvFile(rootEnv)
+}
 import { isDatabaseConfigured } from '../db/client'
 import { isR2Configured } from '../storage/r2'
 import {

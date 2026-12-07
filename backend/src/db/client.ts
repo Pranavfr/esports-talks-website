@@ -8,7 +8,11 @@ const globalForDb = globalThis as unknown as {
 
 export function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL?.trim()
-  return Boolean(url && !url.includes('your-project.supabase.co'))
+  return Boolean(
+    url &&
+      !url.includes('your-project.supabase.co') &&
+      !url.includes('[YOUR-DATABASE-PASSWORD]')
+  )
 }
 
 export function getDb() {

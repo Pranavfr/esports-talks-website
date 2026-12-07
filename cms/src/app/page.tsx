@@ -3,6 +3,7 @@ import Link from 'next/link'
 import {
   isDatabaseConfigured,
   isR2Configured,
+  isSupabaseStorageConfigured,
   getPublishedArticles,
   getTournamentsList,
   getTeamsList,
@@ -26,6 +27,7 @@ export default async function CmsDashboardPage() {
 
   const dbConnected = isDatabaseConfigured()
   const r2Connected = isR2Configured()
+  const supabaseStorageConnected = isSupabaseStorageConfigured()
 
   return (
     <CmsShell email={session.email}>
@@ -57,16 +59,20 @@ export default async function CmsDashboardPage() {
           </div>
           <div className="rounded-2xl border border-purple-500/20 bg-[#100822] p-4">
             <p className="text-xs font-bold uppercase text-purple-300/70">
-              Cloudflare R2 Media CDN
+              Media Storage CDN
             </p>
             <p
               className={`mt-1 text-sm font-bold ${
-                r2Connected ? 'text-emerald-400' : 'text-amber-300'
+                r2Connected || supabaseStorageConnected
+                  ? 'text-emerald-400'
+                  : 'text-amber-300'
               }`}
             >
               {r2Connected
-                ? 'Connected (Zero-Egress R2 CDN)'
-                : 'Local Inline Fallback (Add R2_* keys in .env for CDN)'}
+                ? 'Connected (Cloudflare R2 Zero-Egress)'
+                : supabaseStorageConnected
+                  ? 'Connected (Supabase Storage — Bucket: media)'
+                  : 'Local Inline Fallback'}
             </p>
           </div>
         </div>

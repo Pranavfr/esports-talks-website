@@ -1,4 +1,11 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { getDb, isDatabaseConfigured } from './client'
+
+const rootEnv = path.resolve(process.cwd(), '../.env')
+if (fs.existsSync(rootEnv)) {
+  process.loadEnvFile(rootEnv)
+}
 import {
   siteSettings,
   navigationItems,

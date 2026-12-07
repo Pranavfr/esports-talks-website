@@ -17,11 +17,11 @@ export default async function CmsMediaPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-black text-white">
-            Media Library (Cloudflare R2)
+            Media Library
           </h1>
           <p className="text-xs text-purple-200/70">
-            Upload logos, banners, player photos, and article thumbnails to
-            zero-egress R2 CDN.
+            Upload logos, banners, player photos, and article thumbnails (uses
+            Supabase Storage now, or Cloudflare R2 when configured).
           </p>
         </div>
 

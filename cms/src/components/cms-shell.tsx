@@ -22,7 +22,7 @@ const nav = [
   { href: '/news', label: 'Newsroom', icon: Newspaper },
   { href: '/tournaments', label: 'Tournaments & Match Entry', icon: Trophy },
   { href: '/roster', label: 'Roster & Transfers', icon: Users },
-  { href: '/media', label: 'Media Library (R2)', icon: ImageIcon },
+  { href: '/media', label: 'Media Library', icon: ImageIcon },
 ]
 
 export function CmsShell({
