@@ -1,38 +1,40 @@
-// app/layout.tsx
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Space_Grotesk } from 'next/font/google'
 import './globals.css'
-import { ThemeProvider } from './theme-provider'
-import GoogleAnalytics from '@/components/GoogleAnalytics'
-import SimpleAnalytics from '@/components/SimpleAnalytics'
-import AdminAnalytics from '@/components/AdminAnalytics'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-space-grotesk',
+})
 
 export const metadata: Metadata = {
-  title: 'EsportsTalks',
-  description: 'Your premier destination for esports news, updates, and community engagement.',
+  title: 'EsportsTalks — Major Revamp Coming Soon',
+  description:
+    "India's esports future deserves a home. We're building it. EsportsTalks is undergoing a full revamp.",
   openGraph: {
-    title: 'EsportsTalks',
-    description: 'Your premier destination for esports news, updates, and community engagement.',
-    url: 'https://esports-talks.vercel.app',
+    title: 'EsportsTalks — Major Revamp Coming Soon',
+    description:
+      "India's esports future deserves a home. We're building it.",
+    url: 'https://www.esportstalks.in',
     siteName: 'EsportsTalks',
     images: [
       {
-        url: 'https://esports-talks.vercel.app/etpreview.png',
+        url: 'https://www.esportstalks.in/esportstalks-mark.jpg',
         width: 1200,
-        height: 630,
-        type: 'image/png',
+        height: 1200,
+        type: 'image/jpeg',
       },
     ],
-    locale: 'en_US',
+    locale: 'en_IN',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'EsportsTalks',
-    description: 'Your premier destination for esports news, updates, and community engagement.',
-    images: ['https://esports-talks.vercel.app/etpreview.png'],
+    title: 'EsportsTalks — Major Revamp Coming Soon',
+    description:
+      "India's esports future deserves a home. We're building it.",
+    images: ['https://www.esportstalks.in/esportstalks-mark.jpg'],
   },
 }
 
@@ -42,19 +44,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem
-          disableTransitionOnChange
-        >
-          {children}
-          <GoogleAnalytics />
-          <SimpleAnalytics />
-          <AdminAnalytics />
-        </ThemeProvider>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body
+        className={`${inter.variable} ${spaceGrotesk.variable} font-sans bg-[#06030D] text-white antialiased`}
+      >
+        {children}
       </body>
     </html>
   )

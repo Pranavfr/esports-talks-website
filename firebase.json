@@ -1,8 +1,0 @@
-{
-  "firestore": {
-    "database": "(default)",
-    "location": "asia-south1",
-    "rules": "rules_version = '2';",
-    "indexes": "atch /databases/{database}/documents {"
-  }
-}

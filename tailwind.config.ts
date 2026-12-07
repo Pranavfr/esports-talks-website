@@ -10,8 +10,9 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['var(--font-montserrat)'],
-                heading: ['var(--font-play)'],
+                sans: ['var(--font-inter)', 'sans-serif'],
+                display: ['var(--font-space-grotesk)', 'sans-serif'],
+                heading: ['var(--font-space-grotesk)', 'sans-serif'],
             },
             colors: {
                 background: 'hsl(var(--background))',

@@ -67,15 +67,15 @@
     @apply bg-background text-foreground;
   }
   
-  /* Apply gaming fonts */
+  /* Apply typography */
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-play);
+    font-family: var(--font-space-grotesk), var(--font-inter), sans-serif;
     font-weight: 700;
   }
   
   body {
-    font-family: var(--font-montserrat);
-    background-color: #ffffff; /* Explicit white background */
+    font-family: var(--font-inter), sans-serif;
+    background-color: #06030d;
     color: hsl(var(--foreground));
   }
 }
