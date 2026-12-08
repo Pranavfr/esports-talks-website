@@ -10,6 +10,7 @@ if (fs.existsSync(rootEnv)) {
 }
 import { isDatabaseConfigured } from '../db/client'
 import { isR2Configured } from '../storage/r2'
+import { cmsApi } from './cms-routes'
 import {
   getPublicShellData,
   getPublishedArticles,
@@ -23,7 +24,13 @@ import {
 
 const app = new Hono()
 
-app.use('*', cors())
+app.use(
+  '*',
+  cors({
+    origin: (origin) => origin || '*',
+    credentials: true,
+  })
+)
 
 app.get('/', (c) => {
   return c.json({
@@ -79,6 +86,8 @@ app.get('/api/v1/transfers', async (c) => {
   return c.json(await getTransfersList(game))
 })
 app.get('/api/v1/live', async (c) => c.json(await getLiveStreamsList()))
+
+app.route('/api', cmsApi)
 
 const port = Number(process.env.BACKEND_PORT ?? 4000)
 

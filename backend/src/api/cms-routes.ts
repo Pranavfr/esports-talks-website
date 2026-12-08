@@ -1,0 +1,973 @@
+import { Hono, type Context } from 'hono'
+import { deleteCookie, setCookie } from 'hono/cookie'
+import { eq } from 'drizzle-orm'
+import { getDb, isDatabaseConfigured } from '../db/client'
+import {
+  homeSections,
+  mediaAssets,
+  siteSettings,
+  type SocialLinkConfig,
+} from '../db/schema/cms'
+import {
+  addManualTenure,
+  addPlayerTournamentStat,
+  archiveEntity,
+  authenticateAdminUser,
+  bulkAddTournamentTeams,
+  deleteAdminUser,
+  deleteLiveStream,
+  deleteNavigationItem,
+  deleteTeam,
+  deleteTournamentMatch,
+  deleteTournamentStage,
+  listCreatorsAll,
+  listLiveStreamsAdmin,
+  listRankingsAdmin,
+  listReviewQueue,
+  massSaveTournamentDesk,
+  processReviewQueueItem,
+  recalculateTournamentStandingsFromMatches,
+  recordOrUpdateBrMatch,
+  recordOrUpdateSeriesMatch,
+  removeTournamentParticipant,
+  saveArticleWithRbac,
+  savePageWithRbac,
+  saveRankingSnapshot,
+  switchPlayerOrg,
+  toggleTournamentLock,
+  upsertAdminUser,
+  upsertCreator,
+  upsertGame,
+  upsertLiveStream,
+  upsertNavigationItem,
+  upsertOrg,
+  upsertPlayer,
+  upsertTeam,
+  upsertTournament,
+  upsertTournamentParticipantPlacement,
+  upsertTournamentStage,
+  upsertTournamentTier,
+} from '../services/cms-ops'
+import { assertPermission, type AdminActor } from '../services/rbac'
+import { triggerFrontendRevalidate } from '../services/revalidation'
+import { deleteMediaAsset, listMediaAssets } from '../services/store'
+import { uploadMediaBuffer } from '../storage/r2'
+import {
+  CMS_COOKIE_NAME,
+  createSessionToken,
+  getCmsActorFromContext,
+  verifyAdminPassword,
+} from './cms-auth'
+
+export const cmsApi = new Hono()
+
+async function requireActor(c: Context): Promise<AdminActor | null> {
+  return getCmsActorFromContext(c)
+}
+
+function errStatus(msg: string): 400 | 403 {
+  return msg.includes('Permission denied') || msg.includes('locked')
+    ? 403
+    : 400
+}
+
+// ---------- Auth ----------
+cmsApi.post('/auth/login', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    email?: string
+    password?: string
+  }
+  const email = (body.email ?? 'admin@esportstalks.in').trim().toLowerCase()
+  const password = body.password ?? ''
+
+  if (!email || !password) {
+    return c.json({ error: 'Email and password are required' }, 400)
+  }
+
+  try {
+    const actor = await authenticateAdminUser(
+      email,
+      password,
+      verifyAdminPassword
+    )
+    const token = createSessionToken(actor.email)
+    const isHttps =
+      c.req.header('x-forwarded-proto') === 'https' ||
+      c.req.url.startsWith('https://')
+
+    setCookie(c, CMS_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: isHttps,
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    })
+
+    return c.json({
+      ok: true,
+      email: actor.email,
+      role: actor.role,
+    })
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Account not authorized'
+    const isInvalidCreds = message.toLowerCase().includes('password')
+    return c.json({ error: message }, isInvalidCreds ? 401 : 403)
+  }
+})
+
+cmsApi.post('/auth/logout', (c) => {
+  deleteCookie(c, CMS_COOKIE_NAME, { path: '/' })
+  return c.json({ ok: true })
+})
+
+// ---------- Revalidate & Archive ----------
+cmsApi.post('/revalidate', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const result = await triggerFrontendRevalidate([
+    '/',
+    '/news',
+    '/live',
+    '/pickem',
+    '/bgmi',
+    '/bgmi/tournaments',
+    '/bgmi/rankings',
+    '/bgmi/transfers',
+  ])
+  return c.json(result)
+})
+
+cmsApi.post('/archive', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await archiveEntity(actor, body)
+    await triggerFrontendRevalidate()
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to update archive state' },
+      403
+    )
+  }
+})
+
+// ---------- Articles & Pages ----------
+cmsApi.post('/articles', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  if (!isDatabaseConfigured()) {
+    return c.json(
+      { error: 'Connect DATABASE_URL in .env to publish articles.' },
+      400
+    )
+  }
+  try {
+    const body = await c.req.json()
+    const saved = await saveArticleWithRbac(actor, body)
+    const reval =
+      saved.status === 'published'
+        ? await triggerFrontendRevalidate([
+            '/',
+            '/news',
+            `/news/${saved.slug}`,
+          ])
+        : null
+    return c.json({
+      ok: true,
+      slug: saved.slug,
+      status: saved.status,
+      queuedForReview: saved.queuedForReview,
+      revalidated: reval,
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save article'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/pages', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  if (!isDatabaseConfigured()) {
+    return c.json(
+      { error: 'Connect DATABASE_URL in .env to save pages.' },
+      400
+    )
+  }
+  try {
+    const body = await c.req.json()
+    const saved = await savePageWithRbac(actor, body)
+    const reval = saved.isPublished
+      ? await triggerFrontendRevalidate([`/p/${saved.slug}`, '/'])
+      : null
+    return c.json({
+      ok: true,
+      slug: saved.slug,
+      isPublished: saved.isPublished,
+      revalidated: reval,
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save page'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// ---------- Media (Cloudflare R2) ----------
+cmsApi.get('/media', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const assets = await listMediaAssets()
+  return c.json({ ok: true, assets })
+})
+
+cmsApi.post('/media', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+
+  const formData = await c.req.parseBody()
+  const file = formData.file
+  const folder = String(formData.folder ?? 'general')
+
+  if (!(file instanceof File)) {
+    return c.json({ error: 'File is required' }, 400)
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer())
+  try {
+    const uploaded = await uploadMediaBuffer({
+      buffer,
+      filename: file.name,
+      mimeType: file.type || 'image/webp',
+      folder,
+    })
+
+    if (isDatabaseConfigured()) {
+      const db = getDb()
+      await db.insert(mediaAssets).values({
+        filename: file.name,
+        url: uploaded.url,
+        key: uploaded.key,
+        mimeType: uploaded.mimeType,
+        sizeBytes: uploaded.sizeBytes,
+        folder,
+      })
+    }
+
+    return c.json({ ok: true, asset: uploaded })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Upload failed'
+    return c.json({ error: message }, 500)
+  }
+})
+
+cmsApi.delete('/media', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+
+  const body = (await c.req.json().catch(() => null)) as { id?: string } | null
+  if (!body?.id) {
+    return c.json({ error: 'Asset id is required' }, 400)
+  }
+
+  const result = await deleteMediaAsset(body.id)
+  if (!result.ok) {
+    return c.json({ error: result.error ?? 'Delete failed' }, 404)
+  }
+  return c.json(result)
+})
+
+// ---------- Site & Navigation ----------
+cmsApi.post('/site', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, 'manage_site')
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      403
+    )
+  }
+  if (!isDatabaseConfigured()) {
+    return c.json(
+      { error: 'Connect DATABASE_URL in .env to save CMS changes.' },
+      400
+    )
+  }
+
+  const body = (await c.req.json()) as {
+    siteName: string
+    tagline: string
+    announcementText: string
+    announcementUrl: string
+    announcementActive: boolean
+    logoUrl?: string | null
+    heroHeadline: string
+    heroSubheadline: string
+    heroBannerUrl?: string | null
+    defaultRegion: string
+    primaryColor?: string
+    socials?: SocialLinkConfig[]
+    sections?: {
+      id: string
+      title: string
+      isEnabled: boolean
+      sortOrder: number
+    }[]
+  }
+
+  const db = getDb()
+  await db
+    .insert(siteSettings)
+    .values({
+      id: 'default',
+      siteName: body.siteName,
+      tagline: body.tagline,
+      announcementText: body.announcementText,
+      announcementUrl: body.announcementUrl,
+      announcementActive: body.announcementActive,
+      logoUrl: body.logoUrl || '/esportstalks-mark.jpg',
+      heroHeadline: body.heroHeadline,
+      heroSubheadline: body.heroSubheadline,
+      heroBannerUrl: body.heroBannerUrl || null,
+      defaultRegion: body.defaultRegion,
+      primaryColor: body.primaryColor || '#7C3AED',
+      socials: Array.isArray(body.socials) ? body.socials : [],
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: {
+        siteName: body.siteName,
+        tagline: body.tagline,
+        announcementText: body.announcementText,
+        announcementUrl: body.announcementUrl,
+        announcementActive: body.announcementActive,
+        ...(body.logoUrl !== undefined
+          ? { logoUrl: body.logoUrl || '/esportstalks-mark.jpg' }
+          : {}),
+        heroHeadline: body.heroHeadline,
+        heroSubheadline: body.heroSubheadline,
+        heroBannerUrl: body.heroBannerUrl || null,
+        defaultRegion: body.defaultRegion,
+        ...(body.primaryColor ? { primaryColor: body.primaryColor } : {}),
+        ...(Array.isArray(body.socials) ? { socials: body.socials } : {}),
+        updatedAt: new Date(),
+      },
+    })
+
+  if (Array.isArray(body.sections)) {
+    for (const sec of body.sections) {
+      await db
+        .update(homeSections)
+        .set({
+          title: sec.title,
+          isEnabled: sec.isEnabled,
+          sortOrder: sec.sortOrder,
+          updatedAt: new Date(),
+        })
+        .where(eq(homeSections.id, sec.id))
+    }
+  }
+
+  const reval = await triggerFrontendRevalidate(['/'])
+  return c.json({ ok: true, revalidated: reval })
+})
+
+cmsApi.post('/site/nav', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const item = await upsertNavigationItem(actor, body)
+    await triggerFrontendRevalidate()
+    return c.json({ ok: true, item })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error ? err.message : 'Failed to save navigation link',
+      },
+      400
+    )
+  }
+})
+
+cmsApi.delete('/site/nav', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Nav item id required' }, 400)
+  try {
+    await deleteNavigationItem(actor, id)
+    await triggerFrontendRevalidate()
+    return c.json({ ok: true })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Failed to delete navigation link',
+      },
+      403
+    )
+  }
+})
+
+// ---------- Games, Tiers, Orgs, Teams, Creators ----------
+cmsApi.post('/games', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertGame(actor, body)
+    await triggerFrontendRevalidate(['/', `/${saved?.slug ?? ''}`])
+    return c.json({ ok: true, game: saved })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Validation failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/tiers', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertTournamentTier(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, tier: saved })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Validation failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/orgs', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertOrg(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, org: saved })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Validation failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/teams', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertTeam(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, team: saved })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Validation failed' },
+      400
+    )
+  }
+})
+
+cmsApi.delete('/teams', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json().catch(() => null)) as { id?: string } | null
+    if (!body?.id) return c.json({ error: 'Team id is required' }, 400)
+    const res = await deleteTeam(actor, body.id)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(res)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Delete failed' },
+      400
+    )
+  }
+})
+
+cmsApi.get('/creators', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const orgId = c.req.query('orgId') ?? undefined
+  const creators = await listCreatorsAll(orgId)
+  return c.json({ creators })
+})
+
+cmsApi.post('/creators', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const creator = await upsertCreator(actor, body)
+    await triggerFrontendRevalidate()
+    return c.json({ ok: true, creator })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to save creator' },
+      400
+    )
+  }
+})
+
+// ---------- Players & Transfers ----------
+cmsApi.post('/players', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertPlayer(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, player: saved })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Validation failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/players/stats', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const stat = await addPlayerTournamentStat(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, stat })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to save stat' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/players/switch-org', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await switchPlayerOrg(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Transfer failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/players/tenure', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const tenure = await addManualTenure(actor, body)
+    return c.json({ ok: true, tenure })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to add history' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/roster/transfer', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  if (!isDatabaseConfigured()) {
+    return c.json(
+      { error: 'Connect DATABASE_URL in .env to execute transfers.' },
+      400
+    )
+  }
+  try {
+    const body = (await c.req.json()) as {
+      playerId: string
+      toTeamId?: string | null
+      toOrgId?: string | null
+      role?: string
+      credibility?: 'official' | 'confirmed' | 'rumor'
+      summary: string
+      sourceUrl?: string | null
+    }
+    const result = await switchPlayerOrg(actor, {
+      playerId: body.playerId,
+      toOrgId: body.toOrgId ?? null,
+      toTeamId: body.toTeamId ?? null,
+      role: body.role || 'Player',
+      tenureType: 'permanent',
+      credibility: body.credibility || 'official',
+      summary: body.summary,
+      sourceUrl: body.sourceUrl ?? null,
+      postToTransfers: true,
+    })
+    const reval = await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, result, revalidated: reval })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Transfer failed'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// ---------- Rankings, Streams, Reviews, Team RBAC ----------
+cmsApi.get('/rankings', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const gameId = c.req.query('gameId') ?? undefined
+  const rankings = await listRankingsAdmin(gameId)
+  return c.json({ rankings })
+})
+
+cmsApi.post('/rankings', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const snapshot = await saveRankingSnapshot(actor, body)
+    await triggerFrontendRevalidate()
+    return c.json({ ok: true, snapshot })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Failed to publish ranking snapshot',
+      },
+      400
+    )
+  }
+})
+
+cmsApi.get('/streams', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const streams = await listLiveStreamsAdmin()
+  return c.json({ streams })
+})
+
+cmsApi.post('/streams', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const stream = await upsertLiveStream(actor, body)
+    await triggerFrontendRevalidate()
+    return c.json({ ok: true, stream })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error ? err.message : 'Failed to save live stream',
+      },
+      400
+    )
+  }
+})
+
+cmsApi.delete('/streams', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Stream id required' }, 400)
+  try {
+    await deleteLiveStream(actor, id)
+    await triggerFrontendRevalidate()
+    return c.json({ ok: true })
+  } catch (err) {
+    return c.json(
+      {
+        error: err instanceof Error ? err.message : 'Failed to delete stream',
+      },
+      403
+    )
+  }
+})
+
+cmsApi.get('/reviews', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const items = await listReviewQueue(actor)
+    return c.json({ items })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      403
+    )
+  }
+})
+
+cmsApi.post('/reviews', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const updated = await processReviewQueueItem(actor, body)
+    await triggerFrontendRevalidate(['/', '/news'])
+    return c.json({ ok: true, item: updated })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to review item'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/team', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const member = await upsertAdminUser(actor, body)
+    return c.json({ ok: true, member })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error ? err.message : 'Failed to save team member',
+      },
+      403
+    )
+  }
+})
+
+cmsApi.delete('/team', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Member id required' }, 400)
+  try {
+    await deleteAdminUser(actor, id)
+    return c.json({ ok: true })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error ? err.message : 'Failed to remove team member',
+      },
+      403
+    )
+  }
+})
+
+// ---------- Tournaments & Match Desk ----------
+cmsApi.post('/tournaments', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const tournament = await upsertTournament(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, tournament })
+  } catch (err) {
+    return c.json(
+      {
+        error:
+          err instanceof Error ? err.message : 'Failed to save tournament',
+      },
+      400
+    )
+  }
+})
+
+cmsApi.post('/tournaments/bulk-teams', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await bulkAddTournamentTeams(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to add teams' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/tournaments/lock', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as {
+      tournamentId: string
+      locked: boolean
+    }
+    const updated = await toggleTournamentLock(
+      actor,
+      body.tournamentId,
+      body.locked
+    )
+    return c.json({ ok: true, tournament: updated })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to toggle lock' },
+      403
+    )
+  }
+})
+
+cmsApi.post('/tournaments/mass-save', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await massSaveTournamentDesk(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Mass save failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/tournaments/match', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as Record<string, unknown> & {
+      mode?: 'br' | 'series'
+      tournamentId?: string
+    }
+    const result =
+      body.mode === 'series'
+        ? await recordOrUpdateSeriesMatch(actor, body)
+        : await recordOrUpdateBrMatch(actor, body)
+
+    const slug = result.gameSlug || 'bgmi'
+    const reval = await triggerFrontendRevalidate([
+      '/',
+      `/${slug}`,
+      `/${slug}/tournaments`,
+    ])
+    return c.json({ ok: true, match: result.match, revalidated: reval })
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Failed to save match'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.delete('/tournaments/match', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Match id required' }, 400)
+  try {
+    const res = await deleteTournamentMatch(actor, id)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(res)
+  } catch (error) {
+    const msg =
+      error instanceof Error ? error.message : 'Failed to delete match'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/tournaments/placement', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const placement = await upsertTournamentParticipantPlacement(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, placement })
+  } catch (err) {
+    return c.json(
+      {
+        error: err instanceof Error ? err.message : 'Failed to save placement',
+      },
+      400
+    )
+  }
+})
+
+cmsApi.post('/tournaments/recalculate', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as { tournamentId?: string }
+    if (!body.tournamentId) {
+      return c.json({ error: 'tournamentId is required' }, 400)
+    }
+    const res = await recalculateTournamentStandingsFromMatches(
+      actor,
+      body.tournamentId
+    )
+    await triggerFrontendRevalidate(['/'])
+    return c.json(res)
+  } catch (err) {
+    const msg =
+      err instanceof Error ? err.message : 'Failed to recalculate standings'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/tournaments/remove-team', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as {
+      tournamentId: string
+      teamId: string
+    }
+    const result = await removeTournamentParticipant(
+      actor,
+      body.tournamentId,
+      body.teamId
+    )
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Remove failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/tournaments/stages', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const stage = await upsertTournamentStage(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, stage })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save stage'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.delete('/tournaments/stages', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Stage id required' }, 400)
+  try {
+    const res = await deleteTournamentStage(actor, id)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(res)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to delete stage'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
