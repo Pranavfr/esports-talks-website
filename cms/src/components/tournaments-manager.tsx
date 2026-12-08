@@ -11,6 +11,9 @@ interface GameOption {
   id: string
   name: string
   shortName: string
+  slug: string
+  engineType: string
+  mapPool: string[]
 }
 
 interface TierOption {
@@ -43,6 +46,7 @@ export function TournamentsManager({
   teams,
   matchEntryTournaments,
   defaultGameId,
+  allowedGameIds = null,
 }: {
   initialTournaments: TournamentSummary[]
   games: GameOption[]
@@ -50,11 +54,15 @@ export function TournamentsManager({
   teams: DemoTeam[]
   matchEntryTournaments: DemoTournament[]
   defaultGameId?: string
+  allowedGameIds?: string[] | null
 }) {
   const router = useRouter()
   const [tournaments, setTournaments] = useState(initialTournaments)
+  const editableGames = allowedGameIds
+    ? games.filter((g) => allowedGameIds.includes(g.id))
+    : games
 
-  const [gameId, setGameId] = useState(defaultGameId || games[0]?.id || '')
+  const [gameId, setGameId] = useState(defaultGameId || editableGames[0]?.id || games[0]?.id || '')
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
   const [tier, setTier] = useState(tiers[0]?.name ?? 'S-Tier')
@@ -72,10 +80,17 @@ export function TournamentsManager({
   const [msg, setMsg] = useState<string | null>(null)
 
   // Past tournament final placement form
+  const scopedTournaments = allowedGameIds
+    ? tournaments.filter((t) => allowedGameIds.includes(t.gameId))
+    : tournaments
   const [plTournamentId, setPlTournamentId] = useState(
-    initialTournaments[0]?.id ?? ''
+    scopedTournaments[0]?.id ?? tournaments[0]?.id ?? ''
   )
-  const [plTeamId, setPlTeamId] = useState(teams[0]?.id ?? '')
+  const selectedPlTournament = tournaments.find((t) => t.id === plTournamentId)
+  const plGameTeams = teams.filter(
+    (tm) => !selectedPlTournament || tm.gameId === selectedPlTournament.gameId
+  )
+  const [plTeamId, setPlTeamId] = useState(plGameTeams[0]?.id ?? '')
   const [plRank, setPlRank] = useState(1)
   const [plPrizeInr, setPlPrizeInr] = useState(0)
   const [plCircuitPts, setPlCircuitPts] = useState(0)
@@ -157,18 +172,18 @@ export function TournamentsManager({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <form
           onSubmit={onCreateTournament}
-          className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
+          className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
         >
-          <h2 className="text-sm font-bold text-[#1A1233]">
+          <h2 className="text-sm font-bold text-[#F4F1FA]">
             + Create Tournament (Past / Live / Upcoming)
           </h2>
           <div className="grid grid-cols-2 gap-2">
             <select
               value={gameId}
               onChange={(e) => setGameId(e.target.value)}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
-              {games.map((g) => (
+              {editableGames.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.shortName}
                 </option>
@@ -177,7 +192,7 @@ export function TournamentsManager({
             <select
               value={tier}
               onChange={(e) => setTier(e.target.value)}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               {tiers.map((t) => (
                 <option key={t.id} value={t.name}>
@@ -192,7 +207,7 @@ export function TournamentsManager({
             placeholder="Full Tournament Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -201,14 +216,14 @@ export function TournamentsManager({
               placeholder="Short (e.g. BMPS 2024)"
               value={shortName}
               onChange={(e) => setShortName(e.target.value)}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
             <select
               value={status}
               onChange={(e) =>
                 setStatus(e.target.value as 'upcoming' | 'live' | 'completed')
               }
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="completed">Past (Completed)</option>
               <option value="live">Live (Ongoing)</option>
@@ -221,14 +236,14 @@ export function TournamentsManager({
               placeholder="Series (e.g. bmps)"
               value={seriesSlug}
               onChange={(e) => setSeriesSlug(e.target.value)}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
             <input
               type="number"
               placeholder="Edition Year"
               value={editionYear}
               onChange={(e) => setEditionYear(Number(e.target.value))}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
 
@@ -238,13 +253,13 @@ export function TournamentsManager({
               placeholder="Organizer"
               value={organizer}
               onChange={(e) => setOrganizer(e.target.value)}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Venue / City"
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
 
@@ -255,7 +270,7 @@ export function TournamentsManager({
               placeholder="Prize Pool (INR)"
               value={prizePoolInr}
               onChange={(e) => setPrizePoolInr(Number(e.target.value))}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
             <input
               type="number"
@@ -263,11 +278,11 @@ export function TournamentsManager({
               placeholder="Prize Pool (USD)"
               value={prizePoolUsd}
               onChange={(e) => setPrizePoolUsd(Number(e.target.value))}
-              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
 
-          <div className="flex gap-4 text-xs text-[#1A1233]">
+          <div className="flex gap-4 text-xs text-[#F4F1FA]">
             <label className="flex items-center gap-1.5">
               <input
                 type="checkbox"
@@ -297,7 +312,7 @@ export function TournamentsManager({
             value={sourceUrl}
             onChange={(e) => setSourceUrl(e.target.value)}
             placeholder="Verification URL (Required for Past/Completed)"
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
 
           <button
@@ -306,11 +321,11 @@ export function TournamentsManager({
           >
             Create Tournament
           </button>
-          {msg && <p className="text-xs text-[#6B2CD9]">{msg}</p>}
+          {msg && <p className="text-xs text-[#C4B5FD]">{msg}</p>}
         </form>
 
         <div className="space-y-4 lg:col-span-2">
-          <h2 className="text-sm font-bold text-[#1A1233]">
+          <h2 className="text-sm font-bold text-[#F4F1FA]">
             All Tournaments ({tournaments.length})
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -318,33 +333,33 @@ export function TournamentsManager({
               <Link
                 key={t.id}
                 href={`/tournaments/${t.id}`}
-                className="block overflow-hidden rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 text-xs transition hover:border-[#6B2CD9]"
+                className="block overflow-hidden rounded-xl border border-[#2A2244] bg-[#130F21] p-4 text-xs transition hover:border-[#6B2CD9]"
               >
                 {t.bannerUrl && (
                   <img
                     src={t.bannerUrl}
                     alt={t.name}
-                    className="mb-3 h-28 w-full rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] object-cover"
+                    className="mb-3 h-28 w-full rounded-lg border border-[#2A2244] bg-[#1A142D] object-cover"
                   />
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#6B2CD9]">
+                  <span className="font-bold text-[#C4B5FD]">
                     {t.gameName} · {t.tier}
                   </span>
                   <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                     {t.status}
                   </span>
                 </div>
-                <p className="mt-1.5 text-sm font-bold text-[#1A1233]">{t.name}</p>
-                <p className="mt-1 text-[#5C5575]">
+                <p className="mt-1.5 text-sm font-bold text-[#F4F1FA]">{t.name}</p>
+                <p className="mt-1 text-[#A79EC2]">
                   {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
                 </p>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="font-mono text-[#6B2CD9]">
+                  <span className="font-mono text-[#C4B5FD]">
                     ₹{t.prizePoolInr.toLocaleString('en-IN')} ·{' '}
                     {t.participantCount} teams
                   </span>
-                  <span className="font-bold text-[#6B2CD9]">
+                  <span className="font-bold text-[#C4B5FD]">
                     Open Mass Desk →
                   </span>
                 </div>
@@ -355,29 +370,37 @@ export function TournamentsManager({
           {/* Past Tournament Placements Recorder */}
           <form
             onSubmit={onAddPlacement}
-            className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
+            className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
           >
-            <h3 className="text-sm font-bold text-[#1A1233]">
+            <h3 className="text-sm font-bold text-[#F4F1FA]">
               Record Past Tournament Team Placement &amp; Prize (Requires Proof)
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <select
                 value={plTournamentId}
-                onChange={(e) => setPlTournamentId(e.target.value)}
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                onChange={(e) => {
+                  const nextTid = e.target.value
+                  setPlTournamentId(nextTid)
+                  const nextT = tournaments.find((t) => t.id === nextTid)
+                  const matching = teams.filter(
+                    (tm) => !nextT || tm.gameId === nextT.gameId
+                  )
+                  setPlTeamId(matching[0]?.id ?? '')
+                }}
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               >
-                {tournaments.map((t) => (
+                {scopedTournaments.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.shortName}
+                    {t.shortName} ({t.gameName})
                   </option>
                 ))}
               </select>
               <select
                 value={plTeamId}
                 onChange={(e) => setPlTeamId(e.target.value)}
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               >
-                {teams.map((t) => (
+                {plGameTeams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} [{t.tag}]
                   </option>
@@ -389,7 +412,7 @@ export function TournamentsManager({
                 placeholder="Final Rank #"
                 value={plRank}
                 onChange={(e) => setPlRank(Number(e.target.value))}
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -399,7 +422,7 @@ export function TournamentsManager({
                 placeholder="Prize Won (INR)"
                 value={plPrizeInr}
                 onChange={(e) => setPlPrizeInr(Number(e.target.value))}
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 type="number"
@@ -407,14 +430,14 @@ export function TournamentsManager({
                 placeholder="Circuit Points"
                 value={plCircuitPts}
                 onChange={(e) => setPlCircuitPts(Number(e.target.value))}
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 required
                 placeholder="Proof URL (https://...)"
                 value={plSourceUrl}
                 onChange={(e) => setPlSourceUrl(e.target.value)}
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
             <button
@@ -423,19 +446,20 @@ export function TournamentsManager({
             >
               Save Final Placement
             </button>
-            {plMsg && <p className="text-xs text-[#6B2CD9]">{plMsg}</p>}
+            {plMsg && <p className="text-xs text-[#C4B5FD]">{plMsg}</p>}
           </form>
         </div>
       </div>
 
       {/* Live BR Match Entry */}
-      <div className="space-y-3 border-t border-[#DCD6EC] pt-6">
-        <h2 className="text-lg font-bold text-[#1A1233]">
+      <div className="space-y-3 border-t border-[#2A2244] pt-6">
+        <h2 className="text-lg font-bold text-[#F4F1FA]">
           Live Battle Royale Match Scorer
         </h2>
         <MatchEntryEditor
           tournaments={matchEntryTournaments}
           teams={teams}
+          games={games}
         />
       </div>
     </div>

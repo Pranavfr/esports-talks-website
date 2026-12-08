@@ -15,10 +15,10 @@ export default async function CmsOrgsPage() {
     <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">
+          <h1 className="text-2xl font-black text-[#F4F1FA]">
             Organizations &amp; Multi-Game Rosters
           </h1>
-          <p className="text-xs text-[#5C5575]">
+          <p className="text-xs text-[#A79EC2]">
             Create organizations, manage rebrand aliases, and open an org to add
             game teams and players directly under it.
           </p>

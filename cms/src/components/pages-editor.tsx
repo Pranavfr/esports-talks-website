@@ -48,8 +48,8 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-2 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4">
-        <p className="text-xs font-bold uppercase text-[#6B2CD9]">
+      <div className="space-y-2 rounded-xl border border-[#2A2244] bg-[#130F21] p-4">
+        <p className="text-xs font-bold uppercase text-[#C4B5FD]">
           Existing Pages
         </p>
         {initialPages.map((p) => (
@@ -57,10 +57,10 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
             key={p.id}
             type="button"
             onClick={() => loadPage(p)}
-            className="block w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-left text-xs hover:border-[#6B2CD9]"
+            className="block w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-left text-xs hover:border-[#6B2CD9]"
           >
-            <p className="font-bold text-[#1A1233]">{p.title}</p>
-            <p className="text-[#5C5575]">/p/{p.slug}</p>
+            <p className="font-bold text-[#F4F1FA]">{p.title}</p>
+            <p className="text-[#A79EC2]">/p/{p.slug}</p>
           </button>
         ))}
         <button
@@ -72,7 +72,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
             setBodyMarkdown('## Heading\n\nWrite content here...')
             setIsPublished(true)
           }}
-          className="mt-2 w-full rounded-xl border border-dashed border-[#6B2CD9] py-2 text-xs font-bold text-[#6B2CD9] hover:bg-[#F5F3FA]"
+          className="mt-2 w-full rounded-xl border border-dashed border-[#6B2CD9] py-2 text-xs font-bold text-[#C4B5FD] hover:bg-[#1E1734]"
         >
           + New Page
         </button>
@@ -80,55 +80,55 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
 
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5 lg:col-span-2"
+        className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 lg:col-span-2"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+            <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
               URL Slug (/p/slug)
             </label>
             <input
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+            <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
               Page Title
             </label>
             <input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             SEO Meta Description
           </label>
           <input
             value={metaDescription}
             onChange={(e) => setMetaDescription(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Page Content (Markdown / Text)
           </label>
           <textarea
             rows={10}
             value={bodyMarkdown}
             onChange={(e) => setBodyMarkdown(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 font-mono text-xs text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
           />
         </div>
         <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-xs text-[#1A1233]">
+          <label className="flex items-center gap-2 text-xs text-[#F4F1FA]">
             <input
               type="checkbox"
               checked={isPublished}
@@ -143,7 +143,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
             Save Page
           </button>
         </div>
-        {status && <p className="text-xs text-[#6B2CD9]">{status}</p>}
+        {status && <p className="text-xs text-[#C4B5FD]">{status}</p>}
       </form>
     </div>
   )

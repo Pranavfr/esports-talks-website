@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --cms-bg: #000000;
-  --cms-surface: #0c0c0f;
-  --cms-surface-alt: #141419;
-  --cms-border: #262630;
-  --cms-brand: #6d28d9;
+  color-scheme: dark;
+  --cms-bg: #090710;
+  --cms-surface: #130f21;
+  --cms-surface-alt: #1a142d;
+  --cms-border: #2a2244;
+  --cms-brand: #6b2cd9;
   --cms-brand-hover: #7c3aed;
 }
 
 @layer base {
   body {
     background-color: var(--cms-bg);
-    color: #ffffff;
+    color: #f4f1fa;
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 

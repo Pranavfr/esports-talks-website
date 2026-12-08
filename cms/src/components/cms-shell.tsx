@@ -24,6 +24,7 @@ import {
   X,
   Sparkles,
   BarChart3,
+  CheckSquare,
 } from 'lucide-react'
 
 const navGroups = [
@@ -44,6 +45,7 @@ const navGroups = [
     label: 'Audience',
     items: [
       { href: '/transfers', label: 'Rostermania', icon: ArrowLeftRight },
+      { href: '/reviews', label: 'Review Queue', icon: CheckSquare },
       { href: '/team', label: 'Team & Roles', icon: ShieldCheck },
     ],
   },
@@ -61,10 +63,12 @@ const navGroups = [
 export function CmsShell({
   email,
   role,
+  siteUrl = 'http://localhost:3000',
   children,
 }: {
   email: string
   role?: string
+  siteUrl?: string
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -105,7 +109,7 @@ export function CmsShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F3FA] text-[#1A1233]">
+    <div className="min-h-screen bg-[#090710] text-[#F4F1FA]">
       {/* Fixed 248px Ink Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[248px] flex-col justify-between overflow-hidden border-r border-[#34206B] bg-[#231048] px-3.5 py-4 text-[#FFFFFF] transition-transform duration-200 lg:translate-x-0 ${
@@ -126,8 +130,8 @@ export function CmsShell({
           </g>
         </svg>
 
-        <div className="relative z-10 space-y-5">
-          <div className="flex items-center justify-between gap-2 border-b border-[#34206B] px-1.5 pb-4">
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#34206B] px-1.5 pb-4">
             <Link href="/" className="flex items-center gap-3">
               <img
                 src="/esportstalks-mark.jpg"
@@ -153,7 +157,10 @@ export function CmsShell({
             </button>
           </div>
 
-          <nav aria-label="Primary" className="space-y-5">
+          <nav
+            aria-label="Primary"
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-2"
+          >
             {navGroups.map((group) => (
               <div key={group.label}>
                 <p className="px-3.5 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
@@ -199,7 +206,7 @@ export function CmsShell({
           </nav>
         </div>
 
-        <div className="relative z-10 border-t border-[#34206B] pt-3">
+        <div className="relative z-10 shrink-0 border-t border-[#34206B] pt-3">
           <div className="rounded-xl border border-[#34206B] bg-[#1A0B38] px-3.5 py-2.5">
             <p className="truncate text-xs font-semibold text-[#FFFFFF]">
               {email}
@@ -213,20 +220,20 @@ export function CmsShell({
 
       {/* Main Content */}
       <div className="flex min-h-screen flex-col lg:pl-[248px]">
-        {/* 64px White Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#DCD6EC] bg-[#FFFFFF] px-4 sm:px-8">
+        {/* 64px Dark Top Bar */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#2A2244] bg-[#130F21] px-4 sm:px-8">
           <div className="flex flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#1A1233] hover:bg-[#EEE7FB] lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#1A142D] text-[#F4F1FA] hover:bg-[#231B3B] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <div className="relative w-full max-w-md">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C5575]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
               <input
                 type="search"
                 aria-label="Search CMS"
@@ -240,25 +247,25 @@ export function CmsShell({
                   }
                 }}
                 placeholder="Search articles, tournaments, players..."
-                className="h-11 w-full rounded-lg border border-[#8F84B3] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#1A1233] placeholder-[#5C5575]"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] pl-10 pr-4 text-sm text-[#F4F1FA] placeholder-[#A79EC2]"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             {syncMsg && (
-              <span className="hidden rounded-md bg-[#DDF3E8] px-3 py-1.5 text-xs font-semibold text-[#12694A] md:inline-block">
+              <span className="hidden rounded-md bg-[#123828] px-3 py-1.5 text-xs font-semibold text-[#6EE7B7] md:inline-block">
                 {syncMsg}
               </span>
             )}
             <a
-              href="http://localhost:3000"
+              href={siteUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3.5 text-sm font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB]"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3.5 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
             >
               <span className="hidden sm:inline">View site</span>
-              <ExternalLink className="h-4 w-4 text-[#5C5575]" />
+              <ExternalLink className="h-4 w-4 text-[#A79EC2]" />
             </a>
 
             <button
@@ -267,7 +274,7 @@ export function CmsShell({
               disabled={syncing}
               aria-label="Refresh frontend cache"
               title="Push to Frontend"
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#1A1233] transition hover:bg-[#EEE7FB] disabled:opacity-60"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#1A142D] text-[#F4F1FA] transition hover:bg-[#231B3B] disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
               <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#FFC93C]" />
@@ -275,7 +282,7 @@ export function CmsShell({
 
             <div
               title={`${email}${role ? ` (${role})` : ''}`}
-              className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#231048] font-display text-sm font-bold text-white"
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#34206B] bg-[#231048] font-display text-sm font-bold text-white"
             >
               {initials}
             </div>
@@ -285,7 +292,7 @@ export function CmsShell({
               onClick={handleLogout}
               aria-label="Sign out"
               title="Sign out"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#5C5575] transition hover:bg-[#FBE0E4] hover:text-[#B3223A]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#1A142D] text-[#A79EC2] transition hover:bg-[#3A121B] hover:text-[#FCA5A5]"
             >
               <LogOut className="h-4 w-4" />
             </button>

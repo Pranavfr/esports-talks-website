@@ -58,7 +58,7 @@ export function CreatorsManager({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [realName, setRealName] = useState('')
-  const [orgId, setOrgId] = useState<string>(orgs[0]?.id ?? '')
+  const [orgId, setOrgId] = useState<string>('')
   const [primaryGameId, setPrimaryGameId] = useState<string>('')
   const [category, setCategory] = useState<string>('Content Creator')
   const [nationality, setNationality] = useState('India')
@@ -75,7 +75,7 @@ export function CreatorsManager({
     setEditingId(null)
     setName('')
     setRealName('')
-    setOrgId(orgs[0]?.id ?? '')
+    setOrgId('')
     setPrimaryGameId('')
     setCategory('Content Creator')
     setNationality('India')
@@ -172,12 +172,12 @@ export function CreatorsManager({
     <div className="space-y-6">
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-2xl border border-[#DCD6EC] bg-[#FFFFFF] p-6 shadow-sm"
+        className="space-y-4 rounded-2xl border border-[#2A2244] bg-[#130F21] p-6 shadow-sm"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEBF9] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#6B2CD9]" />
-            <h2 className="text-sm font-bold text-[#1A1233]">
+            <Sparkles className="h-4 w-4 text-[#C4B5FD]" />
+            <h2 className="text-sm font-bold text-[#F4F1FA]">
               {editingId
                 ? `Editing Creator: ${name}`
                 : '+ Add Organization Content Creator / Streamer'}
@@ -187,7 +187,7 @@ export function CreatorsManager({
             <button
               type="button"
               onClick={resetForm}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] px-3 py-1 text-xs font-semibold text-[#1A1233]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1 text-xs font-semibold text-[#F4F1FA]"
             >
               <Plus className="h-3.5 w-3.5" />
               New Creator
@@ -197,7 +197,7 @@ export function CreatorsManager({
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
               Creator / Streamer Name
             </label>
             <input
@@ -205,28 +205,28 @@ export function CreatorsManager({
               placeholder="e.g. Mortal, Regaltos, KaashPlays"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
               Real Name
             </label>
             <input
               placeholder="Optional full name"
               value={realName}
               onChange={(e) => setRealName(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
               Category
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA]"
             >
               {CREATOR_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -239,15 +239,15 @@ export function CreatorsManager({
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
-              Signed Organization
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              Organization (Optional)
             </label>
             <select
               value={orgId}
               onChange={(e) => setOrgId(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
-              <option value="">Independent / No Org</option>
+              <option value="">Independent / No Organization</option>
               {orgs.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name} [{o.shortCode}]
@@ -257,13 +257,13 @@ export function CreatorsManager({
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
               Primary Game (optional)
             </label>
             <select
               value={primaryGameId}
               onChange={(e) => setPrimaryGameId(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="">All / Variety / IRL</option>
               {games.map((g) => (
@@ -275,18 +275,18 @@ export function CreatorsManager({
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
               Nationality
             </label>
             <input
               value={nationality}
               onChange={(e) => setNationality(e.target.value)}
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
               Status
             </label>
             <select
@@ -294,7 +294,7 @@ export function CreatorsManager({
               onChange={(e) =>
                 setStatus(e.target.value as 'active' | 'former' | 'hiatus')
               }
-              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="active">Active</option>
               <option value="hiatus">Hiatus</option>
@@ -312,7 +312,7 @@ export function CreatorsManager({
               folder="creators"
             />
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
                 Official Announcement / Proof URL (recommended)
               </label>
               <input
@@ -320,11 +320,11 @@ export function CreatorsManager({
                 placeholder="https://instagram.com/p/... or https://x.com/..."
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
-                className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#5C5575]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
                 Bio / Highlights
               </label>
               <textarea
@@ -332,7 +332,7 @@ export function CreatorsManager({
                 placeholder="Short creator background, achievements, content focus..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -352,9 +352,9 @@ export function CreatorsManager({
                 ? 'Save Creator Changes'
                 : 'Add Content Creator'}
           </button>
-          {msg && <span className="text-xs font-semibold text-[#146B3E]">{msg}</span>}
+          {msg && <span className="text-xs font-semibold text-[#6EE7B7]">{msg}</span>}
           {errorMsg && (
-            <span className="text-xs font-semibold text-[#B3223A]">
+            <span className="text-xs font-semibold text-[#FCA5A5]">
               {errorMsg}
             </span>
           )}
@@ -364,13 +364,13 @@ export function CreatorsManager({
       {/* Creators List */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[#1A1233]">
+          <h3 className="text-sm font-bold text-[#F4F1FA]">
             Content Creators &amp; Streamers ({visibleCreators.length})
           </h3>
           <select
             value={filterOrgId}
             onChange={(e) => setFilterOrgId(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
           >
             <option value="all">All Organizations</option>
             <option value="independent">Independent Creators</option>
@@ -386,7 +386,7 @@ export function CreatorsManager({
           {visibleCreators.map((c) => (
             <div
               key={c.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 shadow-sm"
+              className="flex flex-col justify-between gap-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-4 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
@@ -394,31 +394,31 @@ export function CreatorsManager({
                     <img
                       src={c.photoUrl}
                       alt={c.name}
-                      className="h-12 w-12 rounded-lg border border-[#DCD6EC] object-cover"
+                      className="h-12 w-12 rounded-lg border border-[#2A2244] object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#EEE7FB] text-sm font-black text-[#6B2CD9]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#231B3B] text-sm font-black text-[#C4B5FD]">
                       {c.name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="font-bold text-[#1A1233]">{c.name}</p>
-                      <span className="rounded bg-[#EEE7FB] px-2 py-0.5 text-[10px] font-bold text-[#6B2CD9]">
+                      <p className="font-bold text-[#F4F1FA]">{c.name}</p>
+                      <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
                         {c.category}
                       </span>
-                      <span className="rounded bg-[#F5F3FA] px-2 py-0.5 text-[10px] font-semibold text-[#5C5575]">
+                      <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold text-[#A79EC2]">
                         {c.status}
                       </span>
                     </div>
-                    <p className="text-xs text-[#5C5575]">
+                    <p className="text-xs text-[#A79EC2]">
                       {c.orgName
                         ? `${c.orgName} [${c.orgShortCode}]`
                         : 'Independent'}{' '}
                       · {c.gameName} · {c.nationality}
                     </p>
                     {c.realName && (
-                      <p className="text-[11px] text-[#5C5575]">{c.realName}</p>
+                      <p className="text-[11px] text-[#A79EC2]">{c.realName}</p>
                     )}
                   </div>
                 </div>
@@ -426,7 +426,7 @@ export function CreatorsManager({
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
-                    className="rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] p-1.5 text-[#1A1233] hover:border-[#6B2CD9]"
+                    className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-1.5 text-[#F4F1FA] hover:border-[#6B2CD9]"
                     title="Edit creator"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -434,7 +434,7 @@ export function CreatorsManager({
                   <button
                     type="button"
                     onClick={() => onArchive(c)}
-                    className="rounded-lg border border-[#F2C6CE] bg-[#FBE0E4] p-1.5 text-[#B3223A]"
+                    className="rounded-lg border border-[#5C1D2B] bg-[#3A121B] p-1.5 text-[#FCA5A5]"
                     title="Archive creator"
                   >
                     <Archive className="h-3.5 w-3.5" />

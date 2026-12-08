@@ -33,15 +33,20 @@ export default async function CmsRootLayout({
   children: React.ReactNode
 }) {
   const actor = await getCmsActor()
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.FRONTEND_URL ||
+    'http://localhost:3000'
 
   return (
     <html
       lang="en"
       className={`${outfit.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#F5F3FA] font-sans text-[14px] text-[#1A1233] antialiased">
+      <body className="min-h-screen bg-[#090710] font-sans text-[14px] text-[#F4F1FA] antialiased">
         <CmsLayoutFrame
           actor={actor ? { email: actor.email, role: actor.role } : null}
+          siteUrl={siteUrl}
         >
           {children}
         </CmsLayoutFrame>

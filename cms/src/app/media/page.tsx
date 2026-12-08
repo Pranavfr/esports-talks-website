@@ -24,13 +24,13 @@ export default async function CmsMediaPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Content / Media Library
             </p>
-            <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
+            <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
               Media Library
             </h1>
-            <p className="mt-1 text-sm text-[#5C5575]">
+            <p className="mt-1 text-sm text-[#A79EC2]">
               Upload logos, podcast thumbnails, player portraits, and article
               covers to Cloudflare R2.
             </p>
@@ -38,8 +38,8 @@ export default async function CmsMediaPage() {
           <span
             className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold ${
               provider === 'r2'
-                ? 'bg-[#DDF3E8] text-[#12694A]'
-                : 'bg-[#FBE0E4] text-[#B3223A]'
+                ? 'bg-[#123828] text-[#6EE7B7]'
+                : 'bg-[#3A121B] text-[#FCA5A5]'
             }`}
           >
             <span
@@ -54,7 +54,7 @@ export default async function CmsMediaPage() {
         <MediaUploader />
 
         {assets.length === 0 ? (
-          <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-10 text-center text-sm text-[#5C5575]">
+          <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
             No media assets uploaded yet. Select an image above to upload to
             Cloudflare R2.
           </div>

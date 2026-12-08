@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { triggerFrontendRevalidate } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 
 export async function POST() {
-  const session = await getCmsSession()
-  if (!session) {
+  const actor = await getCmsActor()
+  if (!actor) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const result = await triggerFrontendRevalidate([

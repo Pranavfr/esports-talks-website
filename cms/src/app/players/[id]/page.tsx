@@ -31,18 +31,18 @@ export default async function CmsPlayerDetailPage({
       <div className="space-y-5">
         <Link
           href="/players"
-          className="inline-block text-xs font-semibold text-[#6B2CD9] hover:text-[#1A1233]"
+          className="inline-block text-xs font-semibold text-[#C4B5FD] hover:text-[#FFFFFF]"
         >
           ← Back to Players
         </Link>
         <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">
+          <h1 className="text-2xl font-black text-[#F4F1FA]">
             {player.ign}{' '}
-            <span className="text-base font-semibold text-[#6B2CD9]">
+            <span className="text-base font-semibold text-[#C4B5FD]">
               ({player.game?.shortName ?? 'Game'} · {player.role})
             </span>
           </h1>
-          <p className="text-xs text-[#5C5575]">
+          <p className="text-xs text-[#A79EC2]">
             {player.realName ?? '—'} · {player.nationality} · Career History,
             Org Switching &amp; Verified Finishes
           </p>

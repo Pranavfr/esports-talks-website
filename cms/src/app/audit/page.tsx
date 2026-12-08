@@ -11,7 +11,7 @@ export default async function CmsAuditPage() {
   if (!hasPermission(actor, 'view_audit')) {
     return (
       <>
-        <div className="rounded-xl border border-[#B3223A] bg-[#FBE0E4] p-6 text-sm font-semibold text-[#B3223A]">
+        <div className="rounded-xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm font-semibold text-[#FCA5A5]">
           Audit logs require Super Admin or Managing Editor access.
         </div>
       </>
@@ -23,19 +23,19 @@ export default async function CmsAuditPage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-6">
-          <h1 className="font-display text-2xl font-bold text-[#1A1233]">
+        <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-6">
+          <h1 className="font-display text-2xl font-bold text-[#F4F1FA]">
             Audit Logs
           </h1>
-          <p className="mt-1 text-xs text-[#5C5575]">
+          <p className="mt-1 text-xs text-[#A79EC2]">
             Every CMS create, edit, org switch, and stat verification is logged
             automatically.
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#DCD6EC] bg-[#FFFFFF]">
+        <div className="overflow-x-auto rounded-xl border border-[#2A2244] bg-[#130F21]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b-2 border-[#DCD6EC] bg-[#F5F3FA] text-[11px] font-bold uppercase tracking-wider text-[#1A1233]">
+            <thead className="border-b-2 border-[#2A2244] bg-[#1A142D] text-[11px] font-bold uppercase tracking-wider text-[#F4F1FA]">
               <tr>
                 <th className="px-4 py-3.5">Timestamp</th>
                 <th className="px-4 py-3.5">Actor</th>
@@ -45,19 +45,19 @@ export default async function CmsAuditPage() {
             </thead>
             <tbody className="divide-y divide-[#DCD6EC]">
               {logs.map((log) => (
-                <tr key={log.id} className="hover:bg-[#F5F3FA]">
-                  <td className="px-4 py-3 font-mono text-[11px] text-[#5C5575]">
+                <tr key={log.id} className="hover:bg-[#1E1734]">
+                  <td className="px-4 py-3 font-mono text-[11px] text-[#A79EC2]">
                     {new Date(log.createdAt).toLocaleString('en-IN')}
                   </td>
-                  <td className="px-4 py-3 font-semibold text-[#1A1233]">
+                  <td className="px-4 py-3 font-semibold text-[#F4F1FA]">
                     {log.actorEmail}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded border border-[#6B2CD9] bg-[#F5F3FA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#6B2CD9]">
+                    <span className="rounded border border-[#6B2CD9] bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] font-bold text-[#C4B5FD]">
                       {log.action}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-[#1A1233]">
+                  <td className="px-4 py-3 text-[#F4F1FA]">
                     {log.entityType}
                     {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
                   </td>

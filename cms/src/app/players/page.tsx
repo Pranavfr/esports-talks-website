@@ -24,14 +24,19 @@ export default async function CmsPlayersPage({
     listOrgsWithDetails(),
   ])
 
+  const allowedGameIds =
+    actor.role === 'game_editor' && !actor.allGamesAccess
+      ? actor.assignedGameIds
+      : null
+
   return (
     <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">
+          <h1 className="text-2xl font-black text-[#F4F1FA]">
             Players &amp; Career Lab
           </h1>
-          <p className="text-xs text-[#5C5575]">
+          <p className="text-xs text-[#A79EC2]">
             Assign players to any Game and Organization, track career tenures,
             and manage verified kills &amp; tournament stats.
           </p>
@@ -41,6 +46,7 @@ export default async function CmsPlayersPage({
           games={games}
           orgs={orgs}
           defaultGameId={gameId}
+          allowedGameIds={allowedGameIds}
         />
       </div>
     </>

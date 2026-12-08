@@ -16,7 +16,7 @@ export default async function CmsTeamPage() {
   if (!hasPermission(actor, 'manage_users')) {
     return (
       <>
-        <div className="rounded-2xl border border-[#B3223A] bg-[#FBE0E4] p-6 text-sm text-[#B3223A]">
+        <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
           Super Admin access required to manage team accounts and RBAC roles.
         </div>
       </>
@@ -32,10 +32,10 @@ export default async function CmsTeamPage() {
     <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">
+          <h1 className="text-2xl font-black text-[#F4F1FA]">
             Team &amp; Role-Based Access Control (RBAC)
           </h1>
-          <p className="text-xs text-[#5C5575]">
+          <p className="text-xs text-[#A79EC2]">
             Invite your 5–6 data editors &amp; writers, assign roles, and
             restrict Game Editors to specific games.
           </p>

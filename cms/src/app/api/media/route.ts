@@ -2,16 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import {
   deleteMediaAsset,
   getDb,
+  hasPermission,
   isDatabaseConfigured,
   listMediaAssets,
   mediaAssets,
+  recordMediaDeleteAudit,
   uploadMediaBuffer,
 } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 
 export async function GET() {
-  const session = await getCmsSession()
-  if (!session) {
+  const actor = await getCmsActor()
+  if (!actor) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const assets = await listMediaAssets()
@@ -19,8 +21,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await getCmsSession()
-  if (!session) {
+  const actor = await getCmsActor()
+  if (!actor) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -61,9 +63,18 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const session = await getCmsSession()
-  if (!session) {
+  const actor = await getCmsActor()
+  if (!actor) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (
+    !hasPermission(actor, 'archive_entity') &&
+    !hasPermission(actor, 'hard_delete')
+  ) {
+    return NextResponse.json(
+      { error: 'Permission denied: Archive or Delete permission required to remove media.' },
+      { status: 403 }
+    )
   }
 
   const body = (await request.json().catch(() => null)) as { id?: string } | null
@@ -78,6 +89,7 @@ export async function DELETE(request: NextRequest) {
       { status: 404 }
     )
   }
+  await recordMediaDeleteAudit(actor, body.id)
 
   return NextResponse.json(result)
 }

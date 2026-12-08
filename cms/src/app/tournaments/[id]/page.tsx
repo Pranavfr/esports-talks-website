@@ -28,14 +28,14 @@ export default async function CmsTournamentDeskPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
             Tournaments / {desk.game?.shortName ?? 'Game'} ·{' '}
             {desk.tournament.tier} · {desk.tournament.status}
           </p>
-          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
+          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
             {desk.tournament.name} — Mass Tournament Desk
           </h1>
-          <p className="mt-1 text-sm text-[#5C5575]">
+          <p className="mt-1 text-sm text-[#A79EC2]">
             Add participating organizations/teams, auto-load their players, and
             mass-update positions, prizes, and kills in one click.
           </p>
@@ -43,7 +43,7 @@ export default async function CmsTournamentDeskPage({
 
         <Link
           href="/tournaments"
-          className="inline-flex h-11 items-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-4 text-sm font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB]"
+          className="inline-flex h-11 items-center rounded-lg border border-[#2A2244] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
         >
           ← All Tournaments
         </Link>

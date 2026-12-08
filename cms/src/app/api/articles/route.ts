@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
 import {
-  getDb,
   isDatabaseConfigured,
-  articles,
-  games,
+  saveArticleWithRbac,
   triggerFrontendRevalidate,
 } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
-  const session = await getCmsSession()
-  if (!session) {
+  const actor = await getCmsActor()
+  if (!actor) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   if (!isDatabaseConfigured()) {
@@ -21,71 +18,41 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const body = (await request.json()) as {
-    slug: string
-    title: string
-    excerpt: string
-    contentMarkdown: string
-    category: string
-    gameSlug?: string
-    coverImageUrl?: string
-    authorName?: string
-    isEditorsPick?: boolean
-    status?: string
-  }
+  try {
+    const body = (await request.json()) as {
+      slug: string
+      title: string
+      excerpt: string
+      contentMarkdown: string
+      category: string
+      gameSlug?: string
+      coverImageUrl?: string
+      authorName?: string
+      isEditorsPick?: boolean
+      status?: string
+    }
 
-  const cleanSlug = body.slug
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9-]+/g, '-')
-
-  const db = getDb()
-  let gameId: string | null = null
-  if (body.gameSlug) {
-    const [g] = await db
-      .select()
-      .from(games)
-      .where(eq(games.slug, body.gameSlug))
-      .limit(1)
-    gameId = g?.id ?? null
-  }
-
-  await db
-    .insert(articles)
-    .values({
-      slug: cleanSlug,
-      title: body.title,
-      excerpt: body.excerpt,
-      contentMarkdown: body.contentMarkdown,
-      category: body.category || 'News',
-      gameId,
-      coverImageUrl: body.coverImageUrl || null,
-      authorName: body.authorName || 'EsportsTalks Desk',
-      isEditorsPick: Boolean(body.isEditorsPick),
-      status: body.status || 'published',
-      publishedAt: new Date(),
-      updatedAt: new Date(),
+    const saved = await saveArticleWithRbac(actor, body)
+    const reval =
+      saved.status === 'published'
+        ? await triggerFrontendRevalidate([
+            '/',
+            '/news',
+            `/news/${saved.slug}`,
+          ])
+        : null
+    return NextResponse.json({
+      ok: true,
+      slug: saved.slug,
+      status: saved.status,
+      queuedForReview: saved.queuedForReview,
+      revalidated: reval,
     })
-    .onConflictDoUpdate({
-      target: articles.slug,
-      set: {
-        title: body.title,
-        excerpt: body.excerpt,
-        contentMarkdown: body.contentMarkdown,
-        category: body.category || 'News',
-        gameId,
-        coverImageUrl: body.coverImageUrl || null,
-        authorName: body.authorName || 'EsportsTalks Desk',
-        isEditorsPick: Boolean(body.isEditorsPick),
-        status: body.status || 'published',
-        updatedAt: new Date(),
-      },
-    })
-
-  const reval = await triggerFrontendRevalidate([
-    '/',
-    '/news',
-    `/news/${cleanSlug}`,
-  ])
-  return NextResponse.json({ ok: true, slug: cleanSlug, revalidated: reval })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save article'
+    return NextResponse.json(
+      { error: msg },
+      { status: msg.includes('Permission denied') ? 403 : 400 }
+    )
+  }
 }

@@ -19,7 +19,7 @@ export default async function CmsRankingsPage() {
 
   if (!hasPermission(actor, 'manage_rankings') && !hasPermission(actor, 'manage_streams')) {
     return (
-      <div className="rounded-2xl border border-[#B3223A] bg-[#FBE0E4] p-6 text-sm text-[#B3223A]">
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
         Permission denied: rankings/streams access required.
       </div>
     )
@@ -40,10 +40,10 @@ export default async function CmsRankingsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-[#1A1233]">
+        <h1 className="text-2xl font-black text-[#F4F1FA]">
           Rankings &amp; Live Broadcast Streams
         </h1>
-        <p className="text-xs text-[#5C5575]">
+        <p className="text-xs text-[#A79EC2]">
           Publish official circuit &amp; ET Power Rankings snapshots per game
           and toggle tournament live streams.
         </p>

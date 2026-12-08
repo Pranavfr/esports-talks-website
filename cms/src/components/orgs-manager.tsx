@@ -99,15 +99,15 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <form
         onSubmit={onSubmit}
-        className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
+        className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
       >
-        <h2 className="text-sm font-bold text-[#1A1233]">+ Create Organization</h2>
+        <h2 className="text-sm font-bold text-[#F4F1FA]">+ Create Organization</h2>
         <input
           required
           placeholder="Organization Name (e.g. S8UL Esports)"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+          className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
         />
         <div className="grid grid-cols-2 gap-2">
           <input
@@ -115,14 +115,14 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
             placeholder="Tag (e.g. S8UL)"
             value={shortCode}
             onChange={(e) => setShortCode(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             placeholder="Founded Year"
             type="number"
             value={foundedYear}
             onChange={(e) => setFoundedYear(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -130,20 +130,20 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
             placeholder="Country"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             placeholder="Region (IN / APAC)"
             value={region}
             onChange={(e) => setRegion(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
         </div>
         <input
           placeholder="Past Names / Aliases (comma-separated)"
           value={aliasesText}
           onChange={(e) => setAliasesText(e.target.value)}
-          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+          className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
         />
         <ImageUploadField
           label="Organization Logo (R2)"
@@ -155,7 +155,7 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
           placeholder="Website URL (https://...)"
           value={websiteUrl}
           onChange={(e) => setWebsiteUrl(e.target.value)}
-          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+          className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
         />
         <SocialLinksFields socials={socials} onChange={setSocials} />
         <textarea
@@ -163,7 +163,7 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
           placeholder="Organization Bio"
           value={bio}
           onChange={(e) => setBio(e.target.value)}
-          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+          className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
         />
         <button
           type="submit"
@@ -171,25 +171,25 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
         >
           Save Organization
         </button>
-        {msg && <p className="text-xs text-[#6B2CD9]">{msg}</p>}
+        {msg && <p className="text-xs text-[#C4B5FD]">{msg}</p>}
       </form>
 
       <div className="space-y-3 lg:col-span-2">
-        <h2 className="text-sm font-bold text-[#1A1233]">
+        <h2 className="text-sm font-bold text-[#F4F1FA]">
           Organizations ({orgs.length})
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {orgs.map((o) => (
             <div
               key={o.id}
-              className="flex flex-col justify-between rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 transition hover:border-[#6B2CD9]"
+              className="flex flex-col justify-between rounded-xl border border-[#2A2244] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
             >
               <div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-bold text-[#6B2CD9]">
+                  <span className="font-mono font-bold text-[#C4B5FD]">
                     [{o.shortCode}]
                   </span>
-                  <span className="text-[11px] text-[#5C5575]">
+                  <span className="text-[11px] text-[#A79EC2]">
                     {o.country} · {o.playerCount} players
                   </span>
                 </div>
@@ -201,15 +201,15 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
                     <img
                       src={o.logoUrl}
                       alt={o.name}
-                      className="h-10 w-10 shrink-0 rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] object-cover"
+                      className="h-10 w-10 shrink-0 rounded-lg border border-[#2A2244] bg-[#1A142D] object-cover"
                     />
                   )}
-                  <h3 className="text-base font-bold text-[#1A1233] group-hover:text-[#6B2CD9]">
+                  <h3 className="text-base font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
                     {o.name}
                   </h3>
                 </Link>
                 {o.aliases.length > 0 && (
-                  <p className="mt-1.5 text-[11px] text-[#5C5575]">
+                  <p className="mt-1.5 text-[11px] text-[#A79EC2]">
                     Formerly: {o.aliases.map((a) => a.aliasName).join(', ')}
                   </p>
                 )}

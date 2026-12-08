@@ -1,18 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
 import {
-  getDb,
   isDatabaseConfigured,
-  players,
-  transfers,
-  games,
+  switchPlayerOrg,
   triggerFrontendRevalidate,
 } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
-  const session = await getCmsSession()
-  if (!session) {
+  const actor = await getCmsActor()
+  if (!actor) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   if (!isDatabaseConfigured()) {
@@ -22,61 +18,35 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const body = (await request.json()) as {
-    gameSlug: string
-    playerId: string
-    toTeamId: string | null
-    credibility: string
-    summary: string
-  }
+  try {
+    const body = (await request.json()) as {
+      playerId: string
+      toTeamId?: string | null
+      toOrgId?: string | null
+      role?: string
+      credibility?: 'official' | 'confirmed' | 'rumor'
+      summary: string
+      sourceUrl?: string | null
+    }
 
-  const db = getDb()
-  const [g] = await db
-    .select()
-    .from(games)
-    .where(eq(games.slug, body.gameSlug))
-    .limit(1)
-  const [player] = await db
-    .select()
-    .from(players)
-    .where(eq(players.id, body.playerId))
-    .limit(1)
-
-  if (!g || !player) {
+    const result = await switchPlayerOrg(actor, {
+      playerId: body.playerId,
+      toOrgId: body.toOrgId ?? null,
+      toTeamId: body.toTeamId ?? null,
+      role: body.role || 'Player',
+      tenureType: 'permanent',
+      credibility: body.credibility || 'official',
+      summary: body.summary,
+      sourceUrl: body.sourceUrl ?? null,
+      postToTransfers: true,
+    })
+    const reval = await triggerFrontendRevalidate(['/'])
+    return NextResponse.json({ ok: true, result, revalidated: reval })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Transfer failed'
     return NextResponse.json(
-      { error: 'Game or player not found' },
-      { status: 404 }
+      { error: msg },
+      { status: msg.includes('Permission denied') ? 403 : 400 }
     )
   }
-
-  await db.insert(transfers).values({
-    gameId: g.id,
-    playerId: player.id,
-    fromTeamId: player.currentTeamId,
-    toTeamId: body.toTeamId || null,
-    transferType: body.toTeamId ? 'signed' : 'released',
-    credibility: body.credibility || 'official',
-    summary: body.summary,
-    announcedAt: new Date(),
-  })
-
-  if (body.credibility !== 'rumor') {
-    await db
-      .update(players)
-      .set({
-        currentTeamId: body.toTeamId || null,
-        status: body.toTeamId ? 'active' : 'free_agent',
-      })
-      .where(eq(players.id, player.id))
-  }
-
-  const reval = await triggerFrontendRevalidate([
-    '/',
-    `/${body.gameSlug}`,
-    `/${body.gameSlug}/transfers`,
-    `/${body.gameSlug}/teams`,
-    `/${body.gameSlug}/players`,
-  ])
-
-  return NextResponse.json({ ok: true, revalidated: reval })
 }

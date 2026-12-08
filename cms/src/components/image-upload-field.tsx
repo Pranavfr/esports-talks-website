@@ -53,7 +53,7 @@ export function ImageUploadField({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+      <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
         {label}
       </label>
       <div className="flex items-center gap-2">
@@ -61,14 +61,14 @@ export function ImageUploadField({
           <img
             src={value}
             alt={label}
-            className="h-11 w-11 shrink-0 rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] object-cover"
+            className="h-11 w-11 shrink-0 rounded-lg border border-[#2A2244] bg-[#1A142D] object-cover"
           />
         )}
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-[#8F84B3] bg-[#FFFFFF] px-3 text-xs text-[#1A1233] placeholder-[#5C5575]"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
         />
         <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-3.5 text-xs font-semibold text-white transition hover:bg-[#5A22BD]">
           <Upload className="h-3.5 w-3.5" />
@@ -82,7 +82,7 @@ export function ImageUploadField({
         </label>
       </div>
       {error && (
-        <p className="text-[11px] font-semibold text-[#B3223A]">{error}</p>
+        <p className="text-[11px] font-semibold text-[#FCA5A5]">{error}</p>
       )}
     </div>
   )

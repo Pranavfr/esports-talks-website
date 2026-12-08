@@ -154,13 +154,13 @@ export function DashboardWorkspace({
       {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
             Studio / Overview
           </p>
-          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
+          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
             Editorial Dashboard
           </h1>
-          <p className="mt-1 text-sm text-[#5C5575]">
+          <p className="mt-1 text-sm text-[#A79EC2]">
             Manage Esports Talks! newsroom stories, tournaments, rosters, and R2
             media assets.
           </p>
@@ -170,9 +170,9 @@ export function DashboardWorkspace({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-4 text-sm font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB]"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
           >
-            <Download className="h-4 w-4 text-[#5C5575]" />
+            <Download className="h-4 w-4 text-[#A79EC2]" />
             <span>Export</span>
           </button>
           <Link
@@ -198,12 +198,12 @@ export function DashboardWorkspace({
           <Link
             key={m.label}
             href={m.href}
-            className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 transition hover:border-[#6B2CD9]"
+            className="rounded-xl border border-[#2A2244] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               {m.label}
             </p>
-            <p className="mt-1.5 font-display text-2xl font-bold text-[#1A1233]">
+            <p className="mt-1.5 font-display text-2xl font-bold text-[#F4F1FA]">
               {m.value}
             </p>
           </Link>
@@ -213,9 +213,9 @@ export function DashboardWorkspace({
       {/* Main Content + 320px Right Column */}
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         {/* Left Main Table Card */}
-        <div className="min-w-0 flex-1 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF]">
+        <div className="min-w-0 flex-1 rounded-xl border border-[#2A2244] bg-[#130F21]">
           {/* Status Tabs */}
-          <div className="flex flex-wrap items-center gap-6 border-b border-[#DCD6EC] px-6">
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#2A2244] px-6">
             {tabs.map((tab) => {
               const active = activeTab === tab.key
               return (
@@ -227,15 +227,15 @@ export function DashboardWorkspace({
                     setPage(1)
                   }}
                   className={`relative flex h-12 items-center gap-2 text-sm font-semibold transition ${
-                    active ? 'text-[#6B2CD9]' : 'text-[#5C5575] hover:text-[#1A1233]'
+                    active ? 'text-[#C4B5FD]' : 'text-[#A79EC2] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                       active
-                        ? 'bg-[#EEE7FB] text-[#6B2CD9]'
-                        : 'bg-[#F5F3FA] text-[#5C5575]'
+                        ? 'bg-[#231B3B] text-[#C4B5FD]'
+                        : 'bg-[#1A142D] text-[#A79EC2]'
                     }`}
                   >
                     {tab.count}
@@ -249,7 +249,7 @@ export function DashboardWorkspace({
           </div>
 
           {/* Filter Row */}
-          <div className="flex flex-wrap items-center gap-3 border-b border-[#DCD6EC] bg-[#F5F3FA] px-6 py-4">
+          <div className="flex flex-wrap items-center gap-3 border-b border-[#2A2244] bg-[#1A142D] px-6 py-4">
             <select
               aria-label="Filter by game"
               value={gameFilter}
@@ -257,7 +257,7 @@ export function DashboardWorkspace({
                 setGameFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-11 rounded-lg border border-[#8F84B3] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#1A1233]"
+              className="h-11 rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm font-medium text-[#F4F1FA]"
             >
               <option value="all">All games</option>
               {games.map((g) => (
@@ -274,7 +274,7 @@ export function DashboardWorkspace({
                 setCategoryFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-11 rounded-lg border border-[#8F84B3] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#1A1233]"
+              className="h-11 rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm font-medium text-[#F4F1FA]"
             >
               <option value="all">All categories</option>
               {categories.map((cat) => (
@@ -285,7 +285,7 @@ export function DashboardWorkspace({
             </select>
 
             {selectedIds.length > 0 && (
-              <span className="rounded-md bg-[#EEE7FB] px-3 py-1.5 text-xs font-semibold text-[#6B2CD9]">
+              <span className="rounded-md bg-[#231B3B] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD]">
                 {selectedIds.length} selected
               </span>
             )}
@@ -294,8 +294,8 @@ export function DashboardWorkspace({
           {/* Data Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="border-b border-[#DCD6EC] bg-[#FFFFFF]">
-                <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+              <thead className="border-b border-[#2A2244] bg-[#130F21]">
+                <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                   <th className="w-12 px-6 py-3.5">
                     <input
                       type="checkbox"
@@ -320,7 +320,7 @@ export function DashboardWorkspace({
                   <tr>
                     <td
                       colSpan={6}
-                      className="px-6 py-10 text-center text-sm text-[#5C5575]"
+                      className="px-6 py-10 text-center text-sm text-[#A79EC2]"
                     >
                       No articles match the current filters.
                     </td>
@@ -331,7 +331,7 @@ export function DashboardWorkspace({
                     return (
                       <tr
                         key={article.id}
-                        className="transition hover:bg-[#F5F3FA]"
+                        className="transition hover:bg-[#1E1734]"
                       >
                         <td className="px-6 py-3.5">
                           <input
@@ -345,33 +345,33 @@ export function DashboardWorkspace({
                         <td className="px-4 py-3.5">
                           <Link
                             href="/news"
-                            className="font-semibold text-[#1A1233] hover:text-[#6B2CD9]"
+                            className="font-semibold text-[#F4F1FA] hover:text-[#D8B4FE]"
                           >
                             {article.title}
                           </Link>
-                          <p className="mt-0.5 text-xs text-[#5C5575]">
+                          <p className="mt-0.5 text-xs text-[#A79EC2]">
                             Esports Talks Editorial · {(article.gameSlug ?? 'general').toUpperCase()}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <span className="inline-block rounded-md bg-[#EEE7FB] px-2.5 py-1 text-xs font-semibold text-[#6B2CD9]">
+                          <span className="inline-block rounded-md bg-[#231B3B] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
                             {article.category}
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
                           {isPublished ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DDF3E8] px-2.5 py-1 text-xs font-semibold text-[#12694A]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123828] px-2.5 py-1 text-xs font-semibold text-[#6EE7B7]">
                               <span className="h-1.5 w-1.5 rounded-full bg-[#12694A]" />
                               Published
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E7E3F1] px-2.5 py-1 text-xs font-semibold text-[#4A4363]">
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#4A4363]" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E7E3F1] px-2.5 py-1 text-xs font-semibold text-[#A79EC2]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#3B305E]" />
                               Draft
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs text-[#5C5575]">
+                        <td className="px-4 py-3.5 font-mono text-xs text-[#A79EC2]">
                           {article.publishedAt
                             ? new Date(article.publishedAt).toLocaleDateString(
                                 'en-IN'
@@ -382,7 +382,7 @@ export function DashboardWorkspace({
                           <Link
                             href="/news"
                             aria-label={`Edit ${article.title}`}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#5C5575] transition hover:bg-[#EEE7FB] hover:text-[#6B2CD9]"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#130F21] text-[#A79EC2] transition hover:bg-[#2A2146] hover:text-[#D8B4FE]"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Link>
@@ -396,7 +396,7 @@ export function DashboardWorkspace({
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD6EC] px-6 py-4 text-xs text-[#5C5575]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2A2244] px-6 py-4 text-xs text-[#A79EC2]">
             <span>
               Showing {paginated.length} of {filtered.length} articles
             </span>
@@ -405,18 +405,18 @@ export function DashboardWorkspace({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-11 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3.5 text-xs font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB] disabled:opacity-40"
+                className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146] disabled:opacity-40"
               >
                 Previous
               </button>
-              <span className="px-2 font-mono font-semibold text-[#1A1233]">
+              <span className="px-2 font-mono font-semibold text-[#F4F1FA]">
                 {page} / {totalPages}
               </span>
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-11 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3.5 text-xs font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB] disabled:opacity-40"
+                className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146] disabled:opacity-40"
               >
                 Next
               </button>
@@ -429,16 +429,16 @@ export function DashboardWorkspace({
           {/* Quick Draft Card */}
           <form
             onSubmit={handleQuickDraft}
-            className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-6"
+            className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-6"
           >
-            <h2 className="font-display text-[19px] font-bold text-[#1A1233]">
+            <h2 className="font-display text-[19px] font-bold text-[#F4F1FA]">
               Quick draft
             </h2>
 
             <div>
               <label
                 htmlFor="quick-draft-title"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]"
               >
                 Headline
               </label>
@@ -448,14 +448,14 @@ export function DashboardWorkspace({
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
                 placeholder="BGIS 2026 Lan Finals Breakdown..."
-                className="h-11 w-full rounded-lg border border-[#8F84B3] bg-[#FFFFFF] px-3.5 text-sm text-[#1A1233] placeholder-[#5C5575]"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA] placeholder-[#8B82A8]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="quick-draft-game"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]"
               >
                 Game
               </label>
@@ -463,7 +463,7 @@ export function DashboardWorkspace({
                 id="quick-draft-game"
                 value={draftGame}
                 onChange={(e) => setDraftGame(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#8F84B3] bg-[#FFFFFF] px-3.5 text-sm text-[#1A1233]"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
               >
                 {games.map((g) => (
                   <option key={g.id} value={g.slug}>
@@ -476,7 +476,7 @@ export function DashboardWorkspace({
             <div>
               <label
                 htmlFor="quick-draft-notes"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]"
               >
                 Summary
               </label>
@@ -486,12 +486,12 @@ export function DashboardWorkspace({
                 value={draftExcerpt}
                 onChange={(e) => setDraftExcerpt(e.target.value)}
                 placeholder="Key roster angles, tournament standings..."
-                className="w-full rounded-lg border border-[#8F84B3] bg-[#FFFFFF] p-3 text-sm text-[#1A1233] placeholder-[#5C5575]"
+                className="w-full rounded-lg border border-[#3B305E] bg-[#130F21] p-3 text-sm text-[#F4F1FA] placeholder-[#8B82A8]"
               />
             </div>
 
             {draftNotice && (
-              <p className="rounded-lg bg-[#DDF3E8] px-3 py-2 text-xs font-semibold text-[#12694A]">
+              <p className="rounded-lg bg-[#123828] px-3 py-2 text-xs font-semibold text-[#6EE7B7]">
                 {draftNotice}
               </p>
             )}
@@ -523,7 +523,7 @@ export function DashboardWorkspace({
             </svg>
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFC93C] px-2.5 py-1 text-xs font-bold text-[#231048]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFC93C] px-2.5 py-1 text-xs font-bold text-[#E9E4F5]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#231048]" />
                   Next Recording
                 </span>
@@ -540,7 +540,7 @@ export function DashboardWorkspace({
               <button
                 type="button"
                 onClick={() => setRecordingModalOpen(true)}
-                className="mt-5 h-11 w-full rounded-lg bg-[#FFC93C] text-sm font-bold text-[#231048] transition hover:bg-[#FFFFFF]"
+                className="mt-5 h-11 w-full rounded-lg bg-[#FFC93C] text-sm font-bold text-[#E9E4F5] transition hover:bg-[#130F21]"
               >
                 Open studio rundown
               </button>
@@ -564,17 +564,17 @@ export function DashboardWorkspace({
           </button>
         }
       >
-        <div className="space-y-3 text-sm text-[#1A1233]">
-          <div className="rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+        <div className="space-y-3 text-sm text-[#F4F1FA]">
+          <div className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Segment 1 · 00:00 – 18:00
             </p>
             <p className="mt-1 font-semibold">
               BGIS 2026 Grand Finals Map Breakdown &amp; Drop Spot Shifts
             </p>
           </div>
-          <div className="rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+          <div className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Segment 2 · 18:00 – 38:00
             </p>
             <p className="mt-1 font-semibold">

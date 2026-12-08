@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 import { serve } from '@hono/node-server'
 
 const rootEnv = path.resolve(process.cwd(), '../.env')
@@ -21,6 +22,26 @@ import {
 } from '../services/store'
 
 const app = new Hono()
+
+app.use('*', cors())
+
+app.get('/', (c) => {
+  return c.json({
+    ok: true,
+    service: 'esportstalks-backend',
+    endpoints: [
+      '/health',
+      '/api/v1/shell',
+      '/api/v1/articles',
+      '/api/v1/tournaments',
+      '/api/v1/teams',
+      '/api/v1/players',
+      '/api/v1/rankings',
+      '/api/v1/transfers',
+      '/api/v1/live',
+    ],
+  })
+})
 
 app.get('/health', (c) => {
   return c.json({
@@ -61,7 +82,11 @@ app.get('/api/v1/live', async (c) => c.json(await getLiveStreamsList()))
 
 const port = Number(process.env.BACKEND_PORT ?? 4000)
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('server.ts')) {
+if (
+  !process.env.VERCEL &&
+  (import.meta.url === `file://${process.argv[1]}` ||
+    process.argv[1]?.endsWith('server.ts'))
+) {
   console.log(`EsportsTalks Backend API listening on http://localhost:${port}`)
   serve({ fetch: app.fetch, port })
 }

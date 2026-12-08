@@ -18,8 +18,8 @@ export default async function CmsNewsPage() {
     <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">Newsroom</h1>
-          <p className="text-xs text-[#5C5575]">
+          <h1 className="text-2xl font-black text-[#F4F1FA]">Newsroom</h1>
+          <p className="text-xs text-[#A79EC2]">
             Write, edit, and push breaking news straight to the live frontend.
           </p>
         </div>

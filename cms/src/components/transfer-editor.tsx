@@ -14,6 +14,7 @@ export function TransferEditor({
   const [toTeamId, setToTeamId] = useState(teams[0]?.id ?? '')
   const [credibility, setCredibility] = useState('official')
   const [summary, setSummary] = useState('')
+  const [sourceUrl, setSourceUrl] = useState('')
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
   async function onSubmit(e: React.FormEvent) {
@@ -29,6 +30,7 @@ export function TransferEditor({
         toTeamId: toTeamId || null,
         credibility,
         summary: summary || 'Roster move logged via EsportsTalks CMS.',
+        sourceUrl: sourceUrl || null,
       }),
     })
     const data = (await res.json()) as { error?: string }
@@ -40,20 +42,20 @@ export function TransferEditor({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
+      className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
     >
-      <h2 className="text-sm font-bold text-[#1A1233]">
+      <h2 className="text-sm font-bold text-[#F4F1FA]">
         1-Click Rostermania Transfer
       </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Player
           </label>
           <select
             value={playerId}
             onChange={(e) => setPlayerId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             {players.map((p) => (
               <option key={p.id} value={p.id}>
@@ -63,13 +65,13 @@ export function TransferEditor({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Destination Team
           </label>
           <select
             value={toTeamId}
             onChange={(e) => setToTeamId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             <option value="">Release to Free Agency</option>
             {teams.map((t) => (
@@ -80,13 +82,13 @@ export function TransferEditor({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Status
           </label>
           <select
             value={credibility}
             onChange={(e) => setCredibility(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             <option value="official">Official</option>
             <option value="confirmed">Confirmed</option>
@@ -94,16 +96,32 @@ export function TransferEditor({
           </select>
         </div>
       </div>
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
-          Transfer Headline / Note
-        </label>
-        <input
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          placeholder="e.g. Signed ahead of BMPS 2026 Finals"
-          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
-        />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
+            Proof / Official Announcement URL (Required for Official/Confirmed)
+          </label>
+          <input
+            type="url"
+            required={credibility !== 'rumor'}
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+            placeholder="https://x.com/... or https://instagram.com/..."
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
+            Transfer Headline / Note
+          </label>
+          <input
+            required
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            placeholder="e.g. Signed ahead of BMPS 2026 Finals"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+          />
+        </div>
       </div>
       <div className="flex items-center gap-4">
         <button
@@ -113,7 +131,7 @@ export function TransferEditor({
           Log Transfer
         </button>
         {statusMsg && (
-          <span className="text-xs text-[#6B2CD9]">{statusMsg}</span>
+          <span className="text-xs text-[#C4B5FD]">{statusMsg}</span>
         )}
       </div>
     </form>

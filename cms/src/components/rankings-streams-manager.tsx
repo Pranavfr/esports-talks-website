@@ -231,11 +231,11 @@ export function RankingsStreamsManager({
       {/* Publish Rankings Snapshot */}
       <form
         onSubmit={onPublishRanking}
-        className="space-y-4 rounded-2xl border border-[#DCD6EC] bg-[#FFFFFF] p-6 shadow-sm"
+        className="space-y-4 rounded-2xl border border-[#2A2244] bg-[#130F21] p-6 shadow-sm"
       >
-        <div className="flex items-center gap-2 border-b border-[#EFEBF9] pb-3">
-          <BarChart3 className="h-4 w-4 text-[#6B2CD9]" />
-          <h2 className="text-sm font-bold text-[#1A1233]">
+        <div className="flex items-center gap-2 border-b border-[#231B3B] pb-3">
+          <BarChart3 className="h-4 w-4 text-[#C4B5FD]" />
+          <h2 className="text-sm font-bold text-[#F4F1FA]">
             Publish Ranking Snapshot (Official Circuit / ET Power Index)
           </h2>
         </div>
@@ -244,7 +244,7 @@ export function RankingsStreamsManager({
           <select
             value={gameId}
             onChange={(e) => setGameId(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             {games.map((g) => (
               <option key={g.id} value={g.id}>
@@ -257,7 +257,7 @@ export function RankingsStreamsManager({
             onChange={(e) =>
               setBoardType(e.target.value as 'teams' | 'players')
             }
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             <option value="teams">Teams Leaderboard</option>
             <option value="players">Players Leaderboard</option>
@@ -267,14 +267,14 @@ export function RankingsStreamsManager({
             placeholder="Circuit (e.g. ET Power Index)"
             value={circuitName}
             onChange={(e) => setCircuitName(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             required
             placeholder="Label (e.g. Q4 Split)"
             value={snapshotLabel}
             onChange={(e) => setSnapshotLabel(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             type="number"
@@ -283,7 +283,7 @@ export function RankingsStreamsManager({
             value={decayPercent}
             onChange={(e) => setDecayPercent(Number(e.target.value))}
             placeholder="Decay %"
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
         </div>
 
@@ -303,7 +303,7 @@ export function RankingsStreamsManager({
                   setRows(next)
                 }}
                 placeholder="Rank #"
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-2 text-xs text-[#F4F1FA]"
               />
               {boardType === 'teams' ? (
                 <select
@@ -313,7 +313,7 @@ export function RankingsStreamsManager({
                     next[idx] = { ...row, teamId: e.target.value }
                     setRows(next)
                   }}
-                  className="md:col-span-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
+                  className="md:col-span-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-2 text-xs text-[#F4F1FA]"
                 >
                   <option value="">Select Team...</option>
                   {gameTeams.map((t) => (
@@ -330,7 +330,7 @@ export function RankingsStreamsManager({
                     next[idx] = { ...row, playerId: e.target.value }
                     setRows(next)
                   }}
-                  className="md:col-span-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
+                  className="md:col-span-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-2 text-xs text-[#F4F1FA]"
                 >
                   <option value="">Select Player...</option>
                   {gamePlayers.map((p) => (
@@ -350,7 +350,7 @@ export function RankingsStreamsManager({
                   setRows(next)
                 }}
                 placeholder="Points"
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 type="number"
@@ -362,12 +362,12 @@ export function RankingsStreamsManager({
                   setRows(next)
                 }}
                 placeholder="Events"
-                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
+                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-2 text-xs text-[#F4F1FA]"
               />
               <button
                 type="button"
                 onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-                className="rounded-lg border border-[#F2C6CE] bg-[#FBE0E4] px-2.5 py-2 text-xs font-semibold text-[#B3223A]"
+                className="rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-2.5 py-2 text-xs font-semibold text-[#FCA5A5]"
               >
                 Remove
               </button>
@@ -388,7 +388,7 @@ export function RankingsStreamsManager({
                 },
               ])
             }
-            className="inline-flex items-center gap-1 rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] px-3 py-1.5 text-xs font-semibold text-[#1A1233]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Row
@@ -403,7 +403,7 @@ export function RankingsStreamsManager({
           >
             {savingRank ? 'Publishing...' : 'Publish Ranking Snapshot'}
           </button>
-          {rankMsg && <span className="text-xs text-[#6B2CD9]">{rankMsg}</span>}
+          {rankMsg && <span className="text-xs text-[#C4B5FD]">{rankMsg}</span>}
         </div>
       </form>
 
@@ -412,19 +412,19 @@ export function RankingsStreamsManager({
         {rankings.map((snap) => (
           <div
             key={snap.id}
-            className="space-y-2 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4"
+            className="space-y-2 rounded-xl border border-[#2A2244] bg-[#130F21] p-4"
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-bold text-[#1A1233]">
+                <p className="font-bold text-[#F4F1FA]">
                   {snap.gameName} · {snap.circuitName}
                 </p>
-                <p className="text-xs text-[#5C5575]">
+                <p className="text-xs text-[#A79EC2]">
                   {snap.snapshotLabel} ({snap.boardType})
                 </p>
               </div>
               {snap.isLatest && (
-                <span className="rounded bg-[#DDF5E8] px-2 py-0.5 text-[10px] font-bold text-[#146B3E]">
+                <span className="rounded bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
                   LIVE BOARD
                 </span>
               )}
@@ -433,12 +433,12 @@ export function RankingsStreamsManager({
               {snap.entries.slice(0, 5).map((e) => (
                 <div
                   key={e.id}
-                  className="flex justify-between rounded bg-[#F9F8FD] px-2.5 py-1"
+                  className="flex justify-between rounded bg-[#171228] px-2.5 py-1"
                 >
                   <span>
                     #{e.rank} {e.teamName ?? e.playerIgn ?? 'Entry'}
                   </span>
-                  <strong className="text-[#6B2CD9]">{e.points} pts</strong>
+                  <strong className="text-[#C4B5FD]">{e.points} pts</strong>
                 </div>
               ))}
             </div>
@@ -447,10 +447,10 @@ export function RankingsStreamsManager({
       </div>
 
       {/* Live Streams Manager */}
-      <div className="space-y-4 rounded-2xl border border-[#DCD6EC] bg-[#FFFFFF] p-6 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-[#EFEBF9] pb-3">
-          <Radio className="h-4 w-4 text-[#B3223A]" />
-          <h2 className="text-sm font-bold text-[#1A1233]">
+      <div className="space-y-4 rounded-2xl border border-[#2A2244] bg-[#130F21] p-6 shadow-sm">
+        <div className="flex items-center gap-2 border-b border-[#231B3B] pb-3">
+          <Radio className="h-4 w-4 text-[#FCA5A5]" />
+          <h2 className="text-sm font-bold text-[#F4F1FA]">
             Live Tournament Broadcast Streams ({streams.length})
           </h2>
         </div>
@@ -461,12 +461,12 @@ export function RankingsStreamsManager({
             placeholder="Stream Title (e.g. BGIS 2026 Grand Finals Day 1)"
             value={streamTitle}
             onChange={(e) => setStreamTitle(e.target.value)}
-            className="md:col-span-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="md:col-span-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <select
             value={streamTournamentId}
             onChange={(e) => setStreamTournamentId(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             <option value="">Link Tournament (optional)</option>
             {tournaments.map((t) => (
@@ -482,7 +482,7 @@ export function RankingsStreamsManager({
                 e.target.value as 'youtube' | 'twitch' | 'kick' | 'loco'
               )
             }
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             <option value="youtube">YouTube</option>
             <option value="twitch">Twitch</option>
@@ -494,7 +494,7 @@ export function RankingsStreamsManager({
             placeholder="Channel Name"
             value={channelName}
             onChange={(e) => setChannelName(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             type="number"
@@ -502,7 +502,7 @@ export function RankingsStreamsManager({
             value={currentViewers}
             onChange={(e) => setCurrentViewers(Number(e.target.value))}
             placeholder="Current Viewers"
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             required
@@ -510,7 +510,7 @@ export function RankingsStreamsManager({
             placeholder="Embed URL (https://www.youtube.com/embed/...)"
             value={embedUrl}
             onChange={(e) => setEmbedUrl(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             required
@@ -518,9 +518,9 @@ export function RankingsStreamsManager({
             placeholder="Watch URL (https://youtube.com/watch?v=...)"
             value={streamUrl}
             onChange={(e) => setStreamUrl(e.target.value)}
-            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
-          <div className="flex items-center gap-4 text-xs text-[#1A1233]">
+          <div className="flex items-center gap-4 text-xs text-[#F4F1FA]">
             <label className="flex items-center gap-1.5">
               <input
                 type="checkbox"
@@ -546,7 +546,7 @@ export function RankingsStreamsManager({
               Add Live Stream
             </button>
             {streamMsg && (
-              <span className="text-xs text-[#6B2CD9]">{streamMsg}</span>
+              <span className="text-xs text-[#C4B5FD]">{streamMsg}</span>
             )}
           </div>
         </form>
@@ -555,11 +555,11 @@ export function RankingsStreamsManager({
           {streams.map((s) => (
             <div
               key={s.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DCD6EC] bg-[#F9F8FD] px-3 py-2.5 text-xs"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2A2244] bg-[#171228] px-3 py-2.5 text-xs"
             >
               <div>
-                <p className="font-bold text-[#1A1233]">{s.title}</p>
-                <p className="text-[#5C5575]">
+                <p className="font-bold text-[#F4F1FA]">{s.title}</p>
+                <p className="text-[#A79EC2]">
                   {s.platform.toUpperCase()} · {s.channelName}
                   {s.tournamentName ? ` · ${s.tournamentName}` : ''}
                 </p>
@@ -570,8 +570,8 @@ export function RankingsStreamsManager({
                   onClick={() => onToggleStreamLive(s)}
                   className={`rounded px-2.5 py-1 text-[11px] font-bold ${
                     s.isLive
-                      ? 'bg-[#FBE0E4] text-[#B3223A]'
-                      : 'bg-[#F5F3FA] text-[#5C5575]'
+                      ? 'bg-[#3A121B] text-[#FCA5A5]'
+                      : 'bg-[#1A142D] text-[#A79EC2]'
                   }`}
                 >
                   {s.isLive ? '● LIVE (Click to End)' : 'Offline'}
@@ -579,7 +579,7 @@ export function RankingsStreamsManager({
                 <button
                   type="button"
                   onClick={() => onDeleteStream(s.id)}
-                  className="rounded border border-[#F2C6CE] bg-[#FBE0E4] p-1 text-[#B3223A]"
+                  className="rounded border border-[#5C1D2B] bg-[#3A121B] p-1 text-[#FCA5A5]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

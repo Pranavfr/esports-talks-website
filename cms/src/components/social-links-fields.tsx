@@ -90,8 +90,8 @@ export function SocialLinksFields({
   onChange: (next: SocialProfiles) => void
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+    <div className="space-y-2 rounded-lg border border-[#2A2244] bg-[#1A142D] p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
         Social Media Links
       </p>
       <div className="space-y-2">
@@ -99,7 +99,7 @@ export function SocialLinksFields({
           <div key={key} className="flex items-center gap-2">
             <span
               title={label}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#231048]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#2A2244] bg-[#130F21] text-[#E9E4F5]"
             >
               <Icon className="h-4 w-4" />
             </span>
@@ -110,7 +110,7 @@ export function SocialLinksFields({
                 onChange({ ...socials, [key]: e.target.value })
               }
               placeholder={placeholder}
-              className="h-10 min-w-0 flex-1 rounded-lg border border-[#8F84B3] bg-[#FFFFFF] px-3 text-xs text-[#1A1233] placeholder-[#5C5575]"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
             />
           </div>
         ))}
@@ -134,7 +134,7 @@ export function SocialIconsRow({ socials }: { socials?: SocialProfiles | null })
           rel="noreferrer"
           title={label}
           aria-label={label}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DCD6EC] bg-[#EEE7FB] text-[#231048] transition hover:bg-[#6B2CD9] hover:text-white"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#2A2244] bg-[#231B3B] text-[#E9E4F5] transition hover:bg-[#6B2CD9] hover:text-white"
         >
           <Icon className="h-3.5 w-3.5" />
         </a>

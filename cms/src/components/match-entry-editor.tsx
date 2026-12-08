@@ -1,21 +1,50 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { scoreBrEntry } from '@esportstalks/backend/points'
 import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
+
+interface GameMapMeta {
+  id: string
+  slug: string
+  engineType: string
+  mapPool: string[]
+}
 
 export function MatchEntryEditor({
   tournaments,
   teams,
+  games = [],
 }: {
   tournaments: DemoTournament[]
   teams: DemoTeam[]
+  games?: GameMapMeta[]
 }) {
-  const [tournamentId, setTournamentId] = useState(tournaments[0]?.id ?? '')
-  const [title, setTitle] = useState('Match 13 · Erangel')
-  const [mapName, setMapName] = useState('Erangel')
-  const [rows, setRows] = useState(
-    teams.slice(0, 8).map((t, idx) => ({
+  const brTournaments = tournaments.filter((t) => {
+    const g = games.find((x) => x.slug === t.gameSlug)
+    return !g || g.engineType === 'battle_royale'
+  })
+  const initialTournament = brTournaments[0] ?? tournaments[0]
+  const [tournamentId, setTournamentId] = useState(initialTournament?.id ?? '')
+
+  const selectedTournament =
+    tournaments.find((t) => t.id === tournamentId) ?? initialTournament
+  const selectedGame = games.find(
+    (g) => g.slug === selectedTournament?.gameSlug
+  )
+  const gameMaps =
+    selectedGame?.mapPool && selectedGame.mapPool.length > 0
+      ? selectedGame.mapPool
+      : ['Erangel', 'Miramar', 'Sanhok', 'Rondo']
+  const gameTeams = teams.filter(
+    (t) => !selectedTournament || t.gameSlug === selectedTournament.gameSlug
+  )
+
+  const [title, setTitle] = useState('Match 1')
+  const [mapName, setMapName] = useState(gameMaps[0] ?? 'Erangel')
+  const [rows, setRows] = useState(() =>
+    gameTeams.slice(0, 16).map((t, idx) => ({
       teamId: t.id,
       teamName: t.name,
       placement: idx + 1,
@@ -24,6 +53,27 @@ export function MatchEntryEditor({
   )
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
+  function handleTournamentChange(nextId: string) {
+    setTournamentId(nextId)
+    const nextT = tournaments.find((t) => t.id === nextId)
+    const nextG = games.find((g) => g.slug === nextT?.gameSlug)
+    const nextMaps =
+      nextG?.mapPool && nextG.mapPool.length > 0
+        ? nextG.mapPool
+        : ['Erangel', 'Miramar', 'Sanhok', 'Rondo']
+    setMapName(nextMaps[0] ?? 'Erangel')
+    const nextTeams = teams.filter((t) => !nextT || t.gameSlug === nextT.gameSlug)
+    setRows(
+      nextTeams.slice(0, 16).map((t, idx) => ({
+        teamId: t.id,
+        teamName: t.name,
+        placement: idx + 1,
+        elims: 0,
+      }))
+    )
+    setStatusMsg(null)
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setStatusMsg(null)
@@ -31,6 +81,7 @@ export function MatchEntryEditor({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        mode: 'br',
         tournamentId,
         title,
         mapName,
@@ -51,17 +102,32 @@ export function MatchEntryEditor({
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5 sm:grid-cols-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2A2244] bg-[#1A142D] px-4 py-2.5 text-xs text-[#C4B5FD]">
+        <span>
+          For Series/Bracket games (Valorant/CS2/etc.), player kills, stages, or
+          match edits, open the tournament&apos;s Full Match Desk.
+        </span>
+        {tournamentId && (
+          <Link
+            href={`/tournaments/${tournamentId}`}
+            className="font-bold text-white underline"
+          >
+            Open Unified Match Desk →
+          </Link>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Tournament
           </label>
           <select
             value={tournamentId}
-            onChange={(e) => setTournamentId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            onChange={(e) => handleTournamentChange(e.target.value)}
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
-            {tournaments.map((t) => (
+            {brTournaments.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.shortName} ({t.gameSlug.toUpperCase()})
               </option>
@@ -69,64 +135,64 @@ export function MatchEntryEditor({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Match Title
           </label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Map
           </label>
           <select
             value={mapName}
             onChange={(e) => setMapName(e.target.value)}
-            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
-            <option>Erangel</option>
-            <option>Miramar</option>
-            <option>Sanhok</option>
-            <option>Rondo</option>
-            <option>Vikendi</option>
+            {gameMaps.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
           </select>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#DCD6EC] bg-[#FFFFFF]">
+      <div className="overflow-x-auto rounded-xl border border-[#2A2244] bg-[#130F21]">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#DCD6EC] bg-[#F5F3FA] text-[11px] font-bold uppercase text-[#6B2CD9]">
+          <thead className="border-b border-[#2A2244] bg-[#1A142D] text-[11px] font-bold uppercase text-[#C4B5FD]">
             <tr>
-              <th className="px-4 py-3">Team</th>
+              <th className="px-4 py-3">Team ({selectedTournament?.gameSlug.toUpperCase()})</th>
               <th className="px-4 py-3">Placement (#)</th>
               <th className="px-4 py-3">Elims</th>
               <th className="px-4 py-3 text-right">Place Pts</th>
               <th className="px-4 py-3 text-right">Total Pts</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DCD6EC]">
+          <tbody className="divide-y divide-[#2A2244]">
             {rows.map((r, i) => {
               const preview = scoreBrEntry(r.placement, r.elims)
               return (
                 <tr key={r.teamId}>
-                  <td className="px-4 py-2.5 font-semibold text-[#1A1233]">
+                  <td className="px-4 py-2.5 font-semibold text-[#F4F1FA]">
                     {r.teamName}
                   </td>
                   <td className="px-4 py-2.5">
                     <input
                       type="number"
                       min={1}
-                      max={24}
+                      max={32}
                       value={r.placement}
                       onChange={(e) => {
                         const next = [...rows]
                         next[i] = { ...r, placement: Number(e.target.value) }
                         setRows(next)
                       }}
-                      className="w-20 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1 text-[#1A1233]"
+                      className="w-20 rounded-lg border border-[#2A2244] bg-[#0D0A18] px-2.5 py-1 text-[#F4F1FA]"
                     />
                   </td>
                   <td className="px-4 py-2.5">
@@ -140,13 +206,13 @@ export function MatchEntryEditor({
                         next[i] = { ...r, elims: Number(e.target.value) }
                         setRows(next)
                       }}
-                      className="w-20 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1 text-[#1A1233]"
+                      className="w-20 rounded-lg border border-[#2A2244] bg-[#0D0A18] px-2.5 py-1 text-[#F4F1FA]"
                     />
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-[#1A1233]">
+                  <td className="px-4 py-2.5 text-right font-mono text-[#F4F1FA]">
                     {preview.placementPoints} {preview.isWwcd ? '🍗' : ''}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-black text-[#1A1233]">
+                  <td className="px-4 py-2.5 text-right font-mono font-black text-[#F4F1FA]">
                     {preview.totalPoints}
                   </td>
                 </tr>
@@ -164,7 +230,7 @@ export function MatchEntryEditor({
           Save Match &amp; Recalculate Standings
         </button>
         {statusMsg && (
-          <span className="text-xs text-[#6B2CD9]">{statusMsg}</span>
+          <span className="text-xs text-[#C4B5FD]">{statusMsg}</span>
         )}
       </div>
     </form>

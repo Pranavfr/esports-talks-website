@@ -268,6 +268,12 @@ export const createTournamentSchema = z
     bannerUrl: optionalUrlSchema,
     formatSummary: z.string().trim().max(1000).optional().nullable(),
     sourceUrl: optionalUrlSchema,
+    scoringRules: z
+      .object({
+        elimPoints: z.number().int().min(0).max(50),
+        placementPoints: z.record(z.string(), z.number().int().min(0)),
+      })
+      .optional(),
     startsAt: z.string().trim().optional().nullable(),
     endsAt: z.string().trim().optional().nullable(),
     isFeatured: z.boolean().default(false),
@@ -461,4 +467,80 @@ export const upsertNavItemSchema = z.object({
   sortOrder: z.number().int().min(0).default(0),
   isVisible: z.boolean().default(true),
   openInNewTab: z.boolean().default(false),
+})
+
+export const tournamentStageUpsertSchema = z.object({
+  id: z.string().uuid().optional(),
+  tournamentId: z.string().uuid(),
+  name: z.string().trim().min(2, 'Stage name required').max(80),
+  stageType: z
+    .enum(['lobby_points', 'bracket', 'swiss', 'group_stage'])
+    .default('lobby_points'),
+  qualifyCount: z.number().int().min(1).max(128).nullable().optional(),
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+})
+
+const matchPlayerStatInputSchema = z.object({
+  playerId: z.string().uuid(),
+  teamId: z.string().uuid().nullable().optional(),
+  elims: z.number().int().min(0).default(0),
+  assists: z.number().int().min(0).default(0),
+  damage: z.number().int().min(0).default(0),
+  isMvp: z.boolean().default(false),
+})
+
+export const brMatchSaveSchema = z.object({
+  matchId: z.string().uuid().optional(),
+  tournamentId: z.string().uuid(),
+  stageId: z.string().uuid().nullable().optional(),
+  groupName: z.string().trim().max(60).nullable().optional(),
+  title: z.string().trim().min(2, 'Match title required').max(120),
+  mapName: z.string().trim().max(60).nullable().optional(),
+  status: z.enum(['scheduled', 'live', 'completed']).default('completed'),
+  streamUrl: optionalUrlSchema,
+  entries: z
+    .array(
+      z.object({
+        teamId: z.string().uuid(),
+        placement: z.number().int().min(1).max(64),
+        elims: z.number().int().min(0).max(100),
+      })
+    )
+    .min(1, 'Add at least 1 team entry'),
+  playerStats: z.array(matchPlayerStatInputSchema).default([]),
+})
+
+export const seriesMatchSaveSchema = z.object({
+  matchId: z.string().uuid().optional(),
+  tournamentId: z.string().uuid(),
+  stageId: z.string().uuid().nullable().optional(),
+  groupName: z.string().trim().max(60).nullable().optional(),
+  title: z.string().trim().min(2, 'Match title required').max(120),
+  status: z.enum(['scheduled', 'live', 'completed']).default('completed'),
+  streamUrl: optionalUrlSchema,
+  teamAId: z.string().uuid(),
+  teamBId: z.string().uuid(),
+  teamAScore: z.number().int().min(0).max(20),
+  teamBScore: z.number().int().min(0).max(20),
+  seriesDetails: z
+    .object({
+      maps: z
+        .array(
+          z.object({
+            map: z.string().trim().min(1).max(60),
+            teamA: z.number().int().min(0).max(99),
+            teamB: z.number().int().min(0).max(99),
+          })
+        )
+        .default([]),
+    })
+    .default({ maps: [] }),
+  playerStats: z.array(matchPlayerStatInputSchema).default([]),
+})
+
+export const reviewActionSchema = z.object({
+  id: z.string().uuid(),
+  decision: z.enum(['approved', 'rejected']),
+  reviewNote: z.string().trim().max(500).optional().nullable(),
 })
