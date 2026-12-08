@@ -49,6 +49,22 @@ export function SiteHeader({ shell }: { shell: PublicShellData }) {
                 )}
               </Link>
             ))}
+            {!headerLinks.some((l) => l.href === '/orgs') && (
+              <Link
+                href="/orgs"
+                className="text-sm font-semibold text-purple-100/80 transition hover:text-white"
+              >
+                Orgs
+              </Link>
+            )}
+            {!headerLinks.some((l) => l.href === '/creators') && (
+              <Link
+                href="/creators"
+                className="text-sm font-semibold text-purple-100/80 transition hover:text-white"
+              >
+                Creators
+              </Link>
+            )}
           </nav>
         </div>
 

@@ -11,6 +11,8 @@ interface SearchItem {
 }
 
 interface SearchResults {
+  orgs?: SearchItem[]
+  creators?: SearchItem[]
   teams: SearchItem[]
   players: SearchItem[]
   tournaments: SearchItem[]
@@ -113,6 +115,8 @@ export function CommandSearch() {
                 <>
                   {(
                     [
+                      ['Organizations', results.orgs ?? []],
+                      ['Creators', results.creators ?? []],
                       ['Tournaments', results.tournaments],
                       ['Teams', results.teams],
                       ['Players', results.players],

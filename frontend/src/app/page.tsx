@@ -36,6 +36,13 @@ export default async function HomePage() {
     <div className="space-y-10">
       {/* Hero Banner */}
       <section className="relative overflow-hidden rounded-3xl border border-purple-500/25 bg-gradient-to-br from-[#1A0B36] via-[#0D061B] to-[#080411] p-6 sm:p-10">
+        {settings.heroBannerUrl && (
+          <img
+            src={settings.heroBannerUrl}
+            alt={settings.heroHeadline}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+          />
+        )}
         <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/35 bg-purple-600/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-purple-200">

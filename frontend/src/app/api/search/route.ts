@@ -4,22 +4,43 @@ import {
   getPlayersList,
   getTournamentsList,
   getPublishedArticles,
+  getPublicOrgsList,
+  getPublicCreatorsList,
 } from '@esportstalks/backend'
 
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase()
 
-  const [teams, players, tournaments, articles] = await Promise.all([
-    getTeamsList(),
-    getPlayersList(),
-    getTournamentsList(),
-    getPublishedArticles(),
-  ])
+  const [teams, players, tournaments, articles, orgs, creators] =
+    await Promise.all([
+      getTeamsList(),
+      getPlayersList(),
+      getTournamentsList(),
+      getPublishedArticles(),
+      getPublicOrgsList(),
+      getPublicCreatorsList(),
+    ])
 
   const match = (text: string | null | undefined) =>
     !q || (text ?? '').toLowerCase().includes(q)
 
   return NextResponse.json({
+    orgs: orgs
+      .filter((o) => match(o.name) || match(o.shortCode))
+      .slice(0, 5)
+      .map((o) => ({
+        title: o.name,
+        subtitle: `[${o.shortCode}] · ${o.playersCount} players · ${o.creatorsCount} creators`,
+        href: `/orgs/${o.slug}`,
+      })),
+    creators: creators
+      .filter((c) => match(c.name) || match(c.orgName) || match(c.category))
+      .slice(0, 5)
+      .map((c) => ({
+        title: c.name,
+        subtitle: `${c.category}${c.orgShortCode ? ` · [${c.orgShortCode}]` : ' · Independent'}`,
+        href: c.orgSlug ? `/orgs/${c.orgSlug}` : '/creators',
+      })),
     teams: teams
       .filter((t) => match(t.name) || match(t.tag))
       .slice(0, 6)

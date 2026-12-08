@@ -108,6 +108,7 @@ export interface TransferData {
   transferType: string
   credibility: string
   summary: string
+  sourceUrl?: string | null
   announcedAt: string
 }
 

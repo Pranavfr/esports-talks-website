@@ -8,7 +8,7 @@ if (fs.existsSync(rootEnv)) {
 }
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  ...(process.env.VERCEL ? {} : { output: 'standalone' }),
   transpilePackages: ['@esportstalks/backend'],
   serverExternalPackages: ['pg', '@aws-sdk/client-s3'],
   images: {
