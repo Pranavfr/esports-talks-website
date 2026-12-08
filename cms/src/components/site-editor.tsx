@@ -172,7 +172,7 @@ export function SiteEditor({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <form onSubmit={onSave} className="space-y-6">
         <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 md:grid-cols-3">
           <div>

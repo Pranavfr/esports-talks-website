@@ -12,7 +12,7 @@ export default async function CmsPagesManager() {
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-black text-[#F4F1FA]">Dynamic Pages</h1>
           <p className="text-xs text-[#A79EC2]">

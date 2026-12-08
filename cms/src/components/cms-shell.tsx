@@ -300,7 +300,7 @@ export function CmsShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-8">
-          <div className="mx-auto max-w-[1360px]">{children}</div>
+          <div className="mx-auto max-w-[1360px] space-y-6">{children}</div>
         </main>
       </div>
     </div>

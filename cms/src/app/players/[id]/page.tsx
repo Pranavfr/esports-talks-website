@@ -28,7 +28,7 @@ export default async function CmsPlayerDetailPage({
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="space-y-6">
         <Link
           href="/players"
           className="inline-block text-xs font-semibold text-[#C4B5FD] hover:text-[#FFFFFF]"

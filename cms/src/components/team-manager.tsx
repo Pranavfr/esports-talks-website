@@ -235,7 +235,7 @@ export function TeamManager({
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
         <div className="flex items-center gap-3">
           <span className="font-display text-base font-bold text-[#F4F1FA]">
             Active Team Accounts ({members.length})

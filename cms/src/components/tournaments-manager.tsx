@@ -202,7 +202,7 @@ export function TournamentsManager({
   return (
     <div className="space-y-6">
       {/* Tab Bar + Create CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6 py-2">
         <div className="flex flex-wrap items-center gap-6">
           <button
             type="button"
