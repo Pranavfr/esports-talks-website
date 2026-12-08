@@ -1,9 +1,9 @@
-import { drizzle } from 'drizzle-orm/postgres-js'
-import postgres from 'postgres'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { Pool } from 'pg'
 import * as schema from './schema/index'
 
 const globalForDb = globalThis as unknown as {
-  __etPgClient?: ReturnType<typeof postgres>
+  __etPgPool?: Pool
 }
 
 export function isDatabaseConfigured(): boolean {
@@ -21,14 +21,21 @@ export function getDb() {
     throw new Error('DATABASE_URL is not configured')
   }
 
-  if (!globalForDb.__etPgClient) {
-    globalForDb.__etPgClient = postgres(url, {
-      prepare: false,
+  if (!globalForDb.__etPgPool) {
+    const cleanUrl = url.replace(/[?&]sslmode=require/, '')
+    const isSupabase =
+      cleanUrl.includes('supabase.co') || cleanUrl.includes('supabase.com')
+
+    globalForDb.__etPgPool = new Pool({
+      connectionString: cleanUrl,
       max: 5,
+      idleTimeoutMillis: 20000,
+      connectionTimeoutMillis: 10000,
+      ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
     })
   }
 
-  return drizzle(globalForDb.__etPgClient, { schema })
+  return drizzle(globalForDb.__etPgPool, { schema })
 }
 
 export type Database = ReturnType<typeof getDb>

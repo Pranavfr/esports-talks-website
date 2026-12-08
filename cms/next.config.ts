@@ -10,7 +10,7 @@ if (fs.existsSync(rootEnv)) {
 const nextConfig: NextConfig = {
   output: 'standalone',
   transpilePackages: ['@esportstalks/backend'],
-  serverExternalPackages: ['postgres', '@aws-sdk/client-s3'],
+  serverExternalPackages: ['pg', '@aws-sdk/client-s3'],
   images: {
     unoptimized: true,
   },

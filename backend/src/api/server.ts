@@ -8,7 +8,7 @@ if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
 import { isDatabaseConfigured } from '../db/client'
-import { isR2Configured } from '../storage/r2'
+import { isR2Configured, isSupabaseStorageConfigured } from '../storage/r2'
 import {
   getPublicShellData,
   getPublishedArticles,
@@ -27,7 +27,11 @@ app.get('/health', (c) => {
     ok: true,
     service: 'esportstalks-backend',
     database: isDatabaseConfigured() ? 'postgres' : 'demo',
-    mediaStorage: isR2Configured() ? 'cloudflare-r2' : 'inline-fallback',
+    mediaStorage: isR2Configured()
+      ? 'cloudflare-r2'
+      : isSupabaseStorageConfigured()
+        ? 'supabase-storage'
+        : 'inline-fallback',
     timestamp: new Date().toISOString(),
   })
 })
