@@ -5,7 +5,6 @@ import {
   listTournamentTiers,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
 import { TournamentDeskManager } from '@/components/tournament-desk-manager'
 
 export const dynamic = 'force-dynamic'
@@ -26,31 +25,31 @@ export default async function CmsTournamentDeskPage({
   if (!desk) notFound()
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
-      <div className="space-y-5">
-        <Link
-          href="/tournaments"
-          className="inline-block text-xs font-semibold text-purple-300 hover:text-white"
-        >
-          ← Back to All Tournaments
-        </Link>
-
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
-            {desk.game?.name ?? 'Game'} · {desk.tournament.tier} ·{' '}
-            {desk.tournament.status}
-          </span>
-          <h1 className="mt-1 text-2xl font-black text-white">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+            Tournaments / {desk.game?.shortName ?? 'Game'} ·{' '}
+            {desk.tournament.tier} · {desk.tournament.status}
+          </p>
+          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
             {desk.tournament.name} — Mass Tournament Desk
           </h1>
-          <p className="text-xs text-purple-200/70">
+          <p className="mt-1 text-sm text-[#5C5575]">
             Add participating organizations/teams, auto-load their players, and
             mass-update positions, prizes, and kills in one click.
           </p>
         </div>
 
-        <TournamentDeskManager desk={desk} tiers={tiers} />
+        <Link
+          href="/tournaments"
+          className="inline-flex h-11 items-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-4 text-sm font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB]"
+        >
+          ← All Tournaments
+        </Link>
       </div>
-    </CmsShell>
+
+      <TournamentDeskManager desk={desk} tiers={tiers} />
+    </div>
   )
 }

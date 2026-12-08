@@ -122,35 +122,35 @@ export function OrgDetailManager({
     <div className="space-y-6">
       {/* Org Game Teams + Players Lists */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5">
-          <h2 className="text-sm font-bold text-white">
+        <div className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5">
+          <h2 className="text-sm font-bold text-[#1A1233]">
             Game Rosters / Teams ({org.teams.length})
           </h2>
           <div className="space-y-2 text-xs">
             {org.teams.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between rounded-xl border border-purple-500/15 bg-[#080412] px-3 py-2.5"
+                className="flex items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2.5"
               >
-                <span className="font-bold text-white">
+                <span className="font-bold text-[#1A1233]">
                   {t.name} [{t.tag}]
                 </span>
-                <span className="rounded bg-purple-600/30 px-2 py-0.5 text-[10px] font-bold text-purple-200">
+                <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white">
                   {t.gameName}
                 </span>
               </div>
             ))}
           </div>
 
-          <form onSubmit={onCreateTeam} className="space-y-2 border-t border-purple-500/15 pt-4">
-            <p className="text-xs font-bold text-purple-300">
+          <form onSubmit={onCreateTeam} className="space-y-2 border-t border-[#DCD6EC] pt-4">
+            <p className="text-xs font-bold text-[#6B2CD9]">
               + Add Roster in a Game
             </p>
             <div className="grid grid-cols-3 gap-2">
               <select
                 value={teamGameId}
                 onChange={(e) => setTeamGameId(e.target.value)}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-2 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
               >
                 {games.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -163,28 +163,28 @@ export function OrgDetailManager({
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
                 placeholder="Team Name"
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-2 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
               />
               <input
                 required
                 value={teamTag}
                 onChange={(e) => setTeamTag(e.target.value)}
                 placeholder="Tag"
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-2 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#1A1233]"
               />
             </div>
             <button
               type="submit"
-              className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500"
+              className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
             >
               Add Game Roster
             </button>
-            {teamMsg && <p className="text-xs text-purple-300">{teamMsg}</p>}
+            {teamMsg && <p className="text-xs text-[#6B2CD9]">{teamMsg}</p>}
           </form>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5">
-          <h2 className="text-sm font-bold text-white">
+        <div className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5">
+          <h2 className="text-sm font-bold text-[#1A1233]">
             Players Under {org.name} ({org.players.length})
           </h2>
           <div className="space-y-2 text-xs">
@@ -192,10 +192,10 @@ export function OrgDetailManager({
               <Link
                 key={p.id}
                 href={`/players/${p.id}`}
-                className="flex items-center justify-between rounded-xl border border-purple-500/15 bg-[#080412] px-3 py-2.5 hover:border-purple-400/50"
+                className="flex items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2.5 hover:border-[#6B2CD9]"
               >
-                <span className="font-bold text-white">{p.ign}</span>
-                <span className="text-purple-300">
+                <span className="font-bold text-[#1A1233]">{p.ign}</span>
+                <span className="text-[#6B2CD9]">
                   {p.gameName} · {p.role}
                 </span>
               </Link>
@@ -208,9 +208,9 @@ export function OrgDetailManager({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={onCreatePlayerUnderOrg}
-          className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#100822] p-5"
+          className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
         >
-          <h3 className="text-sm font-bold text-white">
+          <h3 className="text-sm font-bold text-[#1A1233]">
             + Create New Player Directly Under {org.name}
           </h3>
           <div className="grid grid-cols-2 gap-2">
@@ -222,7 +222,7 @@ export function OrgDetailManager({
                 const g = games.find((x) => x.id === gid)
                 if (g?.rolesSchema?.[0]) setRole(g.rolesSchema[0])
               }}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               {games.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -233,7 +233,7 @@ export function OrgDetailManager({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               {gameRoles.map((r) => (
                 <option key={r} value={r}>
@@ -248,36 +248,36 @@ export function OrgDetailManager({
               placeholder="Player IGN"
               value={ign}
               onChange={(e) => setIgn(e.target.value)}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             />
             <input
               placeholder="Real Name"
               value={realName}
               onChange={(e) => setRealName(e.target.value)}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             />
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500"
+            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
           >
             Create Player &amp; Link to Org
           </button>
-          {playerMsg && <p className="text-xs text-purple-300">{playerMsg}</p>}
+          {playerMsg && <p className="text-xs text-[#6B2CD9]">{playerMsg}</p>}
         </form>
 
         <form
           onSubmit={onAssignExisting}
-          className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#100822] p-5"
+          className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
         >
-          <h3 className="text-sm font-bold text-white">
+          <h3 className="text-sm font-bold text-[#1A1233]">
             + Sign Existing Player to {org.name} (With Proof)
           </h3>
           <div className="grid grid-cols-2 gap-2">
             <select
               value={assignPlayerId}
               onChange={(e) => setAssignPlayerId(e.target.value)}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               {allPlayers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -290,7 +290,7 @@ export function OrgDetailManager({
               value={assignRole}
               onChange={(e) => setAssignRole(e.target.value)}
               placeholder="Role in Org"
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             />
           </div>
           <input
@@ -298,22 +298,22 @@ export function OrgDetailManager({
             value={assignSourceUrl}
             onChange={(e) => setAssignSourceUrl(e.target.value)}
             placeholder="Proof URL (https://x.com/... or official post) — REQUIRED"
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             required
             value={assignSummary}
             onChange={(e) => setAssignSummary(e.target.value)}
             placeholder="Signing summary note"
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <button
             type="submit"
-            className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500"
+            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
           >
             Sign Player &amp; Update History
           </button>
-          {assignMsg && <p className="text-xs text-purple-300">{assignMsg}</p>}
+          {assignMsg && <p className="text-xs text-[#6B2CD9]">{assignMsg}</p>}
         </form>
       </div>
     </div>

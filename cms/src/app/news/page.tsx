@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getPublishedArticles, getPublicShellData } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
 import { NewsEditor } from '@/components/news-editor'
 
 export const dynamic = 'force-dynamic'
@@ -16,16 +15,16 @@ export default async function CmsNewsPage() {
   ])
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
+    <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-white">Newsroom</h1>
-          <p className="text-xs text-purple-200/70">
+          <h1 className="text-2xl font-black text-[#1A1233]">Newsroom</h1>
+          <p className="text-xs text-[#5C5575]">
             Write, edit, and push breaking news straight to the live frontend.
           </p>
         </div>
         <NewsEditor initialArticles={articles} games={shell.games} />
       </div>
-    </CmsShell>
+    </>
   )
 }

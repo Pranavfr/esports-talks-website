@@ -5,7 +5,6 @@ import {
   listOrgsWithDetails,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
 import { PlayersManager } from '@/components/players-manager'
 
 export const dynamic = 'force-dynamic'
@@ -26,13 +25,13 @@ export default async function CmsPlayersPage({
   ])
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
+    <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-white">
+          <h1 className="text-2xl font-black text-[#1A1233]">
             Players &amp; Career Lab
           </h1>
-          <p className="text-xs text-purple-200/70">
+          <p className="text-xs text-[#5C5575]">
             Assign players to any Game and Organization, track career tenures,
             and manage verified kills &amp; tournament stats.
           </p>
@@ -44,6 +43,6 @@ export default async function CmsPlayersPage({
           defaultGameId={gameId}
         />
       </div>
-    </CmsShell>
+    </>
   )
 }

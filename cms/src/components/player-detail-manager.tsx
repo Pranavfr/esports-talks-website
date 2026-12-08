@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import type { SocialProfiles } from '@esportstalks/backend'
+import { ImageUploadField } from '@/components/image-upload-field'
+import { SocialLinksFields } from '@/components/social-links-fields'
 
 interface PlayerDetail {
   id: string
@@ -13,6 +16,7 @@ interface PlayerDetail {
   dateOfBirth: string | null
   photoUrl: string | null
   bio: string | null
+  socials?: SocialProfiles
   gearConfig: {
     device?: string
     mouse?: string
@@ -131,6 +135,7 @@ export function PlayerDetailManager({
   const [editNationality, setEditNationality] = useState(player.nationality)
   const [editDob, setEditDob] = useState(player.dateOfBirth ?? '')
   const [editPhotoUrl, setEditPhotoUrl] = useState(player.photoUrl ?? '')
+  const [editSocials, setEditSocials] = useState<SocialProfiles>(player.socials ?? {})
   const [editBio, setEditBio] = useState(player.bio ?? '')
   const [editDevice, setEditDevice] = useState(player.gearConfig?.device ?? '')
   const [editLayout, setEditLayout] = useState(player.gearConfig?.controlLayout ?? '')
@@ -160,6 +165,7 @@ export function PlayerDetailManager({
         nationality: editNationality,
         dateOfBirth: editDob || null,
         photoUrl: editPhotoUrl || null,
+        socials: editSocials,
         bio: editBio || null,
         role: player.role,
         status: player.status,
@@ -286,35 +292,35 @@ export function PlayerDetailManager({
     <div className="space-y-6">
       {/* Career Totals Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-purple-500/20 bg-[#100822] p-4">
-          <p className="text-[11px] font-bold uppercase text-purple-300/70">
+        <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4">
+          <p className="text-[11px] font-bold uppercase text-[#5C5575]">
             Total Career Finishes
           </p>
-          <p className="mt-1 font-mono text-2xl font-black text-white">
+          <p className="mt-1 font-mono text-2xl font-black text-[#1A1233]">
             {player.totalElims}
           </p>
         </div>
-        <div className="rounded-2xl border border-purple-500/20 bg-[#100822] p-4">
-          <p className="text-[11px] font-bold uppercase text-purple-300/70">
+        <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4">
+          <p className="text-[11px] font-bold uppercase text-[#5C5575]">
             Tracked Tournament Kills
           </p>
-          <p className="mt-1 font-mono text-2xl font-black text-purple-300">
+          <p className="mt-1 font-mono text-2xl font-black text-[#6B2CD9]">
             {trackedTournamentElims}
           </p>
         </div>
-        <div className="rounded-2xl border border-purple-500/20 bg-[#100822] p-4">
-          <p className="text-[11px] font-bold uppercase text-purple-300/70">
+        <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4">
+          <p className="text-[11px] font-bold uppercase text-[#5C5575]">
             Verified Baseline Kills
           </p>
-          <p className="mt-1 font-mono text-2xl font-black text-amber-300">
+          <p className="mt-1 font-mono text-2xl font-black text-[#231048]">
             {player.baselineElims}
           </p>
         </div>
-        <div className="rounded-2xl border border-purple-500/20 bg-[#100822] p-4">
-          <p className="text-[11px] font-bold uppercase text-purple-300/70">
+        <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4">
+          <p className="text-[11px] font-bold uppercase text-[#5C5575]">
             Current Org
           </p>
-          <p className="mt-1 text-base font-bold text-white">
+          <p className="mt-1 text-base font-bold text-[#1A1233]">
             {player.currentOrg?.name ?? 'Free Agent'}
           </p>
         </div>
@@ -324,16 +330,16 @@ export function PlayerDetailManager({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={onSwitchOrg}
-          className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#100822] p-5"
+          className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
         >
-          <h2 className="text-sm font-bold text-white">
+          <h2 className="text-sm font-bold text-[#1A1233]">
             Switch Organization (Auto-Tracks Career History)
           </h2>
           <div className="grid grid-cols-2 gap-2">
             <select
               value={toOrgId}
               onChange={(e) => setToOrgId(e.target.value)}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               <option value="">Release to Free Agency</option>
               {orgs.map((o) => (
@@ -345,7 +351,7 @@ export function PlayerDetailManager({
             <select
               value={switchRole}
               onChange={(e) => setSwitchRole(e.target.value)}
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               {roles.map((r) => (
                 <option key={r} value={r}>
@@ -362,7 +368,7 @@ export function PlayerDetailManager({
                   e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
                 )
               }
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               <option value="permanent">Permanent</option>
               <option value="loan">Loan</option>
@@ -376,7 +382,7 @@ export function PlayerDetailManager({
                   e.target.value as 'official' | 'confirmed' | 'rumor'
                 )
               }
-              className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               <option value="official">Official Announcement</option>
               <option value="confirmed">Confirmed</option>
@@ -387,39 +393,39 @@ export function PlayerDetailManager({
             value={switchSourceUrl}
             onChange={(e) => setSwitchSourceUrl(e.target.value)}
             placeholder="Proof URL (Required for Official/Confirmed)"
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             required
             value={switchSummary}
             onChange={(e) => setSwitchSummary(e.target.value)}
             placeholder="Transfer summary note"
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <button
             type="submit"
-            className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500"
+            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
           >
             Execute Roster Move
           </button>
-          {switchMsg && <p className="text-xs text-purple-300">{switchMsg}</p>}
+          {switchMsg && <p className="text-xs text-[#6B2CD9]">{switchMsg}</p>}
         </form>
 
-        <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5">
-          <h2 className="text-sm font-bold text-white">
+        <div className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5">
+          <h2 className="text-sm font-bold text-[#1A1233]">
             Career History ({player.tenures.length})
           </h2>
           <div className="max-h-44 space-y-2 overflow-y-auto text-xs">
             {player.tenures.map((tn) => (
               <div
                 key={tn.id}
-                className="flex items-center justify-between rounded-xl border border-purple-500/15 bg-[#080412] px-3 py-2"
+                className="flex items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2"
               >
                 <div>
-                  <p className="font-bold text-white">
+                  <p className="font-bold text-[#1A1233]">
                     {tn.orgName} ({tn.role})
                   </p>
-                  <p className="text-[11px] text-purple-300/70">
+                  <p className="text-[11px] text-[#5C5575]">
                     {new Date(tn.joinedAt).toLocaleDateString('en-IN')} –{' '}
                     {tn.isCurrent
                       ? 'Present'
@@ -433,7 +439,7 @@ export function PlayerDetailManager({
                     href={tn.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-purple-300 underline"
+                    className="text-[11px] text-[#6B2CD9] underline"
                   >
                     Proof
                   </a>
@@ -444,9 +450,9 @@ export function PlayerDetailManager({
 
           <form
             onSubmit={onAddManualTenure}
-            className="space-y-2 border-t border-purple-500/15 pt-3"
+            className="space-y-2 border-t border-[#DCD6EC] pt-3"
           >
-            <p className="text-xs font-bold text-purple-300">
+            <p className="text-xs font-bold text-[#6B2CD9]">
               + Add Past Organization Manually (Requires Proof)
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -455,27 +461,27 @@ export function PlayerDetailManager({
                 placeholder="Past Org Name (e.g. TSM Entity)"
                 value={pastOrgName}
                 onChange={(e) => setPastOrgName(e.target.value)}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
               <input
                 required
                 placeholder="Role"
                 value={pastRole}
                 onChange={(e) => setPastRole(e.target.value)}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
               <input
                 required
                 type="date"
                 value={joinedAt}
                 onChange={(e) => setJoinedAt(e.target.value)}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
               <input
                 type="date"
                 value={leftAt}
                 onChange={(e) => setLeftAt(e.target.value)}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
             </div>
             <input
@@ -483,36 +489,36 @@ export function PlayerDetailManager({
               placeholder="Proof URL (https://...)"
               value={pastSourceUrl}
               onChange={(e) => setPastSourceUrl(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
             />
             <button
               type="submit"
-              className="rounded-xl bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-500"
+              className="rounded-xl bg-[#6B2CD9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#5A22BD]"
             >
               Add Historical Stint
             </button>
-            {pastMsg && <p className="text-xs text-purple-300">{pastMsg}</p>}
+            {pastMsg && <p className="text-xs text-[#6B2CD9]">{pastMsg}</p>}
           </form>
         </div>
       </div>
 
       {/* Tournament Career Stats + Direct Finishes Baseline */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5">
-          <h2 className="text-sm font-bold text-white">
+        <div className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5">
+          <h2 className="text-sm font-bold text-[#1A1233]">
             Tournament Career Stats ({player.tournamentStats.length})
           </h2>
           <div className="max-h-48 space-y-2 overflow-y-auto text-xs">
             {player.tournamentStats.map((st) => (
               <div
                 key={st.id}
-                className="flex items-center justify-between rounded-xl border border-purple-500/15 bg-[#080412] px-3 py-2"
+                className="flex items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2"
               >
                 <div>
-                  <p className="font-bold text-white">
+                  <p className="font-bold text-[#1A1233]">
                     {st.tournamentShortName} ({st.tournamentTier})
                   </p>
-                  <p className="text-[11px] text-purple-300/70">
+                  <p className="text-[11px] text-[#5C5575]">
                     {st.elims} kills in {st.matchesPlayed} matches
                     {st.teamPlacement ? ` · Placed #${st.teamPlacement}` : ''}
                   </p>
@@ -522,7 +528,7 @@ export function PlayerDetailManager({
                     href={st.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-purple-300 underline"
+                    className="text-[11px] text-[#6B2CD9] underline"
                   >
                     Proof
                   </a>
@@ -533,15 +539,15 @@ export function PlayerDetailManager({
 
           <form
             onSubmit={onAddTournamentStat}
-            className="space-y-2 border-t border-purple-500/15 pt-3"
+            className="space-y-2 border-t border-[#DCD6EC] pt-3"
           >
-            <p className="text-xs font-bold text-purple-300">
+            <p className="text-xs font-bold text-[#6B2CD9]">
               + Log Kills &amp; Placement for a Tournament (Requires Proof)
             </p>
             <select
               value={statTournamentId}
               onChange={(e) => setStatTournamentId(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
             >
               {tournaments.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -557,7 +563,7 @@ export function PlayerDetailManager({
                 placeholder="Matches"
                 value={statMatches}
                 onChange={(e) => setStatMatches(Number(e.target.value))}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
               <input
                 required
@@ -566,7 +572,7 @@ export function PlayerDetailManager({
                 placeholder="Finishes"
                 value={statElims}
                 onChange={(e) => setStatElims(Number(e.target.value))}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
               <input
                 type="number"
@@ -574,7 +580,7 @@ export function PlayerDetailManager({
                 placeholder="Team Rank #"
                 value={statPlacement}
                 onChange={(e) => setStatPlacement(e.target.value)}
-                className="rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
               />
             </div>
             <input
@@ -582,26 +588,26 @@ export function PlayerDetailManager({
               placeholder="Proof URL (Broadcast / Liquipedia / Scoreboard)"
               value={statSourceUrl}
               onChange={(e) => setStatSourceUrl(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-2.5 py-1.5 text-xs text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#1A1233]"
             />
             <button
               type="submit"
-              className="rounded-xl bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-500"
+              className="rounded-xl bg-[#6B2CD9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#5A22BD]"
             >
               Add Tournament Stat
             </button>
-            {statMsg && <p className="text-xs text-purple-300">{statMsg}</p>}
+            {statMsg && <p className="text-xs text-[#6B2CD9]">{statMsg}</p>}
           </form>
         </div>
 
         <form
           onSubmit={onUpdateBaseline}
-          className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#100822] p-5"
+          className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
         >
-          <h2 className="text-sm font-bold text-white">
+          <h2 className="text-sm font-bold text-[#1A1233]">
             Direct Career Finishes &amp; Source Justification
           </h2>
-          <p className="text-[11px] text-purple-200/70">
+          <p className="text-[11px] text-[#5C5575]">
             If full tournament logs aren&apos;t available, enter verified career
             baseline finishes here. Proof note &amp; URLs are mandatory.
           </p>
@@ -612,7 +618,7 @@ export function PlayerDetailManager({
                 e.target.value as 'hybrid' | 'tracked_only' | 'manual_override'
               )
             }
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           >
             <option value="hybrid">
               Hybrid (Baseline + Tracked Tournaments)
@@ -622,7 +628,7 @@ export function PlayerDetailManager({
           </select>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-1 block text-[11px] text-purple-300">
+              <label className="mb-1 block text-[11px] text-[#6B2CD9]">
                 Baseline Finishes
               </label>
               <input
@@ -630,11 +636,11 @@ export function PlayerDetailManager({
                 min={0}
                 value={baselineElims}
                 onChange={(e) => setBaselineElims(Number(e.target.value))}
-                className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-purple-300">
+              <label className="mb-1 block text-[11px] text-[#6B2CD9]">
                 Baseline Matches
               </label>
               <input
@@ -642,7 +648,7 @@ export function PlayerDetailManager({
                 min={0}
                 value={baselineMatches}
                 onChange={(e) => setBaselineMatches(Number(e.target.value))}
-                className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
               />
             </div>
           </div>
@@ -651,22 +657,22 @@ export function PlayerDetailManager({
             value={statsSourceNote}
             onChange={(e) => setStatsSourceNote(e.target.value)}
             placeholder="Exact explanation of where these finishes came from..."
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             value={statsSourceUrlsText}
             onChange={(e) => setStatsSourceUrlsText(e.target.value)}
             placeholder="Proof URLs (comma-separated https://...)"
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <button
             type="submit"
-            className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500"
+            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
           >
             Save Verified Baseline &amp; Recalculate
           </button>
           {baselineMsg && (
-            <p className="text-xs text-purple-300">{baselineMsg}</p>
+            <p className="text-xs text-[#6B2CD9]">{baselineMsg}</p>
           )}
         </form>
       </div>
@@ -674,9 +680,9 @@ export function PlayerDetailManager({
       {/* Player Profile & Gear / Sensitivity Config Editor */}
       <form
         onSubmit={onSaveProfileAndGear}
-        className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5"
+        className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
       >
-        <h2 className="text-sm font-bold text-white">
+        <h2 className="text-sm font-bold text-[#1A1233]">
           Profile, Photo &amp; Gear / Sensitivity Setup
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -685,40 +691,44 @@ export function PlayerDetailManager({
             placeholder="IGN"
             value={editIgn}
             onChange={(e) => setEditIgn(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Real Name"
             value={editRealName}
             onChange={(e) => setEditRealName(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Nationality"
             value={editNationality}
             onChange={(e) => setEditNationality(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Date of Birth (YYYY-MM-DD)"
             value={editDob}
             onChange={(e) => setEditDob(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
-          <input
-            placeholder="Photo URL (https://...)"
-            value={editPhotoUrl}
-            onChange={(e) => setEditPhotoUrl(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white sm:col-span-2"
-          />
+          <div className="sm:col-span-2">
+            <ImageUploadField
+              label="Player Profile Photo (R2)"
+              value={editPhotoUrl}
+              onChange={setEditPhotoUrl}
+              folder="players"
+            />
+          </div>
         </div>
+
+        <SocialLinksFields socials={editSocials} onChange={setEditSocials} />
 
         <textarea
           rows={2}
           placeholder="Player Bio"
           value={editBio}
           onChange={(e) => setEditBio(e.target.value)}
-          className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
         />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -726,49 +736,49 @@ export function PlayerDetailManager({
             placeholder="Device (e.g. iPhone 16 Pro Max)"
             value={editDevice}
             onChange={(e) => setEditDevice(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Control Layout (e.g. 4-Finger Claw)"
             value={editLayout}
             onChange={(e) => setEditLayout(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Gyro Sensitivity"
             value={editGyro}
             onChange={(e) => setEditGyro(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Sensitivity Code"
             value={editSensCode}
             onChange={(e) => setEditSensCode(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="DPI / Mouse Sens"
             value={editDpi}
             onChange={(e) => setEditDpi(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
           <input
             placeholder="Crosshair Code"
             value={editCrosshair}
             onChange={(e) => setEditCrosshair(e.target.value)}
-            className="rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-xs text-white"
+            className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
           />
         </div>
 
         <div className="flex items-center gap-4">
           <button
             type="submit"
-            className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500"
+            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
           >
             Save Profile &amp; Gear
           </button>
           {profileMsg && (
-            <span className="text-xs text-purple-300">{profileMsg}</span>
+            <span className="text-xs text-[#6B2CD9]">{profileMsg}</span>
           )}
         </div>
       </form>

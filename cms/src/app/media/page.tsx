@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
-import { listMediaAssets } from '@esportstalks/backend'
+import {
+  getMediaStorageProvider,
+  listMediaAssets,
+} from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
-import { MediaUploader } from '@/components/media-uploader'
+import { MediaAssetCard, MediaUploader } from '@/components/media-uploader'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,43 +13,59 @@ export default async function CmsMediaPage() {
   if (!actor) redirect('/login')
 
   const assets = await listMediaAssets()
+  const provider = getMediaStorageProvider()
+  const providerLabel =
+    provider === 'r2'
+      ? `Cloudflare R2 · ${process.env.R2_BUCKET_NAME ?? 'esport-talk'}`
+      : 'R2 not configured'
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
+    <>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">
-            Media Library
-          </h1>
-          <p className="text-xs text-purple-200/70">
-            Upload logos, banners, player photos, and article thumbnails (uses
-            Supabase Storage now, or Cloudflare R2 when configured).
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+              Content / Media Library
+            </p>
+            <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
+              Media Library
+            </h1>
+            <p className="mt-1 text-sm text-[#5C5575]">
+              Upload logos, podcast thumbnails, player portraits, and article
+              covers to Cloudflare R2.
+            </p>
+          </div>
+          <span
+            className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold ${
+              provider === 'r2'
+                ? 'bg-[#DDF3E8] text-[#12694A]'
+                : 'bg-[#FBE0E4] text-[#B3223A]'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                provider === 'r2' ? 'bg-[#12694A]' : 'bg-[#B3223A]'
+              }`}
+            />
+            {providerLabel}
+          </span>
         </div>
 
         <MediaUploader />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {assets.map((asset) => (
-            <div
-              key={asset.id}
-              className="rounded-2xl border border-purple-500/20 bg-[#100822] p-3 text-xs"
-            >
-              <img
-                src={asset.url}
-                alt={asset.filename}
-                className="h-36 w-full rounded-xl object-cover"
-              />
-              <p className="mt-2 truncate font-semibold text-white">
-                {asset.filename}
-              </p>
-              <p className="truncate font-mono text-[11px] text-purple-300/70">
-                {asset.url}
-              </p>
-            </div>
-          ))}
-        </div>
+        {assets.length === 0 ? (
+          <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-10 text-center text-sm text-[#5C5575]">
+            No media assets uploaded yet. Select an image above to upload to
+            Cloudflare R2.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {assets.map((asset) => (
+              <MediaAssetCard key={asset.id} asset={asset} />
+            ))}
+          </div>
+        )}
       </div>
-    </CmsShell>
+    </>
   )
 }

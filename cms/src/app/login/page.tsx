@@ -33,28 +33,30 @@ export default function CmsLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#07040E] p-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#000000] p-4">
       <form
         onSubmit={onSubmit}
-        className="w-full max-w-md space-y-5 rounded-3xl border border-purple-500/30 bg-[#100822] p-8 shadow-2xl"
+        className="w-full max-w-md space-y-6 rounded-xl border-2 border-[#6D28D9] bg-[#0C0C0F] p-8"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3.5 border-b-2 border-[#262630] pb-5">
           <img
             src="/esportstalks-mark.jpg"
             alt="EsportsTalks"
-            className="h-10 w-10 rounded-xl border border-purple-400/40 object-cover"
+            className="h-11 w-11 rounded-lg border-2 border-[#6D28D9] object-cover"
           />
           <div>
-            <h1 className="text-xl font-black text-white">EsportsTalks CMS</h1>
-            <p className="text-xs text-purple-300/70">
+            <h1 className="font-display text-xl font-bold text-white">
+              EsportsTalks CMS
+            </h1>
+            <p className="text-xs font-medium text-[#A1A1AA]">
               Admin &amp; Content Control Center
             </p>
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-purple-200">
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#D4D4D8]">
               Admin Email
             </label>
             <input
@@ -62,11 +64,11 @@ export default function CmsLoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3.5 py-2.5 text-sm text-white focus:border-purple-400 focus:outline-none"
+              className="w-full rounded-lg border-2 border-[#262630] bg-[#000000] px-3.5 py-2.5 text-sm text-white focus:border-[#6D28D9] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-purple-200">
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#D4D4D8]">
               CMS Password
             </label>
             <input
@@ -75,13 +77,13 @@ export default function CmsLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Default local dev: esportstalks-dev"
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3.5 py-2.5 text-sm text-white focus:border-purple-400 focus:outline-none"
+              className="w-full rounded-lg border-2 border-[#262630] bg-[#000000] px-3.5 py-2.5 text-sm text-white placeholder-[#71717A] focus:border-[#6D28D9] focus:outline-none"
             />
           </div>
         </div>
 
         {error && (
-          <p className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
+          <p className="rounded-lg border-2 border-[#DC2626] bg-[#450A0A] px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
             {error}
           </p>
         )}
@@ -89,7 +91,7 @@ export default function CmsLoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#9333EA] py-3 text-sm font-bold text-white transition hover:from-[#7C3AED] hover:to-[#A855F7] disabled:opacity-60"
+          className="w-full rounded-lg border-2 border-[#7C3AED] bg-[#6D28D9] py-3 text-sm font-bold text-white transition hover:bg-[#7C3AED] disabled:opacity-60"
         >
           {loading ? 'Signing in...' : 'Sign In to CMS'}
         </button>

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { resolveAdminActorByEmail, type AdminActor } from '@esportstalks/backend'
 
@@ -67,7 +68,7 @@ export async function getCmsSession(): Promise<{ email: string } | null> {
   return verifySessionToken(store.get(COOKIE_NAME)?.value)
 }
 
-export async function getCmsActor(): Promise<AdminActor | null> {
+export const getCmsActor = cache(async (): Promise<AdminActor | null> => {
   const session = await getCmsSession()
   if (!session) return null
   try {
@@ -75,7 +76,7 @@ export async function getCmsActor(): Promise<AdminActor | null> {
   } catch {
     return null
   }
-}
+})
 
 export function getSessionCookieName() {
   return COOKIE_NAME

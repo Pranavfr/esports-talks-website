@@ -5,7 +5,6 @@ import {
   hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
 import { TeamManager } from '@/components/team-manager'
 
 export const dynamic = 'force-dynamic'
@@ -16,11 +15,11 @@ export default async function CmsTeamPage() {
 
   if (!hasPermission(actor, 'manage_users')) {
     return (
-      <CmsShell email={actor.email} role={actor.role}>
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-950/25 p-6 text-sm text-rose-200">
+      <>
+        <div className="rounded-2xl border border-[#B3223A] bg-[#FBE0E4] p-6 text-sm text-[#B3223A]">
           Super Admin access required to manage team accounts and RBAC roles.
         </div>
-      </CmsShell>
+      </>
     )
   }
 
@@ -30,19 +29,19 @@ export default async function CmsTeamPage() {
   ])
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
+    <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-white">
+          <h1 className="text-2xl font-black text-[#1A1233]">
             Team &amp; Role-Based Access Control (RBAC)
           </h1>
-          <p className="text-xs text-purple-200/70">
+          <p className="text-xs text-[#5C5575]">
             Invite your 5–6 data editors &amp; writers, assign roles, and
             restrict Game Editors to specific games.
           </p>
         </div>
         <TeamManager initialMembers={members} games={games} />
       </div>
-    </CmsShell>
+    </>
   )
 }

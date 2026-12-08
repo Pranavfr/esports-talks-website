@@ -1,96 +1,50 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { createClient } from '@supabase/supabase-js'
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
 
 export interface UploadResult {
   key: string
   url: string
   mimeType: string
   sizeBytes: number
-  provider: 'r2' | 'supabase' | 'inline'
+  provider: 'r2'
 }
 
 export function isR2Configured(): boolean {
   return Boolean(
-    process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME &&
-      process.env.R2_PUBLIC_URL
+    process.env.R2_ACCOUNT_ID?.trim() &&
+      process.env.R2_ACCESS_KEY_ID?.trim() &&
+      process.env.R2_SECRET_ACCESS_KEY?.trim() &&
+      process.env.R2_BUCKET_NAME?.trim() &&
+      process.env.R2_PUBLIC_URL?.trim()
   )
 }
 
-export function isSupabaseStorageConfigured(): boolean {
-  const url = (
-    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
-  )?.trim()
-  const secret = (
-    process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY
-  )?.trim()
-  return Boolean(url && secret && !url.includes('your-project.supabase.co'))
+export function getMediaStorageProvider(): 'r2' | 'unconfigured' {
+  return isR2Configured() ? 'r2' : 'unconfigured'
 }
 
 function getR2Client(): S3Client {
+  if (!isR2Configured()) {
+    throw new Error(
+      'Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_URL in .env.'
+    )
+  }
+
   return new S3Client({
     region: 'auto',
-    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    endpoint: `https://${process.env.R2_ACCOUNT_ID!.trim()}.r2.cloudflarestorage.com`,
     credentials: {
-      accessKeyId: process.env.R2_ACCESS_KEY_ID ?? '',
-      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? '',
+      accessKeyId: process.env.R2_ACCESS_KEY_ID!.trim(),
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!.trim(),
     },
   })
 }
 
-async function uploadToSupabaseStorage(params: {
-  key: string
-  buffer: Buffer
-  mimeType: string
-}): Promise<UploadResult> {
-  const url = (
-    process.env.SUPABASE_URL ??
-    process.env.NEXT_PUBLIC_SUPABASE_URL ??
-    ''
-  ).trim()
-  const key = (
-    process.env.SUPABASE_SECRET_KEY ??
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    ''
-  ).trim()
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'media'
-
-  const supabase = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
-
-  const { data: existingBucket } = await supabase.storage.getBucket(bucket)
-  if (!existingBucket) {
-    await supabase.storage.createBucket(bucket, { public: true })
-  }
-
-  const { error } = await supabase.storage
-    .from(bucket)
-    .upload(params.key, params.buffer, {
-      contentType: params.mimeType,
-      cacheControl: '31536000',
-      upsert: false,
-    })
-
-  if (error) {
-    throw new Error(`Supabase Storage upload failed: ${error.message}`)
-  }
-
-  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(params.key)
-  return {
-    key: params.key,
-    url: pub.publicUrl,
-    mimeType: params.mimeType,
-    sizeBytes: params.buffer.byteLength,
-    provider: 'supabase',
-  }
-}
-
 /**
- * Uploads an asset buffer to Cloudflare R2 (if configured), otherwise Supabase Storage
- * (when SUPABASE_URL + SUPABASE_SECRET_KEY are configured), or an inline fallback.
+ * Uploads an asset buffer to Cloudflare R2 and returns its public CDN URL.
  */
 export async function uploadMediaBuffer(params: {
   buffer: Buffer
@@ -105,42 +59,38 @@ export async function uploadMediaBuffer(params: {
   const folder = (params.folder ?? 'general').replace(/[^a-z0-9-_]/gi, '')
   const key = `${folder}/${Date.now()}-${safeName}`
 
-  if (isR2Configured()) {
-    const client = getR2Client()
-    await client.send(
-      new PutObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: key,
-        Body: params.buffer,
-        ContentType: params.mimeType,
-        CacheControl: 'public, max-age=31536000, immutable',
-      })
-    )
-
-    const baseUrl = (process.env.R2_PUBLIC_URL ?? '').replace(/\/$/, '')
-    return {
-      key,
-      url: `${baseUrl}/${key}`,
-      mimeType: params.mimeType,
-      sizeBytes: params.buffer.byteLength,
-      provider: 'r2',
-    }
-  }
-
-  if (isSupabaseStorageConfigured()) {
-    return uploadToSupabaseStorage({
-      key,
-      buffer: params.buffer,
-      mimeType: params.mimeType,
+  const client = getR2Client()
+  await client.send(
+    new PutObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME!.trim(),
+      Key: key,
+      Body: params.buffer,
+      ContentType: params.mimeType,
+      CacheControl: 'public, max-age=31536000, immutable',
     })
-  }
+  )
 
-  const base64 = params.buffer.toString('base64')
+  const baseUrl = process.env.R2_PUBLIC_URL!.trim().replace(/\/$/, '')
   return {
     key,
-    url: `data:${params.mimeType};base64,${base64}`,
+    url: `${baseUrl}/${key}`,
     mimeType: params.mimeType,
     sizeBytes: params.buffer.byteLength,
-    provider: 'inline',
+    provider: 'r2',
   }
+}
+
+/**
+ * Deletes an uploaded media object from Cloudflare R2.
+ */
+export async function deleteMediaObject(key: string): Promise<void> {
+  if (!key) return
+
+  const client = getR2Client()
+  await client.send(
+    new DeleteObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME!.trim(),
+      Key: key,
+    })
+  )
 }

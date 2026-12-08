@@ -55,10 +55,17 @@ async function writeAudit(params: {
   })
 }
 
+const actorCache = new Map<string, { actor: AdminActor; expiresAt: number }>()
+const ACTOR_CACHE_TTL_MS = 30_000
+
 export async function resolveAdminActorByEmail(
   email: string
 ): Promise<AdminActor> {
   const cleanEmail = email.trim().toLowerCase()
+  const cached = actorCache.get(cleanEmail)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.actor
+  }
   const ownerEmail = (
     process.env.CMS_SUPER_ADMIN_EMAIL ?? 'admin@esportstalks.in'
   )
@@ -87,7 +94,7 @@ export async function resolveAdminActorByEmail(
     if (!found.isActive) {
       throw new Error('This admin account has been deactivated.')
     }
-    return {
+    const actor: AdminActor = {
       id: found.id,
       email: found.email,
       displayName: found.displayName,
@@ -95,6 +102,11 @@ export async function resolveAdminActorByEmail(
       assignedGameIds: found.assignedGameIds ?? [],
       canPublishDirectly: found.canPublishDirectly,
     }
+    actorCache.set(cleanEmail, {
+      actor,
+      expiresAt: Date.now() + ACTOR_CACHE_TTL_MS,
+    })
+    return actor
   }
 
   // Bootstrap owner super_admin on first login if table has no super_admin yet
@@ -342,6 +354,7 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     logoUrl: input.logoUrl ?? null,
     websiteUrl: input.websiteUrl ?? null,
     bio: input.bio ?? null,
+    socials: input.socials,
     status: input.status,
   }
 
@@ -611,6 +624,7 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
     status: input.status,
     photoUrl: input.photoUrl ?? null,
     bio: input.bio ?? null,
+    socials: input.socials,
     statsMode: input.statsMode,
     baselineElims: input.baselineElims,
     baselineMatches: input.baselineMatches,
@@ -1439,6 +1453,7 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
   const input = adminUserUpsertSchema.parse(rawInput)
   const db = getDb()
   const cleanEmail = input.email.toLowerCase()
+  actorCache.delete(cleanEmail)
 
   const [saved] = await db
     .insert(adminUsers)

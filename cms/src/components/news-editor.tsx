@@ -17,7 +17,32 @@ export function NewsEditor({
   const [category, setCategory] = useState('News')
   const [gameSlug, setGameSlug] = useState(games[0]?.slug ?? 'bgmi')
   const [coverImageUrl, setCoverImageUrl] = useState('')
+  const [uploadingCover, setUploadingCover] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+
+  async function onCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingCover(true)
+    setStatusMsg(null)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('folder', 'news')
+      const res = await fetch('/api/media', { method: 'POST', body: form })
+      const data = (await res.json()) as {
+        error?: string
+        asset?: { url: string }
+      }
+      if (!res.ok || !data.asset) {
+        setStatusMsg(data.error ?? 'Cover upload failed')
+        return
+      }
+      setCoverImageUrl(data.asset.url)
+    } finally {
+      setUploadingCover(false)
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -44,8 +69,8 @@ export function NewsEditor({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-2 rounded-2xl border border-purple-500/20 bg-[#100822] p-4">
-        <p className="text-xs font-bold uppercase text-purple-300">
+      <div className="space-y-2 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4">
+        <p className="text-xs font-bold uppercase text-[#6B2CD9]">
           Recent Articles ({initialArticles.length})
         </p>
         {initialArticles.map((a) => (
@@ -61,51 +86,51 @@ export function NewsEditor({
               setGameSlug(a.gameSlug ?? 'bgmi')
               setCoverImageUrl(a.coverImageUrl ?? '')
             }}
-            className="block w-full rounded-xl border border-purple-500/15 bg-[#080412] p-3 text-left text-xs hover:border-purple-400/50"
+            className="block w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] p-3 text-left text-xs hover:border-[#6B2CD9]"
           >
-            <span className="text-[10px] font-bold uppercase text-purple-400">
+            <span className="text-[10px] font-bold uppercase text-[#6B2CD9]">
               {a.category}
             </span>
-            <p className="mt-1 font-bold text-white line-clamp-2">{a.title}</p>
+            <p className="mt-1 font-bold text-[#1A1233] line-clamp-2">{a.title}</p>
           </button>
         ))}
       </div>
 
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5 lg:col-span-2"
+        className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5 lg:col-span-2"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-purple-200">
+            <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
               Headline
             </label>
             <input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-purple-200">
+            <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
               Slug (optional)
             </label>
             <input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="auto-generated-from-title"
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-purple-200">
+            <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
               Category
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
             >
               <option>News</option>
               <option>Tournament Recap</option>
@@ -116,13 +141,13 @@ export function NewsEditor({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-purple-200">
+            <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
               Game Tag
             </label>
             <select
               value={gameSlug}
               onChange={(e) => setGameSlug(e.target.value)}
-              className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
             >
               {games.map((g) => (
                 <option key={g.id} value={g.slug}>
@@ -134,19 +159,37 @@ export function NewsEditor({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-purple-200">
-            Cover Image URL (upload in Media Library)
+          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
+            Cover Image URL
           </label>
-          <input
-            value={coverImageUrl}
-            onChange={(e) => setCoverImageUrl(e.target.value)}
-            placeholder="https://cdn.esportstalks.in/..."
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
-          />
+          <div className="flex gap-2">
+            <input
+              value={coverImageUrl}
+              onChange={(e) => setCoverImageUrl(e.target.value)}
+              placeholder="https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev/news/..."
+              className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
+            />
+            <label className="shrink-0 cursor-pointer rounded-lg border border-[#DCD6EC] bg-[#6B2CD9] px-3 py-2 text-xs font-bold text-white hover:bg-[#6B2CD9]">
+              {uploadingCover ? 'Uploading...' : 'Upload'}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={onCoverUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          {coverImageUrl && (
+            <img
+              src={coverImageUrl}
+              alt="Cover preview"
+              className="mt-2 h-28 w-48 rounded-lg border border-[#DCD6EC] object-cover"
+            />
+          )}
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-purple-200">
+          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
             Excerpt
           </label>
           <textarea
@@ -154,12 +197,12 @@ export function NewsEditor({
             rows={2}
             value={excerpt}
             onChange={(e) => setExcerpt(e.target.value)}
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-purple-200">
+          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
             Article Body (Markdown)
           </label>
           <textarea
@@ -167,19 +210,19 @@ export function NewsEditor({
             rows={8}
             value={contentMarkdown}
             onChange={(e) => setContentMarkdown(e.target.value)}
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 font-mono text-xs text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 font-mono text-xs text-[#1A1233]"
           />
         </div>
 
         <div className="flex items-center gap-4">
           <button
             type="submit"
-            className="rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-purple-500"
+            className="rounded-xl bg-[#6B2CD9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5A22BD]"
           >
             Publish Article
           </button>
           {statusMsg && (
-            <span className="text-xs text-purple-300">{statusMsg}</span>
+            <span className="text-xs text-[#6B2CD9]">{statusMsg}</span>
           )}
         </div>
       </form>

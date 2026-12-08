@@ -20,6 +20,7 @@ export interface PlayerGearConfig {
 }
 
 export interface SocialProfiles {
+  kick?: string
   instagram?: string
   youtube?: string
   x?: string

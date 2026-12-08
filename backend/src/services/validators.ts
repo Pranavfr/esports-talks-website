@@ -20,6 +20,18 @@ const optionalUrlSchema = z
     'Proof/Source URL must start with http:// or https://'
   )
 
+const optionalSocialUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : undefined))
+  .refine(
+    (v) =>
+      v === undefined || v.startsWith('http://') || v.startsWith('https://'),
+    'Social URL must start with http:// or https://'
+  )
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()
@@ -67,6 +79,18 @@ export const createTierSchema = z.object({
   isActive: z.boolean().default(true),
 })
 
+export const socialProfilesSchema = z
+  .object({
+    kick: optionalSocialUrlSchema,
+    instagram: optionalSocialUrlSchema,
+    youtube: optionalSocialUrlSchema,
+    x: optionalSocialUrlSchema,
+    twitch: optionalSocialUrlSchema,
+    liquipedia: optionalSocialUrlSchema,
+  })
+  .optional()
+  .transform((v) => v ?? {})
+
 export const createOrgSchema = z.object({
   id: z.string().uuid().optional(),
   slug: z.string().trim().min(2).max(80).optional(),
@@ -78,6 +102,7 @@ export const createOrgSchema = z.object({
   logoUrl: optionalUrlSchema,
   websiteUrl: optionalUrlSchema,
   bio: z.string().trim().max(2000).optional().nullable(),
+  socials: socialProfilesSchema,
   status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
   aliases: z.array(z.string().trim().min(1)).default([]),
 })
@@ -114,6 +139,7 @@ export const createPlayerSchema = z
       .default('active'),
     photoUrl: optionalUrlSchema,
     bio: z.string().trim().max(2000).optional().nullable(),
+    socials: socialProfilesSchema,
     statsMode: z
       .enum(['hybrid', 'tracked_only', 'manual_override'])
       .default('hybrid'),

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
   Gamepad2,
@@ -16,23 +16,42 @@ import {
   ShieldCheck,
   History,
   ArrowLeftRight,
+  Search,
+  ExternalLink,
   LogOut,
   RefreshCw,
+  Menu,
+  X,
 } from 'lucide-react'
 
-const nav = [
-  { href: '/', label: 'Command Dashboard', icon: LayoutDashboard },
-  { href: '/games', label: 'Games & Tiers', icon: Gamepad2 },
-  { href: '/orgs', label: 'Organizations & Teams', icon: Building2 },
-  { href: '/players', label: 'Players & Career Lab', icon: UserCheck },
-  { href: '/tournaments', label: 'Tournaments & Match Desk', icon: Trophy },
-  { href: '/transfers', label: 'Rostermania Wire', icon: ArrowLeftRight },
-  { href: '/news', label: 'Newsroom', icon: Newspaper },
-  { href: '/pages', label: 'Dynamic Pages', icon: FileText },
-  { href: '/site', label: 'Site & Home Builder', icon: SlidersHorizontal },
-  { href: '/media', label: 'Media Library', icon: ImageIcon },
-  { href: '/team', label: 'Team & Roles (RBAC)', icon: ShieldCheck },
-  { href: '/audit', label: 'Audit Logs', icon: History },
+const navGroups = [
+  {
+    label: 'Content',
+    items: [
+      { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/news', label: 'Newsroom', icon: Newspaper },
+      { href: '/media', label: 'Media Library', icon: ImageIcon },
+      { href: '/tournaments', label: 'Tournaments', icon: Trophy },
+      { href: '/players', label: 'Players', icon: UserCheck },
+      { href: '/orgs', label: 'Organizations', icon: Building2 },
+    ],
+  },
+  {
+    label: 'Audience',
+    items: [
+      { href: '/transfers', label: 'Rostermania', icon: ArrowLeftRight },
+      { href: '/team', label: 'Team & Roles', icon: ShieldCheck },
+    ],
+  },
+  {
+    label: 'Site',
+    items: [
+      { href: '/site', label: 'Site & Home', icon: SlidersHorizontal },
+      { href: '/pages', label: 'Dynamic Pages', icon: FileText },
+      { href: '/games', label: 'Games & Tiers', icon: Gamepad2 },
+      { href: '/audit', label: 'Audit Logs', icon: History },
+    ],
+  },
 ]
 
 export function CmsShell({
@@ -46,8 +65,17 @@ export function CmsShell({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [pendingHref, setPendingHref] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const [syncing, setSyncing] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    setPendingHref(null)
+  }, [pathname])
+
+  const initials = email.split('@')[0].slice(0, 2).toUpperCase()
 
   async function handlePushLive() {
     setSyncing(true)
@@ -72,87 +100,197 @@ export function CmsShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#07040E] text-white">
-      <aside className="flex w-68 shrink-0 flex-col justify-between border-r border-purple-500/20 bg-[#0D061A] p-4">
-        <div className="space-y-5">
-          <div className="flex items-center gap-2.5 px-2">
-            <img
-              src="/esportstalks-mark.jpg"
-              alt="EsportsTalks CMS"
-              className="h-9 w-9 rounded-lg border border-purple-400/40 object-cover"
-            />
-            <div>
-              <p className="text-sm font-black tracking-tight text-white">
-                ESPORTSTALKS
-              </p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-purple-400">
-                CMS Admin v2.0
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#F5F3FA] text-[#1A1233]">
+      {/* Fixed 248px Ink Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[248px] flex-col justify-between overflow-hidden border-r border-[#34206B] bg-[#231048] px-3.5 py-4 text-[#FFFFFF] transition-transform duration-200 lg:translate-x-0 ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 248 160"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 w-full"
+        >
+          <g fill="none" stroke="#34206B" strokeWidth="1.5">
+            <path d="M-20 40 C 40 10, 100 70, 160 35 C 200 12, 230 30, 270 15" />
+            <path d="M-20 65 C 35 35, 95 95, 165 55 C 205 32, 235 55, 270 38" />
+            <path d="M-20 90 C 45 60, 105 120, 175 78 C 215 56, 240 80, 270 62" />
+            <path d="M-20 115 C 50 88, 115 142, 185 102 C 220 82, 245 105, 270 88" />
+            <path d="M-20 140 C 60 115, 125 162, 195 126 C 228 110, 250 132, 270 115" />
+          </g>
+        </svg>
+
+        <div className="relative z-10 space-y-5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#34206B] px-1.5 pb-4">
+            <Link href="/" className="flex items-center gap-3">
+              <img
+                src="/esportstalks-mark.jpg"
+                alt="Esports Talks!"
+                className="h-10 w-10 rounded-lg border border-[#6B2CD9] object-cover"
+              />
+              <div>
+                <p className="font-display text-base font-extrabold leading-none tracking-tight text-[#FFFFFF]">
+                  Esports Talks!
+                </p>
+                <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C4B5FD]">
+                  CMS Studio
+                </p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#34206B] text-[#FFFFFF] lg:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          <nav className="space-y-1">
-            {nav.map((item) => {
-              const Icon = item.icon
-              const active =
-                item.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(item.href)
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                    active
-                      ? 'border border-purple-400/30 bg-purple-600/30 text-white'
-                      : 'text-purple-200/75 hover:bg-purple-950/50 hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 text-purple-300" />
-                  <span>{item.label}</span>
-                </Link>
-              )
-            })}
+          <nav aria-label="Primary" className="space-y-5">
+            {navGroups.map((group) => (
+              <div key={group.label}>
+                <p className="px-3.5 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
+                  {group.label}
+                </p>
+                <div className="space-y-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon
+                    const active = pendingHref
+                      ? pendingHref === item.href
+                      : item.href === '/'
+                        ? pathname === '/'
+                        : pathname.startsWith(item.href)
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        prefetch={true}
+                        onClick={() => {
+                          if (item.href !== pathname) {
+                            setPendingHref(item.href)
+                          }
+                          setMobileOpen(false)
+                        }}
+                        className={`flex h-10 items-center gap-3 rounded-lg px-3.5 text-sm font-medium transition ${
+                          active
+                            ? 'bg-[#6B2CD9] font-semibold text-[#FFFFFF]'
+                            : 'text-[#EEE7FB] hover:bg-[#34206B] hover:text-[#FFFFFF]'
+                        }`}
+                      >
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? 'text-[#FFFFFF]' : 'text-[#C4B5FD]'
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-purple-500/15 pt-4">
-          <button
-            type="button"
-            onClick={handlePushLive}
-            disabled={syncing}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-purple-500 disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
-            />
-            <span>Push to Frontend</span>
-          </button>
-          {syncMsg && (
-            <p className="text-center text-[11px] text-purple-300">{syncMsg}</p>
-          )}
-          <div className="flex items-center justify-between gap-2 px-1 pt-1 text-[11px] text-purple-300/75">
-            <div className="min-w-0">
-              <p className="truncate font-semibold text-white">{email}</p>
-              {role && (
-                <p className="text-[10px] uppercase tracking-wider text-purple-400">
-                  {role.replace('_', ' ')}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign out"
-              className="inline-flex shrink-0 items-center gap-1 text-rose-300 hover:text-rose-200"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
+        <div className="relative z-10 border-t border-[#34206B] pt-3">
+          <div className="rounded-xl border border-[#34206B] bg-[#1A0B38] px-3.5 py-2.5">
+            <p className="truncate text-xs font-semibold text-[#FFFFFF]">
+              {email}
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-[#C4B5FD]">
+              {(role ?? 'admin').replace('_', ' ')}
+            </p>
           </div>
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto p-6 sm:p-8">{children}</main>
+      {/* Main Content */}
+      <div className="flex min-h-screen flex-col lg:pl-[248px]">
+        {/* 64px White Top Bar */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#DCD6EC] bg-[#FFFFFF] px-4 sm:px-8">
+          <div className="flex flex-1 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#1A1233] hover:bg-[#EEE7FB] lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <div className="relative w-full max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C5575]" />
+              <input
+                type="search"
+                aria-label="Search CMS"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchQuery.trim()) {
+                    router.push(
+                      `/news?q=${encodeURIComponent(searchQuery.trim())}`
+                    )
+                  }
+                }}
+                placeholder="Search articles, tournaments, players..."
+                className="h-11 w-full rounded-lg border border-[#8F84B3] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#1A1233] placeholder-[#5C5575]"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {syncMsg && (
+              <span className="hidden rounded-md bg-[#DDF3E8] px-3 py-1.5 text-xs font-semibold text-[#12694A] md:inline-block">
+                {syncMsg}
+              </span>
+            )}
+            <a
+              href="http://localhost:3000"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3.5 text-sm font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB]"
+            >
+              <span className="hidden sm:inline">View site</span>
+              <ExternalLink className="h-4 w-4 text-[#5C5575]" />
+            </a>
+
+            <button
+              type="button"
+              onClick={handlePushLive}
+              disabled={syncing}
+              aria-label="Refresh frontend cache"
+              title="Push to Frontend"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#1A1233] transition hover:bg-[#EEE7FB] disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+              <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#FFC93C]" />
+            </button>
+
+            <div
+              title={`${email}${role ? ` (${role})` : ''}`}
+              className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#231048] font-display text-sm font-bold text-white"
+            >
+              {initials}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              title="Sign out"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] text-[#5C5575] transition hover:bg-[#FBE0E4] hover:text-[#B3223A]"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-8">
+          <div className="mx-auto max-w-[1360px]">{children}</div>
+        </main>
+      </div>
     </div>
   )
 }

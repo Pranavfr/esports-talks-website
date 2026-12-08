@@ -7,7 +7,6 @@ import {
   getTeamsList,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
 import { TournamentsManager } from '@/components/tournaments-manager'
 
 export const dynamic = 'force-dynamic'
@@ -31,13 +30,13 @@ export default async function CmsTournamentsPage({
     ])
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
+    <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-white">
+          <h1 className="text-2xl font-black text-[#1A1233]">
             Tournaments &amp; Match Desk
           </h1>
-          <p className="text-xs text-purple-200/70">
+          <p className="text-xs text-[#5C5575]">
             Create Past, Live, or Upcoming tournaments with CMS-managed Tiers,
             log final placements, and score live matches.
           </p>
@@ -51,6 +50,6 @@ export default async function CmsTournamentsPage({
           defaultGameId={gameId}
         />
       </div>
-    </CmsShell>
+    </>
   )
 }

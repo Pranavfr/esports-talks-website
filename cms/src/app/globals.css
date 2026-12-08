@@ -1,12 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --cms-bg: #07040e;
-  --cms-surface: #100822;
-  --cms-border: rgba(168, 85, 247, 0.22);
+  --cms-bg: #000000;
+  --cms-surface: #0c0c0f;
+  --cms-surface-alt: #141419;
+  --cms-border: #262630;
+  --cms-brand: #6d28d9;
+  --cms-brand-hover: #7c3aed;
 }
 
-body {
-  background-color: var(--cms-bg);
-  color: #f8fafc;
+@layer base {
+  body {
+    background-color: var(--cms-bg);
+    color: #ffffff;
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display), system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono), monospace;
+  }
+}
+
+.cms-card {
+  background-color: #0c0c0f;
+  border: 2px solid #262630;
+  border-radius: 0.75rem;
+}
+
+.cms-input {
+  background-color: #000000;
+  border: 2px solid #262630;
+  border-radius: 0.5rem;
+  color: #ffffff;
+}
+
+.cms-input:focus {
+  border-color: #6d28d9;
+  outline: none;
 }

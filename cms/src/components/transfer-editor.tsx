@@ -40,20 +40,20 @@ export function TransferEditor({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#100822] p-5"
+      className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
     >
-      <h2 className="text-sm font-bold text-white">
+      <h2 className="text-sm font-bold text-[#1A1233]">
         1-Click Rostermania Transfer
       </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-purple-200">
+          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
             Player
           </label>
           <select
             value={playerId}
             onChange={(e) => setPlayerId(e.target.value)}
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
           >
             {players.map((p) => (
               <option key={p.id} value={p.id}>
@@ -63,13 +63,13 @@ export function TransferEditor({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-purple-200">
+          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
             Destination Team
           </label>
           <select
             value={toTeamId}
             onChange={(e) => setToTeamId(e.target.value)}
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
           >
             <option value="">Release to Free Agency</option>
             {teams.map((t) => (
@@ -80,13 +80,13 @@ export function TransferEditor({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-purple-200">
+          <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
             Status
           </label>
           <select
             value={credibility}
             onChange={(e) => setCredibility(e.target.value)}
-            className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
           >
             <option value="official">Official</option>
             <option value="confirmed">Confirmed</option>
@@ -95,25 +95,25 @@ export function TransferEditor({
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-xs font-semibold text-purple-200">
+        <label className="mb-1 block text-xs font-semibold text-[#1A1233]">
           Transfer Headline / Note
         </label>
         <input
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           placeholder="e.g. Signed ahead of BMPS 2026 Finals"
-          className="w-full rounded-xl border border-purple-500/30 bg-[#080412] px-3 py-2 text-sm text-white"
+          className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1A1233]"
         />
       </div>
       <div className="flex items-center gap-4">
         <button
           type="submit"
-          className="rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-purple-500"
+          className="rounded-xl bg-[#6B2CD9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5A22BD]"
         >
           Log Transfer
         </button>
         {statusMsg && (
-          <span className="text-xs text-purple-300">{statusMsg}</span>
+          <span className="text-xs text-[#6B2CD9]">{statusMsg}</span>
         )}
       </div>
     </form>

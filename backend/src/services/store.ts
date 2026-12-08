@@ -1,5 +1,6 @@
 import { eq, asc, desc } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
+import { deleteMediaObject } from '../storage/r2'
 import {
   siteSettings,
   navigationItems,
@@ -494,6 +495,21 @@ export async function listMediaAssets() {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
   return db.select().from(mediaAssets).orderBy(desc(mediaAssets.createdAt))
+}
+
+export async function deleteMediaAsset(id: string) {
+  if (!isDatabaseConfigured()) return { ok: false, error: 'Database not configured' }
+  const db = getDb()
+  const [asset] = await db
+    .select()
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, id))
+    .limit(1)
+  if (!asset) return { ok: false, error: 'Asset not found' }
+
+  await deleteMediaObject(asset.key)
+  await db.delete(mediaAssets).where(eq(mediaAssets.id, id))
+  return { ok: true, id: asset.id, key: asset.key }
 }
 
 export async function recordBrMatchResult(params: {

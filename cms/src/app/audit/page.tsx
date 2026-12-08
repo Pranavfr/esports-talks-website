@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import { listAuditLogs, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { CmsShell } from '@/components/cms-shell'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,50 +10,54 @@ export default async function CmsAuditPage() {
 
   if (!hasPermission(actor, 'view_audit')) {
     return (
-      <CmsShell email={actor.email} role={actor.role}>
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-950/25 p-6 text-sm text-rose-200">
+      <>
+        <div className="rounded-xl border border-[#B3223A] bg-[#FBE0E4] p-6 text-sm font-semibold text-[#B3223A]">
           Audit logs require Super Admin or Managing Editor access.
         </div>
-      </CmsShell>
+      </>
     )
   }
 
   const logs = await listAuditLogs(actor, 100)
 
   return (
-    <CmsShell email={actor.email} role={actor.role}>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-2xl font-black text-white">Audit Logs</h1>
-          <p className="text-xs text-purple-200/70">
-            Every CMS create, edit, org switch, and stat verification is
-            logged automatically.
+    <>
+      <div className="space-y-6">
+        <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-6">
+          <h1 className="font-display text-2xl font-bold text-[#1A1233]">
+            Audit Logs
+          </h1>
+          <p className="mt-1 text-xs text-[#5C5575]">
+            Every CMS create, edit, org switch, and stat verification is logged
+            automatically.
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-purple-500/20 bg-[#100822]">
+        <div className="overflow-x-auto rounded-xl border border-[#DCD6EC] bg-[#FFFFFF]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-purple-500/20 bg-purple-950/35 text-[11px] font-bold uppercase text-purple-300">
+            <thead className="border-b-2 border-[#DCD6EC] bg-[#F5F3FA] text-[11px] font-bold uppercase tracking-wider text-[#1A1233]">
               <tr>
-                <th className="px-4 py-3">Timestamp</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Entity</th>
+                <th className="px-4 py-3.5">Timestamp</th>
+                <th className="px-4 py-3.5">Actor</th>
+                <th className="px-4 py-3.5">Action</th>
+                <th className="px-4 py-3.5">Entity</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-purple-500/10">
+            <tbody className="divide-y divide-[#DCD6EC]">
               {logs.map((log) => (
-                <tr key={log.id}>
-                  <td className="px-4 py-2.5 text-purple-300/70">
+                <tr key={log.id} className="hover:bg-[#F5F3FA]">
+                  <td className="px-4 py-3 font-mono text-[11px] text-[#5C5575]">
                     {new Date(log.createdAt).toLocaleString('en-IN')}
                   </td>
-                  <td className="px-4 py-2.5 font-semibold text-white">
+                  <td className="px-4 py-3 font-semibold text-[#1A1233]">
                     {log.actorEmail}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-purple-300">
-                    {log.action}
+                  <td className="px-4 py-3">
+                    <span className="rounded border border-[#6B2CD9] bg-[#F5F3FA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#6B2CD9]">
+                      {log.action}
+                    </span>
                   </td>
-                  <td className="px-4 py-2.5 text-purple-200/80">
+                  <td className="px-4 py-3 text-[#1A1233]">
                     {log.entityType}
                     {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
                   </td>
@@ -64,6 +67,6 @@ export default async function CmsAuditPage() {
           </table>
         </div>
       </div>
-    </CmsShell>
+    </>
   )
 }
