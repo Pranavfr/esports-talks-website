@@ -36,11 +36,11 @@ export function ModalDialog({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06040C]/80 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidth} overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21]`}
+        className={`w-full ${maxWidth} overflow-hidden rounded-xl border border-[#4C4075] bg-[#130F21]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#3B315E] bg-[#1A142D] px-6 py-4">
@@ -56,7 +56,7 @@ export function ModalDialog({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#130F21] text-[#F4F1FA] transition hover:bg-[#2A2146]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#3B315E] bg-[#0B0816] text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#2A2146]"
           >
             <X className="h-4 w-4" />
           </button>

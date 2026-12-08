@@ -222,9 +222,9 @@ export function TeamManager({
     <div className="space-y-6">
       <form
         onSubmit={onSubmit}
-        className="space-y-5 rounded-2xl border border-[#3B315E] bg-[#130F21] p-6 shadow-sm"
+        className="space-y-5 rounded-xl border border-[#3B315E] bg-[#130F21] p-6 "
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
           <div>
             <h2 className="text-sm font-bold text-[#F4F1FA]">
               {editingId
@@ -331,7 +331,7 @@ export function TeamManager({
           </div>
         </div>
 
-        <p className="rounded-lg border border-[#231B3B] bg-[#1A142D] px-3 py-2 text-xs text-[#A79EC2]">
+        <p className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-2 text-xs text-[#A79EC2]">
           <strong className="text-[#F4F1FA]">
             {ROLE_DESCRIPTIONS[role].label}:
           </strong>{' '}
@@ -545,7 +545,7 @@ export function TeamManager({
         {members.map((m) => (
           <div
             key={m.id}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 shadow-sm"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 "
           >
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">

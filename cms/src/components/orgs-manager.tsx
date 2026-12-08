@@ -1,13 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { Plus, Search } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
   SocialIconsRow,
   SocialLinksFields,
 } from '@/components/social-links-fields'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface OrgSummary {
   id: string
@@ -27,6 +29,10 @@ interface OrgSummary {
 
 export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
   const [orgs, setOrgs] = useState(initialOrgs)
+  const [search, setSearch] = useState('')
+  const [modalOpen, setModalOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+
   const [name, setName] = useState('')
   const [shortCode, setShortCode] = useState('')
   const [country, setCountry] = useState('India')
@@ -39,198 +45,329 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
   const [bio, setBio] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return orgs
+    return orgs.filter(
+      (o) =>
+        o.name.toLowerCase().includes(q) ||
+        o.shortCode.toLowerCase().includes(q) ||
+        o.country.toLowerCase().includes(q)
+    )
+  }, [orgs, search])
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setSaving(true)
     setMsg(null)
-    const aliases = aliasesText
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
+    try {
+      const aliases = aliasesText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
 
-    const res = await fetch('/api/orgs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name,
-        shortCode,
-        country,
-        region,
-        foundedYear: foundedYear ? Number(foundedYear) : null,
-        logoUrl: logoUrl || null,
-        websiteUrl,
-        socials,
-        bio,
-        aliases,
-      }),
-    })
-    const data = (await res.json()) as {
-      error?: string
-      org?: { id: string; slug: string; name: string; shortCode: string }
+      const res = await fetch('/api/orgs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          shortCode,
+          country,
+          region,
+          foundedYear: foundedYear ? Number(foundedYear) : null,
+          logoUrl: logoUrl || null,
+          websiteUrl,
+          socials,
+          bio,
+          aliases,
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        org?: { id: string; slug: string; name: string; shortCode: string }
+      }
+      if (!res.ok || !data.org) {
+        setMsg(data.error ?? 'Failed to save organization')
+        return
+      }
+      setOrgs((prev) => [
+        ...prev.filter((o) => o.id !== data.org!.id),
+        {
+          ...data.org!,
+          region,
+          country,
+          foundedYear: foundedYear ? Number(foundedYear) : null,
+          logoUrl: logoUrl || null,
+          socials,
+          status: 'active',
+          aliases: aliases.map((a, idx) => ({ id: String(idx), aliasName: a })),
+          teams: [],
+          playerCount: 0,
+        },
+      ])
+      setName('')
+      setShortCode('')
+      setAliasesText('')
+      setWebsiteUrl('')
+      setLogoUrl('')
+      setSocials({})
+      setBio('')
+      setModalOpen(false)
+    } finally {
+      setSaving(false)
     }
-    if (!res.ok || !data.org) {
-      setMsg(data.error ?? 'Failed to save organization')
-      return
-    }
-    setOrgs((prev) => [
-      ...prev.filter((o) => o.id !== data.org!.id),
-      {
-        ...data.org!,
-        region,
-        country,
-        foundedYear: foundedYear ? Number(foundedYear) : null,
-        logoUrl: logoUrl || null,
-        socials,
-        status: 'active',
-        aliases: aliases.map((a, idx) => ({ id: String(idx), aliasName: a })),
-        teams: [],
-        playerCount: 0,
-      },
-    ])
-    setName('')
-    setShortCode('')
-    setAliasesText('')
-    setLogoUrl('')
-    setSocials({})
-    setBio('')
-    setMsg(`Created organization "${data.org.name}"!`)
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <form
-        onSubmit={onSubmit}
-        className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
-      >
-        <h2 className="text-sm font-bold text-[#F4F1FA]">+ Create Organization</h2>
-        <input
-          required
-          placeholder="Organization Name (e.g. S8UL Esports)"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-        />
-        <div className="grid grid-cols-2 gap-2">
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+        <div className="relative min-w-[240px] flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
           <input
-            required
-            placeholder="Tag (e.g. S8UL)"
-            value={shortCode}
-            onChange={(e) => setShortCode(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Founded Year"
-            type="number"
-            value={foundedYear}
-            onChange={(e) => setFoundedYear(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search organizations by name, tag, or country..."
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
           />
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            placeholder="Country"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Region (IN / APAC)"
-            value={region}
-            onChange={(e) => setRegion(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-        </div>
-        <input
-          placeholder="Past Names / Aliases (comma-separated)"
-          value={aliasesText}
-          onChange={(e) => setAliasesText(e.target.value)}
-          className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-        />
-        <ImageUploadField
-          label="Organization Logo (R2)"
-          value={logoUrl}
-          onChange={setLogoUrl}
-          folder="teams"
-        />
-        <input
-          placeholder="Website URL (https://...)"
-          value={websiteUrl}
-          onChange={(e) => setWebsiteUrl(e.target.value)}
-          className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-        />
-        <SocialLinksFields socials={socials} onChange={setSocials} />
-        <textarea
-          rows={3}
-          placeholder="Organization Bio"
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-        />
-        <button
-          type="submit"
-          className="w-full h-11 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white hover:bg-[#5A22BD]"
-        >
-          Save Organization
-        </button>
-        {msg && <p className="text-xs text-[#C4B5FD]">{msg}</p>}
-      </form>
 
-      <div className="space-y-3 lg:col-span-2">
-        <h2 className="text-sm font-bold text-[#F4F1FA]">
-          Organizations ({orgs.length})
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {orgs.map((o) => (
-            <div
-              key={o.id}
-              className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-bold text-[#C4B5FD]">
-                    [{o.shortCode}]
-                  </span>
-                  <span className="text-[11px] text-[#A79EC2]">
-                    {o.country} · {o.playerCount} players
-                  </span>
-                </div>
-                <Link
-                  href={`/orgs/${o.id}`}
-                  className="mt-2 flex items-center gap-3 group"
-                >
-                  {o.logoUrl && (
-                    <img
-                      src={o.logoUrl}
-                      alt={o.name}
-                      className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#1A142D] object-cover"
-                    />
-                  )}
-                  <h3 className="text-base font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
-                    {o.name}
-                  </h3>
-                </Link>
-                {o.aliases.length > 0 && (
-                  <p className="mt-1.5 text-[11px] text-[#A79EC2]">
-                    Formerly: {o.aliases.map((a) => a.aliasName).join(', ')}
-                  </p>
-                )}
+        <div className="flex items-center gap-3">
+          <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
+            {filtered.length} orgs
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setMsg(null)
+              setModalOpen(true)
+            }}
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Organization</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Full-width 3-col Organizations Grid */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((o) => (
+          <div
+            key={o.id}
+            className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+          >
+            <div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono font-bold text-[#C4B5FD]">
+                  [{o.shortCode}]
+                </span>
+                <span className="text-[11px] font-medium text-[#A79EC2]">
+                  {o.country} · {o.playerCount} players
+                </span>
               </div>
-              <div className="mt-3 space-y-2.5">
-                <SocialIconsRow socials={o.socials} />
+
+              <Link
+                href={`/orgs/${o.id}`}
+                className="group mt-3 flex items-center gap-3"
+              >
+                {o.logoUrl ? (
+                  <img
+                    src={o.logoUrl}
+                    alt={o.name}
+                    className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                    {o.shortCode}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
+                    {o.name}
+                  </h2>
+                  {o.aliases.length > 0 && (
+                    <p className="truncate text-[11px] text-[#A79EC2]">
+                      Formerly: {o.aliases.map((a) => a.aliasName).join(', ')}
+                    </p>
+                  )}
+                </div>
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
+              <SocialIconsRow socials={o.socials} />
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   {o.teams.map((t) => (
                     <span
                       key={t.id}
-                      className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white"
+                      className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white"
                     >
                       {t.gameName}
                     </span>
                   ))}
                 </div>
+                <Link
+                  href={`/orgs/${o.id}`}
+                  className="shrink-0 text-xs font-semibold text-[#C4B5FD] hover:text-white"
+                >
+                  Manage →
+                </Link>
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
+
+      {/* Add Organization Modal */}
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Create Organization"
+        subtitle="Add an esports organization with R2 logo, aliases, and social channels."
+        maxWidth="max-w-xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="create-org-form"
+              disabled={saving}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Organization'}
+            </button>
+          </>
+        }
+      >
+        <form id="create-org-form" onSubmit={onSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Organization Name
+            </label>
+            <input
+              required
+              placeholder="e.g. S8UL Esports"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Short Tag
+              </label>
+              <input
+                required
+                placeholder="e.g. S8UL"
+                value={shortCode}
+                onChange={(e) => setShortCode(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Founded Year
+              </label>
+              <input
+                placeholder="e.g. 2019"
+                type="number"
+                value={foundedYear}
+                onChange={(e) => setFoundedYear(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Country
+              </label>
+              <input
+                placeholder="India"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Region
+              </label>
+              <input
+                placeholder="IN / APAC"
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <ImageUploadField
+            label="Organization Logo (R2)"
+            value={logoUrl}
+            onChange={setLogoUrl}
+            folder="teams"
+          />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Past Aliases
+              </label>
+              <input
+                placeholder="Comma-separated"
+                value={aliasesText}
+                onChange={(e) => setAliasesText(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Website URL
+              </label>
+              <input
+                placeholder="https://..."
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <SocialLinksFields socials={socials} onChange={setSocials} />
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Organization Bio
+            </label>
+            <textarea
+              rows={3}
+              placeholder="Organization background and milestones..."
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          {msg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {msg}
+            </p>
+          )}
+        </form>
+      </ModalDialog>
     </div>
   )
 }
