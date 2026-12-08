@@ -328,9 +328,42 @@ export const massSaveTournamentDeskSchema = z.object({
   ),
 })
 
+const cmsPermissionEnum = z.enum([
+  'manage_games',
+  'manage_tiers',
+  'manage_orgs',
+  'manage_teams',
+  'manage_players',
+  'manage_creators',
+  'manage_tournaments',
+  'manage_player_stats',
+  'lock_verified',
+  'manage_rankings',
+  'manage_streams',
+  'manage_articles',
+  'publish_articles',
+  'manage_site',
+  'manage_users',
+  'archive_entity',
+  'hard_delete',
+  'view_audit',
+  'review_queue',
+])
+
 export const adminUserUpsertSchema = z.object({
+  id: z.string().uuid().optional(),
   email: z.string().trim().email('Valid email required'),
   displayName: z.string().trim().min(2).max(80),
+  password: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : undefined))
+    .refine(
+      (v) => v === undefined || v.length >= 6,
+      'Admin password must be at least 6 characters'
+    ),
   role: z.enum([
     'super_admin',
     'managing_editor',
@@ -339,6 +372,92 @@ export const adminUserUpsertSchema = z.object({
     'writer',
   ]),
   assignedGameIds: z.array(z.string().uuid()).default([]),
+  allGamesAccess: z.boolean().default(false),
+  customPermissions: z.array(cmsPermissionEnum).default([]),
+  revokedPermissions: z.array(cmsPermissionEnum).default([]),
   canPublishDirectly: z.boolean().default(true),
   isActive: z.boolean().default(true),
+})
+
+export const createCreatorSchema = z.object({
+  id: z.string().uuid().optional(),
+  orgId: z.string().uuid().optional().nullable(),
+  primaryGameId: z.string().uuid().optional().nullable(),
+  slug: z.string().trim().min(2).max(90).optional(),
+  name: z.string().trim().min(2, 'Creator handle / name is required').max(120),
+  realName: z.string().trim().max(120).optional().nullable(),
+  category: z
+    .enum([
+      'Content Creator',
+      'Streamer',
+      'YouTuber',
+      'Coach / Analyst',
+      'Caster',
+    ])
+    .default('Content Creator'),
+  nationality: z.string().trim().min(2).max(60).default('India'),
+  photoUrl: optionalUrlSchema,
+  bio: z.string().trim().max(2000).optional().nullable(),
+  socials: socialProfilesSchema,
+  status: z.enum(['active', 'former', 'hiatus']).default('active'),
+  sourceUrl: optionalUrlSchema,
+})
+
+export const archiveEntitySchema = z.object({
+  entityType: z.enum(['org', 'team', 'player', 'creator', 'tournament']),
+  id: z.string().uuid(),
+  restore: z.boolean().default(false),
+})
+
+export const saveRankingSnapshotSchema = z.object({
+  gameId: z.string().uuid(),
+  boardType: z.enum(['teams', 'players']).default('teams'),
+  circuitName: z.string().trim().min(2).max(80),
+  snapshotLabel: z.string().trim().min(2).max(80),
+  decayPercent: z.number().int().min(0).max(100).default(75),
+  entries: z
+    .array(
+      z.object({
+        teamId: z.string().uuid().nullable().optional(),
+        playerId: z.string().uuid().nullable().optional(),
+        rank: z.number().int().min(1).max(200),
+        previousRank: z.number().int().min(1).max(200).nullable().optional(),
+        points: z.number().int().min(0),
+        eventsCount: z.number().int().min(0).default(1),
+      })
+    )
+    .min(1, 'Add at least 1 ranking entry'),
+})
+
+export const upsertLiveStreamSchema = z.object({
+  id: z.string().uuid().optional(),
+  tournamentId: z.string().uuid().nullable().optional(),
+  title: z.string().trim().min(2).max(160),
+  platform: z.enum(['youtube', 'twitch', 'kick', 'loco']).default('youtube'),
+  channelName: z.string().trim().min(1).max(100),
+  embedUrl: httpUrlSchema,
+  streamUrl: httpUrlSchema,
+  isOfficial: z.boolean().default(true),
+  isLive: z.boolean().default(true),
+  currentViewers: z.number().int().min(0).default(0),
+  peakViewers: z.number().int().min(0).default(0),
+})
+
+export const upsertNavItemSchema = z.object({
+  id: z.string().uuid().optional(),
+  label: z.string().trim().min(1).max(40),
+  href: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine(
+      (v) => v.startsWith('/') || v.startsWith('http://') || v.startsWith('https://'),
+      'Navigation href must start with /, http://, or https://'
+    ),
+  location: z.enum(['header', 'footer']).default('header'),
+  badgeText: z.string().trim().max(24).optional().nullable(),
+  sortOrder: z.number().int().min(0).default(0),
+  isVisible: z.boolean().default(true),
+  openInNewTab: z.boolean().default(false),
 })

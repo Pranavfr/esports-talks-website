@@ -1,6 +1,6 @@
 import { eq, asc, desc, isNull, and } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
-import { tournamentTiers } from '../db/schema/cms'
+import { tournamentTiers, navigationItems } from '../db/schema/cms'
 import {
   games,
   orgs,
@@ -9,6 +9,7 @@ import {
   players,
   rosterTenures,
   transfers,
+  orgCreators,
 } from '../db/schema/esports'
 import {
   tournaments,
@@ -16,8 +17,20 @@ import {
   playerTournamentStats,
   playerMatchStats,
 } from '../db/schema/tournaments'
-import { adminUsers, auditLogs } from '../db/schema/editorial'
-import { assertPermission, type AdminActor, type AdminRole } from './rbac'
+import {
+  adminUsers,
+  auditLogs,
+  rankingsSnapshots,
+  rankingEntries,
+  liveStreams,
+} from '../db/schema/editorial'
+import {
+  assertPermission,
+  type AdminActor,
+  type AdminRole,
+  type CmsPermission,
+} from './rbac'
+import { hashAdminPassword, verifyAdminPasswordHash } from './password'
 import {
   createGameSchema,
   createTierSchema,
@@ -32,6 +45,11 @@ import {
   bulkAddTournamentTeamsSchema,
   massSaveTournamentDeskSchema,
   adminUserUpsertSchema,
+  createCreatorSchema,
+  archiveEntitySchema,
+  saveRankingSnapshotSchema,
+  upsertLiveStreamSchema,
+  upsertNavItemSchema,
   slugify,
 } from './validators'
 
@@ -79,6 +97,9 @@ export async function resolveAdminActorByEmail(
       displayName: cleanEmail.split('@')[0] || 'Super Admin',
       role: 'super_admin',
       assignedGameIds: [],
+      allGamesAccess: true,
+      customPermissions: [],
+      revokedPermissions: [],
       canPublishDirectly: true,
     }
   }
@@ -100,6 +121,9 @@ export async function resolveAdminActorByEmail(
       displayName: found.displayName,
       role: found.role as AdminRole,
       assignedGameIds: found.assignedGameIds ?? [],
+      allGamesAccess: found.allGamesAccess ?? false,
+      customPermissions: (found.customPermissions ?? []) as CmsPermission[],
+      revokedPermissions: (found.revokedPermissions ?? []) as CmsPermission[],
       canPublishDirectly: found.canPublishDirectly,
     }
     actorCache.set(cleanEmail, {
@@ -118,6 +142,9 @@ export async function resolveAdminActorByEmail(
         displayName: 'Founder (Super Admin)',
         role: 'super_admin',
         assignedGameIds: [],
+        allGamesAccess: true,
+        customPermissions: [],
+        revokedPermissions: [],
         canPublishDirectly: true,
         isActive: true,
       })
@@ -131,6 +158,9 @@ export async function resolveAdminActorByEmail(
         displayName: inserted.displayName,
         role: 'super_admin',
         assignedGameIds: [],
+        allGamesAccess: true,
+        customPermissions: [],
+        revokedPermissions: [],
         canPublishDirectly: true,
       }
     }
@@ -138,6 +168,62 @@ export async function resolveAdminActorByEmail(
 
   throw new Error(
     `No active CMS team account found for ${cleanEmail}. Ask Super Admin to invite you in Team & Roles.`
+  )
+}
+
+export async function authenticateAdminUser(
+  email: string,
+  password: string,
+  verifyFallbackEnvPassword: (pw: string) => boolean
+): Promise<AdminActor> {
+  const cleanEmail = email.trim().toLowerCase()
+  const ownerEmail = (
+    process.env.CMS_SUPER_ADMIN_EMAIL ?? 'admin@esportstalks.in'
+  )
+    .trim()
+    .toLowerCase()
+
+  if (!isDatabaseConfigured()) {
+    if (!verifyFallbackEnvPassword(password)) {
+      throw new Error('Invalid admin password')
+    }
+    return resolveAdminActorByEmail(cleanEmail)
+  }
+
+  const db = getDb()
+  const [found] = await db
+    .select()
+    .from(adminUsers)
+    .where(eq(adminUsers.email, cleanEmail))
+    .limit(1)
+
+  if (found) {
+    if (!found.isActive) {
+      throw new Error('This admin account has been deactivated.')
+    }
+    const valid = found.passwordHash
+      ? verifyAdminPasswordHash(password, found.passwordHash)
+      : verifyFallbackEnvPassword(password)
+    if (!valid) {
+      throw new Error('Invalid email or password')
+    }
+    await db
+      .update(adminUsers)
+      .set({ lastLoginAt: new Date() })
+      .where(eq(adminUsers.id, found.id))
+    actorCache.delete(cleanEmail)
+    return resolveAdminActorByEmail(cleanEmail)
+  }
+
+  if (cleanEmail === ownerEmail) {
+    if (!verifyFallbackEnvPassword(password)) {
+      throw new Error('Invalid admin password')
+    }
+    return resolveAdminActorByEmail(cleanEmail)
+  }
+
+  throw new Error(
+    `No active CMS team account found for ${cleanEmail}. Ask Super Admin to create your account in Team & Roles.`
   )
 }
 
@@ -264,17 +350,19 @@ export async function upsertTournamentTier(
 export async function listOrgsWithDetails() {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const [orgRows, aliasRows, teamRows, playerRows, gameRows] = await Promise.all([
-    db
-      .select()
-      .from(orgs)
-      .where(isNull(orgs.archivedAt))
-      .orderBy(asc(orgs.name)),
-    db.select().from(orgAliases),
-    db.select().from(teams).where(isNull(teams.archivedAt)),
-    db.select().from(players).where(isNull(players.archivedAt)),
-    db.select().from(games),
-  ])
+  const [orgRows, aliasRows, teamRows, playerRows, creatorRows, gameRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(orgs)
+        .where(isNull(orgs.archivedAt))
+        .orderBy(asc(orgs.name)),
+      db.select().from(orgAliases),
+      db.select().from(teams).where(isNull(teams.archivedAt)),
+      db.select().from(players).where(isNull(players.archivedAt)),
+      db.select().from(orgCreators).where(isNull(orgCreators.archivedAt)),
+      db.select().from(games),
+    ])
 
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
 
@@ -291,11 +379,13 @@ export async function listOrgsWithDetails() {
         p.currentOrgId === o.id ||
         (p.currentTeamId && orgTeams.some((t) => t.id === p.currentTeamId))
     )
+    const orgCreatorList = creatorRows.filter((c) => c.orgId === o.id)
     return {
       ...o,
       aliases: aliasRows.filter((a) => a.orgId === o.id),
       teams: orgTeams,
       playerCount: orgPlayers.length,
+      creatorCount: orgCreatorList.length,
     }
   })
 }
@@ -306,20 +396,26 @@ export async function getOrgById(orgId: string) {
   const [org] = await db.select().from(orgs).where(eq(orgs.id, orgId)).limit(1)
   if (!org) return null
 
-  const [aliases, orgTeams, orgPlayers, gameRows] = await Promise.all([
-    db.select().from(orgAliases).where(eq(orgAliases.orgId, org.id)),
-    db
-      .select()
-      .from(teams)
-      .where(eq(teams.orgId, org.id))
-      .orderBy(asc(teams.name)),
-    db
-      .select()
-      .from(players)
-      .where(eq(players.currentOrgId, org.id))
-      .orderBy(asc(players.ign)),
-    db.select().from(games),
-  ])
+  const [aliases, orgTeams, orgPlayers, creatorRows, gameRows] =
+    await Promise.all([
+      db.select().from(orgAliases).where(eq(orgAliases.orgId, org.id)),
+      db
+        .select()
+        .from(teams)
+        .where(and(eq(teams.orgId, org.id), isNull(teams.archivedAt)))
+        .orderBy(asc(teams.name)),
+      db
+        .select()
+        .from(players)
+        .where(and(eq(players.currentOrgId, org.id), isNull(players.archivedAt)))
+        .orderBy(asc(players.ign)),
+      db
+        .select()
+        .from(orgCreators)
+        .where(and(eq(orgCreators.orgId, org.id), isNull(orgCreators.archivedAt)))
+        .orderBy(asc(orgCreators.name)),
+      db.select().from(games),
+    ])
 
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
   return {
@@ -334,6 +430,12 @@ export async function getOrgById(orgId: string) {
       ...p,
       gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
       gameSlug: gameMap.get(p.gameId)?.slug ?? '',
+    })),
+    creators: creatorRows.map((c) => ({
+      ...c,
+      gameName: c.primaryGameId
+        ? (gameMap.get(c.primaryGameId)?.shortName ?? 'General')
+        : 'All / IRL',
     })),
   }
 }
@@ -1445,7 +1547,25 @@ export async function listAdminUsers(actor: AdminActor) {
   assertPermission(actor, 'manage_users')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  return db.select().from(adminUsers).orderBy(asc(adminUsers.createdAt))
+  const rows = await db
+    .select()
+    .from(adminUsers)
+    .orderBy(asc(adminUsers.createdAt))
+  return rows.map((r) => ({
+    id: r.id,
+    email: r.email,
+    displayName: r.displayName,
+    role: r.role,
+    assignedGameIds: r.assignedGameIds ?? [],
+    allGamesAccess: r.allGamesAccess ?? false,
+    customPermissions: (r.customPermissions ?? []) as CmsPermission[],
+    revokedPermissions: (r.revokedPermissions ?? []) as CmsPermission[],
+    canPublishDirectly: r.canPublishDirectly,
+    isActive: r.isActive,
+    hasPassword: Boolean(r.passwordHash),
+    lastLoginAt: r.lastLoginAt,
+    createdAt: r.createdAt,
+  }))
 }
 
 export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
@@ -1455,36 +1575,411 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
   const cleanEmail = input.email.toLowerCase()
   actorCache.delete(cleanEmail)
 
-  const [saved] = await db
-    .insert(adminUsers)
-    .values({
-      email: cleanEmail,
-      displayName: input.displayName,
-      role: input.role,
-      assignedGameIds: input.assignedGameIds,
-      canPublishDirectly: input.canPublishDirectly,
-      isActive: input.isActive,
-    })
-    .onConflictDoUpdate({
-      target: adminUsers.email,
-      set: {
-        displayName: input.displayName,
-        role: input.role,
-        assignedGameIds: input.assignedGameIds,
-        canPublishDirectly: input.canPublishDirectly,
-        isActive: input.isActive,
-      },
-    })
-    .returning()
+  const newHash = input.password ? hashAdminPassword(input.password) : undefined
+
+  const existingRows = input.id
+    ? await db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.id, input.id))
+        .limit(1)
+    : await db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.email, cleanEmail))
+        .limit(1)
+  const existing = existingRows[0]
+  if (existing && existing.email !== cleanEmail) {
+    actorCache.delete(existing.email)
+  }
+
+  const baseFields = {
+    email: cleanEmail,
+    displayName: input.displayName,
+    role: input.role,
+    assignedGameIds: input.assignedGameIds,
+    allGamesAccess: input.allGamesAccess,
+    customPermissions: input.customPermissions,
+    revokedPermissions: input.revokedPermissions,
+    canPublishDirectly: input.canPublishDirectly,
+    isActive: input.isActive,
+  }
+
+  const [saved] = existing
+    ? await db
+        .update(adminUsers)
+        .set({
+          ...baseFields,
+          ...(newHash ? { passwordHash: newHash } : {}),
+        })
+        .where(eq(adminUsers.id, existing.id))
+        .returning()
+    : await db
+        .insert(adminUsers)
+        .values({
+          ...baseFields,
+          passwordHash: newHash ?? null,
+        })
+        .returning()
 
   await writeAudit({
     actor,
-    action: 'upsert_admin_user',
+    action: existing ? 'update_admin_user' : 'create_admin_user',
     entityType: 'admin_user',
     entityId: saved.id,
-    afterData: input,
+    afterData: {
+      ...baseFields,
+      passwordUpdated: Boolean(input.password),
+    },
+  })
+
+  return {
+    id: saved.id,
+    email: saved.email,
+    displayName: saved.displayName,
+    role: saved.role,
+    assignedGameIds: saved.assignedGameIds ?? [],
+    allGamesAccess: saved.allGamesAccess ?? false,
+    customPermissions: (saved.customPermissions ?? []) as CmsPermission[],
+    revokedPermissions: (saved.revokedPermissions ?? []) as CmsPermission[],
+    canPublishDirectly: saved.canPublishDirectly,
+    isActive: saved.isActive,
+    hasPassword: Boolean(saved.passwordHash),
+    lastLoginAt: saved.lastLoginAt,
+    createdAt: saved.createdAt,
+  }
+}
+
+export async function deleteAdminUser(actor: AdminActor, id: string) {
+  assertPermission(actor, 'manage_users')
+  const db = getDb()
+  const [target] = await db
+    .select()
+    .from(adminUsers)
+    .where(eq(adminUsers.id, id))
+    .limit(1)
+  if (!target) throw new Error('Admin account not found')
+  if (actor.id && target.id === actor.id) {
+    throw new Error('You cannot delete your own active Super Admin account.')
+  }
+  await db.delete(adminUsers).where(eq(adminUsers.id, id))
+  actorCache.delete(target.email)
+  await writeAudit({
+    actor,
+    action: 'delete_admin_user',
+    entityType: 'admin_user',
+    entityId: id,
+    beforeData: { email: target.email, role: target.role },
+  })
+  return { ok: true }
+}
+
+export async function listCreatorsAll(orgId?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [creatorRows, orgRows, gameRows] = await Promise.all([
+    orgId
+      ? db
+          .select()
+          .from(orgCreators)
+          .where(and(eq(orgCreators.orgId, orgId), isNull(orgCreators.archivedAt)))
+          .orderBy(asc(orgCreators.name))
+      : db
+          .select()
+          .from(orgCreators)
+          .where(isNull(orgCreators.archivedAt))
+          .orderBy(asc(orgCreators.name)),
+    db.select().from(orgs),
+    db.select().from(games),
+  ])
+  const orgMap = new Map(orgRows.map((o) => [o.id, o]))
+  const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+  return creatorRows.map((c) => ({
+    ...c,
+    orgName: c.orgId ? (orgMap.get(c.orgId)?.name ?? null) : null,
+    orgShortCode: c.orgId ? (orgMap.get(c.orgId)?.shortCode ?? null) : null,
+    gameName: c.primaryGameId
+      ? (gameMap.get(c.primaryGameId)?.shortName ?? 'General')
+      : 'All / IRL',
+  }))
+}
+
+export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
+  const input = createCreatorSchema.parse(rawInput)
+  assertPermission(actor, 'manage_creators', input.primaryGameId ?? null)
+  const db = getDb()
+  const cleanSlug = slugify(input.slug || input.name)
+  const values = {
+    orgId: input.orgId ?? null,
+    primaryGameId: input.primaryGameId ?? null,
+    slug: cleanSlug,
+    name: input.name,
+    realName: input.realName ?? null,
+    category: input.category,
+    nationality: input.nationality,
+    photoUrl: input.photoUrl ?? null,
+    bio: input.bio ?? null,
+    socials: input.socials,
+    status: input.status,
+    sourceUrl: input.sourceUrl ?? null,
+  }
+
+  const [saved] = input.id
+    ? await db
+        .update(orgCreators)
+        .set(values)
+        .where(eq(orgCreators.id, input.id))
+        .returning()
+    : await db.insert(orgCreators).values(values).returning()
+
+  await writeAudit({
+    actor,
+    action: input.id ? 'update_creator' : 'create_creator',
+    entityType: 'org_creator',
+    entityId: saved.id,
+    afterData: values,
   })
   return saved
+}
+
+export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
+  assertPermission(actor, 'archive_entity')
+  const input = archiveEntitySchema.parse(rawInput)
+  const db = getDb()
+  const archivedAt = input.restore ? null : new Date()
+
+  const tableMap = {
+    org: orgs,
+    team: teams,
+    player: players,
+    creator: orgCreators,
+    tournament: tournaments,
+  } as const
+  const table = tableMap[input.entityType]
+  const [updated] = await db
+    .update(table)
+    .set({ archivedAt })
+    .where(eq(table.id, input.id))
+    .returning()
+
+  if (!updated) throw new Error(`${input.entityType} record not found`)
+
+  await writeAudit({
+    actor,
+    action: input.restore ? `restore_${input.entityType}` : `archive_${input.entityType}`,
+    entityType: input.entityType,
+    entityId: input.id,
+  })
+  return { ok: true, archivedAt }
+}
+
+export async function listNavigationItemsAll() {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  return db
+    .select()
+    .from(navigationItems)
+    .orderBy(asc(navigationItems.location), asc(navigationItems.sortOrder))
+}
+
+export async function upsertNavigationItem(actor: AdminActor, rawInput: unknown) {
+  assertPermission(actor, 'manage_site')
+  const input = upsertNavItemSchema.parse(rawInput)
+  const db = getDb()
+  const values = {
+    label: input.label,
+    href: input.href,
+    location: input.location,
+    badgeText: input.badgeText ?? null,
+    sortOrder: input.sortOrder,
+    isVisible: input.isVisible,
+    openInNewTab: input.openInNewTab,
+  }
+  const [saved] = input.id
+    ? await db
+        .update(navigationItems)
+        .set(values)
+        .where(eq(navigationItems.id, input.id))
+        .returning()
+    : await db.insert(navigationItems).values(values).returning()
+
+  await writeAudit({
+    actor,
+    action: input.id ? 'update_nav_item' : 'create_nav_item',
+    entityType: 'navigation_item',
+    entityId: saved.id,
+    afterData: values,
+  })
+  return saved
+}
+
+export async function deleteNavigationItem(actor: AdminActor, id: string) {
+  assertPermission(actor, 'manage_site')
+  const db = getDb()
+  await db.delete(navigationItems).where(eq(navigationItems.id, id))
+  await writeAudit({
+    actor,
+    action: 'delete_nav_item',
+    entityType: 'navigation_item',
+    entityId: id,
+  })
+  return { ok: true }
+}
+
+export async function listRankingsAdmin(gameId?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [snaps, entries, teamRows, playerRows, gameRows] = await Promise.all([
+    gameId
+      ? db
+          .select()
+          .from(rankingsSnapshots)
+          .where(eq(rankingsSnapshots.gameId, gameId))
+          .orderBy(desc(rankingsSnapshots.publishedAt))
+      : db
+          .select()
+          .from(rankingsSnapshots)
+          .orderBy(desc(rankingsSnapshots.publishedAt))
+          .limit(30),
+    db.select().from(rankingEntries).orderBy(asc(rankingEntries.rank)),
+    db.select().from(teams).where(isNull(teams.archivedAt)),
+    db.select().from(players).where(isNull(players.archivedAt)),
+    db.select().from(games),
+  ])
+  const teamMap = new Map(teamRows.map((t) => [t.id, t]))
+  const playerMap = new Map(playerRows.map((p) => [p.id, p]))
+  const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+
+  return snaps.map((s) => ({
+    ...s,
+    gameName: gameMap.get(s.gameId)?.shortName ?? 'Game',
+    entries: entries
+      .filter((e) => e.snapshotId === s.id)
+      .map((e) => ({
+        ...e,
+        teamName: e.teamId ? (teamMap.get(e.teamId)?.name ?? null) : null,
+        playerIgn: e.playerId ? (playerMap.get(e.playerId)?.ign ?? null) : null,
+      })),
+  }))
+}
+
+export async function saveRankingSnapshot(actor: AdminActor, rawInput: unknown) {
+  const input = saveRankingSnapshotSchema.parse(rawInput)
+  assertPermission(actor, 'manage_rankings', input.gameId)
+  const db = getDb()
+
+  await db
+    .update(rankingsSnapshots)
+    .set({ isLatest: false })
+    .where(
+      and(
+        eq(rankingsSnapshots.gameId, input.gameId),
+        eq(rankingsSnapshots.boardType, input.boardType),
+        eq(rankingsSnapshots.circuitName, input.circuitName)
+      )
+    )
+
+  const [snapshot] = await db
+    .insert(rankingsSnapshots)
+    .values({
+      gameId: input.gameId,
+      boardType: input.boardType,
+      circuitName: input.circuitName,
+      snapshotLabel: input.snapshotLabel,
+      decayPercent: input.decayPercent,
+      isLatest: true,
+    })
+    .returning()
+
+  await db.insert(rankingEntries).values(
+    input.entries.map((entry) => ({
+      snapshotId: snapshot.id,
+      teamId: entry.teamId ?? null,
+      playerId: entry.playerId ?? null,
+      rank: entry.rank,
+      previousRank: entry.previousRank ?? null,
+      points: entry.points,
+      eventsCount: entry.eventsCount,
+    }))
+  )
+
+  await writeAudit({
+    actor,
+    action: 'publish_ranking_snapshot',
+    entityType: 'ranking_snapshot',
+    entityId: snapshot.id,
+    afterData: {
+      gameId: input.gameId,
+      circuitName: input.circuitName,
+      snapshotLabel: input.snapshotLabel,
+      entryCount: input.entries.length,
+    },
+  })
+  return snapshot
+}
+
+export async function listLiveStreamsAdmin() {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [streamRows, tournamentRows] = await Promise.all([
+    db.select().from(liveStreams).orderBy(desc(liveStreams.updatedAt)),
+    db.select().from(tournaments).where(isNull(tournaments.archivedAt)),
+  ])
+  const tourneyMap = new Map(tournamentRows.map((t) => [t.id, t]))
+  return streamRows.map((s) => ({
+    ...s,
+    tournamentName: s.tournamentId
+      ? (tourneyMap.get(s.tournamentId)?.name ?? null)
+      : null,
+  }))
+}
+
+export async function upsertLiveStream(actor: AdminActor, rawInput: unknown) {
+  assertPermission(actor, 'manage_streams')
+  const input = upsertLiveStreamSchema.parse(rawInput)
+  const db = getDb()
+  const values = {
+    tournamentId: input.tournamentId ?? null,
+    title: input.title,
+    platform: input.platform,
+    channelName: input.channelName,
+    embedUrl: input.embedUrl,
+    streamUrl: input.streamUrl,
+    isOfficial: input.isOfficial,
+    isLive: input.isLive,
+    currentViewers: input.currentViewers,
+    peakViewers: input.peakViewers,
+    updatedAt: new Date(),
+  }
+  const [saved] = input.id
+    ? await db
+        .update(liveStreams)
+        .set(values)
+        .where(eq(liveStreams.id, input.id))
+        .returning()
+    : await db.insert(liveStreams).values(values).returning()
+
+  await writeAudit({
+    actor,
+    action: input.id ? 'update_live_stream' : 'create_live_stream',
+    entityType: 'live_stream',
+    entityId: saved.id,
+    afterData: values,
+  })
+  return saved
+}
+
+export async function deleteLiveStream(actor: AdminActor, id: string) {
+  assertPermission(actor, 'manage_streams')
+  const db = getDb()
+  await db.delete(liveStreams).where(eq(liveStreams.id, id))
+  await writeAudit({
+    actor,
+    action: 'delete_live_stream',
+    entityType: 'live_stream',
+    entityId: id,
+  })
+  return { ok: true }
 }
 
 export async function listAuditLogs(actor: AdminActor, limitCount = 100) {

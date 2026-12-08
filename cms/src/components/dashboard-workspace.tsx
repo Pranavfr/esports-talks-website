@@ -4,10 +4,17 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { MoreHorizontal, Download, Plus, Mic } from 'lucide-react'
-import type { DemoArticle, DemoGame } from '@esportstalks/backend'
+import type { DemoArticle } from '@esportstalks/backend'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
 type StatusTab = 'all' | 'published' | 'scheduled' | 'draft'
+
+interface GameSummary {
+  id: string
+  slug: string
+  name: string
+  shortName: string
+}
 
 export function DashboardWorkspace({
   articles,
@@ -15,7 +22,7 @@ export function DashboardWorkspace({
   counts,
 }: {
   articles: DemoArticle[]
-  games: DemoGame[]
+  games: GameSummary[]
   counts: {
     games: number
     orgs: number
@@ -343,7 +350,7 @@ export function DashboardWorkspace({
                             {article.title}
                           </Link>
                           <p className="mt-0.5 text-xs text-[#5C5575]">
-                            Esports Talks Editorial · {article.gameSlug.toUpperCase()}
+                            Esports Talks Editorial · {(article.gameSlug ?? 'general').toUpperCase()}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">

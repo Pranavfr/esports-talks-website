@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   LayoutDashboard,
   Gamepad2,
@@ -22,6 +22,8 @@ import {
   RefreshCw,
   Menu,
   X,
+  Sparkles,
+  BarChart3,
 } from 'lucide-react'
 
 const navGroups = [
@@ -34,6 +36,8 @@ const navGroups = [
       { href: '/tournaments', label: 'Tournaments', icon: Trophy },
       { href: '/players', label: 'Players', icon: UserCheck },
       { href: '/orgs', label: 'Organizations', icon: Building2 },
+      { href: '/creators', label: 'Creators', icon: Sparkles },
+      { href: '/rankings', label: 'Rankings & Streams', icon: BarChart3 },
     ],
   },
   {
@@ -66,14 +70,15 @@ export function CmsShell({
   const pathname = usePathname()
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [pendingHref, setPendingHref] = useState<string | null>(null)
+  const [pendingNav, setPendingNav] = useState<{
+    href: string
+    from: string
+  } | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [syncing, setSyncing] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
 
-  useEffect(() => {
-    setPendingHref(null)
-  }, [pathname])
+  const pendingHref = pendingNav?.from === pathname ? pendingNav.href : null
 
   const initials = email.split('@')[0].slice(0, 2).toUpperCase()
 
@@ -169,7 +174,7 @@ export function CmsShell({
                         prefetch={true}
                         onClick={() => {
                           if (item.href !== pathname) {
-                            setPendingHref(item.href)
+                            setPendingNav({ href: item.href, from: pathname })
                           }
                           setMobileOpen(false)
                         }}

@@ -2,6 +2,18 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { Archive, Building2, Pencil, Sparkles } from 'lucide-react'
+import type { SocialProfiles } from '@esportstalks/backend'
+import { ImageUploadField } from './image-upload-field'
+import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
+
+const CREATOR_CATEGORIES = [
+  'Content Creator',
+  'Streamer',
+  'YouTuber',
+  'Coach / Analyst',
+  'Caster',
+] as const
 
 interface GameOption {
   id: string
@@ -19,12 +31,37 @@ interface ExistingPlayer {
   orgName: string | null
 }
 
+interface OrgCreatorItem {
+  id: string
+  primaryGameId: string | null
+  gameName: string
+  name: string
+  realName: string | null
+  category: string
+  nationality: string
+  photoUrl: string | null
+  bio: string | null
+  socials: SocialProfiles
+  status: string
+  sourceUrl: string | null
+}
+
 interface OrgDetail {
   id: string
   name: string
   shortCode: string
+  region: string
+  country: string
+  foundedYear: number | null
+  logoUrl: string | null
+  websiteUrl: string | null
+  bio: string | null
+  socials: SocialProfiles
+  status: string
+  aliases: { id: string; aliasName: string }[]
   teams: { id: string; name: string; tag: string; gameId: string; gameName: string }[]
   players: { id: string; ign: string; role: string; gameName: string; status: string }[]
+  creators: OrgCreatorItem[]
 }
 
 export function OrgDetailManager({
@@ -36,6 +73,25 @@ export function OrgDetailManager({
   games: GameOption[]
   allPlayers: ExistingPlayer[]
 }) {
+  // Edit Organization Profile
+  const [showOrgEdit, setShowOrgEdit] = useState(false)
+  const [orgName, setOrgName] = useState(org.name)
+  const [orgShortCode, setOrgShortCode] = useState(org.shortCode)
+  const [orgCountry, setOrgCountry] = useState(org.country)
+  const [orgRegion, setOrgRegion] = useState(org.region)
+  const [orgFoundedYear, setOrgFoundedYear] = useState(
+    org.foundedYear ? String(org.foundedYear) : ''
+  )
+  const [orgStatus, setOrgStatus] = useState(org.status || 'active')
+  const [orgLogoUrl, setOrgLogoUrl] = useState(org.logoUrl ?? '')
+  const [orgWebsiteUrl, setOrgWebsiteUrl] = useState(org.websiteUrl ?? '')
+  const [orgBio, setOrgBio] = useState(org.bio ?? '')
+  const [orgAliasesText, setOrgAliasesText] = useState(
+    org.aliases.map((a) => a.aliasName).join(', ')
+  )
+  const [orgSocials, setOrgSocials] = useState<SocialProfiles>(org.socials ?? {})
+  const [orgSaveMsg, setOrgSaveMsg] = useState<string | null>(null)
+
   // Add Team under Org
   const [teamGameId, setTeamGameId] = useState(games[0]?.id ?? '')
   const [teamName, setTeamName] = useState(org.name)
@@ -57,6 +113,64 @@ export function OrgDetailManager({
   const [assignSummary, setAssignSummary] = useState('')
   const [assignSourceUrl, setAssignSourceUrl] = useState('')
   const [assignMsg, setAssignMsg] = useState<string | null>(null)
+
+  // Add / Edit Content Creator under Org
+  const [creatorEditId, setCreatorEditId] = useState<string | null>(null)
+  const [creatorName, setCreatorName] = useState('')
+  const [creatorRealName, setCreatorRealName] = useState('')
+  const [creatorCategory, setCreatorCategory] = useState<string>('Content Creator')
+  const [creatorGameId, setCreatorGameId] = useState<string>('')
+  const [creatorPhotoUrl, setCreatorPhotoUrl] = useState('')
+  const [creatorSourceUrl, setCreatorSourceUrl] = useState('')
+  const [creatorSocials, setCreatorSocials] = useState<SocialProfiles>({})
+  const [creatorMsg, setCreatorMsg] = useState<string | null>(null)
+
+  async function onSaveOrgDetails(e: React.FormEvent) {
+    e.preventDefault()
+    setOrgSaveMsg(null)
+    const aliases = orgAliasesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const res = await fetch('/api/orgs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: org.id,
+        name: orgName,
+        shortCode: orgShortCode,
+        country: orgCountry,
+        region: orgRegion,
+        foundedYear: orgFoundedYear ? Number(orgFoundedYear) : null,
+        status: orgStatus,
+        logoUrl: orgLogoUrl || null,
+        websiteUrl: orgWebsiteUrl || null,
+        bio: orgBio || null,
+        aliases,
+        socials: orgSocials,
+      }),
+    })
+    const data = (await res.json()) as { error?: string }
+    setOrgSaveMsg(res.ok ? 'Organization updated! Reloading...' : data.error ?? 'Failed')
+    if (res.ok) window.location.reload()
+  }
+
+  async function onArchiveEntity(
+    entityType: 'org' | 'team' | 'player' | 'creator',
+    id: string,
+    label: string
+  ) {
+    if (!confirm(`Archive ${label}?`)) return
+    const res = await fetch('/api/archive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entityType, id }),
+    })
+    if (res.ok) {
+      window.location.href = entityType === 'org' ? '/orgs' : window.location.href
+      if (entityType !== 'org') window.location.reload()
+    }
+  }
 
   async function onCreateTeam(e: React.FormEvent) {
     e.preventDefault()
@@ -114,12 +228,194 @@ export function OrgDetailManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setAssignMsg(res.ok ? 'Player signed to org & career history updated!' : data.error ?? 'Failed')
+    setAssignMsg(
+      res.ok
+        ? 'Player signed to org & career history updated!'
+        : data.error ?? 'Failed'
+    )
+    if (res.ok) window.location.reload()
+  }
+
+  async function onSaveCreator(e: React.FormEvent) {
+    e.preventDefault()
+    setCreatorMsg(null)
+    const res = await fetch('/api/creators', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(creatorEditId ? { id: creatorEditId } : {}),
+        orgId: org.id,
+        primaryGameId: creatorGameId || null,
+        name: creatorName,
+        realName: creatorRealName || null,
+        category: creatorCategory,
+        photoUrl: creatorPhotoUrl || null,
+        sourceUrl: creatorSourceUrl || null,
+        socials: creatorSocials,
+      }),
+    })
+    const data = (await res.json()) as { error?: string }
+    setCreatorMsg(
+      res.ok
+        ? creatorEditId
+          ? 'Creator updated! Refreshing...'
+          : 'Content creator added under org! Refreshing...'
+        : data.error ?? 'Failed'
+    )
     if (res.ok) window.location.reload()
   }
 
   return (
     <div className="space-y-6">
+      {/* Org Profile Edit Header Bar */}
+      <div className="rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {org.logoUrl ? (
+              <img
+                src={org.logoUrl}
+                alt={org.name}
+                className="h-11 w-11 rounded-lg border border-[#DCD6EC] object-cover"
+              />
+            ) : (
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#EEE7FB] text-[#6B2CD9]">
+                <Building2 className="h-5 w-5" />
+              </div>
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-[#1A1233]">
+                  Organization Profile &amp; Branding
+                </span>
+                <span className="rounded bg-[#EEE7FB] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6B2CD9]">
+                  {org.status}
+                </span>
+              </div>
+              <p className="text-xs text-[#5C5575]">
+                {org.region} · {org.country}
+                {org.aliases.length > 0
+                  ? ` · Aliases: ${org.aliases.map((a) => a.aliasName).join(', ')}`
+                  : ''}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <SocialIconsRow socials={org.socials} />
+            <button
+              type="button"
+              onClick={() => setShowOrgEdit((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] px-3 py-1.5 text-xs font-bold text-[#1A1233] hover:border-[#6B2CD9]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {showOrgEdit ? 'Hide Org Editor' : 'Edit Org Details'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onArchiveEntity('org', org.id, org.name)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2C6CE] bg-[#FBE0E4] px-3 py-1.5 text-xs font-bold text-[#B3223A]"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              Archive Org
+            </button>
+          </div>
+        </div>
+
+        {showOrgEdit && (
+          <form
+            onSubmit={onSaveOrgDetails}
+            className="mt-4 space-y-4 border-t border-[#EFEBF9] pt-4"
+          >
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <input
+                required
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                placeholder="Organization Name"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+              <input
+                required
+                value={orgShortCode}
+                onChange={(e) => setOrgShortCode(e.target.value)}
+                placeholder="Tag (e.g. SOUL)"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+              <select
+                value={orgStatus}
+                onChange={(e) => setOrgStatus(e.target.value)}
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="disbanded">Disbanded</option>
+              </select>
+              <input
+                value={orgCountry}
+                onChange={(e) => setOrgCountry(e.target.value)}
+                placeholder="Country"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+              <input
+                value={orgRegion}
+                onChange={(e) => setOrgRegion(e.target.value)}
+                placeholder="Region (IN / GLOBAL)"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+              <input
+                type="number"
+                value={orgFoundedYear}
+                onChange={(e) => setOrgFoundedYear(e.target.value)}
+                placeholder="Founded Year (e.g. 2019)"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+              <input
+                type="url"
+                value={orgWebsiteUrl}
+                onChange={(e) => setOrgWebsiteUrl(e.target.value)}
+                placeholder="Website URL (https://...)"
+                className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+              <input
+                value={orgAliasesText}
+                onChange={(e) => setOrgAliasesText(e.target.value)}
+                placeholder="Aliases (comma separated)"
+                className="md:col-span-2 rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-3">
+                <ImageUploadField
+                  label="Organization Logo"
+                  value={orgLogoUrl}
+                  onChange={setOrgLogoUrl}
+                  folder="orgs"
+                />
+                <textarea
+                  rows={3}
+                  value={orgBio}
+                  onChange={(e) => setOrgBio(e.target.value)}
+                  placeholder="Organization bio & history..."
+                  className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+                />
+              </div>
+              <SocialLinksFields socials={orgSocials} onChange={setOrgSocials} />
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="submit"
+                className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
+              >
+                Save Organization Details
+              </button>
+              {orgSaveMsg && (
+                <span className="text-xs text-[#6B2CD9]">{orgSaveMsg}</span>
+              )}
+            </div>
+          </form>
+        )}
+      </div>
+
       {/* Org Game Teams + Players Lists */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5">
@@ -135,9 +431,19 @@ export function OrgDetailManager({
                 <span className="font-bold text-[#1A1233]">
                   {t.name} [{t.tag}]
                 </span>
-                <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white">
-                  {t.gameName}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white">
+                    {t.gameName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onArchiveEntity('team', t.id, t.name)}
+                    className="rounded border border-[#F2C6CE] bg-[#FBE0E4] p-1 text-[#B3223A]"
+                    title="Archive team"
+                  >
+                    <Archive className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -189,19 +495,189 @@ export function OrgDetailManager({
           </h2>
           <div className="space-y-2 text-xs">
             {org.players.map((p) => (
-              <Link
+              <div
                 key={p.id}
-                href={`/players/${p.id}`}
-                className="flex items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2.5 hover:border-[#6B2CD9]"
+                className="flex items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2.5"
               >
-                <span className="font-bold text-[#1A1233]">{p.ign}</span>
-                <span className="text-[#6B2CD9]">
-                  {p.gameName} · {p.role}
-                </span>
-              </Link>
+                <Link
+                  href={`/players/${p.id}`}
+                  className="font-bold text-[#1A1233] hover:text-[#6B2CD9]"
+                >
+                  {p.ign}
+                </Link>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#6B2CD9]">
+                    {p.gameName} · {p.role}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onArchiveEntity('player', p.id, p.ign)}
+                    className="rounded border border-[#F2C6CE] bg-[#FBE0E4] p-1 text-[#B3223A]"
+                    title="Archive player"
+                  >
+                    <Archive className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Content Creators & Streamers Under Org */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-4 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#1A1233]">
+              <Sparkles className="h-4 w-4 text-[#6B2CD9]" />
+              Content Creators &amp; Streamers ({org.creators.length})
+            </h2>
+            <Link
+              href="/creators"
+              className="text-xs font-semibold text-[#6B2CD9] hover:underline"
+            >
+              Open Full Creators Hub →
+            </Link>
+          </div>
+          {org.creators.length === 0 ? (
+            <p className="text-xs text-[#5C5575]">
+              No creators or streamers linked to {org.name} yet. Add one on the
+              right — Game Data Editors can add creators even when scoped.
+            </p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              {org.creators.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#DCD6EC] bg-[#F9F8FD] px-3 py-2.5"
+                >
+                  <div>
+                    <p className="font-bold text-[#1A1233]">{c.name}</p>
+                    <p className="text-[11px] text-[#5C5575]">
+                      {c.category} · {c.gameName} · {c.status}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <SocialIconsRow socials={c.socials} />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreatorEditId(c.id)
+                        setCreatorName(c.name)
+                        setCreatorRealName(c.realName ?? '')
+                        setCreatorCategory(c.category)
+                        setCreatorGameId(c.primaryGameId ?? '')
+                        setCreatorPhotoUrl(c.photoUrl ?? '')
+                        setCreatorSourceUrl(c.sourceUrl ?? '')
+                        setCreatorSocials(c.socials ?? {})
+                      }}
+                      className="rounded border border-[#DCD6EC] bg-[#FFFFFF] p-1 text-[#1A1233]"
+                      title="Edit creator"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onArchiveEntity('creator', c.id, c.name)}
+                      className="rounded border border-[#F2C6CE] bg-[#FBE0E4] p-1 text-[#B3223A]"
+                      title="Archive creator"
+                    >
+                      <Archive className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <form
+          onSubmit={onSaveCreator}
+          className="space-y-3 rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-5"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#1A1233]">
+              {creatorEditId
+                ? `Edit Creator (${creatorName})`
+                : `+ Add Content Creator / Streamer Under ${org.name}`}
+            </h3>
+            {creatorEditId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatorEditId(null)
+                  setCreatorName('')
+                  setCreatorRealName('')
+                  setCreatorSocials({})
+                }}
+                className="text-xs font-semibold text-[#6B2CD9]"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              required
+              placeholder="Creator / Streamer Name"
+              value={creatorName}
+              onChange={(e) => setCreatorName(e.target.value)}
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            />
+            <input
+              placeholder="Real Name (optional)"
+              value={creatorRealName}
+              onChange={(e) => setCreatorRealName(e.target.value)}
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={creatorCategory}
+              onChange={(e) => setCreatorCategory(e.target.value)}
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            >
+              {CREATOR_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <select
+              value={creatorGameId}
+              onChange={(e) => setCreatorGameId(e.target.value)}
+              className="rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+            >
+              <option value="">All / Variety / IRL</option>
+              {games.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.shortName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ImageUploadField
+            label="Creator Avatar"
+            value={creatorPhotoUrl}
+            onChange={setCreatorPhotoUrl}
+            folder="creators"
+          />
+          <input
+            type="url"
+            placeholder="Official Signing / Proof URL (https://...)"
+            value={creatorSourceUrl}
+            onChange={(e) => setCreatorSourceUrl(e.target.value)}
+            className="w-full rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1A1233]"
+          />
+          <SocialLinksFields socials={creatorSocials} onChange={setCreatorSocials} />
+          <button
+            type="submit"
+            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
+          >
+            {creatorEditId ? 'Save Creator Changes' : 'Add Creator to Org'}
+          </button>
+          {creatorMsg && <p className="text-xs text-[#6B2CD9]">{creatorMsg}</p>}
+        </form>
       </div>
 
       {/* Bidirectional Player Addition Forms */}

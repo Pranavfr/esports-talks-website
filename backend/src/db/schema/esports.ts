@@ -234,3 +234,31 @@ export const transfers = pgTable('transfers', {
     .notNull()
     .defaultNow(),
 })
+
+/**
+ * Content Creators, Streamers, YouTubers, Coaches & Casters signed to an Org (or independent).
+ * Editable by Game Data Editors (even game-scoped) and above.
+ */
+export const orgCreators = pgTable('org_creators', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  primaryGameId: uuid('primary_game_id').references(() => games.id, {
+    onDelete: 'set null',
+  }),
+  slug: text('slug').notNull(),
+  name: text('name').notNull(),
+  realName: text('real_name'),
+  category: text('category').notNull().default('Content Creator'), // Content Creator | Streamer | YouTuber | Coach / Analyst | Caster
+  nationality: text('nationality').notNull().default('India'),
+  photoUrl: text('photo_url'),
+  bio: text('bio'),
+  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+  status: text('status').notNull().default('active'), // active | former | hiatus
+  joinedAt: timestamp('joined_at', { withTimezone: true }),
+  leftAt: timestamp('left_at', { withTimezone: true }),
+  sourceUrl: text('source_url'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})

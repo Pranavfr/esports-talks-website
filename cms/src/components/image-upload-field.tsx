@@ -13,7 +13,15 @@ export function ImageUploadField({
   label: string
   value: string
   onChange: (url: string) => void
-  folder: 'players' | 'teams' | 'games' | 'news' | 'banners' | 'tournaments'
+  folder:
+    | 'players'
+    | 'teams'
+    | 'orgs'
+    | 'creators'
+    | 'games'
+    | 'news'
+    | 'banners'
+    | 'tournaments'
   placeholder?: string
 }) {
   const [uploading, setUploading] = useState(false)

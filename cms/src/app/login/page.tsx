@@ -69,14 +69,14 @@ export default function CmsLoginPage() {
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#D4D4D8]">
-              CMS Password
+              Password
             </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Default local dev: esportstalks-dev"
+              placeholder="Your admin password (or dev fallback)"
               className="w-full rounded-lg border-2 border-[#262630] bg-[#000000] px-3.5 py-2.5 text-sm text-white placeholder-[#71717A] focus:border-[#6D28D9] focus:outline-none"
             />
           </div>

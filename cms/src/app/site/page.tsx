@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import {
   getPublicShellData,
   getHomeSectionsData,
+  listNavigationItemsAll,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { SiteEditor } from '@/components/site-editor'
@@ -12,9 +13,10 @@ export default async function CmsSitePage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
-  const [shell, sections] = await Promise.all([
+  const [shell, sections, navItems] = await Promise.all([
     getPublicShellData(),
     getHomeSectionsData(),
+    listNavigationItemsAll(),
   ])
 
   return (
@@ -22,16 +24,17 @@ export default async function CmsSitePage() {
       <div className="space-y-5">
         <div>
           <h1 className="text-2xl font-black text-[#1A1233]">
-            Site &amp; Homepage Builder
+            Site, Navigation &amp; Homepage Builder
           </h1>
           <p className="text-xs text-[#5C5575]">
-            Update headlines, announcement ticker, region defaults, and
-            homepage section visibility without touching code.
+            Update headlines, hero banner, social channels, announcement ticker,
+            navigation links, and homepage section visibility.
           </p>
         </div>
         <SiteEditor
           initialSettings={shell.settings}
           initialSections={sections}
+          initialNavItems={navItems}
         />
       </div>
     </>

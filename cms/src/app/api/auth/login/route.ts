@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { resolveAdminActorByEmail } from '@esportstalks/backend'
+import { authenticateAdminUser } from '@esportstalks/backend'
 import {
   verifyAdminPassword,
   createSessionToken,
@@ -15,15 +15,19 @@ export async function POST(request: NextRequest) {
   const email = (body.email ?? 'admin@esportstalks.in').trim().toLowerCase()
   const password = body.password ?? ''
 
-  if (!verifyAdminPassword(password)) {
+  if (!email || !password) {
     return NextResponse.json(
-      { error: 'Invalid admin password' },
-      { status: 401 }
+      { error: 'Email and password are required' },
+      { status: 400 }
     )
   }
 
   try {
-    const actor = await resolveAdminActorByEmail(email)
+    const actor = await authenticateAdminUser(
+      email,
+      password,
+      verifyAdminPassword
+    )
     const token = createSessionToken(actor.email)
     const response = NextResponse.json({
       ok: true,
@@ -42,12 +46,12 @@ export async function POST(request: NextRequest) {
     })
     return response
   } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Account not authorized'
+    const isInvalidCreds = message.toLowerCase().includes('password')
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : 'Account not authorized',
-      },
-      { status: 403 }
+      { error: message },
+      { status: isInvalidCreds ? 401 : 403 }
     )
   }
 }
