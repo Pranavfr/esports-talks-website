@@ -265,6 +265,7 @@ export const createTournamentSchema = z
     isOfficialCircuit: z.boolean().default(false),
     prizePoolInr: z.number().int().min(0).default(0),
     prizePoolUsd: z.number().int().min(0).default(0),
+    bannerUrl: optionalUrlSchema,
     formatSummary: z.string().trim().max(1000).optional().nullable(),
     sourceUrl: optionalUrlSchema,
     startsAt: z.string().trim().optional().nullable(),

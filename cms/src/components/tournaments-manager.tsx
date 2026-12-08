@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { MatchEntryEditor } from './match-entry-editor'
+import { ImageUploadField } from '@/components/image-upload-field'
 import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
 
 interface GameOption {
@@ -30,6 +31,7 @@ interface TournamentSummary {
   organizer: string | null
   venue: string | null
   prizePoolInr: number
+  bannerUrl?: string | null
   editionYear: number | null
   participantCount: number
 }
@@ -65,6 +67,7 @@ export function TournamentsManager({
   const [prizePoolUsd, setPrizePoolUsd] = useState(0)
   const [isLan, setIsLan] = useState(false)
   const [isOfficialCircuit, setIsOfficialCircuit] = useState(false)
+  const [bannerUrl, setBannerUrl] = useState('')
   const [sourceUrl, setSourceUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -99,6 +102,7 @@ export function TournamentsManager({
         prizePoolUsd,
         isLan,
         isOfficialCircuit,
+        bannerUrl: bannerUrl || null,
         sourceUrl,
       }),
     })
@@ -282,6 +286,13 @@ export function TournamentsManager({
             </label>
           </div>
 
+          <ImageUploadField
+            label="Tournament Poster (R2)"
+            value={bannerUrl}
+            onChange={setBannerUrl}
+            folder="tournaments"
+          />
+
           <input
             value={sourceUrl}
             onChange={(e) => setSourceUrl(e.target.value)}
@@ -307,8 +318,15 @@ export function TournamentsManager({
               <Link
                 key={t.id}
                 href={`/tournaments/${t.id}`}
-                className="block rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 text-xs transition hover:border-[#6B2CD9]"
+                className="block overflow-hidden rounded-xl border border-[#DCD6EC] bg-[#FFFFFF] p-4 text-xs transition hover:border-[#6B2CD9]"
               >
+                {t.bannerUrl && (
+                  <img
+                    src={t.bannerUrl}
+                    alt={t.name}
+                    className="mb-3 h-28 w-full rounded-lg border border-[#DCD6EC] bg-[#F5F3FA] object-cover"
+                  />
+                )}
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-[#6B2CD9]">
                     {t.gameName} · {t.tier}

@@ -15,19 +15,21 @@ export default async function CmsGamesPage() {
   ])
 
   return (
-    <>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">
-            Games &amp; Tournament Tiers
-          </h1>
-          <p className="text-xs text-[#5C5575]">
-            Standalone games registry (independent of organizations) and
-            CMS-managed tournament tiers.
-          </p>
-        </div>
-        <GamesManager initialGames={games} initialTiers={tiers} />
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+          Site / Games &amp; Tiers
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
+          Games &amp; Tournament Tiers
+        </h1>
+        <p className="mt-1 text-sm text-[#5C5575]">
+          Manage the standalone games registry, player role schemas, map pools,
+          and tournament tiers.
+        </p>
       </div>
-    </>
+
+      <GamesManager initialGames={games} initialTiers={tiers} />
+    </div>
   )
 }

@@ -27,25 +27,30 @@ export default async function CmsOrgDetailPage({
   if (!org) notFound()
 
   return (
-    <>
-      <div className="space-y-5">
-        <Link
-          href="/orgs"
-          className="inline-block text-xs font-semibold text-[#6B2CD9] hover:text-[#1A1233]"
-        >
-          ← Back to Organizations
-        </Link>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#1A1233]">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C5575]">
+            Organizations / {org.shortCode}
+          </p>
+          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#1A1233]">
             {org.name} [{org.shortCode}]
           </h1>
-          <p className="text-xs text-[#5C5575]">
-            {org.country} · Manage game rosters and add/sign players directly
-            under this organization.
+          <p className="mt-1 text-sm text-[#5C5575]">
+            {org.country} · Manage game rosters and add/sign or remove players
+            directly under this organization.
           </p>
         </div>
-        <OrgDetailManager org={org} games={games} allPlayers={allPlayers} />
+
+        <Link
+          href="/orgs"
+          className="inline-flex h-11 items-center rounded-lg border border-[#DCD6EC] bg-[#FFFFFF] px-4 text-sm font-semibold text-[#1A1233] transition hover:bg-[#EEE7FB]"
+        >
+          ← All Organizations
+        </Link>
       </div>
-    </>
+
+      <OrgDetailManager org={org} games={games} allPlayers={allPlayers} />
+    </div>
   )
 }

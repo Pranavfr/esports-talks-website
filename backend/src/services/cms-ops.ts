@@ -488,11 +488,46 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
   return saved
 }
 
+export async function deleteTeam(actor: AdminActor, teamId: string) {
+  const db = getDb()
+  const [existing] = await db
+    .select()
+    .from(teams)
+    .where(eq(teams.id, teamId))
+    .limit(1)
+  if (!existing) throw new Error('Team not found')
+
+  assertPermission(actor, 'manage_teams', existing.gameId)
+  await db.delete(teams).where(eq(teams.id, teamId))
+
+  await writeAudit({
+    actor,
+    action: 'delete_team',
+    entityType: 'team',
+    entityId: teamId,
+    beforeData: { name: existing.name, tag: existing.tag, gameId: existing.gameId },
+  })
+  return { ok: true, id: teamId }
+}
+
 export async function upsertTeam(actor: AdminActor, rawInput: unknown) {
   const input = createTeamSchema.parse(rawInput)
   assertPermission(actor, 'manage_teams', input.gameId)
   const db = getDb()
   const cleanSlug = slugify(input.slug || `${input.name}-${input.tag}`)
+
+  if (!input.id && input.orgId) {
+    const [existing] = await db
+      .select()
+      .from(teams)
+      .where(and(eq(teams.orgId, input.orgId), eq(teams.gameId, input.gameId)))
+      .limit(1)
+    if (existing) {
+      throw new Error(
+        'A roster for this game already exists under this organization.'
+      )
+    }
+  }
 
   const values = {
     orgId: input.orgId ?? null,
@@ -1054,6 +1089,7 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
     isOfficialCircuit: input.isOfficialCircuit,
     prizePoolInr: input.prizePoolInr,
     prizePoolUsd: input.prizePoolUsd,
+    bannerUrl: input.bannerUrl ?? null,
     formatSummary: input.formatSummary ?? null,
     sourceUrl: input.sourceUrl ?? null,
     startsAt: input.startsAt ? new Date(input.startsAt) : null,
