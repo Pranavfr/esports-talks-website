@@ -8,10 +8,15 @@ India-first, global-ready esports news, live points tables, power rankings, rost
 - [`cms/`](./cms) — Dedicated Admin & Content Management Portal (`admin.esportstalks.in`) on **Next.js 16.5.1** for managing every page, section, image, match, tournament, roster, transfer, ranking, and article without touching code.
 - [`backend/`](./backend) — Shared PostgreSQL (**Drizzle ORM** + Supabase), **Cloudflare R2** zero-egress media storage client, BR/Bracket scoring & ranking engines, and **Hono** worker API.
 
-## Deployments
+## Deployments & Links
 
-- **CMS Portal:** https://esports-talks-website-cms.vercel.app/login
-- **Backend API:** https://esports-talks-website-backend.vercel.app/health
+- **CMS Portal (Login):** https://esports-talks-website-cms.vercel.app/login
+- **CMS Dashboard:** https://esports-talks-website-cms.vercel.app/
+- **CMS Documentation & Route Directory:** [`cms/README.md`](./cms/README.md)
+- **Backend API Root:** https://esports-talks-website-backend.vercel.app/
+- **Backend Health Check:** https://esports-talks-website-backend.vercel.app/health
+- **Public Site (Main):** https://www.esportstalks.in/
+- **GitHub (`dev` branch):** https://github.com/Pranavfr/esports-talks-website/tree/dev
 
 ## Quick Start
 
