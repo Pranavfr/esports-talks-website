@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { Archive, Pencil, Plus, Sparkles } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Archive, Pencil, Plus, Search } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 
 const CREATOR_CATEGORIES = [
   'Content Creator',
@@ -55,6 +56,12 @@ export function CreatorsManager({
 }) {
   const [creators, setCreators] = useState(initialCreators)
   const [filterOrgId, setFilterOrgId] = useState<string>('all')
+  const [search, setSearch] = useState('')
+
+  const [modalOpen, setModalOpen] = useState(false)
+  const [archiveTarget, setArchiveTarget] = useState<CreatorItem | null>(null)
+  const [archiving, setArchiving] = useState(false)
+
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [realName, setRealName] = useState('')
@@ -67,11 +74,10 @@ export function CreatorsManager({
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [status, setStatus] = useState<'active' | 'former' | 'hiatus'>('active')
   const [sourceUrl, setSourceUrl] = useState('')
-  const [msg, setMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  function resetForm() {
+  function openNewModal() {
     setEditingId(null)
     setName('')
     setRealName('')
@@ -84,8 +90,8 @@ export function CreatorsManager({
     setSocials({})
     setStatus('active')
     setSourceUrl('')
-    setMsg(null)
     setErrorMsg(null)
+    setModalOpen(true)
   }
 
   function startEdit(c: CreatorItem) {
@@ -101,14 +107,13 @@ export function CreatorsManager({
     setSocials(c.socials ?? {})
     setStatus((c.status as 'active' | 'former' | 'hiatus') ?? 'active')
     setSourceUrl(c.sourceUrl ?? '')
-    setMsg(null)
     setErrorMsg(null)
+    setModalOpen(true)
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    setMsg(null)
     setErrorMsg(null)
     try {
       const res = await fetch('/api/creators', {
@@ -137,243 +142,74 @@ export function CreatorsManager({
       const listRes = await fetch('/api/creators')
       const listData = (await listRes.json()) as { creators?: CreatorItem[] }
       if (listData.creators) setCreators(listData.creators)
-      setMsg(
-        editingId
-          ? `Updated ${name}!`
-          : `Added ${name} to Content Creators!`
-      )
-      if (!editingId) resetForm()
+      setModalOpen(false)
     } finally {
       setSaving(false)
     }
   }
 
-  async function onArchive(c: CreatorItem) {
-    if (!confirm(`Archive ${c.name}? You can restore later if needed.`)) return
-    const res = await fetch('/api/archive', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ entityType: 'creator', id: c.id }),
-    })
-    if (res.ok) {
-      setCreators((prev) => prev.filter((item) => item.id !== c.id))
-      if (editingId === c.id) resetForm()
+  async function confirmArchive() {
+    if (!archiveTarget) return
+    setArchiving(true)
+    try {
+      const res = await fetch('/api/archive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entityType: 'creator', id: archiveTarget.id }),
+      })
+      if (res.ok) {
+        setCreators((prev) => prev.filter((item) => item.id !== archiveTarget.id))
+        setArchiveTarget(null)
+      }
+    } finally {
+      setArchiving(false)
     }
   }
 
-  const visibleCreators =
-    filterOrgId === 'all'
-      ? creators
-      : filterOrgId === 'independent'
-        ? creators.filter((c) => !c.orgId)
-        : creators.filter((c) => c.orgId === filterOrgId)
+  const visibleCreators = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return creators.filter((c) => {
+      if (filterOrgId === 'independent' && c.orgId) return false
+      if (
+        filterOrgId !== 'all' &&
+        filterOrgId !== 'independent' &&
+        c.orgId !== filterOrgId
+      ) {
+        return false
+      }
+      if (!q) return true
+      return (
+        c.name.toLowerCase().includes(q) ||
+        (c.realName ?? '').toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        (c.orgName ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [creators, filterOrgId, search])
 
   return (
     <div className="space-y-6">
-      <form
-        onSubmit={onSubmit}
-        className="space-y-4 rounded-2xl border border-[#3B315E] bg-[#130F21] p-6 shadow-sm"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#C4B5FD]" />
-            <h2 className="text-sm font-bold text-[#F4F1FA]">
-              {editingId
-                ? `Editing Creator: ${name}`
-                : '+ Add Organization Content Creator / Streamer'}
-            </h2>
-          </div>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1 text-xs font-semibold text-[#F4F1FA]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              New Creator
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Creator / Streamer Name
-            </label>
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
             <input
-              required
-              placeholder="e.g. Mortal, Regaltos, KaashPlays"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Real Name
-            </label>
-            <input
-              placeholder="Optional full name"
-              value={realName}
-              onChange={(e) => setRealName(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA]"
-            >
-              {CREATOR_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Organization (Optional)
-            </label>
-            <select
-              value={orgId}
-              onChange={(e) => setOrgId(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="">Independent / No Organization</option>
-              {orgs.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name} [{o.shortCode}]
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Primary Game (optional)
-            </label>
-            <select
-              value={primaryGameId}
-              onChange={(e) => setPrimaryGameId(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="">All / Variety / IRL</option>
-              {games.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Nationality
-            </label>
-            <input
-              value={nationality}
-              onChange={(e) => setNationality(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search creator name, category, or org..."
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Status
-            </label>
-            <select
-              value={status}
-              onChange={(e) =>
-                setStatus(e.target.value as 'active' | 'former' | 'hiatus')
-              }
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="active">Active</option>
-              <option value="hiatus">Hiatus</option>
-              <option value="former">Former Creator</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-3">
-            <ImageUploadField
-              label="Creator Photo / Avatar"
-              value={photoUrl}
-              onChange={setPhotoUrl}
-              folder="creators"
-            />
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-                Official Announcement / Proof URL (recommended)
-              </label>
-              <input
-                type="url"
-                placeholder="https://instagram.com/p/... or https://x.com/..."
-                value={sourceUrl}
-                onChange={(e) => setSourceUrl(e.target.value)}
-                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-                Bio / Highlights
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Short creator background, achievements, content focus..."
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
-            </div>
-          </div>
-
-          <SocialLinksFields socials={socials} onChange={setSocials} />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-[#6B2CD9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5A22BD] disabled:opacity-60"
-          >
-            {saving
-              ? 'Saving...'
-              : editingId
-                ? 'Save Creator Changes'
-                : 'Add Content Creator'}
-          </button>
-          {msg && <span className="text-xs font-semibold text-[#6EE7B7]">{msg}</span>}
-          {errorMsg && (
-            <span className="text-xs font-semibold text-[#FCA5A5]">
-              {errorMsg}
-            </span>
-          )}
-        </div>
-      </form>
-
-      {/* Creators List */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[#F4F1FA]">
-            Content Creators &amp; Streamers ({visibleCreators.length})
-          </h3>
           <select
             value={filterOrgId}
             onChange={(e) => setFilterOrgId(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
+            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
           >
             <option value="all">All Organizations</option>
-            <option value="independent">Independent Creators</option>
+            <option value="independent">Independent</option>
             {orgs.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name} [{o.shortCode}]
@@ -382,70 +218,312 @@ export function CreatorsManager({
           </select>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="flex items-center gap-3">
+          <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
+            {visibleCreators.length} creators
+          </span>
+          <button
+            type="button"
+            onClick={openNewModal}
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Creator</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Creators Grid */}
+      {visibleCreators.length === 0 ? (
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
+          No creators match the current filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {visibleCreators.map((c) => (
             <div
               key={c.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 shadow-sm"
+              className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-[#6B2CD9] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {c.category}
+                  </span>
+                  <span className="rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+                    {c.status}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-center gap-3">
                   {c.photoUrl ? (
                     <img
                       src={c.photoUrl}
                       alt={c.name}
-                      className="h-12 w-12 rounded-lg border border-[#3B315E] object-cover"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#231B3B] text-sm font-black text-[#C4B5FD]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
                       {c.name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="font-bold text-[#F4F1FA]">{c.name}</p>
-                      <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
-                        {c.category}
-                      </span>
-                      <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold text-[#A79EC2]">
-                        {c.status}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#A79EC2]">
-                      {c.orgName
-                        ? `${c.orgName} [${c.orgShortCode}]`
-                        : 'Independent'}{' '}
-                      · {c.gameName} · {c.nationality}
+                  <div className="min-w-0">
+                    <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA]">
+                      {c.name}
+                    </h2>
+                    <p className="truncate text-xs text-[#A79EC2]">
+                      {c.realName ?? '—'} ·{' '}
+                      {c.orgName ? `${c.orgName}` : 'Independent'} ·{' '}
+                      {c.gameName}
                     </p>
-                    {c.realName && (
-                      <p className="text-[11px] text-[#A79EC2]">{c.realName}</p>
-                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
+
+                {c.bio && (
+                  <p className="mt-3 line-clamp-2 text-xs text-[#A79EC2]">
+                    {c.bio}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
+                <SocialIconsRow socials={c.socials} />
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
-                    className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-1.5 text-[#F4F1FA] hover:border-[#6B2CD9]"
-                    title="Edit creator"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => onArchive(c)}
-                    className="rounded-lg border border-[#5C1D2B] bg-[#3A121B] p-1.5 text-[#FCA5A5]"
-                    title="Archive creator"
+                    onClick={() => setArchiveTarget(c)}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
                   >
                     <Archive className="h-3.5 w-3.5" />
+                    <span>Archive</span>
                   </button>
                 </div>
               </div>
-              <SocialIconsRow socials={c.socials} />
             </div>
           ))}
         </div>
-      </div>
+      )}
+
+      {/* Add / Edit Creator Modal */}
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? `Edit Creator: ${name}` : 'Add Content Creator / Staff'}
+        subtitle="Manage creator profile, organization link, R2 photo, and social channels."
+        maxWidth="max-w-2xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="creator-form"
+              disabled={saving}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
+            >
+              {saving
+                ? 'Saving...'
+                : editingId
+                  ? 'Update Creator'
+                  : 'Save Creator'}
+            </button>
+          </>
+        }
+      >
+        <form id="creator-form" onSubmit={onSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Creator Name
+              </label>
+              <input
+                required
+                placeholder="e.g. Mortal"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Real Name
+              </label>
+              <input
+                placeholder="Optional"
+                value={realName}
+                onChange={(e) => setRealName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {CREATOR_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Organization
+              </label>
+              <select
+                value={orgId}
+                onChange={(e) => setOrgId(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="">Independent / None</option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} [{o.shortCode}]
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Primary Game
+              </label>
+              <select
+                value={primaryGameId}
+                onChange={(e) => setPrimaryGameId(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="">Multi-Game</option>
+                {games.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.shortName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) =>
+                  setStatus(e.target.value as 'active' | 'former' | 'hiatus')
+                }
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="active">Active</option>
+                <option value="hiatus">Hiatus</option>
+                <option value="former">Former</option>
+              </select>
+            </div>
+          </div>
+
+          <ImageUploadField
+            label="Profile Photo (R2)"
+            value={photoUrl}
+            onChange={setPhotoUrl}
+            folder="players"
+          />
+
+          <SocialLinksFields socials={socials} onChange={setSocials} />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Nationality
+              </label>
+              <input
+                value={nationality}
+                onChange={(e) => setNationality(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Verification Source URL
+              </label>
+              <input
+                type="url"
+                placeholder="https://..."
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Bio
+            </label>
+            <textarea
+              rows={2}
+              placeholder="Creator bio and streaming schedule..."
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          {errorMsg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {errorMsg}
+            </p>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* Archive Confirmation Modal */}
+      <ModalDialog
+        open={Boolean(archiveTarget)}
+        onClose={() => setArchiveTarget(null)}
+        title="Archive Creator"
+        subtitle="You can restore archived creators later if needed."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setArchiveTarget(null)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={archiving}
+              onClick={confirmArchive}
+              className="h-11 rounded-lg bg-[#B3223A] px-5 text-sm font-semibold text-white hover:bg-[#991B30] disabled:opacity-60"
+            >
+              {archiving ? 'Archiving...' : 'Confirm Archive'}
+            </button>
+          </>
+        }
+      >
+        <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-sm text-[#A79EC2]">
+          Archive <strong className="text-[#F4F1FA]">{archiveTarget?.name}</strong>?
+        </p>
+      </ModalDialog>
     </div>
   )
 }

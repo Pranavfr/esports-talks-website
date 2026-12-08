@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Shield, Trash2 } from 'lucide-react'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 import {
   ALL_CMS_PERMISSIONS,
   PERMISSION_METADATA,
@@ -46,6 +47,9 @@ export function TeamManager({
   games: GameOption[]
 }) {
   const [members, setMembers] = useState(initialMembers)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<AdminMember | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -77,6 +81,7 @@ export function TeamManager({
     setIsActive(true)
     setMsg(null)
     setErrorMsg(null)
+    setModalOpen(true)
   }
 
   function loadMemberIntoForm(member: AdminMember) {
@@ -94,6 +99,7 @@ export function TeamManager({
     setIsActive(member.isActive)
     setMsg(null)
     setErrorMsg(null)
+    setModalOpen(true)
   }
 
   function toggleGame(gameId: string) {
@@ -194,59 +200,192 @@ export function TeamManager({
         resetForm()
         setMsg(`Created ${savedMember.displayName} (${savedMember.email}).`)
       }
+      setModalOpen(false)
     } finally {
       setSaving(false)
     }
   }
 
-  async function onDeleteMember(member: AdminMember) {
-    if (!confirm(`Remove CMS access for ${member.displayName} (${member.email})?`)) {
-      return
-    }
+  async function confirmDeleteMember() {
+    if (!deleteTarget) return
+    setDeleting(true)
     setErrorMsg(null)
     setMsg(null)
-    const res = await fetch(`/api/team?id=${encodeURIComponent(member.id)}`, {
-      method: 'DELETE',
-    })
-    const data = (await res.json()) as { error?: string }
-    if (!res.ok) {
-      setErrorMsg(data.error ?? 'Failed to delete member')
-      return
+    try {
+      const res = await fetch(
+        `/api/team?id=${encodeURIComponent(deleteTarget.id)}`,
+        {
+          method: 'DELETE',
+        }
+      )
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setErrorMsg(data.error ?? 'Failed to delete member')
+        return
+      }
+      setMembers((prev) => prev.filter((m) => m.id !== deleteTarget.id))
+      if (editingId === deleteTarget.id) resetForm()
+      setMsg(`Removed ${deleteTarget.email} from CMS team.`)
+      setDeleteTarget(null)
+    } finally {
+      setDeleting(false)
     }
-    setMembers((prev) => prev.filter((m) => m.id !== member.id))
-    if (editingId === member.id) resetForm()
-    setMsg(`Removed ${member.email} from CMS team.`)
   }
 
   return (
     <div className="space-y-6">
-      <form
-        onSubmit={onSubmit}
-        className="space-y-5 rounded-xl border border-[#3B315E] bg-[#130F21] p-6 "
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
-          <div>
-            <h2 className="text-sm font-bold text-[#F4F1FA]">
-              {editingId
-                ? `Editing Admin: ${email}`
-                : '+ Create Admin Account & Set Permissions'}
-            </h2>
-            <p className="text-xs text-[#A79EC2]">
-              Assign an individual login password, role, game coverage, and
-              granular per-feature capabilities.
-            </p>
-          </div>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              New Admin
-            </button>
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+        <div className="flex items-center gap-3">
+          <span className="font-display text-base font-bold text-[#F4F1FA]">
+            Active Team Accounts ({members.length})
+          </span>
+          {msg && (
+            <span className="rounded-md bg-[#123828] px-3 py-1 text-xs font-semibold text-[#6EE7B7]">
+              {msg}
+            </span>
+          )}
+          {errorMsg && !modalOpen && (
+            <span className="rounded-md bg-[#3A121B] px-3 py-1 text-xs font-semibold text-[#FCA5A5]">
+              {errorMsg}
+            </span>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            resetForm()
+            setModalOpen(true)
+          }}
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Add Team Member</span>
+        </button>
+      </div>
+
+      {/* Member Directory */}
+      <div className="space-y-3">
+        {members.map((m) => (
+          <div
+            key={m.id}
+            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+          >
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-base font-bold text-[#F4F1FA]">
+                  {m.displayName}
+                </p>
+                <span className="text-xs text-[#A79EC2]">({m.email})</span>
+                <span className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                  {ROLE_DESCRIPTIONS[m.role as AdminRole]?.label ?? m.role}
+                </span>
+                {m.hasPassword ? (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
+                    <KeyRound className="h-3 w-3" />
+                    Custom Password
+                  </span>
+                ) : (
+                  <span className="rounded-md bg-[#3B2A0C] px-2 py-0.5 text-[10px] font-bold text-[#FCD34D]">
+                    Env Fallback Password
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#A79EC2]">
+                {m.role === 'game_editor' && (
+                  <span>
+                    Games:{' '}
+                    {m.allGamesAccess ? (
+                      <strong className="text-[#C4B5FD]">
+                        All Games (Global)
+                      </strong>
+                    ) : m.assignedGameIds.length > 0 ? (
+                      m.assignedGameIds
+                        .map((id) => games.find((g) => g.id === id)?.shortName)
+                        .filter(Boolean)
+                        .join(', ')
+                    ) : (
+                      'None assigned (Orgs & Creators only)'
+                    )}
+                  </span>
+                )}
+                {m.customPermissions?.length > 0 && (
+                  <span className="text-[#6EE7B7]">
+                    +{m.customPermissions.length} custom permission(s)
+                  </span>
+                )}
+                {m.revokedPermissions?.length > 0 && (
+                  <span className="text-[#FCA5A5]">
+                    -{m.revokedPermissions.length} revoked permission(s)
+                  </span>
+                )}
+                <span>
+                  · Status: {m.isActive ? 'Active' : 'Disabled'} · Publish:{' '}
+                  {m.canPublishDirectly ? 'Direct' : 'Needs Review'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => loadMemberIntoForm(m)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+              >
+                <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                <span>Edit / Password</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(m)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#3A121B] text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
+                title="Remove Admin"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Create / Edit Admin Modal */}
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={
+          editingId
+            ? `Edit Admin: ${email}`
+            : 'Create Admin Account & Set Permissions'
+        }
+        subtitle="Assign login password, role, game coverage, and per-feature capabilities."
+        maxWidth="max-w-4xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="team-member-form"
+              disabled={saving}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
+            >
+              {saving
+                ? 'Saving...'
+                : editingId
+                  ? 'Save Admin Changes'
+                  : 'Create Admin Account'}
+            </button>
+          </>
+        }
+      >
+        <form id="team-member-form" onSubmit={onSubmit} className="space-y-5">
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -516,112 +655,48 @@ export function TeamManager({
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-[#6B2CD9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5A22BD] disabled:opacity-60"
-          >
-            {saving
-              ? 'Saving...'
-              : editingId
-                ? 'Save Admin Changes'
-                : 'Create Admin Account'}
-          </button>
-          {msg && <span className="text-xs font-semibold text-[#6EE7B7]">{msg}</span>}
           {errorMsg && (
-            <span className="text-xs font-semibold text-[#FCA5A5]">
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
               {errorMsg}
-            </span>
+            </p>
           )}
-        </div>
-      </form>
+        </form>
+      </ModalDialog>
 
-      {/* Member Directory */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold text-[#F4F1FA]">
-          Active Team Accounts ({members.length})
-        </h3>
-        {members.map((m) => (
-          <div
-            key={m.id}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 "
-          >
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-bold text-[#F4F1FA]">{m.displayName}</p>
-                <span className="text-xs text-[#A79EC2]">({m.email})</span>
-                <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                  {ROLE_DESCRIPTIONS[m.role as AdminRole]?.label ?? m.role}
-                </span>
-                {m.hasPassword ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
-                    <KeyRound className="h-3 w-3" />
-                    Custom Password
-                  </span>
-                ) : (
-                  <span className="rounded bg-[#3B2A0C] px-2 py-0.5 text-[10px] font-bold text-[#FCD34D]">
-                    Env Fallback Password
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A79EC2]">
-                {m.role === 'game_editor' && (
-                  <span>
-                    Games:{' '}
-                    {m.allGamesAccess ? (
-                      <strong className="text-[#C4B5FD]">
-                        All Games (Global)
-                      </strong>
-                    ) : m.assignedGameIds.length > 0 ? (
-                      m.assignedGameIds
-                        .map((id) => games.find((g) => g.id === id)?.shortName)
-                        .filter(Boolean)
-                        .join(', ')
-                    ) : (
-                      'None assigned (Orgs & Creators only)'
-                    )}
-                  </span>
-                )}
-                {m.customPermissions?.length > 0 && (
-                  <span className="text-[#6EE7B7]">
-                    +{m.customPermissions.length} custom permission(s)
-                  </span>
-                )}
-                {m.revokedPermissions?.length > 0 && (
-                  <span className="text-[#FCA5A5]">
-                    -{m.revokedPermissions.length} revoked permission(s)
-                  </span>
-                )}
-                <span>
-                  · Status: {m.isActive ? 'Active' : 'Disabled'} · Publish:{' '}
-                  {m.canPublishDirectly ? 'Direct' : 'Needs Review'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => loadMemberIntoForm(m)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Edit / Password
-              </button>
-              <button
-                type="button"
-                onClick={() => onDeleteMember(m)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-2.5 py-1.5 text-xs font-semibold text-[#FCA5A5] hover:bg-[#F5C6CE]"
-                title="Remove Admin"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Delete Confirmation Modal */}
+      <ModalDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Remove Team Member"
+        subtitle="Revokes CMS access for this account."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={confirmDeleteMember}
+              className="h-11 rounded-lg bg-[#B3223A] px-5 text-sm font-semibold text-white hover:bg-[#991B30] disabled:opacity-60"
+            >
+              {deleting ? 'Removing...' : 'Confirm Remove'}
+            </button>
+          </>
+        }
+      >
+        <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-sm text-[#A79EC2]">
+          Remove CMS access for{' '}
+          <strong className="text-[#F4F1FA]">
+            {deleteTarget?.displayName}
+          </strong>{' '}
+          ({deleteTarget?.email})?
+        </p>
+      </ModalDialog>
     </div>
   )
 }

@@ -16,7 +16,7 @@ export default async function CmsCreatorsPage() {
 
   if (!hasPermission(actor, 'manage_creators')) {
     return (
-      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+      <div className="rounded-xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm font-semibold text-[#FCA5A5]">
         Your role does not have permission to manage Organization Content
         Creators. Ask Super Admin to enable &quot;Org Content Creators &amp;
         Streamers&quot; in Team &amp; Roles.
@@ -31,15 +31,17 @@ export default async function CmsCreatorsPage() {
   ])
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-[#F4F1FA]">
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          Content / Creators &amp; Staff
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
           Content Creators, Streamers &amp; Staff
         </h1>
-        <p className="text-xs text-[#A79EC2]">
+        <p className="mt-1 text-sm text-[#A79EC2]">
           Add YouTubers, streamers, content creators, coaches, and casters under
-          any organization or independently. Available to Game Data Editors and
-          above.
+          any organization or independently.
         </p>
       </div>
       <CreatorsManager initialCreators={creators} orgs={orgs} games={games} />

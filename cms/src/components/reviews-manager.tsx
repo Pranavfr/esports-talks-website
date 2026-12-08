@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { Check, CheckSquare, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, Eye, X } from 'lucide-react'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface ReviewItem {
   id: string
@@ -17,15 +18,19 @@ interface ReviewItem {
   createdAt: Date | string
 }
 
+type FilterTab = 'all' | 'pending' | 'approved' | 'rejected'
+
 export function ReviewsManager({
   initialItems,
 }: {
   initialItems: ReviewItem[]
 }) {
   const [items, setItems] = useState(initialItems)
+  const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [noteById, setNoteById] = useState<Record<string, string>>({})
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [inspectItem, setInspectItem] = useState<ReviewItem | null>(null)
 
   async function handleDecision(id: string, decision: 'approved' | 'rejected') {
     setBusyId(id)
@@ -56,35 +61,88 @@ export function ReviewsManager({
           ? 'Approved & published live!'
           : 'Sent back to Drafts.'
       )
+      if (inspectItem?.id === id) setInspectItem(null)
     } finally {
       setBusyId(null)
     }
   }
 
-  const pendingCount = items.filter((i) => i.status === 'pending').length
+  const tabs: { key: FilterTab; label: string; count: number }[] = [
+    { key: 'all', label: 'All', count: items.length },
+    {
+      key: 'pending',
+      label: 'Pending',
+      count: items.filter((i) => i.status === 'pending').length,
+    },
+    {
+      key: 'approved',
+      label: 'Approved',
+      count: items.filter((i) => i.status === 'approved').length,
+    },
+    {
+      key: 'rejected',
+      label: 'Returned',
+      count: items.filter((i) => i.status === 'rejected').length,
+    },
+  ]
+
+  const visible = useMemo(() => {
+    if (activeTab === 'all') return items
+    return items.filter((i) => i.status === activeTab)
+  }, [items, activeTab])
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#F4F1FA]">
-          <CheckSquare className="h-4 w-4 text-[#C4B5FD]" />
-          <span>Pending Submissions: {pendingCount}</span>
+    <div className="space-y-6">
+      {/* Status Tabs Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6">
+        <div className="flex flex-wrap items-center gap-6">
+          {tabs.map((tab) => {
+            const active = activeTab === tab.key
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
+                  active
+                    ? 'text-[#F4F1FA]'
+                    : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                    active
+                      ? 'bg-[#6B2CD9] text-white'
+                      : 'bg-[#1A142D] text-[#A79EC2]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+                {active && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#6B2CD9]" />
+                )}
+              </button>
+            )
+          })}
         </div>
+
         {statusMsg && (
-          <span className="rounded bg-[#123828] px-3 py-1 text-xs font-semibold text-[#6EE7B7]">
+          <span className="rounded-md bg-[#123828] px-3 py-1.5 text-xs font-semibold text-[#6EE7B7]">
             {statusMsg}
           </span>
         )}
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-8 text-center text-xs text-[#A79EC2]">
+      {/* Submissions List */}
+      {visible.length === 0 ? (
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
           Review queue is clean. Draft submissions from restricted writers or
           editors will appear here.
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => {
+          {visible.map((item) => {
             const title =
               typeof item.payload?.title === 'string'
                 ? item.payload.title
@@ -94,78 +152,165 @@ export function ReviewsManager({
             return (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
               >
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         item.status === 'approved'
                           ? 'bg-[#123828] text-[#6EE7B7]'
                           : item.status === 'rejected'
                             ? 'bg-[#3A121B] text-[#FCA5A5]'
-                            : 'bg-[#3B2A0C] text-[#FCD34D]'
+                            : 'bg-[#FFC93C] text-[#231048]'
                       }`}
                     >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          item.status === 'approved'
+                            ? 'bg-[#6EE7B7]'
+                            : item.status === 'rejected'
+                              ? 'bg-[#FCA5A5]'
+                              : 'bg-[#231048]'
+                        }`}
+                      />
                       {item.status}
                     </span>
-                    <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                    <span className="rounded-md bg-[#1A142D] px-2 py-0.5 text-[11px] font-bold uppercase text-[#C4B5FD]">
                       {item.entityType}
                     </span>
-                    <strong className="text-sm text-[#F4F1FA]">{title}</strong>
+                    <strong className="font-display text-base text-[#F4F1FA]">
+                      {title}
+                    </strong>
                   </div>
-                  <p className="text-[#A79EC2]">
-                    Submitted by <strong>{item.submittedByEmail}</strong> ·{' '}
-                    {new Date(item.createdAt).toLocaleString('en-IN')}
+                  <p className="text-xs text-[#A79EC2]">
+                    Submitted by{' '}
+                    <span className="font-semibold text-[#F4F1FA]">
+                      {item.submittedByEmail}
+                    </span>{' '}
+                    · {new Date(item.createdAt).toLocaleString('en-IN')}
                     {slug ? ` · /news/${slug}` : ''}
                   </p>
                   {item.reviewNote && (
-                    <p className="text-[#C4B5FD]">Note: {item.reviewNote}</p>
+                    <p className="text-xs text-[#C4B5FD]">
+                      Review note: {item.reviewNote}
+                    </p>
                   )}
                 </div>
 
-                {item.status === 'pending' ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      placeholder="Review note (optional)"
-                      value={noteById[item.id] ?? ''}
-                      onChange={(e) =>
-                        setNoteById((prev) => ({
-                          ...prev,
-                          [item.id]: e.target.value,
-                        }))
-                      }
-                      className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-1.5 text-xs text-[#F4F1FA]"
-                    />
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => handleDecision(item.id, 'approved')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#5A22BD] disabled:opacity-50"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      Approve &amp; Publish
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => handleDecision(item.id, 'rejected')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-3 py-1.5 text-xs font-bold text-[#FCA5A5] disabled:opacity-50"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      Reject
-                    </button>
-                  </div>
-                ) : (
-                  <span className="text-[11px] text-[#A79EC2]">
-                    Reviewed by {item.reviewedByEmail ?? 'Editor'}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setInspectItem(item)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                  >
+                    <Eye className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                    <span>Inspect</span>
+                  </button>
+
+                  {item.status === 'pending' && (
+                    <>
+                      <input
+                        placeholder="Note (optional)"
+                        value={noteById[item.id] ?? ''}
+                        onChange={(e) =>
+                          setNoteById((prev) => ({
+                            ...prev,
+                            [item.id]: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-44 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => handleDecision(item.id, 'approved')}
+                        className="inline-flex h-10 items-center gap-1 rounded-lg bg-[#12694A] px-3.5 text-xs font-bold text-white transition hover:bg-[#15805A] disabled:opacity-60"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Approve</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => handleDecision(item.id, 'rejected')}
+                        className="inline-flex h-10 items-center gap-1 rounded-lg bg-[#3A121B] px-3.5 text-xs font-bold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white disabled:opacity-60"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Return</span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             )
           })}
         </div>
       )}
+
+      {/* Inspect Submission Modal */}
+      <ModalDialog
+        open={Boolean(inspectItem)}
+        onClose={() => setInspectItem(null)}
+        title={`Submission: ${inspectItem?.entityType ?? ''}`}
+        subtitle={
+          inspectItem
+            ? `Submitted by ${inspectItem.submittedByEmail}`
+            : undefined
+        }
+        maxWidth="max-w-2xl"
+        footer={
+          inspectItem?.status === 'pending' ? (
+            <>
+              <button
+                type="button"
+                disabled={busyId === inspectItem.id}
+                onClick={() => handleDecision(inspectItem.id, 'rejected')}
+                className="h-11 rounded-lg bg-[#3A121B] px-4 text-sm font-semibold text-[#FCA5A5] hover:bg-[#B3223A] hover:text-white"
+              >
+                Return to Drafts
+              </button>
+              <button
+                type="button"
+                disabled={busyId === inspectItem.id}
+                onClick={() => handleDecision(inspectItem.id, 'approved')}
+                className="h-11 rounded-lg bg-[#12694A] px-5 text-sm font-semibold text-white hover:bg-[#15805A]"
+              >
+                Approve &amp; Publish
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setInspectItem(null)}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
+            >
+              Close
+            </button>
+          )
+        }
+      >
+        {inspectItem && (
+          <div className="space-y-4">
+            {inspectItem.sourceUrl && (
+              <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 text-xs">
+                <span className="font-semibold text-[#A79EC2]">Source: </span>
+                <a
+                  href={inspectItem.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-[#C4B5FD] underline"
+                >
+                  {inspectItem.sourceUrl}
+                </a>
+              </div>
+            )}
+            <pre className="max-h-80 overflow-auto rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 font-mono text-xs text-[#F4F1FA]">
+              {JSON.stringify(inspectItem.payload, null, 2)}
+            </pre>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   )
 }
