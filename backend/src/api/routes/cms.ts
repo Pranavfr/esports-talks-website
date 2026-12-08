@@ -1,13 +1,13 @@
 import { Hono, type Context } from 'hono'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import { eq } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../db/client'
+import { getDb, isDatabaseConfigured } from '../../db/client'
 import {
   homeSections,
   mediaAssets,
   siteSettings,
   type SocialLinkConfig,
-} from '../db/schema/cms'
+} from '../../db/schema/cms'
 import {
   addManualTenure,
   addPlayerTournamentStat,
@@ -47,19 +47,20 @@ import {
   upsertTournamentParticipantPlacement,
   upsertTournamentStage,
   upsertTournamentTier,
-} from '../services/cms-ops'
-import { assertPermission, type AdminActor } from '../services/rbac'
-import { triggerFrontendRevalidate } from '../services/revalidation'
-import { deleteMediaAsset, listMediaAssets } from '../services/store'
-import { uploadMediaBuffer } from '../storage/r2'
+} from '../../services/cms-ops'
+import { assertPermission, type AdminActor } from '../../services/rbac'
+import { triggerFrontendRevalidate } from '../../services/revalidation'
+import { deleteMediaAsset, listMediaAssets } from '../../services/store'
+import { uploadMediaBuffer } from '../../storage/r2'
 import {
   CMS_COOKIE_NAME,
   createSessionToken,
   getCmsActorFromContext,
   verifyAdminPassword,
-} from './cms-auth'
+} from '../middleware/cms-auth'
 
-export const cmsApi = new Hono()
+export const cmsRoutes = new Hono()
+export const cmsApi = cmsRoutes
 
 async function requireActor(c: Context): Promise<AdminActor | null> {
   return getCmsActorFromContext(c)

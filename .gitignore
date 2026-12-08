@@ -9,16 +9,14 @@ out/
 build/
 dist/
 coverage/
+backend/api/
 
 # TypeScript & Next
 *.tsbuildinfo
 next-env.d.ts
 **/AGENTS.md
 
-# Environment variables
-.env
-.env.*
-!.env.example
+
 
 # Vercel & Misc
 .vercel

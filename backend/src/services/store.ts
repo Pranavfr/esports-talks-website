@@ -12,47 +12,52 @@ import { games, teams, players, transfers } from '../db/schema/esports'
 import { tournaments, matches, matchResultsBr } from '../db/schema/tournaments'
 import { articles, rankingsSnapshots, rankingEntries, liveStreams } from '../db/schema/editorial'
 import {
-  DEMO_SITE_SETTINGS,
-  DEMO_NAV_ITEMS,
-  DEMO_HOME_SECTIONS,
-  DEMO_PAGES,
-  DEMO_GAMES,
-  DEMO_TEAMS,
-  DEMO_PLAYERS,
-  DEMO_TRANSFERS,
-  DEMO_TOURNAMENTS,
-  DEMO_ARTICLES,
-  DEMO_RANKINGS,
-  DEMO_LIVE_STREAMS,
-  type DemoSiteSettings,
-  type DemoNavItem,
-  type DemoHomeSection,
-  type DemoPage,
-  type DemoGame,
-  type DemoTeam,
-  type DemoPlayer,
-  type DemoTransfer,
-  type DemoTournament,
-  type DemoArticle,
-  type DemoRankingRow,
-  type DemoLiveStream,
-} from './demo-data'
+  type SiteSettingsData,
+  type NavItemData,
+  type HomeSectionData,
+  type PageData,
+  type GameData,
+  type TeamData,
+  type PlayerData,
+  type TransferData,
+  type TournamentData,
+  type ArticleData,
+  type RankingRowData,
+  type LiveStreamData,
+} from './types'
 import { computeBrStandings, scoreBrEntry } from './points'
 
+const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
+  id: 'default',
+  siteName: 'EsportsTalks',
+  tagline: 'Esports News, Live Scores & Roster Intelligence',
+  announcementText: null,
+  announcementUrl: null,
+  announcementActive: false,
+  logoUrl: null,
+  heroHeadline: 'EsportsTalks',
+  heroSubheadline: 'Live tournament coverage, rankings, rosters, and breaking esports news.',
+  heroBannerUrl: null,
+  defaultRegion: 'IN',
+  primaryColor: '#FF4655',
+  socials: [],
+  footerColumns: [],
+}
+
 export interface PublicShellData {
-  settings: DemoSiteSettings
-  navItems: DemoNavItem[]
-  games: DemoGame[]
-  storageMode: 'postgres' | 'demo'
+  settings: SiteSettingsData
+  navItems: NavItemData[]
+  games: GameData[]
+  storageMode: 'postgres' | 'unconfigured'
 }
 
 export async function getPublicShellData(): Promise<PublicShellData> {
   if (!isDatabaseConfigured()) {
     return {
-      settings: DEMO_SITE_SETTINGS,
-      navItems: DEMO_NAV_ITEMS,
-      games: DEMO_GAMES,
-      storageMode: 'demo',
+      settings: DEFAULT_SITE_SETTINGS,
+      navItems: [],
+      games: [],
+      storageMode: 'unconfigured',
     }
   }
 
@@ -90,54 +95,47 @@ export async function getPublicShellData(): Promise<PublicShellData> {
           socials: s.socials,
           footerColumns: s.footerColumns,
         }
-      : DEMO_SITE_SETTINGS,
-    navItems:
-      navRows.length > 0
-        ? navRows.map((n) => ({
-            id: n.id,
-            label: n.label,
-            href: n.href,
-            location: (n.location === 'footer' ? 'footer' : 'header') as
-              | 'header'
-              | 'footer',
-            badgeText: n.badgeText,
-            sortOrder: n.sortOrder,
-            isVisible: n.isVisible,
-            openInNewTab: n.openInNewTab,
-          }))
-        : DEMO_NAV_ITEMS,
-    games:
-      gameRows.length > 0
-        ? gameRows.map((g) => ({
-            id: g.id,
-            slug: g.slug,
-            name: g.name,
-            shortName: g.shortName,
-            engineType:
-              g.engineType === 'series_bracket'
-                ? 'series_bracket'
-                : 'battle_royale',
-            regionFocus:
-              g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
-                ? g.regionFocus
-                : 'IN',
-            accentColor: g.accentColor,
-            sortOrder: g.sortOrder,
-            isActive: g.isActive,
-          }))
-        : DEMO_GAMES,
+      : DEFAULT_SITE_SETTINGS,
+    navItems: navRows.map((n) => ({
+      id: n.id,
+      label: n.label,
+      href: n.href,
+      location: (n.location === 'footer' ? 'footer' : 'header') as
+        | 'header'
+        | 'footer',
+      badgeText: n.badgeText,
+      sortOrder: n.sortOrder,
+      isVisible: n.isVisible,
+      openInNewTab: n.openInNewTab,
+    })),
+    games: gameRows.map((g) => ({
+      id: g.id,
+      slug: g.slug,
+      name: g.name,
+      shortName: g.shortName,
+      engineType:
+        g.engineType === 'series_bracket'
+          ? 'series_bracket'
+          : 'battle_royale',
+      regionFocus:
+        g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
+          ? g.regionFocus
+          : 'IN',
+      accentColor: g.accentColor,
+      sortOrder: g.sortOrder,
+      isActive: g.isActive,
+    })),
     storageMode: 'postgres',
   }
 }
 
-export async function getHomeSectionsData(): Promise<DemoHomeSection[]> {
-  if (!isDatabaseConfigured()) return DEMO_HOME_SECTIONS
+export async function getHomeSectionsData(): Promise<HomeSectionData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const rows = await db
     .select()
     .from(homeSections)
     .orderBy(asc(homeSections.sortOrder))
-  if (rows.length === 0) return DEMO_HOME_SECTIONS
   return rows.map((r) => ({
     id: r.id,
     sectionKey: r.sectionKey,
@@ -150,12 +148,8 @@ export async function getHomeSectionsData(): Promise<DemoHomeSection[]> {
 
 export async function getPublishedArticles(
   gameSlug?: string
-): Promise<DemoArticle[]> {
-  if (!isDatabaseConfigured()) {
-    return gameSlug
-      ? DEMO_ARTICLES.filter((a) => a.gameSlug === gameSlug)
-      : DEMO_ARTICLES
-  }
+): Promise<ArticleData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const [articleRows, gameRows] = await Promise.all([
     db
@@ -165,11 +159,7 @@ export async function getPublishedArticles(
       .orderBy(desc(articles.publishedAt)),
     db.select().from(games),
   ])
-  if (articleRows.length === 0) {
-    return gameSlug
-      ? DEMO_ARTICLES.filter((a) => a.gameSlug === gameSlug)
-      : DEMO_ARTICLES
-  }
+  if (articleRows.length === 0) return []
   const gameMap = new Map(gameRows.map((g) => [g.id, g.slug]))
   const mapped = articleRows.map((a) => ({
     id: a.id,
@@ -191,19 +181,15 @@ export async function getPublishedArticles(
 
 export async function getArticleBySlug(
   slug: string
-): Promise<DemoArticle | null> {
+): Promise<ArticleData | null> {
   const all = await getPublishedArticles()
   return all.find((a) => a.slug === slug) ?? null
 }
 
 export async function getTournamentsList(
   gameSlug?: string
-): Promise<DemoTournament[]> {
-  if (!isDatabaseConfigured()) {
-    return gameSlug
-      ? DEMO_TOURNAMENTS.filter((t) => t.gameSlug === gameSlug)
-      : DEMO_TOURNAMENTS
-  }
+): Promise<TournamentData[]> {
+  if (!isDatabaseConfigured()) return []
 
   const db = getDb()
   const [tRows, gRows, teamRows, matchRows, brRows] = await Promise.all([
@@ -214,11 +200,7 @@ export async function getTournamentsList(
     db.select().from(matchResultsBr),
   ])
 
-  if (tRows.length === 0) {
-    return gameSlug
-      ? DEMO_TOURNAMENTS.filter((t) => t.gameSlug === gameSlug)
-      : DEMO_TOURNAMENTS
-  }
+  if (tRows.length === 0) return []
 
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const teamMap = new Map(teamRows.map((t) => [t.id, t]))
@@ -226,7 +208,7 @@ export async function getTournamentsList(
     matchRows.map((m) => [m.id, m.tournamentId])
   )
 
-  const mapped: DemoTournament[] = tRows.map((t) => {
+  const mapped: TournamentData[] = tRows.map((t) => {
     const entries = brRows
       .filter((r) => matchToTournament.get(r.matchId) === t.id)
       .map((r) => {
@@ -269,22 +251,14 @@ export async function getTournamentsList(
   return gameSlug ? mapped.filter((t) => t.gameSlug === gameSlug) : mapped
 }
 
-export async function getTeamsList(gameSlug?: string): Promise<DemoTeam[]> {
-  if (!isDatabaseConfigured()) {
-    return gameSlug
-      ? DEMO_TEAMS.filter((t) => t.gameSlug === gameSlug)
-      : DEMO_TEAMS
-  }
+export async function getTeamsList(gameSlug?: string): Promise<TeamData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const [tRows, gRows] = await Promise.all([
     db.select().from(teams).orderBy(desc(teams.powerRating)),
     db.select().from(games),
   ])
-  if (tRows.length === 0) {
-    return gameSlug
-      ? DEMO_TEAMS.filter((t) => t.gameSlug === gameSlug)
-      : DEMO_TEAMS
-  }
+  if (tRows.length === 0) return []
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const mapped = tRows.map((t) => ({
     id: t.id,
@@ -303,23 +277,15 @@ export async function getTeamsList(gameSlug?: string): Promise<DemoTeam[]> {
   return gameSlug ? mapped.filter((t) => t.gameSlug === gameSlug) : mapped
 }
 
-export async function getPlayersList(gameSlug?: string): Promise<DemoPlayer[]> {
-  if (!isDatabaseConfigured()) {
-    return gameSlug
-      ? DEMO_PLAYERS.filter((p) => p.gameSlug === gameSlug)
-      : DEMO_PLAYERS
-  }
+export async function getPlayersList(gameSlug?: string): Promise<PlayerData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const [pRows, gRows, tRows] = await Promise.all([
     db.select().from(players).orderBy(desc(players.totalElims)),
     db.select().from(games),
     db.select().from(teams),
   ])
-  if (pRows.length === 0) {
-    return gameSlug
-      ? DEMO_PLAYERS.filter((p) => p.gameSlug === gameSlug)
-      : DEMO_PLAYERS
-  }
+  if (pRows.length === 0) return []
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const teamMap = new Map(tRows.map((t) => [t.id, t]))
   const mapped = pRows.map((p) => {
@@ -348,12 +314,8 @@ export async function getPlayersList(gameSlug?: string): Promise<DemoPlayer[]> {
 
 export async function getTransfersList(
   gameSlug?: string
-): Promise<DemoTransfer[]> {
-  if (!isDatabaseConfigured()) {
-    return gameSlug
-      ? DEMO_TRANSFERS.filter((t) => t.gameSlug === gameSlug)
-      : DEMO_TRANSFERS
-  }
+): Promise<TransferData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const [trRows, gRows, pRows, tRows] = await Promise.all([
     db.select().from(transfers).orderBy(desc(transfers.announcedAt)),
@@ -361,11 +323,7 @@ export async function getTransfersList(
     db.select().from(players),
     db.select().from(teams),
   ])
-  if (trRows.length === 0) {
-    return gameSlug
-      ? DEMO_TRANSFERS.filter((t) => t.gameSlug === gameSlug)
-      : DEMO_TRANSFERS
-  }
+  if (trRows.length === 0) return []
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const playerMap = new Map(pRows.map((p) => [p.id, p]))
   const teamMap = new Map(tRows.map((t) => [t.id, t.name]))
@@ -389,21 +347,8 @@ export async function getTransfersList(
 
 export async function getTeamRankings(
   gameSlug = 'bgmi'
-): Promise<DemoRankingRow[]> {
-  if (!isDatabaseConfigured()) {
-    const filteredTeams = await getTeamsList(gameSlug)
-    if (gameSlug === 'bgmi') return DEMO_RANKINGS
-    return filteredTeams.map((t, idx) => ({
-      rank: idx + 1,
-      previousRank: idx + 1,
-      teamId: t.id,
-      teamSlug: t.slug,
-      teamName: t.name,
-      teamTag: t.tag,
-      points: t.powerRating,
-      eventsCount: 3,
-    }))
-  }
+): Promise<RankingRowData[]> {
+  if (!isDatabaseConfigured()) return []
 
   const db = getDb()
   const [gameRows, snapRows, entryRows, teamRows] = await Promise.all([
@@ -414,7 +359,7 @@ export async function getTeamRankings(
   ])
 
   const game = gameRows[0]
-  if (!game) return DEMO_RANKINGS
+  if (!game) return []
   const snap = snapRows.find((s) => s.gameId === game.id && s.boardType === 'teams')
   if (!snap) {
     const gTeams = await getTeamsList(gameSlug)
@@ -447,11 +392,10 @@ export async function getTeamRankings(
     })
 }
 
-export async function getDynamicPages(): Promise<DemoPage[]> {
-  if (!isDatabaseConfigured()) return DEMO_PAGES
+export async function getDynamicPages(): Promise<PageData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const rows = await db.select().from(pages).orderBy(asc(pages.slug))
-  if (rows.length === 0) return DEMO_PAGES
   return rows.map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -463,19 +407,19 @@ export async function getDynamicPages(): Promise<DemoPage[]> {
   }))
 }
 
-export async function getPageBySlug(slug: string): Promise<DemoPage | null> {
+export async function getPageBySlug(slug: string): Promise<PageData | null> {
   const all = await getDynamicPages()
   return all.find((p) => p.slug === slug && p.isPublished) ?? null
 }
 
-export async function getLiveStreamsList(): Promise<DemoLiveStream[]> {
-  if (!isDatabaseConfigured()) return DEMO_LIVE_STREAMS
+export async function getLiveStreamsList(): Promise<LiveStreamData[]> {
+  if (!isDatabaseConfigured()) return []
   const db = getDb()
   const [rows, tRows] = await Promise.all([
     db.select().from(liveStreams).orderBy(desc(liveStreams.currentViewers)),
     db.select().from(tournaments),
   ])
-  if (rows.length === 0) return DEMO_LIVE_STREAMS
+  if (rows.length === 0) return []
   const tMap = new Map(tRows.map((t) => [t.id, t.shortName]))
   return rows.map((s) => ({
     id: s.id,
