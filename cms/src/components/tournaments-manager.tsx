@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Plus, Search, Trophy, Award, Crosshair } from 'lucide-react'
 import { MatchEntryEditor } from './match-entry-editor'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
 
 interface GameOption {
@@ -57,16 +59,28 @@ export function TournamentsManager({
   allowedGameIds?: string[] | null
 }) {
   const router = useRouter()
+  const [activeTab, setActiveTab] = useState<'list' | 'placements' | 'scorer'>(
+    'list'
+  )
   const [tournaments, setTournaments] = useState(initialTournaments)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [createModalOpen, setCreateModalOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+
   const editableGames = allowedGameIds
     ? games.filter((g) => allowedGameIds.includes(g.id))
     : games
 
-  const [gameId, setGameId] = useState(defaultGameId || editableGames[0]?.id || games[0]?.id || '')
+  const [gameId, setGameId] = useState(
+    defaultGameId || editableGames[0]?.id || games[0]?.id || ''
+  )
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
   const [tier, setTier] = useState(tiers[0]?.name ?? 'S-Tier')
-  const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('completed')
+  const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>(
+    'completed'
+  )
   const [seriesSlug, setSeriesSlug] = useState('')
   const [editionYear, setEditionYear] = useState(2026)
   const [organizer, setOrganizer] = useState('')
@@ -97,52 +111,71 @@ export function TournamentsManager({
   const [plSourceUrl, setPlSourceUrl] = useState('')
   const [plMsg, setPlMsg] = useState<string | null>(null)
 
+  const filteredTournaments = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return tournaments.filter((t) => {
+      if (statusFilter !== 'all' && t.status !== statusFilter) return false
+      if (!q) return true
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.shortName.toLowerCase().includes(q) ||
+        t.gameName.toLowerCase().includes(q)
+      )
+    })
+  }, [tournaments, search, statusFilter])
+
   async function onCreateTournament(e: React.FormEvent) {
     e.preventDefault()
+    setCreating(true)
     setMsg(null)
-    const res = await fetch('/api/tournaments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        gameId,
-        name,
-        shortName,
-        tier,
-        status,
-        seriesSlug: seriesSlug || null,
-        editionYear,
-        organizer,
-        venue,
-        prizePoolInr,
-        prizePoolUsd,
-        isLan,
-        isOfficialCircuit,
-        bannerUrl: bannerUrl || null,
-        sourceUrl,
-      }),
-    })
-    const data = (await res.json()) as {
-      error?: string
-      tournament?: TournamentSummary
+    try {
+      const res = await fetch('/api/tournaments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gameId,
+          name,
+          shortName,
+          tier,
+          status,
+          seriesSlug: seriesSlug || null,
+          editionYear,
+          organizer,
+          venue,
+          prizePoolInr,
+          prizePoolUsd,
+          isLan,
+          isOfficialCircuit,
+          bannerUrl: bannerUrl || null,
+          sourceUrl,
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        tournament?: TournamentSummary
+      }
+      if (!res.ok || !data.tournament) {
+        setMsg(data.error ?? 'Failed to save tournament')
+        return
+      }
+      const g = games.find((x) => x.id === gameId)
+      setTournaments((prev) => [
+        {
+          ...data.tournament!,
+          gameName: g?.shortName ?? 'Game',
+          participantCount: 0,
+        },
+        ...prev,
+      ])
+      setName('')
+      setShortName('')
+      setBannerUrl('')
+      setSourceUrl('')
+      setCreateModalOpen(false)
+      router.refresh()
+    } finally {
+      setCreating(false)
     }
-    if (!res.ok || !data.tournament) {
-      setMsg(data.error ?? 'Failed to save tournament')
-      return
-    }
-    const g = games.find((x) => x.id === gameId)
-    setTournaments((prev) => [
-      {
-        ...data.tournament!,
-        gameName: g?.shortName ?? 'Game',
-        participantCount: 0,
-      },
-      ...prev,
-    ])
-    setName('')
-    setShortName('')
-    setSourceUrl('')
-    setMsg(`Created "${data.tournament.name}"! Opening Mass Desk...`)
-    router.push(`/tournaments/${data.tournament.id}`)
   }
 
   async function onAddPlacement(e: React.FormEvent) {
@@ -154,228 +187,203 @@ export function TournamentsManager({
       body: JSON.stringify({
         tournamentId: plTournamentId,
         teamId: plTeamId,
-        finalPlacement: plRank,
-        prizeWonInr: plPrizeInr,
-        circuitPointsEarned: plCircuitPts,
+        finalPlacement: Number(plRank),
+        prizeWonInr: Number(plPrizeInr),
+        circuitPointsEarned: Number(plCircuitPts),
         sourceUrl: plSourceUrl,
       }),
     })
     const data = (await res.json()) as { error?: string }
     setPlMsg(
-      res.ok ? 'Final placement saved!' : data.error ?? 'Failed to save'
+      res.ok ? 'Placement & prize recorded with proof!' : data.error ?? 'Failed'
     )
   }
 
   return (
-    <div className="space-y-8">
-      {/* Create Past / Live / Upcoming Tournament */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <form
-          onSubmit={onCreateTournament}
-          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
-        >
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            + Create Tournament (Past / Live / Upcoming)
-          </h2>
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={gameId}
-              onChange={(e) => setGameId(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+    <div className="space-y-6">
+      {/* Tab Bar + Create CTA */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6">
+        <div className="flex flex-wrap items-center gap-6">
+          <button
+            type="button"
+            onClick={() => setActiveTab('list')}
+            className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
+              activeTab === 'list'
+                ? 'text-[#F4F1FA]'
+                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+            }`}
+          >
+            <Trophy className="h-4 w-4" />
+            <span>Tournaments</span>
+            <span
+              className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                activeTab === 'list'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'bg-[#1A142D] text-[#A79EC2]'
+              }`}
             >
-              {editableGames.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.shortName}
-                </option>
-              ))}
-            </select>
-            <select
-              value={tier}
-              onChange={(e) => setTier(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              {tiers.map((t) => (
-                <option key={t.id} value={t.name}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <input
-            required
-            placeholder="Full Tournament Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              required
-              placeholder="Short (e.g. BMPS 2024)"
-              value={shortName}
-              onChange={(e) => setShortName(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-            <select
-              value={status}
-              onChange={(e) =>
-                setStatus(e.target.value as 'upcoming' | 'live' | 'completed')
-              }
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="completed">Past (Completed)</option>
-              <option value="live">Live (Ongoing)</option>
-              <option value="upcoming">Upcoming</option>
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              placeholder="Series (e.g. bmps)"
-              value={seriesSlug}
-              onChange={(e) => setSeriesSlug(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-            <input
-              type="number"
-              placeholder="Edition Year"
-              value={editionYear}
-              onChange={(e) => setEditionYear(Number(e.target.value))}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              required
-              placeholder="Organizer"
-              value={organizer}
-              onChange={(e) => setOrganizer(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-            <input
-              placeholder="Venue / City"
-              value={venue}
-              onChange={(e) => setVenue(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="number"
-              min={0}
-              placeholder="Prize Pool (INR)"
-              value={prizePoolInr}
-              onChange={(e) => setPrizePoolInr(Number(e.target.value))}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-            <input
-              type="number"
-              min={0}
-              placeholder="Prize Pool (USD)"
-              value={prizePoolUsd}
-              onChange={(e) => setPrizePoolUsd(Number(e.target.value))}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            />
-          </div>
-
-          <div className="flex gap-4 text-xs text-[#F4F1FA]">
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={isLan}
-                onChange={(e) => setIsLan(e.target.checked)}
-              />
-              LAN Event
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={isOfficialCircuit}
-                onChange={(e) => setIsOfficialCircuit(e.target.checked)}
-              />
-              Official Circuit
-            </label>
-          </div>
-
-          <ImageUploadField
-            label="Tournament Poster (R2)"
-            value={bannerUrl}
-            onChange={setBannerUrl}
-            folder="tournaments"
-          />
-
-          <input
-            value={sourceUrl}
-            onChange={(e) => setSourceUrl(e.target.value)}
-            placeholder="Verification URL (Required for Past/Completed)"
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
+              {tournaments.length}
+            </span>
+            {activeTab === 'list' && (
+              <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#6B2CD9]" />
+            )}
+          </button>
 
           <button
-            type="submit"
-            className="w-full rounded-xl bg-[#6B2CD9] py-2.5 text-xs font-bold text-white hover:bg-[#5A22BD]"
+            type="button"
+            onClick={() => setActiveTab('placements')}
+            className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
+              activeTab === 'placements'
+                ? 'text-[#F4F1FA]'
+                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+            }`}
           >
-            Create Tournament
+            <Award className="h-4 w-4" />
+            <span>Past Placements</span>
+            {activeTab === 'placements' && (
+              <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#6B2CD9]" />
+            )}
           </button>
-          {msg && <p className="text-xs text-[#C4B5FD]">{msg}</p>}
-        </form>
 
-        <div className="space-y-4 lg:col-span-2">
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            All Tournaments ({tournaments.length})
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {tournaments.map((t) => (
+          <button
+            type="button"
+            onClick={() => setActiveTab('scorer')}
+            className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
+              activeTab === 'scorer'
+                ? 'text-[#F4F1FA]'
+                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+            }`}
+          >
+            <Crosshair className="h-4 w-4" />
+            <span>Live Match Scorer</span>
+            {activeTab === 'scorer' && (
+              <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#6B2CD9]" />
+            )}
+          </button>
+        </div>
+
+        <div className="py-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMsg(null)
+              setCreateModalOpen(true)
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Create Tournament</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 1: Tournaments Grid */}
+      {activeTab === 'list' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+            <div className="flex flex-1 flex-wrap items-center gap-3">
+              <div className="relative min-w-[220px] flex-1 max-w-md">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search tournament name or game..."
+                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+                />
+              </div>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              >
+                <option value="all">All Statuses</option>
+                <option value="live">Live</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+
+            <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
+              {filteredTournaments.length} tournaments
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filteredTournaments.map((t) => (
               <Link
                 key={t.id}
                 href={`/tournaments/${t.id}`}
-                className="block overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21] p-4 text-xs transition hover:border-[#6B2CD9]"
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
               >
-                {t.bannerUrl && (
-                  <img
-                    src={t.bannerUrl}
-                    alt={t.name}
-                    className="mb-3 h-28 w-full rounded-lg border border-[#3B315E] bg-[#1A142D] object-cover"
-                  />
-                )}
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#C4B5FD]">
-                    {t.gameName} · {t.tier}
-                  </span>
-                  <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                    {t.status}
-                  </span>
+                <div>
+                  {t.bannerUrl && (
+                    <img
+                      src={t.bannerUrl}
+                      alt={t.name}
+                      className="mb-4 h-36 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                    />
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-[#1A142D] px-2.5 py-1 text-[11px] font-bold text-[#C4B5FD]">
+                      {t.gameName} · {t.tier}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                        t.status === 'live'
+                          ? 'bg-[#FFC93C] text-[#231048]'
+                          : t.status === 'completed'
+                            ? 'bg-[#123828] text-[#6EE7B7]'
+                            : 'bg-[#1A142D] text-[#A79EC2]'
+                      }`}
+                    >
+                      {t.status}
+                    </span>
+                  </div>
+                  <h2 className="mt-3 font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
+                    {t.name}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#A79EC2]">
+                    {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
+                  </p>
                 </div>
-                <p className="mt-1.5 text-sm font-bold text-[#F4F1FA]">{t.name}</p>
-                <p className="mt-1 text-[#A79EC2]">
-                  {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
-                </p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="font-mono text-[#C4B5FD]">
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#3B315E] pt-3.5 text-xs">
+                  <span className="font-mono font-semibold text-[#C4B5FD]">
                     ₹{t.prizePoolInr.toLocaleString('en-IN')} ·{' '}
                     {t.participantCount} teams
                   </span>
-                  <span className="font-bold text-[#C4B5FD]">
-                    Open Mass Desk →
+                  <span className="font-bold text-[#F4F1FA] group-hover:text-[#C4B5FD]">
+                    Mass Desk →
                   </span>
                 </div>
               </Link>
             ))}
           </div>
+        </div>
+      )}
 
-          {/* Past Tournament Placements Recorder */}
-          <form
-            onSubmit={onAddPlacement}
-            className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
-          >
-            <h3 className="text-sm font-bold text-[#F4F1FA]">
-              Record Past Tournament Team Placement &amp; Prize (Requires Proof)
-            </h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      {/* Tab 2: Past Placements */}
+      {activeTab === 'placements' && (
+        <form
+          onSubmit={onAddPlacement}
+          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6"
+        >
+          <div className="border-b border-[#3B315E] pb-3">
+            <h2 className="font-display text-lg font-bold text-[#F4F1FA]">
+              Record Past Tournament Team Placement &amp; Prize
+            </h2>
+            <p className="mt-0.5 text-xs text-[#A79EC2]">
+              Requires a verification proof URL.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tournament
+              </label>
               <select
                 value={plTournamentId}
                 onChange={(e) => {
@@ -387,7 +395,7 @@ export function TournamentsManager({
                   )
                   setPlTeamId(matching[0]?.id ?? '')
                 }}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >
                 {scopedTournaments.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -395,10 +403,15 @@ export function TournamentsManager({
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Team
+              </label>
               <select
                 value={plTeamId}
                 onChange={(e) => setPlTeamId(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >
                 {plGameTeams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -406,62 +419,305 @@ export function TournamentsManager({
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Final Rank #
+              </label>
               <input
                 type="number"
                 min={1}
-                placeholder="Final Rank #"
                 value={plRank}
                 onChange={(e) => setPlRank(Number(e.target.value))}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Prize Won (INR)
+              </label>
               <input
                 type="number"
                 min={0}
-                placeholder="Prize Won (INR)"
                 value={plPrizeInr}
                 onChange={(e) => setPlPrizeInr(Number(e.target.value))}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Circuit Points
+              </label>
               <input
                 type="number"
                 min={0}
-                placeholder="Circuit Points"
                 value={plCircuitPts}
                 onChange={(e) => setPlCircuitPts(Number(e.target.value))}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
-              <input
-                required
-                placeholder="Proof URL (https://...)"
-                value={plSourceUrl}
-                onChange={(e) => setPlSourceUrl(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Proof URL
+              </label>
+              <input
+                required
+                placeholder="https://..."
+                value={plSourceUrl}
+                onChange={(e) => setPlSourceUrl(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
             >
               Save Final Placement
             </button>
-            {plMsg && <p className="text-xs text-[#C4B5FD]">{plMsg}</p>}
-          </form>
-        </div>
-      </div>
+            {plMsg && (
+              <span className="rounded-lg bg-[#123828] px-3 py-2 text-xs font-semibold text-[#6EE7B7]">
+                {plMsg}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
 
-      {/* Live BR Match Entry */}
-      <div className="space-y-3 border-t border-[#3B315E] pt-6">
-        <h2 className="text-lg font-bold text-[#F4F1FA]">
-          Live Battle Royale Match Scorer
-        </h2>
-        <MatchEntryEditor
-          tournaments={matchEntryTournaments}
-          teams={teams}
-          games={games}
-        />
-      </div>
+      {/* Tab 3: Live Match Scorer */}
+      {activeTab === 'scorer' && (
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+          <h2 className="mb-4 font-display text-lg font-bold text-[#F4F1FA]">
+            Live Battle Royale Match Scorer
+          </h2>
+          <MatchEntryEditor
+            tournaments={matchEntryTournaments}
+            teams={teams}
+            games={games}
+          />
+        </div>
+      )}
+
+      {/* Create Tournament Modal */}
+      <ModalDialog
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        title="Create Tournament"
+        subtitle="Add Past, Live, or Upcoming tournament with R2 poster and tier."
+        maxWidth="max-w-2xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="create-tournament-form"
+              disabled={creating}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
+            >
+              {creating ? 'Creating...' : 'Create Tournament'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="create-tournament-form"
+          onSubmit={onCreateTournament}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Game
+              </label>
+              <select
+                value={gameId}
+                onChange={(e) => setGameId(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {editableGames.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.shortName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tier
+              </label>
+              <select
+                value={tier}
+                onChange={(e) => setTier(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {tiers.map((t) => (
+                  <option key={t.id} value={t.name}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) =>
+                  setStatus(
+                    e.target.value as 'upcoming' | 'live' | 'completed'
+                  )
+                }
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="completed">Past (Completed)</option>
+                <option value="live">Live Now</option>
+                <option value="upcoming">Upcoming</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tournament Name
+              </label>
+              <input
+                required
+                placeholder="e.g. BMPS 2026"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Short Name
+              </label>
+              <input
+                required
+                placeholder="e.g. BMPS 2026"
+                value={shortName}
+                onChange={(e) => setShortName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <input
+              placeholder="Series (e.g. bmps)"
+              value={seriesSlug}
+              onChange={(e) => setSeriesSlug(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              type="number"
+              placeholder="Year"
+              value={editionYear}
+              onChange={(e) => setEditionYear(Number(e.target.value))}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              required
+              placeholder="Organizer"
+              value={organizer}
+              onChange={(e) => setOrganizer(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              placeholder="Venue"
+              value={venue}
+              onChange={(e) => setVenue(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Prize Pool (INR)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={prizePoolInr}
+                onChange={(e) => setPrizePoolInr(Number(e.target.value))}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Prize Pool (USD)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={prizePoolUsd}
+                onChange={(e) => setPrizePoolUsd(Number(e.target.value))}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <ImageUploadField
+            label="Tournament Poster (R2)"
+            value={bannerUrl}
+            onChange={setBannerUrl}
+            folder="tournaments"
+          />
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Verification URL (Required for Completed)
+            </label>
+            <input
+              value={sourceUrl}
+              onChange={(e) => setSourceUrl(e.target.value)}
+              placeholder="https://liquipedia.net/..."
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          <div className="flex gap-6 text-sm text-[#F4F1FA]">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isLan}
+                onChange={(e) => setIsLan(e.target.checked)}
+                className="h-4 w-4 accent-[#6B2CD9]"
+              />
+              LAN Event
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isOfficialCircuit}
+                onChange={(e) => setIsOfficialCircuit(e.target.checked)}
+                className="h-4 w-4 accent-[#6B2CD9]"
+              />
+              Official Circuit
+            </label>
+          </div>
+
+          {msg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {msg}
+            </p>
+          )}
+        </form>
+      </ModalDialog>
     </div>
   )
 }

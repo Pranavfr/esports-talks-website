@@ -15,16 +15,20 @@ export default async function CmsNewsPage() {
   ])
 
   return (
-    <>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-2xl font-black text-[#F4F1FA]">Newsroom</h1>
-          <p className="text-xs text-[#A79EC2]">
-            Write, edit, and push breaking news straight to the live frontend.
-          </p>
-        </div>
-        <NewsEditor initialArticles={articles} games={shell.games} />
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          Content / Newsroom
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
+          Newsroom
+        </h1>
+        <p className="mt-1 text-sm text-[#A79EC2]">
+          Write, edit, and publish breaking esports stories with Cloudflare R2
+          cover art.
+        </p>
       </div>
-    </>
+      <NewsEditor initialArticles={articles} games={shell.games} />
+    </div>
   )
 }

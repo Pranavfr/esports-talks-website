@@ -1,7 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Pencil, Plus, Search } from 'lucide-react'
 import type { DemoArticle, DemoGame } from '@esportstalks/backend'
+import { ImageUploadField } from '@/components/image-upload-field'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 
 export function NewsEditor({
   initialArticles,
@@ -10,6 +14,13 @@ export function NewsEditor({
   initialArticles: DemoArticle[]
   games: DemoGame[]
 }) {
+  const router = useRouter()
+  const [articles, setArticles] = useState(initialArticles)
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [modalOpen, setModalOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+
   const [slug, setSlug] = useState('')
   const [title, setTitle] = useState('')
   const [excerpt, setExcerpt] = useState('')
@@ -17,223 +28,385 @@ export function NewsEditor({
   const [category, setCategory] = useState('News')
   const [gameSlug, setGameSlug] = useState(games[0]?.slug ?? 'bgmi')
   const [coverImageUrl, setCoverImageUrl] = useState('')
-  const [uploadingCover, setUploadingCover] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  async function onCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setUploadingCover(true)
-    setStatusMsg(null)
-    try {
-      const form = new FormData()
-      form.append('file', file)
-      form.append('folder', 'news')
-      const res = await fetch('/api/media', { method: 'POST', body: form })
-      const data = (await res.json()) as {
-        error?: string
-        asset?: { url: string }
+  const categories = useMemo(
+    () => Array.from(new Set(articles.map((a) => a.category))).sort(),
+    [articles]
+  )
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return articles.filter((a) => {
+      if (categoryFilter !== 'all' && a.category !== categoryFilter) {
+        return false
       }
-      if (!res.ok || !data.asset) {
-        setStatusMsg(data.error ?? 'Cover upload failed')
-        return
-      }
-      setCoverImageUrl(data.asset.url)
-    } finally {
-      setUploadingCover(false)
-    }
+      if (!q) return true
+      return (
+        a.title.toLowerCase().includes(q) ||
+        a.category.toLowerCase().includes(q) ||
+        (a.gameSlug ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [articles, search, categoryFilter])
+
+  function openNewModal() {
+    setSlug('')
+    setTitle('')
+    setExcerpt('')
+    setContentMarkdown('')
+    setCategory('News')
+    setGameSlug(games[0]?.slug ?? 'bgmi')
+    setCoverImageUrl('')
+    setErrorMsg(null)
+    setModalOpen(true)
+  }
+
+  function openEditModal(a: DemoArticle) {
+    setSlug(a.slug)
+    setTitle(a.title)
+    setExcerpt(a.excerpt)
+    setContentMarkdown(a.contentMarkdown)
+    setCategory(a.category)
+    setGameSlug(a.gameSlug ?? 'bgmi')
+    setCoverImageUrl(a.coverImageUrl ?? '')
+    setErrorMsg(null)
+    setModalOpen(true)
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setSaving(true)
     setStatusMsg(null)
-    const res = await fetch('/api/articles', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        slug: slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        title,
-        excerpt,
-        contentMarkdown,
-        category,
-        gameSlug,
-        coverImageUrl,
-        status: 'published',
-      }),
-    })
-    const data = (await res.json()) as {
-      error?: string
-      slug?: string
-      queuedForReview?: boolean
-    }
-    setStatusMsg(
-      res.ok
-        ? data.queuedForReview
-          ? `Saved /news/${data.slug} & submitted to Review Queue for editor approval!`
+    setErrorMsg(null)
+    try {
+      const targetSlug =
+        slug ||
+        title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+      const res = await fetch('/api/articles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: targetSlug,
+          title,
+          excerpt,
+          contentMarkdown,
+          category,
+          gameSlug,
+          coverImageUrl,
+          status: 'published',
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        slug?: string
+        queuedForReview?: boolean
+      }
+      if (!res.ok) {
+        setErrorMsg(data.error ?? 'Failed to publish article')
+        return
+      }
+      setStatusMsg(
+        data.queuedForReview
+          ? `Saved /news/${data.slug} & submitted to Review Queue for approval!`
           : `Published /news/${data.slug}!`
-        : data.error ?? 'Failed'
-    )
+      )
+      setArticles((prev) => {
+        const exists = prev.some((a) => a.slug === targetSlug)
+        if (exists) {
+          return prev.map((a) =>
+            a.slug === targetSlug
+              ? {
+                  ...a,
+                  title,
+                  excerpt,
+                  contentMarkdown,
+                  category,
+                  gameSlug,
+                  coverImageUrl,
+                }
+              : a
+          )
+        }
+        return [
+          {
+            id: targetSlug,
+            slug: targetSlug,
+            title,
+            excerpt,
+            contentMarkdown,
+            category,
+            gameSlug,
+            coverImageUrl,
+            authorName: 'Esports Talks Editorial',
+            publishedAt: new Date().toISOString(),
+            readTimeMinutes: 3,
+          },
+          ...prev,
+        ]
+      })
+      setModalOpen(false)
+      router.refresh()
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-        <p className="text-xs font-bold uppercase text-[#C4B5FD]">
-          Recent Articles ({initialArticles.length})
-        </p>
-        {initialArticles.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            onClick={() => {
-              setSlug(a.slug)
-              setTitle(a.title)
-              setExcerpt(a.excerpt)
-              setContentMarkdown(a.contentMarkdown)
-              setCategory(a.category)
-              setGameSlug(a.gameSlug ?? 'bgmi')
-              setCoverImageUrl(a.coverImageUrl ?? '')
-            }}
-            className="block w-full rounded-lg border border-[#3B315E] bg-[#130F21] p-3 text-left text-xs hover:border-[#6B2CD9]"
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search headline, category, or game..."
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
           >
-            <span className="text-[10px] font-bold uppercase text-[#C4B5FD]">
-              {a.category}
+            <option value="all">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {statusMsg && (
+            <span className="rounded-md bg-[#123828] px-3 py-1.5 text-xs font-semibold text-[#6EE7B7]">
+              {statusMsg}
             </span>
-            <p className="mt-1 font-bold text-[#F4F1FA] line-clamp-2">{a.title}</p>
+          )}
+          <button
+            type="button"
+            onClick={openNewModal}
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Article</span>
           </button>
-        ))}
+        </div>
       </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 lg:col-span-2"
+      {/* Articles Table */}
+      <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="border-b border-[#3B315E] bg-[#1A142D]">
+              <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                <th className="px-6 py-3.5">Article</th>
+                <th className="px-4 py-3.5">Category</th>
+                <th className="px-4 py-3.5">Game</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-6 py-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#3B315E]">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="px-6 py-10 text-center text-sm text-[#A79EC2]"
+                  >
+                    No articles match the current filter.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((a) => (
+                  <tr key={a.id} className="transition hover:bg-[#1A142D]">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        {a.coverImageUrl && (
+                          <img
+                            src={a.coverImageUrl}
+                            alt={a.title}
+                            className="h-11 w-16 shrink-0 rounded-md border border-[#3B315E] bg-[#0B0816] object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#F4F1FA]">
+                            {a.title}
+                          </p>
+                          <p className="mt-0.5 truncate font-mono text-xs text-[#A79EC2]">
+                            /news/{a.slug}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className="rounded-md bg-[#1A142D] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
+                        {a.category}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 font-mono text-xs uppercase text-[#A79EC2]">
+                      {a.gameSlug}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123828] px-2.5 py-1 text-xs font-semibold text-[#6EE7B7]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#6EE7B7]" />
+                        Published
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(a)}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                        <span>Edit</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Article Editor Modal */}
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={slug ? `Edit Article: /news/${slug}` : 'Write New Article'}
+        subtitle="Markdown body, category, game tag, and Cloudflare R2 cover image."
+        maxWidth="max-w-3xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="article-editor-form"
+              disabled={saving}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
+            >
+              {saving ? 'Publishing...' : 'Publish Article'}
+            </button>
+          </>
+        }
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-              Headline
-            </label>
-            <input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-              Slug (optional)
-            </label>
-            <input
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="auto-generated-from-title"
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-              Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-            >
-              <option>News</option>
-              <option>Tournament Recap</option>
-              <option>Rostermania</option>
-              <option>Analysis</option>
-              <option>Interview</option>
-              <option>Guide</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-              Game Tag
-            </label>
-            <select
-              value={gameSlug}
-              onChange={(e) => setGameSlug(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-            >
-              {games.map((g) => (
-                <option key={g.id} value={g.slug}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-            Cover Image URL
-          </label>
-          <div className="flex gap-2">
-            <input
-              value={coverImageUrl}
-              onChange={(e) => setCoverImageUrl(e.target.value)}
-              placeholder="https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev/news/..."
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-            />
-            <label className="shrink-0 cursor-pointer rounded-lg border border-[#3B315E] bg-[#6B2CD9] px-3 py-2 text-xs font-bold text-white hover:bg-[#6B2CD9]">
-              {uploadingCover ? 'Uploading...' : 'Upload'}
+        <form id="article-editor-form" onSubmit={onSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Headline
+              </label>
               <input
-                type="file"
-                accept="image/*"
-                onChange={onCoverUpload}
-                className="hidden"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="BGIS 2026 Grand Finals Breakdown..."
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
               />
-            </label>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Slug (optional)
+              </label>
+              <input
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="auto-generated-from-title"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option>News</option>
+                <option>Tournament Recap</option>
+                <option>Rostermania</option>
+                <option>Analysis</option>
+                <option>Interview</option>
+                <option>Guide</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Game Tag
+              </label>
+              <select
+                value={gameSlug}
+                onChange={(e) => setGameSlug(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {games.map((g) => (
+                  <option key={g.id} value={g.slug}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          {coverImageUrl && (
-            <img
-              src={coverImageUrl}
-              alt="Cover preview"
-              className="mt-2 h-28 w-48 rounded-lg border border-[#3B315E] object-cover"
+
+          <ImageUploadField
+            label="Cover Image (R2)"
+            value={coverImageUrl}
+            onChange={setCoverImageUrl}
+            folder="news"
+          />
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Excerpt
+            </label>
+            <textarea
+              required
+              rows={2}
+              value={excerpt}
+              onChange={(e) => setExcerpt(e.target.value)}
+              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
             />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Article Body (Markdown)
+            </label>
+            <textarea
+              required
+              rows={8}
+              value={contentMarkdown}
+              onChange={(e) => setContentMarkdown(e.target.value)}
+              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
+            />
+          </div>
+
+          {errorMsg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {errorMsg}
+            </p>
           )}
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-            Excerpt
-          </label>
-          <textarea
-            required
-            rows={2}
-            value={excerpt}
-            onChange={(e) => setExcerpt(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
-            Article Body (Markdown)
-          </label>
-          <textarea
-            required
-            rows={8}
-            value={contentMarkdown}
-            onChange={(e) => setContentMarkdown(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
-          />
-        </div>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="submit"
-            className="rounded-xl bg-[#6B2CD9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5A22BD]"
-          >
-            Publish Article
-          </button>
-          {statusMsg && (
-            <span className="text-xs text-[#C4B5FD]">{statusMsg}</span>
-          )}
-        </div>
-      </form>
+        </form>
+      </ModalDialog>
     </div>
   )
 }
