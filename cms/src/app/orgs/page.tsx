@@ -12,19 +12,20 @@ export default async function CmsOrgsPage() {
   const orgs = await listOrgsWithDetails()
 
   return (
-    <>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-2xl font-black text-[#F4F1FA]">
-            Organizations &amp; Multi-Game Rosters
-          </h1>
-          <p className="text-xs text-[#A79EC2]">
-            Create organizations, manage rebrand aliases, and open an org to add
-            game teams and players directly under it.
-          </p>
-        </div>
-        <OrgsManager initialOrgs={orgs} />
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          Content / Organizations
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
+          Organizations &amp; Multi-Game Rosters
+        </h1>
+        <p className="mt-1 text-sm text-[#A79EC2]">
+          Create organizations, manage rebrand aliases, and open an org to add
+          game teams and players directly under it.
+        </p>
       </div>
-    </>
+      <OrgsManager initialOrgs={orgs} />
+    </div>
   )
 }

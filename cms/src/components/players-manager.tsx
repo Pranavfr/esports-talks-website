@@ -294,7 +294,7 @@ export function PlayersManager({
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-[#6B2CD9] py-2.5 text-xs font-bold text-white hover:bg-[#5A22BD]"
+          className="w-full h-11 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white hover:bg-[#5A22BD]"
         >
           Create Player
         </button>

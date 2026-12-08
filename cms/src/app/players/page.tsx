@@ -30,25 +30,26 @@ export default async function CmsPlayersPage({
       : null
 
   return (
-    <>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-2xl font-black text-[#F4F1FA]">
-            Players &amp; Career Lab
-          </h1>
-          <p className="text-xs text-[#A79EC2]">
-            Assign players to any Game and Organization, track career tenures,
-            and manage verified kills &amp; tournament stats.
-          </p>
-        </div>
-        <PlayersManager
-          initialPlayers={players}
-          games={games}
-          orgs={orgs}
-          defaultGameId={gameId}
-          allowedGameIds={allowedGameIds}
-        />
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          Content / Players
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
+          Players &amp; Career Lab
+        </h1>
+        <p className="mt-1 text-sm text-[#A79EC2]">
+          Assign players to any Game and Organization, track career tenures, and
+          manage verified kills &amp; tournament stats.
+        </p>
       </div>
-    </>
+      <PlayersManager
+        initialPlayers={players}
+        games={games}
+        orgs={orgs}
+        defaultGameId={gameId}
+        allowedGameIds={allowedGameIds}
+      />
+    </div>
   )
 }

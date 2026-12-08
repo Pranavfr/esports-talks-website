@@ -29,19 +29,20 @@ export default async function CmsTeamPage() {
   ])
 
   return (
-    <>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-2xl font-black text-[#F4F1FA]">
-            Team &amp; Role-Based Access Control (RBAC)
-          </h1>
-          <p className="text-xs text-[#A79EC2]">
-            Invite your 5–6 data editors &amp; writers, assign roles, and
-            restrict Game Editors to specific games.
-          </p>
-        </div>
-        <TeamManager initialMembers={members} games={games} />
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          Audience / Access Control
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
+          Team &amp; Role-Based Access Control (RBAC)
+        </h1>
+        <p className="mt-1 text-sm text-[#A79EC2]">
+          Invite editors &amp; writers, assign roles, and scope Game Editors to
+          specific titles.
+        </p>
       </div>
-    </>
+      <TeamManager initialMembers={members} games={games} />
+    </div>
   )
 }

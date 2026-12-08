@@ -17,9 +17,12 @@ export default async function CmsRankingsPage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
-  if (!hasPermission(actor, 'manage_rankings') && !hasPermission(actor, 'manage_streams')) {
+  if (
+    !hasPermission(actor, 'manage_rankings') &&
+    !hasPermission(actor, 'manage_streams')
+  ) {
     return (
-      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+      <div className="rounded-xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm font-semibold text-[#FCA5A5]">
         Permission denied: rankings/streams access required.
       </div>
     )
@@ -38,16 +41,20 @@ export default async function CmsRankingsPage() {
   const teams = orgs.flatMap((o) => o.teams)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-[#F4F1FA]">
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          Content / Rankings &amp; Broadcasts
+        </p>
+        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
           Rankings &amp; Live Broadcast Streams
         </h1>
-        <p className="text-xs text-[#A79EC2]">
+        <p className="mt-1 text-sm text-[#A79EC2]">
           Publish official circuit &amp; ET Power Rankings snapshots per game
-          and toggle tournament live streams.
+          and manage tournament live streams.
         </p>
       </div>
+
       <RankingsStreamsManager
         games={games}
         teams={teams}
