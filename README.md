@@ -11,6 +11,7 @@ India-first, global-ready esports news, live points tables, power rankings, rost
 ## Deployments
 
 - **CMS Portal:** https://esports-talks-website-cms.vercel.app/login
+- **Backend API:** https://esports-talks-website-backend.vercel.app/health
 
 ## Quick Start
 
