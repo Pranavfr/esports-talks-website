@@ -180,9 +180,9 @@ export function GamesManager({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
         <form
           onSubmit={submitGame}
-          className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-6"
+          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6"
         >
-          <div className="flex items-center justify-between border-b border-[#2A2244] pb-3">
+          <div className="flex items-center justify-between border-b border-[#3B315E] pb-3">
             <h2 className="font-display text-lg font-bold text-[#F4F1FA]">
               {editingGameId ? 'Edit Game' : 'Add New Game'}
             </h2>
@@ -308,7 +308,7 @@ export function GamesManager({
           </div>
 
           {engineType === 'battle_royale' && (
-            <div className="space-y-2 rounded-lg border border-[#2A2244] bg-[#1A142D] p-3">
+            <div className="space-y-2 rounded-lg border border-[#3B315E] bg-[#1A142D] p-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
                 Default BR Points System
               </p>
@@ -364,7 +364,7 @@ export function GamesManager({
             {games.map((g) => (
               <div
                 key={g.id}
-                className="flex flex-col justify-between rounded-xl border border-[#2A2244] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+                className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -388,7 +388,7 @@ export function GamesManager({
                       <img
                         src={g.logoUrl}
                         alt={g.name}
-                        className="h-10 w-10 shrink-0 rounded-lg border border-[#2A2244] bg-[#1A142D] object-cover"
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#1A142D] object-cover"
                       />
                     )}
                     <h3 className="font-display text-lg font-bold text-[#F4F1FA]">
@@ -405,11 +405,11 @@ export function GamesManager({
                   </p>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#2A2244] pt-4">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#3B315E] pt-4">
                   <button
                     type="button"
                     onClick={() => loadGameForEdit(g)}
-                    className="inline-flex h-10 items-center rounded-lg border border-[#2A2244] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+                    className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
                   >
                     Edit
                   </button>
@@ -421,7 +421,7 @@ export function GamesManager({
                   </Link>
                   <Link
                     href={`/tournaments?gameId=${g.id}`}
-                    className="inline-flex h-10 items-center rounded-lg border border-[#2A2244] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+                    className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
                   >
                     + Tournament
                   </Link>
@@ -436,9 +436,9 @@ export function GamesManager({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
         <form
           onSubmit={submitTier}
-          className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-6"
+          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6"
         >
-          <div className="border-b border-[#2A2244] pb-3">
+          <div className="border-b border-[#3B315E] pb-3">
             <h2 className="font-display text-lg font-bold text-[#F4F1FA]">
               Add Tournament Tier
             </h2>
@@ -523,7 +523,7 @@ export function GamesManager({
           )}
         </form>
 
-        <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-6 lg:col-span-2">
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 lg:col-span-2">
           <h2 className="mb-4 font-display text-lg font-bold text-[#F4F1FA]">
             Configured Tournament Tiers ({tiers.length})
           </h2>
@@ -531,7 +531,7 @@ export function GamesManager({
             {tiers.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-[#2A2244] bg-[#1A142D] p-4"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#1A142D] p-4"
               >
                 <div className="min-w-0">
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-[#231B3B] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
@@ -545,7 +545,7 @@ export function GamesManager({
                     {t.description || t.name}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-md border border-[#2A2244] bg-[#130F21] px-2.5 py-1 font-mono text-xs font-semibold text-[#F4F1FA]">
+                <span className="shrink-0 rounded-md border border-[#3B315E] bg-[#130F21] px-2.5 py-1 font-mono text-xs font-semibold text-[#F4F1FA]">
                   #{t.sortOrder}
                 </span>
               </div>

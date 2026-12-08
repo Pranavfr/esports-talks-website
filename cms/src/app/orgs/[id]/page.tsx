@@ -44,7 +44,7 @@ export default async function CmsOrgDetailPage({
 
         <Link
           href="/orgs"
-          className="inline-flex h-11 items-center rounded-lg border border-[#2A2244] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+          className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
         >
           ← All Organizations
         </Link>

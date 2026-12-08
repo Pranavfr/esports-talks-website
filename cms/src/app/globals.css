@@ -5,7 +5,7 @@
   --cms-bg: #090710;
   --cms-surface: #130f21;
   --cms-surface-alt: #1a142d;
-  --cms-border: #2a2244;
+  --cms-border: #3b315e;
   --cms-brand: #6b2cd9;
   --cms-brand-hover: #7c3aed;
 }
@@ -14,14 +14,15 @@
   body {
     background-color: var(--cms-bg);
     color: #f4f1fa;
-    font-family: var(--font-sans), system-ui, sans-serif;
+    font-family: var(--font-inter), system-ui, sans-serif;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--font-display), system-ui, sans-serif;
+    font-family: var(--font-outfit), system-ui, sans-serif;
+    color: #ffffff;
     letter-spacing: -0.02em;
   }
 
@@ -30,22 +31,29 @@
   .font-mono {
     font-family: var(--font-mono), monospace;
   }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  select,
+  textarea {
+    color: #f4f1fa;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #9f95bc;
+    opacity: 1;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #8b5cf6;
+    outline-offset: 2px;
+  }
 }
 
-.cms-card {
-  background-color: #0c0c0f;
-  border: 2px solid #262630;
-  border-radius: 0.75rem;
-}
-
-.cms-input {
-  background-color: #000000;
-  border: 2px solid #262630;
-  border-radius: 0.5rem;
-  color: #ffffff;
-}
-
-.cms-input:focus {
-  border-color: #6d28d9;
-  outline: none;
+.font-display {
+  font-family: var(--font-outfit), system-ui, sans-serif;
 }

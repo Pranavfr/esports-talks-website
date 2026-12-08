@@ -54,7 +54,7 @@ export default async function CmsMediaPage() {
         <MediaUploader />
 
         {assets.length === 0 ? (
-          <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
             No media assets uploaded yet. Select an image above to upload to
             Cloudflare R2.
           </div>

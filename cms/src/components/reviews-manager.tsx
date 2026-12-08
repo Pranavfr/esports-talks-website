@@ -65,7 +65,7 @@ export function ReviewsManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2A2244] bg-[#130F21] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
         <div className="flex items-center gap-2 text-xs font-bold text-[#F4F1FA]">
           <CheckSquare className="h-4 w-4 text-[#C4B5FD]" />
           <span>Pending Submissions: {pendingCount}</span>
@@ -78,7 +78,7 @@ export function ReviewsManager({
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-8 text-center text-xs text-[#A79EC2]">
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-8 text-center text-xs text-[#A79EC2]">
           Review queue is clean. Draft submissions from restricted writers or
           editors will appear here.
         </div>
@@ -94,7 +94,7 @@ export function ReviewsManager({
             return (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 text-xs"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

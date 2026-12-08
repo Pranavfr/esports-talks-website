@@ -222,7 +222,7 @@ export function TeamManager({
     <div className="space-y-6">
       <form
         onSubmit={onSubmit}
-        className="space-y-5 rounded-2xl border border-[#2A2244] bg-[#130F21] p-6 shadow-sm"
+        className="space-y-5 rounded-2xl border border-[#3B315E] bg-[#130F21] p-6 shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
           <div>
@@ -240,7 +240,7 @@ export function TeamManager({
             <button
               type="button"
               onClick={resetForm}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               <Plus className="h-3.5 w-3.5" />
               New Admin
@@ -259,7 +259,7 @@ export function TeamManager({
               placeholder="editor@esportstalks.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
             />
           </div>
 
@@ -272,7 +272,7 @@ export function TeamManager({
               placeholder="e.g. Aryan (BGMI Lead)"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
             />
           </div>
 
@@ -292,7 +292,7 @@ export function TeamManager({
                 }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] py-2 pl-3 pr-9 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
+                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] py-2 pl-3 pr-9 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
               />
               <button
                 type="button"
@@ -320,7 +320,7 @@ export function TeamManager({
                 setCustomPermissions([])
                 setRevokedPermissions([])
               }}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
             >
               {(Object.keys(ROLE_DESCRIPTIONS) as AdminRole[]).map((r) => (
                 <option key={r} value={r}>
@@ -340,7 +340,7 @@ export function TeamManager({
 
         {/* Game Scope Selector for Game Data Editor */}
         {role === 'game_editor' && (
-          <div className="space-y-3 rounded-xl border border-[#2A2244] bg-[#171228] p-4">
+          <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#171228] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#F4F1FA]">
                 Game Write Scope
@@ -352,7 +352,7 @@ export function TeamManager({
                   className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
                     allGamesAccess
                       ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                      : 'border-[#2A2244] bg-[#130F21] text-[#A79EC2]'
+                      : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
                   }`}
                 >
                   All Games (Global Write Access)
@@ -363,7 +363,7 @@ export function TeamManager({
                   className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
                     !allGamesAccess
                       ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                      : 'border-[#2A2244] bg-[#130F21] text-[#A79EC2]'
+                      : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
                   }`}
                 >
                   Specific Assigned Games Only
@@ -394,7 +394,7 @@ export function TeamManager({
                         className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
                           active
                             ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                            : 'border-[#2A2244] bg-[#130F21] text-[#A79EC2]'
+                            : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
                         }`}
                       >
                         {g.shortName}
@@ -408,7 +408,7 @@ export function TeamManager({
         )}
 
         {/* Granular Permission Overrides */}
-        <div className="space-y-3 rounded-xl border border-[#2A2244] bg-[#171228] p-4">
+        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#171228] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="flex items-center gap-1.5 text-xs font-bold text-[#F4F1FA]">
@@ -429,7 +429,7 @@ export function TeamManager({
                     setCustomPermissions([])
                     setRevokedPermissions([])
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1 text-[11px] font-semibold text-[#A79EC2] hover:text-[#FFFFFF]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-[11px] font-semibold text-[#A79EC2] hover:text-[#FFFFFF]"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset to Role Defaults
@@ -445,7 +445,7 @@ export function TeamManager({
               return (
                 <div
                   key={group}
-                  className="space-y-2 rounded-lg border border-[#2A2244] bg-[#130F21] p-3"
+                  className="space-y-2 rounded-lg border border-[#3B315E] bg-[#130F21] p-3"
                 >
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
                     {group}
@@ -545,7 +545,7 @@ export function TeamManager({
         {members.map((m) => (
           <div
             key={m.id}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-4 shadow-sm"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 shadow-sm"
           >
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -605,7 +605,7 @@ export function TeamManager({
               <button
                 type="button"
                 onClick={() => loadMemberIntoForm(m)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit / Password

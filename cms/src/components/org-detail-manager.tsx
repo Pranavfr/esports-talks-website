@@ -364,14 +364,14 @@ export function OrgDetailManager({
   return (
     <div className="space-y-6">
       {/* Org Profile Edit Header Bar */}
-      <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-4 shadow-sm">
+      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {org.logoUrl ? (
               <img
                 src={org.logoUrl}
                 alt={org.name}
-                className="h-11 w-11 rounded-lg border border-[#2A2244] object-cover"
+                className="h-11 w-11 rounded-lg border border-[#3B315E] object-cover"
               />
             ) : (
               <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#231B3B] text-[#C4B5FD]">
@@ -401,7 +401,7 @@ export function OrgDetailManager({
             <button
               type="button"
               onClick={() => setShowOrgEdit((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1.5 text-xs font-bold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs font-bold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               <Pencil className="h-3.5 w-3.5" />
               {showOrgEdit ? 'Hide Org Editor' : 'Edit Org Details'}
@@ -428,19 +428,19 @@ export function OrgDetailManager({
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
                 placeholder="Organization Name"
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 required
                 value={orgShortCode}
                 onChange={(e) => setOrgShortCode(e.target.value)}
                 placeholder="Tag (e.g. SOUL)"
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <select
                 value={orgStatus}
                 onChange={(e) => setOrgStatus(e.target.value)}
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
@@ -450,33 +450,33 @@ export function OrgDetailManager({
                 value={orgCountry}
                 onChange={(e) => setOrgCountry(e.target.value)}
                 placeholder="Country"
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 value={orgRegion}
                 onChange={(e) => setOrgRegion(e.target.value)}
                 placeholder="Region (IN / GLOBAL)"
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 type="number"
                 value={orgFoundedYear}
                 onChange={(e) => setOrgFoundedYear(e.target.value)}
                 placeholder="Founded Year (e.g. 2019)"
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 type="url"
                 value={orgWebsiteUrl}
                 onChange={(e) => setOrgWebsiteUrl(e.target.value)}
                 placeholder="Website URL (https://...)"
-                className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <input
                 value={orgAliasesText}
                 onChange={(e) => setOrgAliasesText(e.target.value)}
                 placeholder="Aliases (comma separated)"
-                className="md:col-span-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="md:col-span-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -492,7 +492,7 @@ export function OrgDetailManager({
                   value={orgBio}
                   onChange={(e) => setOrgBio(e.target.value)}
                   placeholder="Organization bio & history..."
-                  className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                  className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
                 />
               </div>
               <SocialLinksFields socials={orgSocials} onChange={setOrgSocials} />
@@ -514,7 +514,7 @@ export function OrgDetailManager({
 
       {/* Org Game Teams + Players Lists */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
           <h2 className="text-sm font-bold text-[#F4F1FA]">
             Game Rosters / Teams ({org.teams.length})
           </h2>
@@ -522,7 +522,7 @@ export function OrgDetailManager({
             {org.teams.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2.5"
+                className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
               >
                 <span className="font-bold text-[#F4F1FA]">
                   {t.name} [{t.tag}]
@@ -546,7 +546,7 @@ export function OrgDetailManager({
 
           <form
             onSubmit={onCreateTeam}
-            className="space-y-2 border-t border-[#2A2244] pt-4"
+            className="space-y-2 border-t border-[#3B315E] pt-4"
           >
             <p className="text-xs font-bold text-[#C4B5FD]">
               + Add Roster in a Game
@@ -588,12 +588,12 @@ export function OrgDetailManager({
           </form>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
           <h2 className="text-sm font-bold text-[#F4F1FA]">
             Players Under {org.name} ({org.players.length})
           </h2>
           {org.players.length === 0 ? (
-            <p className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-4 text-xs text-[#A79EC2]">
+            <p className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-4 text-xs text-[#A79EC2]">
               No active players under {org.name}. Add or sign players below.
             </p>
           ) : (
@@ -601,7 +601,7 @@ export function OrgDetailManager({
               {org.players.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
                 >
                   <Link
                     href={`/players/${p.id}`}
@@ -633,7 +633,7 @@ export function OrgDetailManager({
 
       {/* Content Creators & Streamers Under Org */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#F4F1FA]">
               <Sparkles className="h-4 w-4 text-[#C4B5FD]" />
@@ -656,7 +656,7 @@ export function OrgDetailManager({
               {org.creators.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#2A2244] bg-[#171228] px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#171228] px-3 py-2.5"
                 >
                   <div>
                     <p className="font-bold text-[#F4F1FA]">{c.name}</p>
@@ -678,7 +678,7 @@ export function OrgDetailManager({
                         setCreatorSourceUrl(c.sourceUrl ?? '')
                         setCreatorSocials(c.socials ?? {})
                       }}
-                      className="rounded border border-[#2A2244] bg-[#130F21] p-1 text-[#F4F1FA]"
+                      className="rounded border border-[#3B315E] bg-[#130F21] p-1 text-[#F4F1FA]"
                       title="Edit creator"
                     >
                       <Pencil className="h-3 w-3" />
@@ -700,7 +700,7 @@ export function OrgDetailManager({
 
         <form
           onSubmit={onSaveCreator}
-          className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
+          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#F4F1FA]">
@@ -729,20 +729,20 @@ export function OrgDetailManager({
               placeholder="Creator / Streamer Name"
               value={creatorName}
               onChange={(e) => setCreatorName(e.target.value)}
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Real Name (optional)"
               value={creatorRealName}
               onChange={(e) => setCreatorRealName(e.target.value)}
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <select
               value={creatorCategory}
               onChange={(e) => setCreatorCategory(e.target.value)}
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               {CREATOR_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -753,7 +753,7 @@ export function OrgDetailManager({
             <select
               value={creatorGameId}
               onChange={(e) => setCreatorGameId(e.target.value)}
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="">All / Variety / IRL</option>
               {games.map((g) => (
@@ -774,7 +774,7 @@ export function OrgDetailManager({
             placeholder="Official Signing / Proof URL (https://...)"
             value={creatorSourceUrl}
             onChange={(e) => setCreatorSourceUrl(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <SocialLinksFields socials={creatorSocials} onChange={setCreatorSocials} />
           <button
@@ -791,7 +791,7 @@ export function OrgDetailManager({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={onCreatePlayerUnderOrg}
-          className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
+          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
         >
           <h3 className="text-sm font-bold text-[#F4F1FA]">
             + Create New Player Directly Under {org.name}
@@ -851,7 +851,7 @@ export function OrgDetailManager({
 
         <form
           onSubmit={onAssignExisting}
-          className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
+          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
         >
           <h3 className="text-sm font-bold text-[#F4F1FA]">
             + Search &amp; Sign Existing Player to {org.name}
@@ -934,7 +934,7 @@ export function OrgDetailManager({
             <button
               type="button"
               onClick={() => setRemoveTarget(null)}
-              className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
             >
               Cancel
             </button>

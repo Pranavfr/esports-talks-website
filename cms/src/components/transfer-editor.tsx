@@ -42,7 +42,7 @@ export function TransferEditor({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
+      className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
     >
       <h2 className="text-sm font-bold text-[#F4F1FA]">
         1-Click Rostermania Transfer
@@ -55,7 +55,7 @@ export function TransferEditor({
           <select
             value={playerId}
             onChange={(e) => setPlayerId(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             {players.map((p) => (
               <option key={p.id} value={p.id}>
@@ -71,7 +71,7 @@ export function TransferEditor({
           <select
             value={toTeamId}
             onChange={(e) => setToTeamId(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             <option value="">Release to Free Agency</option>
             {teams.map((t) => (
@@ -88,7 +88,7 @@ export function TransferEditor({
           <select
             value={credibility}
             onChange={(e) => setCredibility(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             <option value="official">Official</option>
             <option value="confirmed">Confirmed</option>
@@ -107,7 +107,7 @@ export function TransferEditor({
             value={sourceUrl}
             onChange={(e) => setSourceUrl(e.target.value)}
             placeholder="https://x.com/... or https://instagram.com/..."
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
         <div>
@@ -119,7 +119,7 @@ export function TransferEditor({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="e.g. Signed ahead of BMPS 2026 Finals"
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
       </div>

@@ -23,7 +23,7 @@ export default async function CmsAuditPage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-6">
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
           <h1 className="font-display text-2xl font-bold text-[#F4F1FA]">
             Audit Logs
           </h1>
@@ -33,9 +33,9 @@ export default async function CmsAuditPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#2A2244] bg-[#130F21]">
+        <div className="overflow-x-auto rounded-xl border border-[#3B315E] bg-[#130F21]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b-2 border-[#2A2244] bg-[#1A142D] text-[11px] font-bold uppercase tracking-wider text-[#F4F1FA]">
+            <thead className="border-b-2 border-[#3B315E] bg-[#1A142D] text-[11px] font-bold uppercase tracking-wider text-[#F4F1FA]">
               <tr>
                 <th className="px-4 py-3.5">Timestamp</th>
                 <th className="px-4 py-3.5">Actor</th>
@@ -43,7 +43,7 @@ export default async function CmsAuditPage() {
                 <th className="px-4 py-3.5">Entity</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCD6EC]">
+            <tbody className="divide-y divide-[#3B315E]">
               {logs.map((log) => (
                 <tr key={log.id} className="hover:bg-[#1E1734]">
                   <td className="px-4 py-3 font-mono text-[11px] text-[#A79EC2]">

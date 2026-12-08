@@ -172,7 +172,7 @@ export function CreatorsManager({
     <div className="space-y-6">
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-2xl border border-[#2A2244] bg-[#130F21] p-6 shadow-sm"
+        className="space-y-4 rounded-2xl border border-[#3B315E] bg-[#130F21] p-6 shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
           <div className="flex items-center gap-2">
@@ -187,7 +187,7 @@ export function CreatorsManager({
             <button
               type="button"
               onClick={resetForm}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1 text-xs font-semibold text-[#F4F1FA]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1 text-xs font-semibold text-[#F4F1FA]"
             >
               <Plus className="h-3.5 w-3.5" />
               New Creator
@@ -205,7 +205,7 @@ export function CreatorsManager({
               placeholder="e.g. Mortal, Regaltos, KaashPlays"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
           <div>
@@ -216,7 +216,7 @@ export function CreatorsManager({
               placeholder="Optional full name"
               value={realName}
               onChange={(e) => setRealName(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
           <div>
@@ -226,7 +226,7 @@ export function CreatorsManager({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA]"
             >
               {CREATOR_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -245,7 +245,7 @@ export function CreatorsManager({
             <select
               value={orgId}
               onChange={(e) => setOrgId(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="">Independent / No Organization</option>
               {orgs.map((o) => (
@@ -263,7 +263,7 @@ export function CreatorsManager({
             <select
               value={primaryGameId}
               onChange={(e) => setPrimaryGameId(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="">All / Variety / IRL</option>
               {games.map((g) => (
@@ -281,7 +281,7 @@ export function CreatorsManager({
             <input
               value={nationality}
               onChange={(e) => setNationality(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
 
@@ -294,7 +294,7 @@ export function CreatorsManager({
               onChange={(e) =>
                 setStatus(e.target.value as 'active' | 'former' | 'hiatus')
               }
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="active">Active</option>
               <option value="hiatus">Hiatus</option>
@@ -320,7 +320,7 @@ export function CreatorsManager({
                 placeholder="https://instagram.com/p/... or https://x.com/..."
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
-                className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
             <div>
@@ -332,7 +332,7 @@ export function CreatorsManager({
                 placeholder="Short creator background, achievements, content focus..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -370,7 +370,7 @@ export function CreatorsManager({
           <select
             value={filterOrgId}
             onChange={(e) => setFilterOrgId(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
           >
             <option value="all">All Organizations</option>
             <option value="independent">Independent Creators</option>
@@ -386,7 +386,7 @@ export function CreatorsManager({
           {visibleCreators.map((c) => (
             <div
               key={c.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-4 shadow-sm"
+              className="flex flex-col justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
@@ -394,7 +394,7 @@ export function CreatorsManager({
                     <img
                       src={c.photoUrl}
                       alt={c.name}
-                      className="h-12 w-12 rounded-lg border border-[#2A2244] object-cover"
+                      className="h-12 w-12 rounded-lg border border-[#3B315E] object-cover"
                     />
                   ) : (
                     <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#231B3B] text-sm font-black text-[#C4B5FD]">
@@ -426,7 +426,7 @@ export function CreatorsManager({
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
-                    className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-1.5 text-[#F4F1FA] hover:border-[#6B2CD9]"
+                    className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-1.5 text-[#F4F1FA] hover:border-[#6B2CD9]"
                     title="Edit creator"
                   >
                     <Pencil className="h-3.5 w-3.5" />

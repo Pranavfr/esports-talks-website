@@ -170,7 +170,7 @@ export function DashboardWorkspace({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2A2244] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
           >
             <Download className="h-4 w-4 text-[#A79EC2]" />
             <span>Export</span>
@@ -198,7 +198,7 @@ export function DashboardWorkspace({
           <Link
             key={m.label}
             href={m.href}
-            className="rounded-xl border border-[#2A2244] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
+            className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               {m.label}
@@ -213,9 +213,9 @@ export function DashboardWorkspace({
       {/* Main Content + 320px Right Column */}
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         {/* Left Main Table Card */}
-        <div className="min-w-0 flex-1 rounded-xl border border-[#2A2244] bg-[#130F21]">
+        <div className="min-w-0 flex-1 rounded-xl border border-[#3B315E] bg-[#130F21]">
           {/* Status Tabs */}
-          <div className="flex flex-wrap items-center gap-6 border-b border-[#2A2244] px-6">
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#3B315E] px-6">
             {tabs.map((tab) => {
               const active = activeTab === tab.key
               return (
@@ -249,7 +249,7 @@ export function DashboardWorkspace({
           </div>
 
           {/* Filter Row */}
-          <div className="flex flex-wrap items-center gap-3 border-b border-[#2A2244] bg-[#1A142D] px-6 py-4">
+          <div className="flex flex-wrap items-center gap-3 border-b border-[#3B315E] bg-[#1A142D] px-6 py-4">
             <select
               aria-label="Filter by game"
               value={gameFilter}
@@ -294,7 +294,7 @@ export function DashboardWorkspace({
           {/* Data Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="border-b border-[#2A2244] bg-[#130F21]">
+              <thead className="border-b border-[#3B315E] bg-[#130F21]">
                 <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                   <th className="w-12 px-6 py-3.5">
                     <input
@@ -315,7 +315,7 @@ export function DashboardWorkspace({
                   <th className="w-14 px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCD6EC]">
+              <tbody className="divide-y divide-[#3B315E]">
                 {paginated.length === 0 ? (
                   <tr>
                     <td
@@ -382,7 +382,7 @@ export function DashboardWorkspace({
                           <Link
                             href="/news"
                             aria-label={`Edit ${article.title}`}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#130F21] text-[#A79EC2] transition hover:bg-[#2A2146] hover:text-[#D8B4FE]"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#130F21] text-[#A79EC2] transition hover:bg-[#2A2146] hover:text-[#D8B4FE]"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Link>
@@ -396,7 +396,7 @@ export function DashboardWorkspace({
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2A2244] px-6 py-4 text-xs text-[#A79EC2]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#3B315E] px-6 py-4 text-xs text-[#A79EC2]">
             <span>
               Showing {paginated.length} of {filtered.length} articles
             </span>
@@ -405,7 +405,7 @@ export function DashboardWorkspace({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146] disabled:opacity-40"
+                className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146] disabled:opacity-40"
               >
                 Previous
               </button>
@@ -416,7 +416,7 @@ export function DashboardWorkspace({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146] disabled:opacity-40"
+                className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146] disabled:opacity-40"
               >
                 Next
               </button>
@@ -429,7 +429,7 @@ export function DashboardWorkspace({
           {/* Quick Draft Card */}
           <form
             onSubmit={handleQuickDraft}
-            className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-6"
+            className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6"
           >
             <h2 className="font-display text-[19px] font-bold text-[#F4F1FA]">
               Quick draft
@@ -565,7 +565,7 @@ export function DashboardWorkspace({
         }
       >
         <div className="space-y-3 text-sm text-[#F4F1FA]">
-          <div className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-4">
+          <div className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Segment 1 · 00:00 – 18:00
             </p>
@@ -573,7 +573,7 @@ export function DashboardWorkspace({
               BGIS 2026 Grand Finals Map Breakdown &amp; Drop Spot Shifts
             </p>
           </div>
-          <div className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-4">
+          <div className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Segment 2 · 18:00 – 38:00
             </p>

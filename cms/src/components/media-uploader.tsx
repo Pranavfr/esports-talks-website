@@ -39,7 +39,7 @@ export function MediaUploader() {
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-6">
+    <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <select
@@ -130,12 +130,12 @@ export function MediaAssetCard({
 
   return (
     <>
-      <div className="flex flex-col justify-between rounded-xl border border-[#2A2244] bg-[#130F21] p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
         <div>
           <button
             type="button"
             onClick={() => setPreviewOpen(true)}
-            className="block w-full overflow-hidden rounded-lg border border-[#2A2244] bg-[#1A142D]"
+            className="block w-full overflow-hidden rounded-lg border border-[#3B315E] bg-[#1A142D]"
           >
             <img
               src={asset.url}
@@ -156,18 +156,18 @@ export function MediaAssetCard({
           </p>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 border-t border-[#2A2244] pt-3">
+        <div className="mt-4 flex items-center gap-2 border-t border-[#3B315E] pt-3">
           <button
             type="button"
             onClick={onCopy}
-            className="h-11 flex-1 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+            className="h-11 flex-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
           >
             {copied ? 'Copied!' : 'Copy URL'}
           </button>
           <button
             type="button"
             onClick={() => setPreviewOpen(true)}
-            className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+            className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
           >
             View
           </button>
@@ -199,7 +199,7 @@ export function MediaAssetCard({
             <button
               type="button"
               onClick={() => setPreviewOpen(false)}
-              className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
             >
               Close
             </button>
@@ -207,7 +207,7 @@ export function MediaAssetCard({
         }
       >
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-lg border border-[#2A2244] bg-[#1A142D]">
+          <div className="overflow-hidden rounded-lg border border-[#3B315E] bg-[#1A142D]">
             <img
               src={asset.url}
               alt={asset.filename}
@@ -233,7 +233,7 @@ export function MediaAssetCard({
             <button
               type="button"
               onClick={() => setConfirmOpen(false)}
-              className="h-11 rounded-lg border border-[#2A2244] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
             >
               Cancel
             </button>
@@ -248,7 +248,7 @@ export function MediaAssetCard({
           </>
         }
       >
-        <p className="rounded-lg border border-[#2A2244] bg-[#1A142D] p-4 text-sm text-[#F4F1FA]">
+        <p className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-4 text-sm text-[#F4F1FA]">
           Are you sure you want to delete{' '}
           <span className="font-semibold">{asset.filename}</span>? Any article
           or page referencing its URL will stop loading this image.

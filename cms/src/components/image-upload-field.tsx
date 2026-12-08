@@ -61,7 +61,7 @@ export function ImageUploadField({
           <img
             src={value}
             alt={label}
-            className="h-11 w-11 shrink-0 rounded-lg border border-[#2A2244] bg-[#1A142D] object-cover"
+            className="h-11 w-11 shrink-0 rounded-lg border border-[#3B315E] bg-[#1A142D] object-cover"
           />
         )}
         <input

@@ -221,13 +221,13 @@ export function CmsShell({
       {/* Main Content */}
       <div className="flex min-h-screen flex-col lg:pl-[248px]">
         {/* 64px Dark Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#2A2244] bg-[#130F21] px-4 sm:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#3B315E] bg-[#130F21] px-4 sm:px-8">
           <div className="flex flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#1A142D] text-[#F4F1FA] hover:bg-[#231B3B] lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] hover:bg-[#231B3B] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -262,7 +262,7 @@ export function CmsShell({
               href={siteUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3.5 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
             >
               <span className="hidden sm:inline">View site</span>
               <ExternalLink className="h-4 w-4 text-[#A79EC2]" />
@@ -274,7 +274,7 @@ export function CmsShell({
               disabled={syncing}
               aria-label="Refresh frontend cache"
               title="Push to Frontend"
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#1A142D] text-[#F4F1FA] transition hover:bg-[#231B3B] disabled:opacity-60"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] transition hover:bg-[#231B3B] disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
               <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#FFC93C]" />
@@ -292,7 +292,7 @@ export function CmsShell({
               onClick={handleLogout}
               aria-label="Sign out"
               title="Sign out"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#2A2244] bg-[#1A142D] text-[#A79EC2] transition hover:bg-[#3A121B] hover:text-[#FCA5A5]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] transition hover:bg-[#3A121B] hover:text-[#FCA5A5]"
             >
               <LogOut className="h-4 w-4" />
             </button>

@@ -48,7 +48,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-2 rounded-xl border border-[#2A2244] bg-[#130F21] p-4">
+      <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
         <p className="text-xs font-bold uppercase text-[#C4B5FD]">
           Existing Pages
         </p>
@@ -57,7 +57,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
             key={p.id}
             type="button"
             onClick={() => loadPage(p)}
-            className="block w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-left text-xs hover:border-[#6B2CD9]"
+            className="block w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-left text-xs hover:border-[#6B2CD9]"
           >
             <p className="font-bold text-[#F4F1FA]">{p.title}</p>
             <p className="text-[#A79EC2]">/p/{p.slug}</p>
@@ -80,7 +80,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
 
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 lg:col-span-2"
+        className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 lg:col-span-2"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -91,7 +91,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
           </div>
           <div>
@@ -102,7 +102,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
           </div>
         </div>
@@ -113,7 +113,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
           <input
             value={metaDescription}
             onChange={(e) => setMetaDescription(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
         <div>
@@ -124,7 +124,7 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
             rows={10}
             value={bodyMarkdown}
             onChange={(e) => setBodyMarkdown(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
           />
         </div>
         <div className="flex items-center justify-between">

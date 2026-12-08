@@ -387,12 +387,12 @@ export function TournamentDeskManager({
   return (
     <div className="space-y-8">
       {/* Quick Status, Tier & Lock Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-4 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={tierVal}
             onChange={(e) => setTierVal(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-1.5 text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-[#F4F1FA]"
           >
             {tiers.map((t) => (
               <option key={t.id} value={t.name}>
@@ -426,7 +426,7 @@ export function TournamentDeskManager({
             <button
               type="button"
               onClick={() => setShowScoringEditor((v) => !v)}
-              className="h-11 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
             >
               {showScoringEditor ? 'Hide Points Rules' : 'Scoring Rules'}
             </button>
@@ -437,7 +437,7 @@ export function TournamentDeskManager({
             className={`h-11 rounded-lg border px-4 text-xs font-bold transition ${
               verifiedLocked
                 ? 'border-[#FFC93C] bg-[#FFC93C] text-[#231048]'
-                : 'border-[#2A2244] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
+                : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
             }`}
           >
             {verifiedLocked ? 'Verified & Locked (Unlock)' : 'Unlocked (Lock)'}
@@ -446,7 +446,7 @@ export function TournamentDeskManager({
       </div>
 
       {showScoringEditor && (
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-[11px] font-bold text-[#C4B5FD]">
               Points Per Elimination
@@ -483,14 +483,14 @@ export function TournamentDeskManager({
       )}
 
       {/* Workflow Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#2A2244] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#3B315E] pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('teams')}
           className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
             activeTab === 'teams'
               ? 'bg-[#6B2CD9] text-white'
-              : 'border border-[#2A2244] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
+              : 'border border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
           }`}
         >
           1. Participating Teams ({teamsState.length})
@@ -501,7 +501,7 @@ export function TournamentDeskManager({
           className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
             activeTab === 'matches'
               ? 'bg-[#6B2CD9] text-white'
-              : 'border border-[#2A2244] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
+              : 'border border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
           }`}
         >
           2. Match &amp; {desk.game?.engineType === 'series_bracket' ? 'Series' : 'Lobby'} Scorer ({desk.matches.length})
@@ -512,7 +512,7 @@ export function TournamentDeskManager({
           className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
             activeTab === 'mass'
               ? 'bg-[#6B2CD9] text-white'
-              : 'border border-[#2A2244] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
+              : 'border border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
           }`}
         >
           3. Mass Placements &amp; Player Kills
@@ -542,7 +542,7 @@ export function TournamentDeskManager({
 
       {/* Step 1: Bulk Add Participating Orgs / Teams */}
       {activeTab === 'teams' && (
-      <div className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+      <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-[#F4F1FA]">
@@ -560,7 +560,7 @@ export function TournamentDeskManager({
               onChange={(e) =>
                 setSeedType(e.target.value as 'qualified' | 'invited')
               }
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
             >
               <option value="qualified">Qualified</option>
               <option value="invited">Invited</option>
@@ -579,7 +579,7 @@ export function TournamentDeskManager({
           value={orgSearch}
           onChange={(e) => setOrgSearch(e.target.value)}
           placeholder="Filter organizations..."
-          className="w-full max-w-sm rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
+          className="w-full max-w-sm rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
         />
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -594,7 +594,7 @@ export function TournamentDeskManager({
                     ? 'border-[#12694A] bg-[#123828] text-[#6EE7B7]'
                     : checked
                       ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                      : 'border-[#2A2244] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
+                      : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
                 }`}
               >
                 <input
@@ -612,7 +612,7 @@ export function TournamentDeskManager({
         </div>
 
         {desk.allGameTeams.some((t) => !t.orgId) && (
-          <div className="space-y-2 border-t border-[#2A2244] pt-3">
+          <div className="space-y-2 border-t border-[#3B315E] pt-3">
             <p className="text-[11px] font-bold text-[#C4B5FD]">
               Independent Teams in {desk.game?.shortName} (Without Parent Org):
             </p>
@@ -625,7 +625,7 @@ export function TournamentDeskManager({
                   return (
                     <label
                       key={t.id}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1 text-xs text-[#F4F1FA]"
+                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-xs text-[#F4F1FA]"
                     >
                       <input
                         type="checkbox"
@@ -648,7 +648,7 @@ export function TournamentDeskManager({
       {/* Step 3: Mass Update Positions & Player Kills */}
       {activeTab === 'mass' && (
       <form onSubmit={handleMassSave} className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+        <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
           <div className="min-w-[260px] flex-1">
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Tournament Verification / Proof URL (Applies to entire batch)
@@ -672,7 +672,7 @@ export function TournamentDeskManager({
                 )
               }
               disabled={teamsState.length === 0}
-              className="h-11 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] disabled:opacity-50"
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] disabled:opacity-50"
             >
               Sort by Rank
             </button>
@@ -694,7 +694,7 @@ export function TournamentDeskManager({
         )}
 
         {teamsState.length === 0 ? (
-          <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-8 text-center text-sm text-[#A79EC2]">
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-8 text-center text-sm text-[#A79EC2]">
             No participating teams added yet. Select organizations above and
             click <strong>+ Add Selected</strong> to populate the mass-update
             table.
@@ -704,10 +704,10 @@ export function TournamentDeskManager({
             {teamsState.map((team, teamIdx) => (
               <div
                 key={team.teamId}
-                className="overflow-hidden rounded-xl border border-[#2A2244] bg-[#130F21]"
+                className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21]"
               >
                 {/* Team Position & Prize Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A2244] bg-[#1A142D] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B315E] bg-[#1A142D] p-4">
                   <div>
                     <p className="text-sm font-black text-[#F4F1FA]">
                       {team.teamName}{' '}
@@ -737,7 +737,7 @@ export function TournamentDeskManager({
                           })
                         }
                         placeholder="—"
-                        className="w-16 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </label>
 
@@ -752,7 +752,7 @@ export function TournamentDeskManager({
                             prizeWonInr: Number(e.target.value),
                           })
                         }
-                        className="w-24 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-24 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </label>
 
@@ -767,7 +767,7 @@ export function TournamentDeskManager({
                             circuitPointsEarned: Number(e.target.value),
                           })
                         }
-                        className="w-20 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-20 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </label>
 
@@ -834,7 +834,7 @@ export function TournamentDeskManager({
                                     matchesPlayed: Number(e.target.value),
                                   })
                                 }
-                                className="w-20 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                                className="w-20 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                               />
                             </td>
                             <td className="px-2 py-2">
@@ -860,7 +860,7 @@ export function TournamentDeskManager({
                                     assists: Number(e.target.value),
                                   })
                                 }
-                                className="w-20 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                                className="w-20 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                               />
                             </td>
                             <td className="px-2 py-2">
@@ -873,7 +873,7 @@ export function TournamentDeskManager({
                                     damage: Number(e.target.value),
                                   })
                                 }
-                                className="w-24 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                                className="w-24 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                               />
                             </td>
                             <td className="px-2 py-2">
@@ -886,7 +886,7 @@ export function TournamentDeskManager({
                                     mvps: Number(e.target.value),
                                   })
                                 }
-                                className="w-16 rounded-lg border border-[#2A2244] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
+                                className="w-16 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                               />
                             </td>
                           </tr>
@@ -897,7 +897,7 @@ export function TournamentDeskManager({
 
                   {/* Quick Add Stand-in / Substitute Player */}
                   {desk.allGamePlayers.length > 0 && (
-                    <div className="mt-2 flex items-center gap-2 border-t border-[#2A2244] pt-2 text-xs">
+                    <div className="mt-2 flex items-center gap-2 border-t border-[#3B315E] pt-2 text-xs">
                       <select
                         value={
                           standInByTeam[team.teamId] ||
@@ -910,7 +910,7 @@ export function TournamentDeskManager({
                             [team.teamId]: e.target.value,
                           }))
                         }
-                        className="rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1 text-xs text-[#F4F1FA]"
+                        className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-xs text-[#F4F1FA]"
                       >
                         {desk.allGamePlayers.map((gp) => (
                           <option key={gp.id} value={gp.id}>

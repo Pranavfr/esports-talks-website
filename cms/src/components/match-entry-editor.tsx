@@ -102,7 +102,7 @@ export function MatchEntryEditor({
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2A2244] bg-[#1A142D] px-4 py-2.5 text-xs text-[#C4B5FD]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#3B315E] bg-[#1A142D] px-4 py-2.5 text-xs text-[#C4B5FD]">
         <span>
           For Series/Bracket games (Valorant/CS2/etc.), player kills, stages, or
           match edits, open the tournament&apos;s Full Match Desk.
@@ -117,7 +117,7 @@ export function MatchEntryEditor({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 sm:grid-cols-3">
         <div>
           <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Tournament
@@ -125,7 +125,7 @@ export function MatchEntryEditor({
           <select
             value={tournamentId}
             onChange={(e) => handleTournamentChange(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             {brTournaments.map((t) => (
               <option key={t.id} value={t.id}>
@@ -141,7 +141,7 @@ export function MatchEntryEditor({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
         <div>
@@ -151,7 +151,7 @@ export function MatchEntryEditor({
           <select
             value={mapName}
             onChange={(e) => setMapName(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           >
             {gameMaps.map((m) => (
               <option key={m} value={m}>
@@ -162,9 +162,9 @@ export function MatchEntryEditor({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#2A2244] bg-[#130F21]">
+      <div className="overflow-x-auto rounded-xl border border-[#3B315E] bg-[#130F21]">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#2A2244] bg-[#1A142D] text-[11px] font-bold uppercase text-[#C4B5FD]">
+          <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[11px] font-bold uppercase text-[#C4B5FD]">
             <tr>
               <th className="px-4 py-3">Team ({selectedTournament?.gameSlug.toUpperCase()})</th>
               <th className="px-4 py-3">Placement (#)</th>
@@ -192,7 +192,7 @@ export function MatchEntryEditor({
                         next[i] = { ...r, placement: Number(e.target.value) }
                         setRows(next)
                       }}
-                      className="w-20 rounded-lg border border-[#2A2244] bg-[#0D0A18] px-2.5 py-1 text-[#F4F1FA]"
+                      className="w-20 rounded-lg border border-[#3B315E] bg-[#0D0A18] px-2.5 py-1 text-[#F4F1FA]"
                     />
                   </td>
                   <td className="px-4 py-2.5">
@@ -206,7 +206,7 @@ export function MatchEntryEditor({
                         next[i] = { ...r, elims: Number(e.target.value) }
                         setRows(next)
                       }}
-                      className="w-20 rounded-lg border border-[#2A2244] bg-[#0D0A18] px-2.5 py-1 text-[#F4F1FA]"
+                      className="w-20 rounded-lg border border-[#3B315E] bg-[#0D0A18] px-2.5 py-1 text-[#F4F1FA]"
                     />
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-[#F4F1FA]">

@@ -30,11 +30,11 @@ export default async function CmsRosterPage() {
         <TransferEditor players={players} teams={teams} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
             <h2 className="mb-3 text-sm font-bold text-[#F4F1FA]">
               Tracked Teams ({teams.length})
             </h2>
-            <div className="divide-y divide-[#DCD6EC] text-xs">
+            <div className="divide-y divide-[#3B315E] text-xs">
               {teams.map((t) => (
                 <div
                   key={t.id}
@@ -51,11 +51,11 @@ export default async function CmsRosterPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
             <h2 className="mb-3 text-sm font-bold text-[#F4F1FA]">
               Tracked Players ({players.length})
             </h2>
-            <div className="divide-y divide-[#DCD6EC] text-xs">
+            <div className="divide-y divide-[#3B315E] text-xs">
               {players.map((p) => (
                 <div
                   key={p.id}

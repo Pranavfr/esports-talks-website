@@ -151,7 +151,7 @@ export function PlayersManager({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <form
         onSubmit={onSubmit}
-        className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
+        className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
       >
         <h2 className="text-sm font-bold text-[#F4F1FA]">+ Create Player Profile</h2>
         <div className="grid grid-cols-2 gap-2">
@@ -167,7 +167,7 @@ export function PlayersManager({
                 const g = games.find((x) => x.id === gid)
                 if (g?.rolesSchema?.[0]) setRole(g.rolesSchema[0])
               }}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               {editableGames.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -183,7 +183,7 @@ export function PlayersManager({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               {roles.map((r) => (
                 <option key={r} value={r}>
@@ -201,7 +201,7 @@ export function PlayersManager({
           <select
             value={currentOrgId}
             onChange={(e) => setCurrentOrgId(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             <option value="">Free Agent / No Org</option>
             {orgs.map((o) => (
@@ -218,13 +218,13 @@ export function PlayersManager({
             placeholder="IGN (In-Game Name)"
             value={ign}
             onChange={(e) => setIgn(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <input
             placeholder="Real Name"
             value={realName}
             onChange={(e) => setRealName(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
         </div>
 
@@ -233,12 +233,12 @@ export function PlayersManager({
             placeholder="Nationality"
             value={nationality}
             onChange={(e) => setNationality(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             <option value="active">Active</option>
             <option value="benched">Benched</option>
@@ -256,7 +256,7 @@ export function PlayersManager({
         />
         <SocialLinksFields socials={socials} onChange={setSocials} />
 
-        <div className="space-y-2 rounded-lg border border-[#2A2244] bg-[#130F21] p-3">
+        <div className="space-y-2 rounded-lg border border-[#3B315E] bg-[#130F21] p-3">
           <p className="text-[11px] font-bold text-[#C4B5FD]">
             Optional Direct Finishes Baseline (Requires Proof if &gt; 0)
           </p>
@@ -267,7 +267,7 @@ export function PlayersManager({
               placeholder="Total Finishes"
               value={baselineElims}
               onChange={(e) => setBaselineElims(Number(e.target.value))}
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
             />
             <input
               type="number"
@@ -275,20 +275,20 @@ export function PlayersManager({
               placeholder="Matches Played"
               value={baselineMatches}
               onChange={(e) => setBaselineMatches(Number(e.target.value))}
-              className="rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
             />
           </div>
           <input
             placeholder="Source justification note (e.g. KRAFTON BMPS + Liquipedia)"
             value={statsSourceNote}
             onChange={(e) => setStatsSourceNote(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
           />
           <input
             placeholder="Proof URLs (https://..., comma-separated)"
             value={statsSourceUrl}
             onChange={(e) => setStatsSourceUrl(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
           />
         </div>
 
@@ -307,12 +307,12 @@ export function PlayersManager({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search player IGN, real name, or org..."
-            className="flex-1 rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="flex-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           />
           <select
             value={filterGame}
             onChange={(e) => setFilterGame(e.target.value)}
-            className="rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
           >
             <option value="all">All Games</option>
             {games.map((g) => (
@@ -327,7 +327,7 @@ export function PlayersManager({
           {filtered.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col justify-between rounded-xl border border-[#2A2244] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
+              className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-4 transition hover:border-[#6B2CD9]"
             >
               <div>
                 <div className="flex items-center justify-between text-xs">
@@ -346,7 +346,7 @@ export function PlayersManager({
                     <img
                       src={p.photoUrl}
                       alt={p.ign}
-                      className="h-10 w-10 shrink-0 rounded-lg border border-[#2A2244] bg-[#1A142D] object-cover"
+                      className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#1A142D] object-cover"
                     />
                   )}
                   <div className="min-w-0">

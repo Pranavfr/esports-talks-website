@@ -77,7 +77,7 @@ export function NewsEditor({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-2 rounded-xl border border-[#2A2244] bg-[#130F21] p-4">
+      <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
         <p className="text-xs font-bold uppercase text-[#C4B5FD]">
           Recent Articles ({initialArticles.length})
         </p>
@@ -94,7 +94,7 @@ export function NewsEditor({
               setGameSlug(a.gameSlug ?? 'bgmi')
               setCoverImageUrl(a.coverImageUrl ?? '')
             }}
-            className="block w-full rounded-lg border border-[#2A2244] bg-[#130F21] p-3 text-left text-xs hover:border-[#6B2CD9]"
+            className="block w-full rounded-lg border border-[#3B315E] bg-[#130F21] p-3 text-left text-xs hover:border-[#6B2CD9]"
           >
             <span className="text-[10px] font-bold uppercase text-[#C4B5FD]">
               {a.category}
@@ -106,7 +106,7 @@ export function NewsEditor({
 
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 lg:col-span-2"
+        className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 lg:col-span-2"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -117,7 +117,7 @@ export function NewsEditor({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
           </div>
           <div>
@@ -128,7 +128,7 @@ export function NewsEditor({
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="auto-generated-from-title"
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
           </div>
           <div>
@@ -138,7 +138,7 @@ export function NewsEditor({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             >
               <option>News</option>
               <option>Tournament Recap</option>
@@ -155,7 +155,7 @@ export function NewsEditor({
             <select
               value={gameSlug}
               onChange={(e) => setGameSlug(e.target.value)}
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             >
               {games.map((g) => (
                 <option key={g.id} value={g.slug}>
@@ -175,9 +175,9 @@ export function NewsEditor({
               value={coverImageUrl}
               onChange={(e) => setCoverImageUrl(e.target.value)}
               placeholder="https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev/news/..."
-              className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
             />
-            <label className="shrink-0 cursor-pointer rounded-lg border border-[#2A2244] bg-[#6B2CD9] px-3 py-2 text-xs font-bold text-white hover:bg-[#6B2CD9]">
+            <label className="shrink-0 cursor-pointer rounded-lg border border-[#3B315E] bg-[#6B2CD9] px-3 py-2 text-xs font-bold text-white hover:bg-[#6B2CD9]">
               {uploadingCover ? 'Uploading...' : 'Upload'}
               <input
                 type="file"
@@ -191,7 +191,7 @@ export function NewsEditor({
             <img
               src={coverImageUrl}
               alt="Cover preview"
-              className="mt-2 h-28 w-48 rounded-lg border border-[#2A2244] object-cover"
+              className="mt-2 h-28 w-48 rounded-lg border border-[#3B315E] object-cover"
             />
           )}
         </div>
@@ -205,7 +205,7 @@ export function NewsEditor({
             rows={2}
             value={excerpt}
             onChange={(e) => setExcerpt(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
           />
         </div>
 
@@ -218,7 +218,7 @@ export function NewsEditor({
             rows={8}
             value={contentMarkdown}
             onChange={(e) => setContentMarkdown(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2244] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
           />
         </div>
 

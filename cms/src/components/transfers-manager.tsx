@@ -244,7 +244,7 @@ export function TransfersManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#F4F1FA]">
             Rostermania &amp; Transfers Wire
@@ -258,7 +258,7 @@ export function TransfersManager({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/players"
-            className="rounded-lg border border-[#2A2244] bg-[#1A142D] px-3.5 py-2 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
+            className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 py-2 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
           >
             All Players
           </Link>
@@ -293,7 +293,7 @@ export function TransfersManager({
       {/* Transfers List */}
       <div className="space-y-3">
         {visibleTransfers.length === 0 ? (
-          <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
             No transfers found. Click <strong>Execute Roster Move</strong> above
             to log a signing, release, loan, or rumor with proof.
           </div>
@@ -301,7 +301,7 @@ export function TransfersManager({
           visibleTransfers.map((tr) => (
             <div
               key={tr.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5 text-xs transition hover:border-[#6B2CD9]"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 text-xs transition hover:border-[#6B2CD9]"
             >
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -334,7 +334,7 @@ export function TransfersManager({
                   </a>
                 )}
               </div>
-              <span className="rounded-md border border-[#2A2244] bg-[#1A142D] px-2.5 py-1 font-mono text-[11px] text-[#A79EC2]">
+              <span className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 font-mono text-[11px] text-[#A79EC2]">
                 {new Date(tr.announcedAt).toLocaleDateString('en-IN')}
               </span>
             </div>
@@ -352,7 +352,7 @@ export function TransfersManager({
       >
         <form onSubmit={onExecuteMove} className="space-y-5">
           {/* 1. Search & Select Player */}
-          <div className="space-y-2 rounded-xl border border-[#2A2244] bg-[#1A142D] p-4">
+          <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
                 1. Player Moving
@@ -389,7 +389,7 @@ export function TransfersManager({
                     className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                       active
                         ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                        : 'border-[#2A2244] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                        : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
                     }`}
                   >
                     <span>
@@ -406,7 +406,7 @@ export function TransfersManager({
           </div>
 
           {/* 2. Search & Select Destination Org */}
-          <div className="space-y-2 rounded-xl border border-[#2A2244] bg-[#1A142D] p-4">
+          <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
                 2. Destination Organization
@@ -442,7 +442,7 @@ export function TransfersManager({
                 className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                   selectedOrgId === ''
                     ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                    : 'border-[#2A2244] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                    : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
                 }`}
               >
                 <strong>Release to Free Agency / Unsigned</strong>
@@ -458,7 +458,7 @@ export function TransfersManager({
                     className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                       active
                         ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                        : 'border-[#2A2244] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                        : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
                     }`}
                   >
                     <span>
@@ -554,7 +554,7 @@ export function TransfersManager({
           </div>
 
           {/* 4. Proof URL / Post Upload & Comment */}
-          <div className="space-y-3 rounded-xl border border-[#2A2244] bg-[#1A142D] p-4">
+          <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
                 3. Proof Post &amp; Announcement Comment
@@ -617,11 +617,11 @@ export function TransfersManager({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#2A2244] pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#3B315E] pt-4">
             <button
               type="button"
               onClick={() => setOpenModal(false)}
-              className="rounded-lg border border-[#2A2244] bg-[#1A142D] px-4 py-2 text-xs font-semibold text-[#F4F1FA] hover:bg-[#231B3B]"
+              className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-4 py-2 text-xs font-semibold text-[#F4F1FA] hover:bg-[#231B3B]"
             >
               Cancel
             </button>

@@ -439,7 +439,7 @@ export function TournamentMatchScorer({
   return (
     <div className="space-y-6">
       {/* Stages Bar */}
-      <div className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-4">
+      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
@@ -491,7 +491,7 @@ export function TournamentMatchScorer({
             {stages.map((s) => (
               <span
                 key={s.id}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#2A2244] bg-[#1A142D] px-2.5 py-1 text-xs text-[#F4F1FA]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-xs text-[#F4F1FA]"
               >
                 <strong>{s.name}</strong>
                 <span className="text-[10px] text-[#A79EC2]">
@@ -514,7 +514,7 @@ export function TournamentMatchScorer({
 
       {/* Match Entry Form */}
       {participatingTeams.length === 0 ? (
-        <div className="rounded-xl border border-[#2A2244] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
           Add participating organizations or teams in Step 1 first — then all
           teams &amp; rosters automatically appear here for 1-click match
           scoring.
@@ -522,7 +522,7 @@ export function TournamentMatchScorer({
       ) : (
         <form
           onSubmit={onSaveMatch}
-          className="space-y-4 rounded-xl border border-[#2A2244] bg-[#130F21] p-5"
+          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
             <div className="flex items-center gap-2">
@@ -559,7 +559,7 @@ export function TournamentMatchScorer({
                 <button
                   type="button"
                   onClick={() => resetMatchForm(matches.length + 1)}
-                  className="rounded-lg border border-[#2A2244] bg-[#1A142D] px-3 py-1.5 text-xs text-[#A79EC2]"
+                  className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs text-[#A79EC2]"
                 >
                   Cancel Edit
                 </button>
@@ -646,7 +646,7 @@ export function TournamentMatchScorer({
 
           {/* Engine-Specific Scoring Inputs */}
           {isSeries ? (
-            <div className="space-y-4 rounded-xl border border-[#2A2244] bg-[#1A142D] p-4">
+            <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
               <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-5">
                 <select
                   value={teamAId}
@@ -691,7 +691,7 @@ export function TournamentMatchScorer({
                 </select>
               </div>
 
-              <div className="space-y-2 border-t border-[#2A2244] pt-3">
+              <div className="space-y-2 border-t border-[#3B315E] pt-3">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase text-[#C4B5FD]">
                     Per-Map Score Breakdown
@@ -771,9 +771,9 @@ export function TournamentMatchScorer({
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[#2A2244]">
+            <div className="overflow-x-auto rounded-xl border border-[#3B315E]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#2A2244] bg-[#1A142D] text-[10px] font-bold uppercase text-[#C4B5FD]">
+                <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[10px] font-bold uppercase text-[#C4B5FD]">
                   <tr>
                     <th className="px-3 py-2.5">Team</th>
                     <th className="px-3 py-2.5">Placement (#)</th>
@@ -841,7 +841,7 @@ export function TournamentMatchScorer({
 
           {/* Optional Per-Match Player Kills */}
           {showPlayerStats && (
-            <div className="space-y-3 rounded-xl border border-[#2A2244] bg-[#1A142D] p-4">
+            <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
               <p className="text-xs font-bold text-[#C4B5FD]">
                 Player Stats for {title}
               </p>
@@ -849,7 +849,7 @@ export function TournamentMatchScorer({
                 {relevantTeamsForStats.map((tm) => (
                   <div
                     key={tm.teamId}
-                    className="space-y-1.5 rounded-lg border border-[#2A2244] bg-[#130F21] p-3"
+                    className="space-y-1.5 rounded-lg border border-[#3B315E] bg-[#130F21] p-3"
                   >
                     <p className="text-xs font-bold text-[#F4F1FA]">
                       {tm.teamName} [{tm.teamTag}]
@@ -957,7 +957,7 @@ export function TournamentMatchScorer({
       )}
 
       {/* Recorded Matches History + Recalculate Overall Standings */}
-      <div className="space-y-3 rounded-xl border border-[#2A2244] bg-[#130F21] p-5">
+      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-[#F4F1FA]">
             Recorded Matches ({matches.length})
@@ -991,7 +991,7 @@ export function TournamentMatchScorer({
               return (
                 <div
                   key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#2A2244] bg-[#1A142D] px-3.5 py-2.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 py-2.5 text-xs"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1026,7 +1026,7 @@ export function TournamentMatchScorer({
                     <button
                       type="button"
                       onClick={() => loadMatchForEdit(m)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#2A2244] bg-[#130F21] px-2.5 py-1 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
                     >
                       <Pencil className="h-3 w-3" />
                       Edit
