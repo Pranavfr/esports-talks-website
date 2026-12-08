@@ -1,19 +1,19 @@
 import { redirect } from 'next/navigation'
 import { listMediaAssets } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 import { CmsShell } from '@/components/cms-shell'
 import { MediaUploader } from '@/components/media-uploader'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CmsMediaPage() {
-  const session = await getCmsSession()
-  if (!session) redirect('/login')
+  const actor = await getCmsActor()
+  if (!actor) redirect('/login')
 
   const assets = await listMediaAssets()
 
   return (
-    <CmsShell email={session.email}>
+    <CmsShell email={actor.email} role={actor.role}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-black text-white">

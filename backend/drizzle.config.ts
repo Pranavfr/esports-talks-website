@@ -7,11 +7,17 @@ if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
 
+const rawUrl = (process.env.DATABASE_URL ?? '').replace(/[?&]sslmode=require/, '')
+
 export default defineConfig({
   schema: './src/db/schema/index.ts',
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? '',
+    url: rawUrl,
+    ssl:
+      rawUrl.includes('supabase.co') || rawUrl.includes('supabase.com')
+        ? { rejectUnauthorized: false }
+        : undefined,
   },
 })

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
+import { resolveAdminActorByEmail, type AdminActor } from '@esportstalks/backend'
 
 const COOKIE_NAME = 'et_cms_session'
 
@@ -35,7 +36,9 @@ export function createSessionToken(email: string): string {
   return `${payload}.${sig}`
 }
 
-export function verifySessionToken(token: string | undefined): { email: string } | null {
+export function verifySessionToken(
+  token: string | undefined
+): { email: string } | null {
   if (!token || !token.includes('.')) return null
   const [payload, sig] = token.split('.')
   if (!payload || !sig) return null
@@ -62,6 +65,16 @@ export function verifySessionToken(token: string | undefined): { email: string }
 export async function getCmsSession(): Promise<{ email: string } | null> {
   const store = await cookies()
   return verifySessionToken(store.get(COOKIE_NAME)?.value)
+}
+
+export async function getCmsActor(): Promise<AdminActor | null> {
+  const session = await getCmsSession()
+  if (!session) return null
+  try {
+    return await resolveAdminActorByEmail(session.email)
+  } catch {
+    return null
+  }
 }
 
 export function getSessionCookieName() {

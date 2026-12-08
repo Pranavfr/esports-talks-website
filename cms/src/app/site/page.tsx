@@ -3,15 +3,15 @@ import {
   getPublicShellData,
   getHomeSectionsData,
 } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 import { CmsShell } from '@/components/cms-shell'
 import { SiteEditor } from '@/components/site-editor'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CmsSitePage() {
-  const session = await getCmsSession()
-  if (!session) redirect('/login')
+  const actor = await getCmsActor()
+  if (!actor) redirect('/login')
 
   const [shell, sections] = await Promise.all([
     getPublicShellData(),
@@ -19,7 +19,7 @@ export default async function CmsSitePage() {
   ])
 
   return (
-    <CmsShell email={session.email}>
+    <CmsShell email={actor.email} role={actor.role}>
       <div className="space-y-5">
         <div>
           <h1 className="text-2xl font-black text-white">

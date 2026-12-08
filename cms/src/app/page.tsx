@@ -5,24 +5,26 @@ import {
   isR2Configured,
   isSupabaseStorageConfigured,
   getPublishedArticles,
-  getTournamentsList,
-  getTeamsList,
-  getPlayersList,
+  listGamesAll,
+  listOrgsWithDetails,
+  listPlayersFull,
+  listTournamentsFull,
 } from '@esportstalks/backend'
-import { getCmsSession } from '@/lib/auth'
+import { getCmsActor } from '@/lib/auth'
 import { CmsShell } from '@/components/cms-shell'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CmsDashboardPage() {
-  const session = await getCmsSession()
-  if (!session) redirect('/login')
+  const actor = await getCmsActor()
+  if (!actor) redirect('/login')
 
-  const [articles, tournaments, teams, players] = await Promise.all([
+  const [articles, tournaments, games, orgs, players] = await Promise.all([
     getPublishedArticles(),
-    getTournamentsList(),
-    getTeamsList(),
-    getPlayersList(),
+    listTournamentsFull(),
+    listGamesAll(),
+    listOrgsWithDetails(),
+    listPlayersFull(),
   ])
 
   const dbConnected = isDatabaseConfigured()
@@ -30,15 +32,16 @@ export default async function CmsDashboardPage() {
   const supabaseStorageConnected = isSupabaseStorageConfigured()
 
   return (
-    <CmsShell email={session.email}>
+    <CmsShell email={actor.email} role={actor.role}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-black text-white">
-            CMS Control Center
+            CMS Command Dashboard
           </h1>
           <p className="mt-1 text-xs text-purple-200/70">
-            Manage every page, section, image, match score, ranking, and news
-            article without touching code.
+            Signed in as <span className="font-bold text-white">{actor.displayName}</span>{' '}
+            ({actor.role.replace('_', ' ')}). Manage every game, org, player,
+            tournament, and page with proof &amp; validation.
           </p>
         </div>
 
@@ -53,7 +56,7 @@ export default async function CmsDashboardPage() {
               }`}
             >
               {dbConnected
-                ? 'Connected (Live Postgres Mode)'
+                ? 'Connected (Live Supabase Postgres)'
                 : 'Demo Mode (Add DATABASE_URL in .env to persist writes)'}
             </p>
           </div>
@@ -77,12 +80,13 @@ export default async function CmsDashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {[
-            { label: 'Published Articles', count: articles.length, href: '/news' },
+            { label: 'Games', count: games.length, href: '/games' },
+            { label: 'Organizations', count: orgs.length, href: '/orgs' },
+            { label: 'Players', count: players.length, href: '/players' },
             { label: 'Tournaments', count: tournaments.length, href: '/tournaments' },
-            { label: 'Teams', count: teams.length, href: '/roster' },
-            { label: 'Players', count: players.length, href: '/roster' },
+            { label: 'Articles', count: articles.length, href: '/news' },
           ].map((stat) => (
             <Link
               key={stat.label}

@@ -7,11 +7,11 @@ import {
   timestamp,
   boolean,
 } from 'drizzle-orm/pg-core'
-import { games, teams, players } from './esports'
+import { games, orgs, teams, players } from './esports'
 
 export interface BrScoringRules {
   elimPoints: number
-  placementPoints: Record<string, number> // e.g. {"1": 10, "2": 6, "3": 5, "4": 4, "5": 3, "6": 2, "7": 1, "8": 1}
+  placementPoints: Record<string, number>
 }
 
 export const tournaments = pgTable('tournaments', {
@@ -20,18 +20,24 @@ export const tournaments = pgTable('tournaments', {
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
   slug: text('slug').notNull(),
+  seriesSlug: text('series_slug'), // e.g. bmps -> links 2024, 2025, 2026 editions
+  editionYear: integer('edition_year'),
   name: text('name').notNull(),
   shortName: text('short_name').notNull(),
-  tier: text('tier').notNull().default('A-Tier'), // S-Tier | A-Tier | B-Tier | C-Tier | Community
+  tier: text('tier').notNull().default('A-Tier'),
   status: text('status').notNull().default('upcoming'), // live | upcoming | completed
   region: text('region').notNull().default('IN'),
   organizer: text('organizer'),
   venue: text('venue').default('Online'),
+  isLan: boolean('is_lan').notNull().default(false),
+  isOfficialCircuit: boolean('is_official_circuit').notNull().default(false),
   prizePoolInr: integer('prize_pool_inr').notNull().default(0),
   prizePoolUsd: integer('prize_pool_usd').notNull().default(0),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
   formatSummary: text('format_summary'),
+  sourceUrl: text('source_url'),
+  verifiedLocked: boolean('verified_locked').notNull().default(false),
   scoringRules: jsonb('scoring_rules')
     .$type<BrScoringRules>()
     .notNull()
@@ -51,6 +57,7 @@ export const tournaments = pgTable('tournaments', {
   startsAt: timestamp('starts_at', { withTimezone: true }),
   endsAt: timestamp('ends_at', { withTimezone: true }),
   isFeatured: boolean('is_featured').notNull().default(false),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -61,10 +68,34 @@ export const tournamentStages = pgTable('tournament_stages', {
   tournamentId: uuid('tournament_id')
     .notNull()
     .references(() => tournaments.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(), // e.g., League Stage, Semifinals, Grand Finals
-  stageType: text('stage_type').notNull().default('lobby_points'), // lobby_points | group_stage | double_elim | single_elim
+  name: text('name').notNull(),
+  stageType: text('stage_type').notNull().default('lobby_points'),
+  qualifyCount: integer('qualify_count'),
   sortOrder: integer('sort_order').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
+})
+
+/**
+ * Final team placements & prize payouts for past & completed tournaments.
+ */
+export const tournamentParticipants = pgTable('tournament_participants', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tournamentId: uuid('tournament_id')
+    .notNull()
+    .references(() => tournaments.id, { onDelete: 'cascade' }),
+  teamId: uuid('team_id')
+    .notNull()
+    .references(() => teams.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  seedType: text('seed_type').notNull().default('qualified'), // invited | qualified
+  finalPlacement: integer('final_placement'),
+  prizeWonInr: integer('prize_won_inr').notNull().default(0),
+  prizeWonUsd: integer('prize_won_usd').notNull().default(0),
+  circuitPointsEarned: integer('circuit_points_earned').notNull().default(0),
+  sourceUrl: text('source_url'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 })
 
 export const matches = pgTable('matches', {
@@ -75,13 +106,13 @@ export const matches = pgTable('matches', {
   stageId: uuid('stage_id').references(() => tournamentStages.id, {
     onDelete: 'set null',
   }),
+  groupName: text('group_name'),
   matchNumber: integer('match_number').notNull().default(1),
-  title: text('title').notNull(), // e.g., Match 18 · Miramar | Grand Final Bo5
+  title: text('title').notNull(),
   mapName: text('map_name'),
-  status: text('status').notNull().default('scheduled'), // live | scheduled | completed
+  status: text('status').notNull().default('scheduled'),
   scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
   streamUrl: text('stream_url'),
-  // For 5v5 series matches
   teamAId: uuid('team_a_id').references(() => teams.id, { onDelete: 'set null' }),
   teamBId: uuid('team_b_id').references(() => teams.id, { onDelete: 'set null' }),
   teamAScore: integer('team_a_score').notNull().default(0),
@@ -123,4 +154,31 @@ export const playerMatchStats = pgTable('player_match_stats', {
   assists: integer('assists').notNull().default(0),
   damage: integer('damage').notNull().default(0),
   isMvp: boolean('is_mvp').notNull().default(false),
+})
+
+/**
+ * Per-tournament aggregated career stats for a player (with proof/source URL).
+ */
+export const playerTournamentStats = pgTable('player_tournament_stats', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  playerId: uuid('player_id')
+    .notNull()
+    .references(() => players.id, { onDelete: 'cascade' }),
+  tournamentId: uuid('tournament_id')
+    .notNull()
+    .references(() => tournaments.id, { onDelete: 'cascade' }),
+  teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  matchesPlayed: integer('matches_played').notNull().default(0),
+  elims: integer('elims').notNull().default(0),
+  assists: integer('assists').notNull().default(0),
+  damage: integer('damage').notNull().default(0),
+  mvps: integer('mvps').notNull().default(0),
+  teamPlacement: integer('team_placement'),
+  prizeShareInr: integer('prize_share_inr').notNull().default(0),
+  sourceUrl: text('source_url'),
+  notes: text('notes'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 })

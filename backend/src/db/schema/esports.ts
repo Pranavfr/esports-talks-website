@@ -19,26 +19,55 @@ export interface PlayerGearConfig {
   resolution?: string
 }
 
-export interface PlayerSocials {
+export interface SocialProfiles {
   instagram?: string
   youtube?: string
   x?: string
   twitch?: string
+  liquipedia?: string
+}
+
+export interface GameScoringDefaults {
+  elimPoints: number
+  placementPoints: Record<string, number>
 }
 
 /**
- * Supported esports titles (both Battle Royale & 5v5 Series/Bracket engines).
+ * Standalone Games registry — completely independent from Organizations.
+ * Controls valid player roles, maps, and default scoring rules per title.
  */
 export const games = pgTable('games', {
   id: uuid('id').defaultRandom().primaryKey(),
-  slug: text('slug').notNull().unique(), // bgmi | valorant | codm | free-fire | pubgm
+  slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   shortName: text('short_name').notNull(),
+  description: text('description'),
   engineType: text('engine_type').notNull().default('battle_royale'), // battle_royale | series_bracket
   regionFocus: text('region_focus').notNull().default('IN'), // IN | GLOBAL | BOTH
   accentColor: text('accent_color').notNull().default('#8B5CF6'),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
+  rolesSchema: jsonb('roles_schema')
+    .$type<string[]>()
+    .notNull()
+    .default(['IGL', 'Assaulter', 'Entry Fragger', 'Support', 'Sniper']),
+  mapPool: jsonb('map_pool').$type<string[]>().notNull().default([]),
+  defaultScoringRules: jsonb('default_scoring_rules')
+    .$type<GameScoringDefaults>()
+    .notNull()
+    .default({
+      elimPoints: 1,
+      placementPoints: {
+        '1': 10,
+        '2': 6,
+        '3': 5,
+        '4': 4,
+        '5': 3,
+        '6': 2,
+        '7': 1,
+        '8': 1,
+      },
+    }),
   sortOrder: integer('sort_order').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true })
@@ -46,20 +75,49 @@ export const games = pgTable('games', {
     .defaultNow(),
 })
 
+/**
+ * Parent Esports Organizations (can span multiple games and hold multiple rosters).
+ */
 export const orgs = pgTable('orgs', {
   id: uuid('id').defaultRandom().primaryKey(),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   shortCode: text('short_code').notNull(),
   region: text('region').notNull().default('IN'),
+  country: text('country').notNull().default('India'),
+  foundedYear: integer('founded_year'),
   logoUrl: text('logo_url'),
+  bannerUrl: text('banner_url'),
+  bio: text('bio'),
   websiteUrl: text('website_url'),
-  socials: jsonb('socials').$type<PlayerSocials>().notNull().default({}),
+  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+  status: text('status').notNull().default('active'), // active | inactive | disbanded
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 })
 
+/**
+ * Past names / sponsor rebrands for an Organization (Liquipedia-style aliases).
+ */
+export const orgAliases = pgTable('org_aliases', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  orgId: uuid('org_id')
+    .notNull()
+    .references(() => orgs.id, { onDelete: 'cascade' }),
+  aliasName: text('alias_name').notNull(),
+  usedFrom: text('used_from'),
+  usedTo: text('used_to'),
+  sourceUrl: text('source_url'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+/**
+ * Game-specific Team / Roster (optionally linked to a parent Organization).
+ */
 export const teams = pgTable('teams', {
   id: uuid('id').defaultRandom().primaryKey(),
   orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
@@ -74,18 +132,26 @@ export const teams = pgTable('teams', {
   status: text('status').notNull().default('active'), // active | inactive | disbanded
   powerRating: integer('power_rating').notNull().default(1000),
   totalEarningsInr: integer('total_earnings_inr').notNull().default(0),
+  totalEarningsUsd: integer('total_earnings_usd').notNull().default(0),
   bio: text('bio'),
-  socials: jsonb('socials').$type<PlayerSocials>().notNull().default({}),
+  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 })
 
+/**
+ * Player Profiles linked to Game + Current Org/Team + Hybrid Verified Career Stats.
+ */
 export const players = pgTable('players', {
   id: uuid('id').defaultRandom().primaryKey(),
   gameId: uuid('game_id')
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
+  currentOrgId: uuid('current_org_id').references(() => orgs.id, {
+    onDelete: 'set null',
+  }),
   currentTeamId: uuid('current_team_id').references(() => teams.id, {
     onDelete: 'set null',
   }),
@@ -93,31 +159,50 @@ export const players = pgTable('players', {
   ign: text('ign').notNull(),
   realName: text('real_name'),
   nationality: text('nationality').notNull().default('India'),
+  dateOfBirth: text('date_of_birth'),
   role: text('role').notNull().default('Assaulter'),
-  status: text('status').notNull().default('active'), // active | benched | free_agent | retired
+  status: text('status').notNull().default('active'), // active | benched | loaned | free_agent | retired
   photoUrl: text('photo_url'),
   bio: text('bio'),
   gearConfig: jsonb('gear_config').$type<PlayerGearConfig>().notNull().default({}),
-  socials: jsonb('socials').$type<PlayerSocials>().notNull().default({}),
+  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+
+  // Hybrid career finishes tracking + mandatory source justification
+  statsMode: text('stats_mode').notNull().default('hybrid'), // hybrid | tracked_only | manual_override
+  baselineElims: integer('baseline_elims').notNull().default(0),
+  baselineMatches: integer('baseline_matches').notNull().default(0),
+  baselineCutoffDate: text('baseline_cutoff_date'),
+  statsSourceNote: text('stats_source_note'),
+  statsSourceUrls: jsonb('stats_source_urls').$type<string[]>().notNull().default([]),
+
+  // Cached computed totals (baseline + tracked tournaments/matches)
   totalElims: integer('total_elims').notNull().default(0),
   matchesPlayed: integer('matches_played').notNull().default(0),
+
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 })
 
+/**
+ * Career History (auto-logged on Org/Team switch + manual historical entries).
+ */
 export const rosterTenures = pgTable('roster_tenures', {
   id: uuid('id').defaultRandom().primaryKey(),
   playerId: uuid('player_id')
     .notNull()
     .references(() => players.id, { onDelete: 'cascade' }),
-  teamId: uuid('team_id')
-    .notNull()
-    .references(() => teams.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+  orgNameSnapshot: text('org_name_snapshot').notNull().default(''),
   role: text('role').notNull().default('Player'),
+  tenureType: text('tenure_type').notNull().default('permanent'), // permanent | loan | stand_in | trial
   joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
   leftAt: timestamp('left_at', { withTimezone: true }),
   isCurrent: boolean('is_current').notNull().default(true),
+  sourceUrl: text('source_url'),
+  notes: text('notes'),
 })
 
 export const transfers = pgTable('transfers', {
@@ -128,13 +213,19 @@ export const transfers = pgTable('transfers', {
   playerId: uuid('player_id')
     .notNull()
     .references(() => players.id, { onDelete: 'cascade' }),
+  fromOrgId: uuid('from_org_id').references(() => orgs.id, {
+    onDelete: 'set null',
+  }),
   fromTeamId: uuid('from_team_id').references(() => teams.id, {
+    onDelete: 'set null',
+  }),
+  toOrgId: uuid('to_org_id').references(() => orgs.id, {
     onDelete: 'set null',
   }),
   toTeamId: uuid('to_team_id').references(() => teams.id, {
     onDelete: 'set null',
   }),
-  transferType: text('transfer_type').notNull().default('signed'), // signed | released | benched | loan | rumor
+  transferType: text('transfer_type').notNull().default('signed'), // signed | released | benched | loan | retired
   credibility: text('credibility').notNull().default('official'), // official | confirmed | rumor
   summary: text('summary').notNull(),
   sourceUrl: text('source_url'),

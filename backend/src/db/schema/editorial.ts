@@ -17,7 +17,7 @@ export const articles = pgTable('articles', {
   excerpt: text('excerpt').notNull(),
   contentMarkdown: text('content_markdown').notNull(),
   coverImageUrl: text('cover_image_url'),
-  category: text('category').notNull().default('News'), // News | Rostermania | Analysis | Interview | Guide
+  category: text('category').notNull().default('News'),
   tags: jsonb('tags').$type<string[]>().notNull().default([]),
   gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
   tournamentId: uuid('tournament_id').references(() => tournaments.id, {
@@ -25,7 +25,7 @@ export const articles = pgTable('articles', {
   }),
   authorName: text('author_name').notNull().default('EsportsTalks Desk'),
   isEditorsPick: boolean('is_editors_pick').notNull().default(false),
-  status: text('status').notNull().default('published'), // draft | scheduled | published
+  status: text('status').notNull().default('published'), // draft | pending_review | scheduled | published
   publishedAt: timestamp('published_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -39,8 +39,8 @@ export const rankingsSnapshots = pgTable('rankings_snapshots', {
   gameId: uuid('game_id')
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
-  boardType: text('board_type').notNull().default('teams'), // teams | players
-  circuitName: text('circuit_name').notNull().default('ET Power Index'), // Official Circuit | ET Power Index
+  boardType: text('board_type').notNull().default('teams'),
+  circuitName: text('circuit_name').notNull().default('ET Power Index'),
   snapshotLabel: text('snapshot_label').notNull(),
   nextDecayAt: timestamp('next_decay_at', { withTimezone: true }),
   decayPercent: integer('decay_percent').default(75),
@@ -72,7 +72,7 @@ export const pickemContests = pgTable('pickem_contests', {
     .references(() => tournaments.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
   description: text('description'),
-  status: text('status').notNull().default('open'), // open | locked | completed
+  status: text('status').notNull().default('open'),
   locksAt: timestamp('locks_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -106,7 +106,7 @@ export const liveStreams = pgTable('live_streams', {
     onDelete: 'cascade',
   }),
   title: text('title').notNull(),
-  platform: text('platform').notNull().default('youtube'), // youtube | twitch | kick
+  platform: text('platform').notNull().default('youtube'),
   channelName: text('channel_name').notNull(),
   embedUrl: text('embed_url').notNull(),
   streamUrl: text('stream_url').notNull(),
@@ -119,12 +119,55 @@ export const liveStreams = pgTable('live_streams', {
     .defaultNow(),
 })
 
+/**
+ * RBAC Team Members (Super Admin + 5-6 editors/writers).
+ */
+export const adminUsers = pgTable('admin_users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  authUserId: text('auth_user_id'),
+  email: text('email').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | writer
+  assignedGameIds: jsonb('assigned_game_ids').$type<string[]>().notNull().default([]),
+  canPublishDirectly: boolean('can_publish_directly').notNull().default(true),
+  isActive: boolean('is_active').notNull().default(true),
+  lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+export const reviewQueue = pgTable('review_queue', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  submittedById: uuid('submitted_by_id').references(() => adminUsers.id, {
+    onDelete: 'set null',
+  }),
+  submittedByEmail: text('submitted_by_email').notNull(),
+  entityType: text('entity_type').notNull(),
+  entityId: text('entity_id'),
+  action: text('action').notNull().default('create'),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  sourceUrl: text('source_url'),
+  status: text('status').notNull().default('pending'), // pending | approved | rejected
+  reviewedByEmail: text('reviewed_by_email'),
+  reviewNote: text('review_note'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+})
+
 export const auditLogs = pgTable('audit_logs', {
   id: uuid('id').defaultRandom().primaryKey(),
+  actorId: uuid('actor_id').references(() => adminUsers.id, {
+    onDelete: 'set null',
+  }),
   actorEmail: text('actor_email').notNull(),
   action: text('action').notNull(),
   entityType: text('entity_type').notNull(),
   entityId: text('entity_id'),
+  beforeData: jsonb('before_data').$type<Record<string, unknown> | null>(),
+  afterData: jsonb('after_data').$type<Record<string, unknown> | null>(),
   details: jsonb('details').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()

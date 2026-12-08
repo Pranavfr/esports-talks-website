@@ -56,13 +56,25 @@ export const siteSettings = pgTable('site_settings', {
 })
 
 /**
- * Dynamic header & footer navigation managed from CMS.
+ * CMS-managed tournament tiers (S-Tier, A-Tier, Tier-1, Tier-2, Tier-3, etc.)
+ * so tier taxonomy is never hardcoded.
  */
+export const tournamentTiers = pgTable('tournament_tiers', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  shortLabel: text('short_label').notNull(),
+  description: text('description'),
+  badgeColor: text('badge_color').notNull().default('#A855F7'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+})
+
 export const navigationItems = pgTable('navigation_items', {
   id: uuid('id').defaultRandom().primaryKey(),
   label: text('label').notNull(),
   href: text('href').notNull(),
-  location: text('location').notNull().default('header'), // header | footer
+  location: text('location').notNull().default('header'),
   badgeText: text('badge_text'),
   sortOrder: integer('sort_order').notNull().default(0),
   isVisible: boolean('is_visible').notNull().default(true),
@@ -72,12 +84,9 @@ export const navigationItems = pgTable('navigation_items', {
     .defaultNow(),
 })
 
-/**
- * Reorderable & toggleable sections on the homepage.
- */
 export const homeSections = pgTable('home_sections', {
   id: uuid('id').defaultRandom().primaryKey(),
-  sectionKey: text('section_key').notNull().unique(), // live_ticker | hero_editorial | active_standings | rostermania | power_rankings | promo_banner
+  sectionKey: text('section_key').notNull().unique(),
   title: text('title').notNull(),
   subtitle: text('subtitle'),
   sortOrder: integer('sort_order').notNull().default(0),
@@ -88,9 +97,6 @@ export const homeSections = pgTable('home_sections', {
     .defaultNow(),
 })
 
-/**
- * Fully dynamic CMS pages (e.g. /p/about, /p/contact, /p/privacy-policy).
- */
 export const pages = pgTable('pages', {
   id: uuid('id').defaultRandom().primaryKey(),
   slug: text('slug').notNull().unique(),

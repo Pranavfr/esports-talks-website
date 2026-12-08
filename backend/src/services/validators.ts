@@ -1,0 +1,318 @@
+import { z } from 'zod'
+
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url('Must be a valid URL starting with http:// or https://')
+  .refine(
+    (v) => v.startsWith('http://') || v.startsWith('https://'),
+    'URL must start with http:// or https://'
+  )
+
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine(
+    (v) => v === null || v.startsWith('http://') || v.startsWith('https://'),
+    'Proof/Source URL must start with http:// or https://'
+  )
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export const createGameSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().trim().min(2).max(50).optional(),
+  name: z.string().trim().min(2, 'Game name is required').max(120),
+  shortName: z.string().trim().min(2, 'Short name is required').max(30),
+  description: z.string().trim().max(500).optional().nullable(),
+  engineType: z.enum(['battle_royale', 'series_bracket']),
+  regionFocus: z.enum(['IN', 'GLOBAL', 'BOTH']),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Invalid hex color'),
+  logoUrl: optionalUrlSchema,
+  rolesSchema: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Provide at least 1 valid role for this game'),
+  mapPool: z.array(z.string().trim().min(1)).default([]),
+  elimPoints: z.number().int().min(0).max(20).default(1),
+  placementPoints: z.record(z.string(), z.number().int().min(0)).default({
+    '1': 10,
+    '2': 6,
+    '3': 5,
+    '4': 4,
+    '5': 3,
+    '6': 2,
+    '7': 1,
+    '8': 1,
+  }),
+  isActive: z.boolean().default(true),
+})
+
+export const createTierSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().trim().min(2).max(40).optional(),
+  name: z.string().trim().min(2).max(60),
+  shortLabel: z.string().trim().min(1).max(20),
+  description: z.string().trim().max(300).optional().nullable(),
+  badgeColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#A855F7'),
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+})
+
+export const createOrgSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().trim().min(2).max(80).optional(),
+  name: z.string().trim().min(2, 'Organization name is required').max(120),
+  shortCode: z.string().trim().min(1, 'Short tag is required').max(16),
+  region: z.string().trim().min(2).max(30).default('IN'),
+  country: z.string().trim().min(2).max(60).default('India'),
+  foundedYear: z.number().int().min(1995).max(2035).optional().nullable(),
+  logoUrl: optionalUrlSchema,
+  websiteUrl: optionalUrlSchema,
+  bio: z.string().trim().max(2000).optional().nullable(),
+  status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
+  aliases: z.array(z.string().trim().min(1)).default([]),
+})
+
+export const createTeamSchema = z.object({
+  id: z.string().uuid().optional(),
+  orgId: z.string().uuid().optional().nullable(),
+  gameId: z.string().uuid('Select a valid game'),
+  slug: z.string().trim().min(2).max(80).optional(),
+  name: z.string().trim().min(2, 'Team name is required').max(120),
+  tag: z.string().trim().min(1, 'Team tag is required').max(16),
+  region: z.string().trim().min(2).max(30).default('IN'),
+  logoUrl: optionalUrlSchema,
+  status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
+  powerRating: z.number().int().min(0).max(10000).default(1000),
+  totalEarningsInr: z.number().int().min(0).default(0),
+  bio: z.string().trim().max(2000).optional().nullable(),
+})
+
+export const createPlayerSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    gameId: z.string().uuid('Select a valid game'),
+    currentOrgId: z.string().uuid().optional().nullable(),
+    currentTeamId: z.string().uuid().optional().nullable(),
+    slug: z.string().trim().min(2).max(80).optional(),
+    ign: z.string().trim().min(1, 'Player IGN is required').max(60),
+    realName: z.string().trim().max(120).optional().nullable(),
+    nationality: z.string().trim().min(2).max(60).default('India'),
+    dateOfBirth: z.string().trim().max(30).optional().nullable(),
+    role: z.string().trim().min(1, 'Role is required').max(60),
+    status: z
+      .enum(['active', 'benched', 'loaned', 'free_agent', 'retired'])
+      .default('active'),
+    photoUrl: optionalUrlSchema,
+    bio: z.string().trim().max(2000).optional().nullable(),
+    statsMode: z
+      .enum(['hybrid', 'tracked_only', 'manual_override'])
+      .default('hybrid'),
+    baselineElims: z.number().int().min(0).default(0),
+    baselineMatches: z.number().int().min(0).default(0),
+    baselineCutoffDate: z.string().trim().max(40).optional().nullable(),
+    statsSourceNote: z.string().trim().max(1000).optional().nullable(),
+    statsSourceUrls: z.array(httpUrlSchema).default([]),
+    gearConfig: z
+      .object({
+        device: z.string().trim().optional(),
+        mouse: z.string().trim().optional(),
+        dpi: z.string().trim().optional(),
+        sensitivityCode: z.string().trim().optional(),
+        gyroSensitivity: z.string().trim().optional(),
+        crosshairCode: z.string().trim().optional(),
+        controlLayout: z.string().trim().optional(),
+        resolution: z.string().trim().optional(),
+      })
+      .default({}),
+  })
+  .superRefine((data, ctx) => {
+    const usesBaseline =
+      data.baselineElims > 0 ||
+      data.baselineMatches > 0 ||
+      data.statsMode === 'manual_override'
+    if (usesBaseline) {
+      if (!data.statsSourceNote || data.statsSourceNote.length < 8) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['statsSourceNote'],
+          message:
+            'Source justification note (min 8 chars) is required when setting direct/baseline finishes.',
+        })
+      }
+      if (data.statsSourceUrls.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['statsSourceUrls'],
+          message:
+            'At least one proof URL (broadcast/Liquipedia/official sheet) is required to justify baseline finishes.',
+        })
+      }
+    }
+  })
+
+export const switchPlayerOrgSchema = z
+  .object({
+    playerId: z.string().uuid(),
+    toOrgId: z.string().uuid().optional().nullable(),
+    toTeamId: z.string().uuid().optional().nullable(),
+    role: z.string().trim().min(1),
+    tenureType: z
+      .enum(['permanent', 'loan', 'stand_in', 'trial'])
+      .default('permanent'),
+    credibility: z.enum(['official', 'confirmed', 'rumor']).default('official'),
+    effectiveDate: z.string().trim().optional(),
+    summary: z.string().trim().min(5, 'Summary is required').max(300),
+    sourceUrl: optionalUrlSchema,
+    postToTransfers: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.credibility !== 'rumor' && !data.sourceUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sourceUrl'],
+        message:
+          'Proof / announcement URL is required for Official or Confirmed roster changes.',
+      })
+    }
+  })
+
+export const manualTenureSchema = z.object({
+  playerId: z.string().uuid(),
+  orgId: z.string().uuid().optional().nullable(),
+  teamId: z.string().uuid().optional().nullable(),
+  orgNameSnapshot: z
+    .string()
+    .trim()
+    .min(2, 'Organization/Team name is required')
+    .max(120),
+  role: z.string().trim().min(1).max(60),
+  tenureType: z
+    .enum(['permanent', 'loan', 'stand_in', 'trial'])
+    .default('permanent'),
+  joinedAt: z.string().trim().min(4, 'Start date is required'),
+  leftAt: z.string().trim().optional().nullable(),
+  sourceUrl: httpUrlSchema,
+  notes: z.string().trim().max(500).optional().nullable(),
+})
+
+export const playerTournamentStatSchema = z.object({
+  playerId: z.string().uuid(),
+  tournamentId: z.string().uuid(),
+  teamId: z.string().uuid().optional().nullable(),
+  orgId: z.string().uuid().optional().nullable(),
+  matchesPlayed: z.number().int().min(1, 'Matches played must be >= 1'),
+  elims: z.number().int().min(0),
+  assists: z.number().int().min(0).default(0),
+  damage: z.number().int().min(0).default(0),
+  mvps: z.number().int().min(0).default(0),
+  teamPlacement: z.number().int().min(1).max(200).optional().nullable(),
+  prizeShareInr: z.number().int().min(0).default(0),
+  sourceUrl: httpUrlSchema,
+  notes: z.string().trim().max(400).optional().nullable(),
+})
+
+export const createTournamentSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    gameId: z.string().uuid('Select a valid game'),
+    slug: z.string().trim().min(2).max(100).optional(),
+    seriesSlug: z.string().trim().max(60).optional().nullable(),
+    editionYear: z.number().int().min(2015).max(2035).optional().nullable(),
+    name: z.string().trim().min(3, 'Tournament name is required').max(160),
+    shortName: z.string().trim().min(2, 'Short name is required').max(40),
+    tier: z.string().trim().min(1, 'Tier is required'),
+    status: z.enum(['upcoming', 'live', 'completed']),
+    region: z.string().trim().min(2).max(30).default('IN'),
+    organizer: z.string().trim().min(2, 'Organizer is required').max(120),
+    venue: z.string().trim().max(120).default('Online'),
+    isLan: z.boolean().default(false),
+    isOfficialCircuit: z.boolean().default(false),
+    prizePoolInr: z.number().int().min(0).default(0),
+    prizePoolUsd: z.number().int().min(0).default(0),
+    formatSummary: z.string().trim().max(1000).optional().nullable(),
+    sourceUrl: optionalUrlSchema,
+    startsAt: z.string().trim().optional().nullable(),
+    endsAt: z.string().trim().optional().nullable(),
+    isFeatured: z.boolean().default(false),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === 'completed' && !data.sourceUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sourceUrl'],
+        message:
+          'A verification / source URL is required for Past (Completed) tournaments.',
+      })
+    }
+  })
+
+export const tournamentPlacementSchema = z.object({
+  tournamentId: z.string().uuid(),
+  teamId: z.string().uuid(),
+  finalPlacement: z.number().int().min(1).max(200),
+  prizeWonInr: z.number().int().min(0).default(0),
+  prizeWonUsd: z.number().int().min(0).default(0),
+  circuitPointsEarned: z.number().int().min(0).default(0),
+  seedType: z.enum(['invited', 'qualified']).default('qualified'),
+  sourceUrl: httpUrlSchema,
+})
+
+export const bulkAddTournamentTeamsSchema = z.object({
+  tournamentId: z.string().uuid(),
+  teamIds: z.array(z.string().uuid()).default([]),
+  orgIds: z.array(z.string().uuid()).default([]),
+  seedType: z.enum(['invited', 'qualified']).default('qualified'),
+})
+
+export const massSaveTournamentDeskSchema = z.object({
+  tournamentId: z.string().uuid(),
+  sourceUrl: httpUrlSchema,
+  teams: z.array(
+    z.object({
+      teamId: z.string().uuid(),
+      seedType: z.enum(['invited', 'qualified']).default('qualified'),
+      finalPlacement: z.number().int().min(1).max(200).nullable(),
+      prizeWonInr: z.number().int().min(0).default(0),
+      prizeWonUsd: z.number().int().min(0).default(0),
+      circuitPointsEarned: z.number().int().min(0).default(0),
+    })
+  ),
+  playerStats: z.array(
+    z.object({
+      playerId: z.string().uuid(),
+      teamId: z.string().uuid().nullable(),
+      matchesPlayed: z.number().int().min(0).default(0),
+      elims: z.number().int().min(0).default(0),
+      assists: z.number().int().min(0).default(0),
+      damage: z.number().int().min(0).default(0),
+      mvps: z.number().int().min(0).default(0),
+      teamPlacement: z.number().int().min(1).max(200).nullable().optional(),
+      notes: z.string().trim().max(300).optional().nullable(),
+    })
+  ),
+})
+
+export const adminUserUpsertSchema = z.object({
+  email: z.string().trim().email('Valid email required'),
+  displayName: z.string().trim().min(2).max(80),
+  role: z.enum([
+    'super_admin',
+    'managing_editor',
+    'stats_lead',
+    'game_editor',
+    'writer',
+  ]),
+  assignedGameIds: z.array(z.string().uuid()).default([]),
+  canPublishDirectly: z.boolean().default(true),
+  isActive: z.boolean().default(true),
+})

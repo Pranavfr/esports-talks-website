@@ -5,31 +5,43 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import {
   LayoutDashboard,
+  Gamepad2,
+  Building2,
+  UserCheck,
+  Trophy,
   SlidersHorizontal,
   FileText,
   Newspaper,
-  Trophy,
-  Users,
   Image as ImageIcon,
+  ShieldCheck,
+  History,
+  ArrowLeftRight,
   LogOut,
   RefreshCw,
 } from 'lucide-react'
 
 const nav = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/site', label: 'Site & Home', icon: SlidersHorizontal },
-  { href: '/pages', label: 'Pages', icon: FileText },
+  { href: '/', label: 'Command Dashboard', icon: LayoutDashboard },
+  { href: '/games', label: 'Games & Tiers', icon: Gamepad2 },
+  { href: '/orgs', label: 'Organizations & Teams', icon: Building2 },
+  { href: '/players', label: 'Players & Career Lab', icon: UserCheck },
+  { href: '/tournaments', label: 'Tournaments & Match Desk', icon: Trophy },
+  { href: '/transfers', label: 'Rostermania Wire', icon: ArrowLeftRight },
   { href: '/news', label: 'Newsroom', icon: Newspaper },
-  { href: '/tournaments', label: 'Tournaments & Match Entry', icon: Trophy },
-  { href: '/roster', label: 'Roster & Transfers', icon: Users },
+  { href: '/pages', label: 'Dynamic Pages', icon: FileText },
+  { href: '/site', label: 'Site & Home Builder', icon: SlidersHorizontal },
   { href: '/media', label: 'Media Library', icon: ImageIcon },
+  { href: '/team', label: 'Team & Roles (RBAC)', icon: ShieldCheck },
+  { href: '/audit', label: 'Audit Logs', icon: History },
 ]
 
 export function CmsShell({
   email,
+  role,
   children,
 }: {
   email: string
+  role?: string
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -61,8 +73,8 @@ export function CmsShell({
 
   return (
     <div className="flex min-h-screen bg-[#07040E] text-white">
-      <aside className="flex w-64 shrink-0 flex-col justify-between border-r border-purple-500/20 bg-[#0D061A] p-4">
-        <div className="space-y-6">
+      <aside className="flex w-68 shrink-0 flex-col justify-between border-r border-purple-500/20 bg-[#0D061A] p-4">
+        <div className="space-y-5">
           <div className="flex items-center gap-2.5 px-2">
             <img
               src="/esportstalks-mark.jpg"
@@ -82,14 +94,17 @@ export function CmsShell({
           <nav className="space-y-1">
             {nav.map((item) => {
               const Icon = item.icon
-              const active = pathname === item.href
+              const active =
+                item.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(item.href)
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
                     active
-                      ? 'bg-purple-600/30 text-white border border-purple-400/30'
+                      ? 'border border-purple-400/30 bg-purple-600/30 text-white'
                       : 'text-purple-200/75 hover:bg-purple-950/50 hover:text-white'
                   }`}
                 >
@@ -108,18 +123,28 @@ export function CmsShell({
             disabled={syncing}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-purple-500 disabled:opacity-60"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
+            />
             <span>Push to Frontend</span>
           </button>
           {syncMsg && (
             <p className="text-center text-[11px] text-purple-300">{syncMsg}</p>
           )}
-          <div className="flex items-center justify-between px-1 pt-1 text-[11px] text-purple-300/65">
-            <span className="truncate">{email}</span>
+          <div className="flex items-center justify-between gap-2 px-1 pt-1 text-[11px] text-purple-300/75">
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-white">{email}</p>
+              {role && (
+                <p className="text-[10px] uppercase tracking-wider text-purple-400">
+                  {role.replace('_', ' ')}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 text-rose-300 hover:text-rose-200"
+              title="Sign out"
+              className="inline-flex shrink-0 items-center gap-1 text-rose-300 hover:text-rose-200"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
