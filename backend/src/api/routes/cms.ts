@@ -15,11 +15,22 @@ import {
   authenticateAdminUser,
   bulkAddTournamentTeams,
   deleteAdminUser,
+  deleteArticle,
+  deleteCreator,
+  deleteGame,
   deleteLiveStream,
   deleteNavigationItem,
+  deleteOrg,
+  deletePage,
+  deletePlayer,
+  deleteRankingSnapshot,
+  deleteReviewQueueItem,
   deleteTeam,
+  deleteTournament,
   deleteTournamentMatch,
   deleteTournamentStage,
+  deleteTournamentTier,
+  deleteTransfer,
   listCreatorsAll,
   listLiveStreamsAdmin,
   listRankingsAdmin,
@@ -972,3 +983,40 @@ cmsApi.delete('/tournaments/stages', async (c) => {
     return c.json({ error: msg }, errStatus(msg))
   }
 })
+
+
+function registerHardDeleteRoute<T>(
+  path: string,
+  deleter: (actor: AdminActor, id: string) => Promise<T>,
+  getRevalidatePaths: (deleted: T) => string[]
+) {
+  cmsApi.delete(path, async (c) => {
+    const actor = await requireActor(c)
+    if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+    const id = c.req.query('id')
+    if (!id) return c.json({ error: 'id query param is required' }, 400)
+    try {
+      const deleted = await deleter(actor, id)
+      const paths = getRevalidatePaths(deleted)
+      if (paths.length > 0) {
+        await triggerFrontendRevalidate(paths)
+      }
+      return c.json({ ok: true, deleted })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Delete failed'
+      return c.json({ error: msg }, errStatus(msg))
+    }
+  })
+}
+
+registerHardDeleteRoute('/articles', deleteArticle, () => ['/', '/news'])
+registerHardDeleteRoute('/pages', deletePage, (d) => ['/', `/p/${d.slug}`])
+registerHardDeleteRoute('/games', deleteGame, () => ['/'])
+registerHardDeleteRoute('/tiers', deleteTournamentTier, () => ['/'])
+registerHardDeleteRoute('/orgs', deleteOrg, () => ['/', '/orgs', '/bgmi'])
+registerHardDeleteRoute('/players', deletePlayer, () => ['/', '/bgmi'])
+registerHardDeleteRoute('/creators', deleteCreator, () => ['/', '/creators'])
+registerHardDeleteRoute('/tournaments', deleteTournament, () => ['/', '/bgmi', '/tournaments'])
+registerHardDeleteRoute('/rankings', deleteRankingSnapshot, () => ['/', '/bgmi'])
+registerHardDeleteRoute('/roster/transfer', deleteTransfer, () => ['/', '/bgmi'])
+registerHardDeleteRoute('/reviews', deleteReviewQueueItem, () => [])

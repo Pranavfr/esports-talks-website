@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getDynamicPages } from '@esportstalks/backend'
+import { getDynamicPages, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { PagesEditor } from '@/components/pages-editor'
 
@@ -19,7 +19,10 @@ export default async function CmsPagesManager() {
             Create or edit any page served at /p/[slug] on the public frontend.
           </p>
         </div>
-        <PagesEditor initialPages={pages} />
+        <PagesEditor
+          initialPages={pages}
+          canDelete={hasPermission(actor, 'hard_delete')}
+        />
       </div>
     </>
   )

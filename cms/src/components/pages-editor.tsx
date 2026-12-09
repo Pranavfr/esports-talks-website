@@ -1,9 +1,18 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import type { DemoPage } from '@esportstalks/backend'
 
-export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
+export function PagesEditor({
+  initialPages,
+  canDelete = false,
+}: {
+  initialPages: DemoPage[]
+  canDelete?: boolean
+}) {
+  const router = useRouter()
+  const [pages, setPages] = useState(initialPages)
   const [slug, setSlug] = useState(initialPages[0]?.slug ?? 'about')
   const [title, setTitle] = useState(initialPages[0]?.title ?? '')
   const [metaDescription, setMetaDescription] = useState(
@@ -44,6 +53,24 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
     setStatus(
       res.ok ? `Published at /p/${data.slug}!` : data.error ?? 'Error saving'
     )
+    if (res.ok) router.refresh()
+  }
+
+  async function handleDeletePage(p: DemoPage) {
+    if (!confirm(`Permanently delete page "/p/${p.slug}"? This cannot be undone.`)) {
+      return
+    }
+    const res = await fetch(`/api/pages?id=${encodeURIComponent(p.id)}`, {
+      method: 'DELETE',
+    })
+    if (res.ok) {
+      setPages((prev) => prev.filter((item) => item.id !== p.id))
+      setStatus(`Deleted /p/${p.slug}.`)
+      router.refresh()
+    } else {
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      setStatus(data.error ?? 'Failed to delete page')
+    }
   }
 
   return (
@@ -52,16 +79,29 @@ export function PagesEditor({ initialPages }: { initialPages: DemoPage[] }) {
         <p className="text-xs font-bold uppercase text-[#C4B5FD]">
           Existing Pages
         </p>
-        {initialPages.map((p) => (
-          <button
+        {pages.map((p) => (
+          <div
             key={p.id}
-            type="button"
-            onClick={() => loadPage(p)}
-            className="block w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-left text-xs hover:border-[#6B2CD9]"
+            className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs hover:border-[#6B2CD9]"
           >
-            <p className="font-bold text-[#F4F1FA]">{p.title}</p>
-            <p className="text-[#A79EC2]">/p/{p.slug}</p>
-          </button>
+            <button
+              type="button"
+              onClick={() => loadPage(p)}
+              className="min-w-0 flex-1 text-left"
+            >
+              <p className="truncate font-bold text-[#F4F1FA]">{p.title}</p>
+              <p className="truncate text-[#A79EC2]">/p/{p.slug}</p>
+            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => handleDeletePage(p)}
+                className="shrink-0 rounded border border-[#7F1D1D] bg-[#3A121B] px-2 py-1 text-[11px] font-semibold text-[#FCA5A5] hover:bg-[#5B1A29]"
+              >
+                Delete
+              </button>
+            )}
+          </div>
         ))}
         <button
           type="button"

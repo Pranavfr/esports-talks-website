@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Pencil, Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
@@ -40,10 +41,13 @@ interface TierItem {
 export function GamesManager({
   initialGames,
   initialTiers,
+  canDelete = false,
 }: {
   initialGames: GameItem[]
   initialTiers: TierItem[]
+  canDelete?: boolean
 }) {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState<'games' | 'tiers'>('games')
   const [games, setGames] = useState(initialGames)
   const [tiers, setTiers] = useState(initialTiers)
@@ -427,6 +431,26 @@ export function GamesManager({
                 >
                   + Tournament
                 </Link>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!confirm(`Permanently delete game "${g.name}" and its linked records?`)) return
+                      const res = await fetch(`/api/games?id=${encodeURIComponent(g.id)}`, { method: 'DELETE' })
+                      if (res.ok) {
+                        setGames((prev) => prev.filter((item) => item.id !== g.id))
+                        router.refresh()
+                      } else {
+                        const data = (await res.json().catch(() => ({}))) as { error?: string }
+                        alert(data.error ?? 'Failed to delete game')
+                      }
+                    }}
+                    className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete</span>
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -444,6 +468,9 @@ export function GamesManager({
                   <th className="px-4 py-3.5">Badge</th>
                   <th className="px-4 py-3.5">Tier Name</th>
                   <th className="px-6 py-3.5">Description</th>
+                  {canDelete && (
+                    <th className="px-6 py-3.5 text-right">Action</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#3B315E]">
@@ -467,6 +494,28 @@ export function GamesManager({
                     <td className="px-6 py-4 text-sm text-[#A79EC2]">
                       {t.description || '—'}
                     </td>
+                    {canDelete && (
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!confirm(`Permanently delete tier "${t.name}"?`)) return
+                            const res = await fetch(`/api/tiers?id=${encodeURIComponent(t.id)}`, { method: 'DELETE' })
+                            if (res.ok) {
+                              setTiers((prev) => prev.filter((item) => item.id !== t.id))
+                              router.refresh()
+                            } else {
+                              const data = (await res.json().catch(() => ({}))) as { error?: string }
+                              alert(data.error ?? 'Failed to delete tier')
+                            }
+                          }}
+                          className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

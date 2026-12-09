@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Archive, Pencil, Plus, Search } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Archive, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
@@ -49,11 +50,14 @@ export function CreatorsManager({
   initialCreators,
   orgs,
   games,
+  canDelete = false,
 }: {
   initialCreators: CreatorItem[]
   orgs: OrgOption[]
   games: GameOption[]
+  canDelete?: boolean
 }) {
+  const router = useRouter()
   const [creators, setCreators] = useState(initialCreators)
   const [filterOrgId, setFilterOrgId] = useState<string>('all')
   const [search, setSearch] = useState('')
@@ -305,6 +309,27 @@ export function CreatorsManager({
                     <Archive className="h-3.5 w-3.5" />
                     <span>Archive</span>
                   </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm(`Permanently delete creator "${c.name}"?`)) return
+                        const res = await fetch(`/api/creators?id=${encodeURIComponent(c.id)}`, { method: 'DELETE' })
+                        if (res.ok) {
+                          setCreators((prev) => prev.filter((item) => item.id !== c.id))
+                          router.refresh()
+                        } else {
+                          const data = (await res.json().catch(() => ({}))) as { error?: string }
+                          alert(data.error ?? 'Failed to delete creator')
+                        }
+                      }}
+                      aria-label={`Delete ${c.name}`}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

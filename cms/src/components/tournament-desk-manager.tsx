@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Trash2 } from 'lucide-react'
 import { TournamentMatchScorer } from './tournament-match-scorer'
 
 interface PlayerRowState {
@@ -123,10 +125,13 @@ interface DeskData {
 export function TournamentDeskManager({
   desk,
   tiers,
+  canDelete = false,
 }: {
   desk: DeskData
   tiers: { id: string; name: string }[]
+  canDelete?: boolean
 }) {
+  const router = useRouter()
   const [teamsState, setTeamsState] = useState<ParticipatingTeamState[]>(
     desk.participatingTeams.map((pt) => ({
       ...pt,
@@ -442,6 +447,26 @@ export function TournamentDeskManager({
           >
             {verifiedLocked ? 'Verified & Locked (Unlock)' : 'Unlocked (Lock)'}
           </button>
+          {canDelete && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirm(`Permanently delete tournament "${desk.tournament.name}"? This cannot be undone.`)) return
+                const res = await fetch(`/api/tournaments?id=${encodeURIComponent(desk.tournament.id)}`, { method: 'DELETE' })
+                if (res.ok) {
+                  router.push('/tournaments')
+                  router.refresh()
+                } else {
+                  const data = (await res.json().catch(() => ({}))) as { error?: string }
+                  alert(data.error ?? 'Failed to delete tournament')
+                }
+              }}
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-4 text-xs font-bold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete Tournament
+            </button>
+          )}
         </div>
       </div>
 

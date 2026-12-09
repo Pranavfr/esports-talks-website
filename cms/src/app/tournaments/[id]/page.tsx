@@ -3,6 +3,7 @@ import Link from 'next/link'
 import {
   getTournamentDeskById,
   listTournamentTiers,
+  hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { TournamentDeskManager } from '@/components/tournament-desk-manager'
@@ -49,7 +50,11 @@ export default async function CmsTournamentDeskPage({
         </Link>
       </div>
 
-      <TournamentDeskManager desk={desk} tiers={tiers} />
+      <TournamentDeskManager
+        desk={desk}
+        tiers={tiers}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

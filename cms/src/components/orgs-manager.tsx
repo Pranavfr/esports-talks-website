@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Search } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Plus, Search, Trash2 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
@@ -27,7 +28,14 @@ interface OrgSummary {
   playerCount: number
 }
 
-export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
+export function OrgsManager({
+  initialOrgs,
+  canDelete = false,
+}: {
+  initialOrgs: OrgSummary[]
+  canDelete?: boolean
+}) {
+  const router = useRouter()
   const [orgs, setOrgs] = useState(initialOrgs)
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
@@ -209,12 +217,35 @@ export function OrgsManager({ initialOrgs }: { initialOrgs: OrgSummary[] }) {
                     </span>
                   ))}
                 </div>
-                <Link
-                  href={`/orgs/${o.id}`}
-                  className="shrink-0 text-xs font-semibold text-[#C4B5FD] hover:text-white"
-                >
-                  Manage →
-                </Link>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    href={`/orgs/${o.id}`}
+                    className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
+                  >
+                    Manage →
+                  </Link>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm(`Permanently delete organization "${o.name}"?`)) return
+                        const res = await fetch(`/api/orgs?id=${encodeURIComponent(o.id)}`, { method: 'DELETE' })
+                        if (res.ok) {
+                          setOrgs((prev) => prev.filter((item) => item.id !== o.id))
+                          router.refresh()
+                        } else {
+                          const data = (await res.json().catch(() => ({}))) as { error?: string }
+                          alert(data.error ?? 'Failed to delete organization')
+                        }
+                      }}
+                      aria-label={`Delete ${o.name}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

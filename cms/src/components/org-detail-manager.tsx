@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Archive, Building2, Pencil, Search, Sparkles } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Archive, Building2, Pencil, Search, Sparkles, Trash2 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
@@ -78,11 +79,14 @@ export function OrgDetailManager({
   org,
   games,
   allPlayers,
+  canDelete = false,
 }: {
   org: OrgDetail
   games: GameOption[]
   allPlayers: ExistingPlayer[]
+  canDelete?: boolean
 }) {
+  const router = useRouter()
   // Edit Organization Profile
   const [showOrgEdit, setShowOrgEdit] = useState(false)
   const [orgName, setOrgName] = useState(org.name)
@@ -414,6 +418,26 @@ export function OrgDetailManager({
               <Archive className="h-3.5 w-3.5" />
               Archive Org
             </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!confirm(`Permanently delete organization "${org.name}"? This cannot be undone.`)) return
+                  const res = await fetch(`/api/orgs?id=${encodeURIComponent(org.id)}`, { method: 'DELETE' })
+                  if (res.ok) {
+                    router.push('/orgs')
+                    router.refresh()
+                  } else {
+                    const data = (await res.json().catch(() => ({}))) as { error?: string }
+                    alert(data.error ?? 'Failed to delete organization')
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 py-1.5 text-xs font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Org
+              </button>
+            )}
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import {
   listTournamentTiers,
   getTournamentsList,
   getTeamsList,
+  hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { TournamentsManager } from '@/components/tournaments-manager'
@@ -56,6 +57,7 @@ export default async function CmsTournamentsPage({
         matchEntryTournaments={matchEntryTournaments}
         defaultGameId={gameId}
         allowedGameIds={allowedGameIds}
+        canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>
   )

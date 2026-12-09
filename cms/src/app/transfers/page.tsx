@@ -4,6 +4,7 @@ import {
   listPlayersFull,
   listOrgsWithDetails,
   listGamesAll,
+  hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { TransfersManager } from '@/components/transfers-manager'
@@ -27,6 +28,7 @@ export default async function CmsTransfersPage() {
       players={players}
       orgs={orgs}
       games={games}
+      canDelete={hasPermission(actor, 'hard_delete')}
     />
   )
 }

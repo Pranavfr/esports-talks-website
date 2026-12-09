@@ -62,6 +62,7 @@ export default async function CmsRankingsPage() {
         tournaments={tournaments}
         initialRankings={rankings}
         initialStreams={streams}
+        canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>
   )

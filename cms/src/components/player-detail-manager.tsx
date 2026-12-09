@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Trash2 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { SocialLinksFields } from '@/components/social-links-fields'
@@ -78,11 +80,14 @@ export function PlayerDetailManager({
   player,
   orgs,
   tournaments,
+  canDelete = false,
 }: {
   player: PlayerDetail
   orgs: OrgOption[]
   tournaments: TournamentOption[]
+  canDelete?: boolean
 }) {
+  const router = useRouter()
   const roles = player.game?.rolesSchema ?? ['Assaulter', 'IGL', 'Support']
   const sameGameTournaments = tournaments.filter(
     (t) => t.gameId === player.gameId
@@ -320,9 +325,31 @@ export function PlayerDetailManager({
           <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
             Current Org
           </p>
-          <p className="mt-1 text-base font-bold text-[#F4F1FA]">
-            {player.currentOrg?.name ?? 'Free Agent'}
-          </p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className="text-base font-bold text-[#F4F1FA]">
+              {player.currentOrg?.name ?? 'Free Agent'}
+            </p>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!confirm(`Permanently delete player "${player.ign}"? This cannot be undone.`)) return
+                  const res = await fetch(`/api/players?id=${encodeURIComponent(player.id)}`, { method: 'DELETE' })
+                  if (res.ok) {
+                    router.push('/players')
+                    router.refresh()
+                  } else {
+                    const data = (await res.json().catch(() => ({}))) as { error?: string }
+                    alert(data.error ?? 'Failed to delete player')
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 py-1 text-[11px] font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
+              >
+                <Trash2 className="h-3 w-3" />
+                Delete Player
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

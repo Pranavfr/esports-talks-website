@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Plus,
   Search,
+  Trash2,
   Upload,
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -56,11 +57,13 @@ export function TransfersManager({
   players,
   orgs,
   games,
+  canDelete = false,
 }: {
   initialTransfers: TransferItem[]
   players: PlayerOption[]
   orgs: OrgOption[]
   games: GameOption[]
+  canDelete?: boolean
 }) {
   const [transfers, setTransfers] = useState(initialTransfers)
   const [feedSearch, setFeedSearch] = useState('')
@@ -334,9 +337,30 @@ export function TransfersManager({
                   </a>
                 )}
               </div>
-              <span className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 font-mono text-[11px] text-[#A79EC2]">
-                {new Date(tr.announcedAt).toLocaleDateString('en-IN')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 font-mono text-[11px] text-[#A79EC2]">
+                  {new Date(tr.announcedAt).toLocaleDateString('en-IN')}
+                </span>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!confirm(`Permanently delete transfer record for "${tr.playerIgn}"?`)) return
+                      const res = await fetch(`/api/roster/transfer?id=${encodeURIComponent(tr.id)}`, { method: 'DELETE' })
+                      if (res.ok) {
+                        setTransfers((prev) => prev.filter((item) => item.id !== tr.id))
+                      } else {
+                        const data = (await res.json().catch(() => ({}))) as { error?: string }
+                        alert(data.error ?? 'Failed to delete transfer')
+                      }
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </div>
             </div>
           ))
         )}

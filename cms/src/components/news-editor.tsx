@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Pencil, Plus, Search } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { DemoArticle, DemoGame } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -10,9 +10,11 @@ import { ModalDialog } from '@/components/ui/modal-dialog'
 export function NewsEditor({
   initialArticles,
   games,
+  canDelete = false,
 }: {
   initialArticles: DemoArticle[]
   games: DemoGame[]
+  canDelete?: boolean
 }) {
   const router = useRouter()
   const [articles, setArticles] = useState(initialArticles)
@@ -159,6 +161,22 @@ export function NewsEditor({
     }
   }
 
+  async function handleDeleteArticle(a: DemoArticle) {
+    if (!confirm(`Permanently delete article "${a.title}"? This cannot be undone.`)) {
+      return
+    }
+    const res = await fetch(`/api/articles?id=${encodeURIComponent(a.id)}`, {
+      method: 'DELETE',
+    })
+    if (res.ok) {
+      setArticles((prev) => prev.filter((item) => item.id !== a.id))
+      router.refresh()
+    } else {
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      alert(data.error ?? 'Failed to delete article')
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Toolbar */}
@@ -266,14 +284,27 @@ export function NewsEditor({
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(a)}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
-                      >
-                        <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
-                        <span>Edit</span>
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(a)}
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                        >
+                          <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                          <span>Edit</span>
+                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteArticle(a)}
+                            aria-label={`Delete ${a.title}`}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))

@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Plus, Search } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Plus, Search, Trash2 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
@@ -46,13 +47,16 @@ export function PlayersManager({
   orgs,
   defaultGameId,
   allowedGameIds = null,
+  canDelete = false,
 }: {
   initialPlayers: PlayerSummary[]
   games: GameOption[]
   orgs: OrgOption[]
   defaultGameId?: string
   allowedGameIds?: string[] | null
+  canDelete?: boolean
 }) {
+  const router = useRouter()
   const editableGames = allowedGameIds
     ? games.filter((g) => allowedGameIds.includes(g.id))
     : games
@@ -257,12 +261,35 @@ export function PlayersManager({
                 <span className="rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#A79EC2]">
                   {p.status.replace('_', ' ')}
                 </span>
-                <Link
-                  href={`/players/${p.id}`}
-                  className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
-                >
-                  Open Career Lab →
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/players/${p.id}`}
+                    className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
+                  >
+                    Open Career Lab →
+                  </Link>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm(`Permanently delete player "${p.ign}"?`)) return
+                        const res = await fetch(`/api/players?id=${encodeURIComponent(p.id)}`, { method: 'DELETE' })
+                        if (res.ok) {
+                          setPlayers((prev) => prev.filter((item) => item.id !== p.id))
+                          router.refresh()
+                        } else {
+                          const data = (await res.json().catch(() => ({}))) as { error?: string }
+                          alert(data.error ?? 'Failed to delete player')
+                        }
+                      }}
+                      aria-label={`Delete ${p.ign}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

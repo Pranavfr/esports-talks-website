@@ -34,7 +34,10 @@ export default async function CmsReviewsPage() {
           direct publish permissions.
         </p>
       </div>
-      <ReviewsManager initialItems={items} />
+      <ReviewsManager
+        initialItems={items}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

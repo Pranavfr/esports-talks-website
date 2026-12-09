@@ -4,6 +4,7 @@ import {
   getPlayerFullById,
   listOrgsWithDetails,
   listTournamentsFull,
+  hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { PlayerDetailManager } from '@/components/player-detail-manager'
@@ -51,6 +52,7 @@ export default async function CmsPlayerDetailPage({
           player={player}
           orgs={orgs}
           tournaments={tournaments}
+          canDelete={hasPermission(actor, 'hard_delete')}
         />
       </div>
     </>

@@ -2934,3 +2934,73 @@ export async function listAuditLogs(actor: AdminActor, limitCount = 100) {
     .orderBy(desc(auditLogs.createdAt))
     .limit(limitCount)
 }
+
+
+async function hardDeleteEntity<T extends { id: any }>(
+  actor: AdminActor,
+  table: any,
+  id: string,
+  entityType: string
+): Promise<T> {
+  assertPermission(actor, 'hard_delete')
+  const db = getDb()
+  const deletedRows = (await db
+    .delete(table)
+    .where(eq(table.id, id))
+    .returning()) as T[]
+  const deleted = deletedRows[0]
+  if (!deleted) throw new Error(`${entityType} record not found`)
+
+  await writeAudit({
+    actor,
+    action: `delete_${entityType}`,
+    entityType,
+    entityId: id,
+    beforeData: deleted,
+  })
+  return deleted as T
+}
+
+export async function deleteArticle(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, articles, id, 'article')
+}
+
+export async function deletePage(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, pages, id, 'page')
+}
+
+export async function deleteGame(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, games, id, 'game')
+}
+
+export async function deleteTournamentTier(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, tournamentTiers, id, 'tournament_tier')
+}
+
+export async function deleteOrg(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, orgs, id, 'org')
+}
+
+export async function deletePlayer(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, players, id, 'player')
+}
+
+export async function deleteCreator(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string }>(actor, orgCreators, id, 'org_creator')
+}
+
+export async function deleteTournament(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string; slug: string }>(actor, tournaments, id, 'tournament')
+}
+
+export async function deleteRankingSnapshot(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string }>(actor, rankingsSnapshots, id, 'rankings_snapshot')
+}
+
+export async function deleteTransfer(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string }>(actor, transfers, id, 'transfer')
+}
+
+export async function deleteReviewQueueItem(actor: AdminActor, id: string) {
+  return hardDeleteEntity<{ id: string }>(actor, reviewQueue, id, 'review_queue')
+}

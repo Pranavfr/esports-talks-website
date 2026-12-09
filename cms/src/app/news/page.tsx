@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getPublishedArticles, getPublicShellData } from '@esportstalks/backend'
+import { getPublishedArticles, getPublicShellData, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { NewsEditor } from '@/components/news-editor'
 
@@ -28,7 +28,11 @@ export default async function CmsNewsPage() {
           cover art.
         </p>
       </div>
-      <NewsEditor initialArticles={articles} games={shell.games} />
+      <NewsEditor
+        initialArticles={articles}
+        games={shell.games}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

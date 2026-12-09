@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { listGamesAll, listTournamentTiers } from '@esportstalks/backend'
+import { listGamesAll, listTournamentTiers, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { GamesManager } from '@/components/games-manager'
 
@@ -29,7 +29,11 @@ export default async function CmsGamesPage() {
         </p>
       </div>
 
-      <GamesManager initialGames={games} initialTiers={tiers} />
+      <GamesManager
+        initialGames={games}
+        initialTiers={tiers}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

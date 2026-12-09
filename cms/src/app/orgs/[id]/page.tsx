@@ -4,6 +4,7 @@ import {
   getOrgById,
   listGamesAll,
   listPlayersFull,
+  hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { OrgDetailManager } from '@/components/org-detail-manager'
@@ -50,7 +51,12 @@ export default async function CmsOrgDetailPage({
         </Link>
       </div>
 
-      <OrgDetailManager org={org} games={games} allPlayers={allPlayers} />
+      <OrgDetailManager
+        org={org}
+        games={games}
+        allPlayers={allPlayers}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

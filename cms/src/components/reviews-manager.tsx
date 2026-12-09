@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Eye, X } from 'lucide-react'
+import { Check, Eye, Trash2, X } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface ReviewItem {
@@ -22,8 +22,10 @@ type FilterTab = 'all' | 'pending' | 'approved' | 'rejected'
 
 export function ReviewsManager({
   initialItems,
+  canDelete = false,
 }: {
   initialItems: ReviewItem[]
+  canDelete?: boolean
 }) {
   const [items, setItems] = useState(initialItems)
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
@@ -240,6 +242,27 @@ export function ReviewsManager({
                         <span>Return</span>
                       </button>
                     </>
+                  )}
+
+                  {canDelete && (
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={async () => {
+                        if (!confirm(`Permanently delete this review queue item?`)) return
+                        const res = await fetch(`/api/reviews?id=${encodeURIComponent(item.id)}`, { method: 'DELETE' })
+                        if (res.ok) {
+                          setItems((prev) => prev.filter((r) => r.id !== item.id))
+                        } else {
+                          const data = (await res.json().catch(() => ({}))) as { error?: string }
+                          setStatusMsg(data.error ?? 'Failed to delete review item')
+                        }
+                      }}
+                      className="inline-flex h-10 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-bold text-[#FCA5A5] transition hover:bg-[#5B1A29] disabled:opacity-60"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
                   )}
                 </div>
               </div>

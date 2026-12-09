@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { listOrgsWithDetails } from '@esportstalks/backend'
+import { listOrgsWithDetails, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { OrgsManager } from '@/components/orgs-manager'
 
@@ -25,7 +25,10 @@ export default async function CmsOrgsPage() {
           game teams and players directly under it.
         </p>
       </div>
-      <OrgsManager initialOrgs={orgs} />
+      <OrgsManager
+        initialOrgs={orgs}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

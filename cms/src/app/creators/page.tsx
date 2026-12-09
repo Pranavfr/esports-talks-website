@@ -44,7 +44,12 @@ export default async function CmsCreatorsPage() {
           any organization or independently.
         </p>
       </div>
-      <CreatorsManager initialCreators={creators} orgs={orgs} games={games} />
+      <CreatorsManager
+        initialCreators={creators}
+        orgs={orgs}
+        games={games}
+        canDelete={hasPermission(actor, 'hard_delete')}
+      />
     </div>
   )
 }

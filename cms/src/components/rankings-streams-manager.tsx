@@ -78,6 +78,7 @@ export function RankingsStreamsManager({
   tournaments,
   initialRankings,
   initialStreams,
+  canDelete = false,
 }: {
   games: GameOption[]
   teams: TeamOption[]
@@ -85,6 +86,7 @@ export function RankingsStreamsManager({
   tournaments: TournamentOption[]
   initialRankings: RankingSnapshotItem[]
   initialStreams: LiveStreamItem[]
+  canDelete?: boolean
 }) {
   const [activeTab, setActiveTab] = useState<'rankings' | 'streams'>('rankings')
 
@@ -348,12 +350,33 @@ export function RankingsStreamsManager({
                     {snap.snapshotLabel} · {snap.boardType}
                   </p>
                 </div>
-                {snap.isLatest && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123828] px-2.5 py-1 text-xs font-semibold text-[#6EE7B7]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#6EE7B7]" />
-                    LIVE BOARD
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {snap.isLatest && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123828] px-2.5 py-1 text-xs font-semibold text-[#6EE7B7]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#6EE7B7]" />
+                      LIVE BOARD
+                    </span>
+                  )}
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm(`Permanently delete ranking snapshot "${snap.gameName} · ${snap.circuitName} (${snap.snapshotLabel})"?`)) return
+                        const res = await fetch(`/api/rankings?id=${encodeURIComponent(snap.id)}`, { method: 'DELETE' })
+                        if (res.ok) {
+                          setRankings((prev) => prev.filter((item) => item.id !== snap.id))
+                        } else {
+                          const data = (await res.json().catch(() => ({}))) as { error?: string }
+                          alert(data.error ?? 'Failed to delete ranking snapshot')
+                        }
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="space-y-1.5 text-xs">
                 {snap.entries.slice(0, 6).map((e) => (

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, Trophy, Award, Crosshair } from 'lucide-react'
+import { Plus, Search, Trophy, Award, Crosshair, Trash2 } from 'lucide-react'
 import { MatchEntryEditor } from './match-entry-editor'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -49,6 +49,7 @@ export function TournamentsManager({
   matchEntryTournaments,
   defaultGameId,
   allowedGameIds = null,
+  canDelete = false,
 }: {
   initialTournaments: TournamentSummary[]
   games: GameOption[]
@@ -57,6 +58,7 @@ export function TournamentsManager({
   matchEntryTournaments: DemoTournament[]
   defaultGameId?: string
   allowedGameIds?: string[] | null
+  canDelete?: boolean
 }) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<'list' | 'placements' | 'scorer'>(
@@ -312,12 +314,11 @@ export function TournamentsManager({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredTournaments.map((t) => (
-              <Link
+              <div
                 key={t.id}
-                href={`/tournaments/${t.id}`}
                 className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
               >
-                <div>
+                <Link href={`/tournaments/${t.id}`} className="block">
                   {t.bannerUrl && (
                     <img
                       src={t.bannerUrl}
@@ -347,18 +348,44 @@ export function TournamentsManager({
                   <p className="mt-1 text-xs text-[#A79EC2]">
                     {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
                   </p>
-                </div>
+                </Link>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#3B315E] pt-3.5 text-xs">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E] pt-3.5 text-xs">
                   <span className="font-mono font-semibold text-[#C4B5FD]">
                     ₹{t.prizePoolInr.toLocaleString('en-IN')} ·{' '}
                     {t.participantCount} teams
                   </span>
-                  <span className="font-bold text-[#F4F1FA] group-hover:text-[#C4B5FD]">
-                    Mass Desk →
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/tournaments/${t.id}`}
+                      className="font-bold text-[#F4F1FA] group-hover:text-[#C4B5FD]"
+                    >
+                      Mass Desk →
+                    </Link>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm(`Permanently delete tournament "${t.name}"?`)) return
+                          const res = await fetch(`/api/tournaments?id=${encodeURIComponent(t.id)}`, { method: 'DELETE' })
+                          if (res.ok) {
+                            setTournaments((prev) => prev.filter((item) => item.id !== t.id))
+                            router.refresh()
+                          } else {
+                            const data = (await res.json().catch(() => ({}))) as { error?: string }
+                            alert(data.error ?? 'Failed to delete tournament')
+                          }
+                        }}
+                        aria-label={`Delete ${t.name}`}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>
