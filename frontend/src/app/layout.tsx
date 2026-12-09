@@ -29,9 +29,10 @@ export default async function RootLayout({
   const shell = await getPublicShellData()
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen bg-[#06030D] font-sans text-white antialiased`}
+        suppressHydrationWarning
       >
         <div className="flex min-h-screen flex-col">
           <SiteHeader shell={shell} />

@@ -19,6 +19,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
   const [exactAction, setExactAction] = useState('all')
   const [entityFilter, setEntityFilter] = useState('all')
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all')
+  const [referenceNow, setReferenceNow] = useState(0)
 
   const actors = useMemo(() => {
     const set = new Set<string>()
@@ -40,8 +41,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const now = Date.now()
-    const startOfToday = new Date()
+    const startOfToday = new Date(referenceNow)
     startOfToday.setHours(0, 0, 0, 0)
 
     return logs.filter((log) => {
@@ -60,11 +60,11 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
         if (actionCategory === 'lock' && !a.includes('lock')) return false
       }
 
-      if (dateRange !== 'all') {
+      if (dateRange !== 'all' && referenceNow > 0) {
         const ts = new Date(log.createdAt).getTime()
         if (dateRange === 'today' && ts < startOfToday.getTime()) return false
-        if (dateRange === '7d' && ts < now - 7 * 24 * 60 * 60 * 1000) return false
-        if (dateRange === '30d' && ts < now - 30 * 24 * 60 * 60 * 1000) return false
+        if (dateRange === '7d' && ts < referenceNow - 7 * 24 * 60 * 60 * 1000) return false
+        if (dateRange === '30d' && ts < referenceNow - 30 * 24 * 60 * 60 * 1000) return false
       }
 
       if (!q) return true
@@ -75,7 +75,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
         (log.entityId ?? '').toLowerCase().includes(q)
       )
     })
-  }, [logs, search, actorFilter, actionCategory, exactAction, entityFilter, dateRange])
+  }, [logs, search, actorFilter, actionCategory, exactAction, entityFilter, dateRange, referenceNow])
 
   const hasFilters =
     Boolean(search.trim()) ||
@@ -157,9 +157,10 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
 
           <select
             value={dateRange}
-            onChange={(e) =>
+            onChange={(e) => {
               setDateRange(e.target.value as 'all' | 'today' | '7d' | '30d')
-            }
+              setReferenceNow(Date.now())
+            }}
             className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
           >
             <option value="all">All Time</option>

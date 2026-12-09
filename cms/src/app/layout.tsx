@@ -42,8 +42,12 @@ export default async function CmsRootLayout({
     <html
       lang="en"
       className={`${outfit.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
-      <body className="min-h-screen bg-[#090710] text-[14px] text-[#F4F1FA] antialiased">
+      <body
+        className="min-h-screen bg-[#090710] text-[14px] text-[#F4F1FA] antialiased"
+        suppressHydrationWarning
+      >
         <CmsLayoutFrame
           actor={actor ? { email: actor.email, role: actor.role } : null}
           siteUrl={siteUrl}
