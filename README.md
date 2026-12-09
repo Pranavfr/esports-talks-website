@@ -15,7 +15,9 @@ India-first, global-ready esports news, live points tables, power rankings, rost
 - **CMS Documentation & Route Directory:** [`cms/README.md`](./cms/README.md)
 - **Backend API Root:** https://esports-talks-website-backend.vercel.app/
 - **Backend Health Check:** https://esports-talks-website-backend.vercel.app/health
+- **Backend Documentation:** [`backend/README.md`](./backend/README.md)
 - **Public Site (Main):** https://www.esportstalks.in/
+- **Public Directories (`frontend`):** `/orgs`, `/orgs/[slug]`, `/creators`, `/players`, `/[game]`
 - **GitHub (`dev` branch):** https://github.com/Pranavfr/esports-talks-website/tree/dev
 
 ## Quick Start

@@ -70,6 +70,7 @@ Every tournament automatically adapts to its game's `engineType`:
 - **`battle_royale` (e.g. BGMI, Free Fire):** Stage tabs, pre-filled participating teams, game `mapPool` selector, custom per-tournament scoring rules (`elimPoints` + `placementPoints`), **Paste Sheet / CSV** bulk entry, optional per-match player kills, Edit/Delete match, and **1-click Recalculate Standings & Player Finishes**.
 - **`series_bracket` (e.g. Valorant, CS2, Dota 2, Pokémon Unite):** Stage/round selector, **Team A vs Team B** series score, per-map scores from `game.mapPool`, optional player match stats, Edit/Delete, and standings recalculation.
 - **Mass Placements Desk:** Bulk org -> auto-loaded game roster grid for backfilling past tournaments, plus **Sort by Rank**.
+- **Organizations HQ (`/orgs/[id]`):** Multi-select competing games picker, grouped game rosters/players/creators bento cards, and creator search & linking.
 
 ---
 
@@ -79,6 +80,7 @@ Deployment config lives in [`cms/vercel.json`](./vercel.json) (`framework: "next
 
 Required environment variables (see [`../.env.example`](../.env.example)):
 - `DATABASE_URL` — Supabase PostgreSQL Transaction Pooler (`:6543`) URL
+- `BACKEND_URL` — Deployed Hono backend URL (`https://esports-talks-website-backend.vercel.app`) for `/api/*` proxy rewrites in [`next.config.ts`](./next.config.ts)
 - `CMS_SUPER_ADMIN_EMAIL` — Bootstrap Super Admin email (e.g. `admin@esportstalks.in`)
 - `CMS_ADMIN_PASSWORD` — Fallback master password for accounts without a per-user password
 - `CMS_SESSION_SECRET` — Long random HMAC secret (required in production)
