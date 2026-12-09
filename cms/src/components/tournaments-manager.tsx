@@ -66,7 +66,10 @@ export function TournamentsManager({
   )
   const [tournaments, setTournaments] = useState(initialTournaments)
   const [search, setSearch] = useState('')
+  const [gameFilter, setGameFilter] = useState(defaultGameId || 'all')
+  const [tierFilter, setTierFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [yearFilter, setYearFilter] = useState('all')
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [creating, setCreating] = useState(false)
 
@@ -113,18 +116,39 @@ export function TournamentsManager({
   const [plSourceUrl, setPlSourceUrl] = useState('')
   const [plMsg, setPlMsg] = useState<string | null>(null)
 
+  const editionYears = useMemo(() => {
+    const set = new Set<number>()
+    for (const t of tournaments) {
+      if (t.editionYear) set.add(t.editionYear)
+    }
+    return Array.from(set).sort((a, b) => b - a)
+  }, [tournaments])
+
   const filteredTournaments = useMemo(() => {
     const q = search.trim().toLowerCase()
     return tournaments.filter((t) => {
+      if (gameFilter !== 'all' && t.gameId !== gameFilter) return false
+      if (tierFilter !== 'all' && t.tier !== tierFilter) return false
       if (statusFilter !== 'all' && t.status !== statusFilter) return false
+      if (yearFilter !== 'all' && String(t.editionYear ?? '') !== yearFilter)
+        return false
       if (!q) return true
       return (
         t.name.toLowerCase().includes(q) ||
         t.shortName.toLowerCase().includes(q) ||
-        t.gameName.toLowerCase().includes(q)
+        t.gameName.toLowerCase().includes(q) ||
+        (t.organizer ?? '').toLowerCase().includes(q) ||
+        (t.venue ?? '').toLowerCase().includes(q)
       )
     })
-  }, [tournaments, search, statusFilter])
+  }, [tournaments, search, gameFilter, tierFilter, statusFilter, yearFilter])
+
+  const hasFilters =
+    Boolean(search.trim()) ||
+    gameFilter !== 'all' ||
+    tierFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    yearFilter !== 'all'
 
   async function onCreateTournament(e: React.FormEvent) {
     e.preventDefault()
@@ -282,7 +306,7 @@ export function TournamentsManager({
       {/* Tab 1: Tournaments Grid */}
       {activeTab === 'list' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
             <div className="flex flex-1 flex-wrap items-center gap-3">
               <div className="relative min-w-[220px] flex-1 max-w-md">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
@@ -290,21 +314,78 @@ export function TournamentsManager({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search tournament name or game..."
-                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+                  placeholder="Search tournament, organizer, venue, or game..."
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-xs text-[#F4F1FA]"
                 />
               </div>
 
               <select
+                value={gameFilter}
+                onChange={(e) => setGameFilter(e.target.value)}
+                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              >
+                <option value="all">All Games</option>
+                {editableGames.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.shortName}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value)}
+                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              >
+                <option value="all">All Tiers</option>
+                {tiers.map((tr) => (
+                  <option key={tr.id} value={tr.name}>
+                    {tr.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Statuses</option>
                 <option value="live">Live</option>
                 <option value="upcoming">Upcoming</option>
                 <option value="completed">Completed</option>
               </select>
+
+              {editionYears.length > 0 && (
+                <select
+                  value={yearFilter}
+                  onChange={(e) => setYearFilter(e.target.value)}
+                  className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                >
+                  <option value="all">All Years</option>
+                  {editionYears.map((yr) => (
+                    <option key={yr} value={String(yr)}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('')
+                    setGameFilter('all')
+                    setTierFilter('all')
+                    setStatusFilter('all')
+                    setYearFilter('all')
+                  }}
+                  className="h-10 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                >
+                  Clear
+                </button>
+              )}
             </div>
 
             <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
@@ -312,7 +393,12 @@ export function TournamentsManager({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {filteredTournaments.length === 0 ? (
+            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-xs text-[#A79EC2]">
+              No tournaments match the selected filters.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredTournaments.map((t) => (
               <div
                 key={t.id}
@@ -387,7 +473,8 @@ export function TournamentsManager({
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
