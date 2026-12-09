@@ -1,13 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "cd .. && npm install",
-  "buildCommand": "cd .. && npm --workspace=@esportstalks/backend run build",
-  "outputDirectory": "public",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ]
+  "framework": "hono",
+  "installCommand": "cd .. && npm install"
 }

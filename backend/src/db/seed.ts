@@ -1,14 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { getDb, isDatabaseConfigured } from './client'
+import { getDb, isDatabaseConfigured } from './client.js'
 
 const rootEnv = path.resolve(process.cwd(), '../.env')
 if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
 
-import { siteSettings, tournamentTiers } from './schema/cms'
-import { games } from './schema/esports'
+import { siteSettings, tournamentTiers } from './schema/cms.js'
+import { games } from './schema/esports.js'
 
 async function seed() {
   if (!isDatabaseConfigured()) {

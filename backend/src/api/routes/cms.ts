@@ -1,13 +1,13 @@
 import { Hono, type Context } from 'hono'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import { eq } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../../db/client'
+import { getDb, isDatabaseConfigured } from '../../db/client.js'
 import {
   homeSections,
   mediaAssets,
   siteSettings,
   type SocialLinkConfig,
-} from '../../db/schema/cms'
+} from '../../db/schema/cms.js'
 import {
   addManualTenure,
   addPlayerTournamentStat,
@@ -58,17 +58,17 @@ import {
   upsertTournamentParticipantPlacement,
   upsertTournamentStage,
   upsertTournamentTier,
-} from '../../services/cms-ops'
-import { assertPermission, type AdminActor } from '../../services/rbac'
-import { triggerFrontendRevalidate } from '../../services/revalidation'
-import { deleteMediaAsset, listMediaAssets } from '../../services/store'
-import { uploadMediaBuffer } from '../../storage/r2'
+} from '../../services/cms-ops.js'
+import { assertPermission, type AdminActor } from '../../services/rbac.js'
+import { triggerFrontendRevalidate } from '../../services/revalidation.js'
+import { deleteMediaAsset, listMediaAssets } from '../../services/store.js'
+import { uploadMediaBuffer } from '../../storage/r2.js'
 import {
   CMS_COOKIE_NAME,
   createSessionToken,
   getCmsActorFromContext,
   verifyAdminPassword,
-} from '../middleware/cms-auth'
+} from '../middleware/cms-auth.js'
 
 export const cmsRoutes = new Hono()
 export const cmsApi = cmsRoutes

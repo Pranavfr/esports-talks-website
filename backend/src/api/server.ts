@@ -9,10 +9,10 @@ if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
 
-import { isDatabaseConfigured } from '../db/client'
-import { isR2Configured } from '../storage/r2'
-import { publicRoutes } from './routes/public'
-import { cmsRoutes } from './routes/cms'
+import { isDatabaseConfigured } from '../db/client.js'
+import { isR2Configured } from '../storage/r2.js'
+import { publicRoutes } from './routes/public.js'
+import { cmsRoutes } from './routes/cms.js'
 
 const app = new Hono()
 

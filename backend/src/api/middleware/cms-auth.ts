@@ -1,8 +1,8 @@
 import crypto from 'node:crypto'
 import type { Context } from 'hono'
 import { getCookie } from 'hono/cookie'
-import { resolveAdminActorByEmail } from '../../services/cms-ops'
-import type { AdminActor } from '../../services/rbac'
+import { resolveAdminActorByEmail } from '../../services/cms-ops.js'
+import type { AdminActor } from '../../services/rbac.js'
 
 export const CMS_COOKIE_NAME = 'et_cms_session'
 

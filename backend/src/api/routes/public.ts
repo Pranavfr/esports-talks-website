@@ -8,7 +8,7 @@ import {
   getTeamRankings,
   getTransfersList,
   getLiveStreamsList,
-} from '../../services/store'
+} from '../../services/store.js'
 
 export const publicRoutes = new Hono()
 
