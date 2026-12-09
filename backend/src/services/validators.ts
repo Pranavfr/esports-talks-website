@@ -161,30 +161,6 @@ export const createPlayerSchema = z
       })
       .default({}),
   })
-  .superRefine((data, ctx) => {
-    const usesBaseline =
-      data.baselineElims > 0 ||
-      data.baselineMatches > 0 ||
-      data.statsMode === 'manual_override'
-    if (usesBaseline) {
-      if (!data.statsSourceNote || data.statsSourceNote.length < 8) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['statsSourceNote'],
-          message:
-            'Source justification note (min 8 chars) is required when setting direct/baseline finishes.',
-        })
-      }
-      if (data.statsSourceUrls.length === 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['statsSourceUrls'],
-          message:
-            'At least one proof URL (broadcast/Liquipedia/official sheet) is required to justify baseline finishes.',
-        })
-      }
-    }
-  })
 
 export const switchPlayerOrgSchema = z
   .object({

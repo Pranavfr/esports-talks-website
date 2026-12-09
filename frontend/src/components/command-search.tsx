@@ -70,11 +70,16 @@ export function CommandSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-xl border border-purple-500/25 bg-[#120825] px-3 py-1.5 text-xs text-purple-200/80 transition hover:border-purple-400/50 hover:text-white"
+        className="flex shrink-0 items-center gap-2 rounded-xl border border-purple-500/25 bg-[#120825] px-3 py-1.5 text-xs text-purple-200/80 transition hover:border-purple-400/50 hover:text-white"
       >
-        <Search className="h-3.5 w-3.5 text-purple-400" />
-        <span className="hidden sm:inline">Search teams, players, news...</span>
-        <kbd className="hidden rounded border border-purple-500/30 bg-purple-950/60 px-1.5 py-0.5 font-mono text-[10px] text-purple-300 md:inline">
+        <Search className="h-3.5 w-3.5 shrink-0 text-purple-400" />
+        <span className="hidden whitespace-nowrap sm:inline xl:hidden">
+          Search...
+        </span>
+        <span className="hidden whitespace-nowrap xl:inline">
+          Search players, orgs, news...
+        </span>
+        <kbd className="hidden shrink-0 rounded border border-purple-500/30 bg-purple-950/60 px-1.5 py-0.5 font-mono text-[10px] text-purple-300 md:inline">
           ⌘K
         </kbd>
       </button>

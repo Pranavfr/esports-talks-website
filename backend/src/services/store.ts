@@ -44,19 +44,19 @@ import {
 } from './types'
 import { computeBrStandings, scoreBrEntry } from './points'
 
-const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
+const EMPTY_SITE_SETTINGS: SiteSettingsData = {
   id: 'default',
-  siteName: 'EsportsTalks',
-  tagline: 'Esports News, Live Scores & Roster Intelligence',
+  siteName: '',
+  tagline: '',
   announcementText: null,
   announcementUrl: null,
   announcementActive: false,
   logoUrl: null,
-  heroHeadline: 'EsportsTalks',
-  heroSubheadline: 'Live tournament coverage, rankings, rosters, and breaking esports news.',
+  heroHeadline: '',
+  heroSubheadline: '',
   heroBannerUrl: null,
   defaultRegion: 'IN',
-  primaryColor: '#FF4655',
+  primaryColor: '#6B2CD9',
   socials: [],
   footerColumns: [],
 }
@@ -71,7 +71,7 @@ export interface PublicShellData {
 export async function getPublicShellData(): Promise<PublicShellData> {
   if (!isDatabaseConfigured()) {
     return {
-      settings: DEFAULT_SITE_SETTINGS,
+      settings: EMPTY_SITE_SETTINGS,
       navItems: [],
       games: [],
       storageMode: 'unconfigured',
@@ -112,7 +112,7 @@ export async function getPublicShellData(): Promise<PublicShellData> {
           socials: s.socials,
           footerColumns: s.footerColumns,
         }
-      : DEFAULT_SITE_SETTINGS,
+      : EMPTY_SITE_SETTINGS,
     navItems: navRows.map((n) => ({
       id: n.id,
       label: n.label,
@@ -130,6 +130,7 @@ export async function getPublicShellData(): Promise<PublicShellData> {
       slug: g.slug,
       name: g.name,
       shortName: g.shortName,
+      description: g.description ?? null,
       engineType:
         g.engineType === 'series_bracket'
           ? 'series_bracket'
@@ -139,6 +140,10 @@ export async function getPublicShellData(): Promise<PublicShellData> {
           ? g.regionFocus
           : 'IN',
       accentColor: g.accentColor,
+      logoUrl: g.logoUrl ?? null,
+      bannerUrl: g.bannerUrl ?? null,
+      rolesSchema: g.rolesSchema ?? [],
+      mapPool: g.mapPool ?? [],
       sortOrder: g.sortOrder,
       isActive: g.isActive,
     })),
@@ -600,11 +605,17 @@ export async function getPublicOrgBySlug(slug: string) {
   return {
     ...org,
     aliases: aliases.map((a) => a.aliasName),
-    teams: orgTeams.map((t) => ({
-      ...t,
-      gameName: gameMap.get(t.gameId)?.shortName ?? 'Game',
-      gameSlug: gameMap.get(t.gameId)?.slug ?? 'bgmi',
-    })),
+    teams: orgTeams.map((t) => {
+      const g = gameMap.get(t.gameId)
+      return {
+        ...t,
+        gameName: g?.shortName ?? 'Game',
+        gameFullName: g?.name ?? g?.shortName ?? 'Game',
+        gameSlug: g?.slug ?? 'bgmi',
+        gameLogoUrl: g?.logoUrl ?? null,
+        gameAccentColor: g?.accentColor ?? '#8B5CF6',
+      }
+    }),
     players: orgPlayers.map((p) => ({
       ...p,
       gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',

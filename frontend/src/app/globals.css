@@ -18,3 +18,12 @@ body {
   background-color: var(--et-bg);
   color: #f8fafc;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

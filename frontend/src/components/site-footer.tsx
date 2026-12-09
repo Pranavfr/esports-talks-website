@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { PublicShellData } from '@esportstalks/backend'
+import { SocialPlatformIcon } from '@/components/social-pills'
 
 export function SiteFooter({ shell }: { shell: PublicShellData }) {
   const { settings } = shell
@@ -29,9 +30,14 @@ export function SiteFooter({ shell }: { shell: PublicShellData }) {
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-purple-500/25 bg-purple-950/40 px-2.5 py-1 text-xs font-medium text-purple-200 hover:border-purple-400/60 hover:text-white"
+                  aria-label={s.label}
+                  title={s.label}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-950/40 transition hover:border-purple-400/60 hover:bg-purple-900/50"
                 >
-                  {s.label}
+                  <SocialPlatformIcon
+                    platform={s.platform || s.label}
+                    className="h-4 w-4 shrink-0"
+                  />
                 </Link>
               ))}
             </div>

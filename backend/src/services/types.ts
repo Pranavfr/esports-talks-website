@@ -57,9 +57,14 @@ export interface GameData {
   slug: string
   name: string
   shortName: string
+  description?: string | null
   engineType: 'battle_royale' | 'series_bracket'
   regionFocus: 'IN' | 'GLOBAL' | 'BOTH'
   accentColor: string
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  rolesSchema?: string[]
+  mapPool?: string[]
   sortOrder: number
   isActive: boolean
 }

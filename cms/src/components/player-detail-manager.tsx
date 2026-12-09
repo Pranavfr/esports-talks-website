@@ -2,10 +2,24 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Cpu,
+  ExternalLink,
+  History,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Trophy,
+} from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
-import { SocialLinksFields } from '@/components/social-links-fields'
+import {
+  SocialIconsRow,
+  SocialLinksFields,
+} from '@/components/social-links-fields'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface PlayerDetail {
   id: string
@@ -58,6 +72,7 @@ interface PlayerDetail {
     tournamentTier: string
     matchesPlayed: number
     elims: number
+    assists: number
     teamPlacement: number | null
     sourceUrl: string | null
   }[]
@@ -93,11 +108,22 @@ export function PlayerDetailManager({
     (t) => t.gameId === player.gameId
   )
 
+  // Modals
+  const [profileModalOpen, setProfileModalOpen] = useState(false)
+  const [switchModalOpen, setSwitchModalOpen] = useState(false)
+  const [tenureModalOpen, setTenureModalOpen] = useState(false)
+  const [statModalOpen, setStatModalOpen] = useState(false)
+  const [baselineModalOpen, setBaselineModalOpen] = useState(false)
+
   // 1. Switch Org state
   const [toOrgId, setToOrgId] = useState(player.currentOrgId ?? '')
   const [switchRole, setSwitchRole] = useState(player.role)
-  const [tenureType, setTenureType] = useState<'permanent' | 'loan' | 'stand_in' | 'trial'>('permanent')
-  const [credibility, setCredibility] = useState<'official' | 'confirmed' | 'rumor'>('official')
+  const [tenureType, setTenureType] = useState<
+    'permanent' | 'loan' | 'stand_in' | 'trial'
+  >('permanent')
+  const [credibility, setCredibility] = useState<
+    'official' | 'confirmed' | 'rumor'
+  >('official')
   const [switchSourceUrl, setSwitchSourceUrl] = useState('')
   const [switchSummary, setSwitchSummary] = useState('')
   const [switchMsg, setSwitchMsg] = useState<string | null>(null)
@@ -121,11 +147,20 @@ export function PlayerDetailManager({
   const [statMsg, setStatMsg] = useState<string | null>(null)
 
   // 4. Direct Baseline & Justification state
-  const [statsMode, setStatsMode] = useState<'hybrid' | 'tracked_only' | 'manual_override'>(
-    (player.statsMode as 'hybrid' | 'tracked_only' | 'manual_override') ?? 'hybrid'
+  const [statsMode, setStatsMode] = useState<
+    'hybrid' | 'tracked_only' | 'manual_override'
+  >(
+    (player.statsMode as 'hybrid' | 'tracked_only' | 'manual_override') ??
+      'hybrid'
   )
-  const [baselineElims, setBaselineElims] = useState(player.baselineElims)
-  const [baselineMatches, setBaselineMatches] = useState(player.baselineMatches)
+  const [baselineElims, setBaselineElims] = useState(
+    player.baselineElims ||
+      (player.tournamentStats.length === 0 ? player.totalElims : 0)
+  )
+  const [baselineMatches, setBaselineMatches] = useState(
+    player.baselineMatches ||
+      (player.tournamentStats.length === 0 ? player.matchesPlayed : 0)
+  )
   const [statsSourceNote, setStatsSourceNote] = useState(
     player.statsSourceNote ?? ''
   )
@@ -140,13 +175,23 @@ export function PlayerDetailManager({
   const [editNationality, setEditNationality] = useState(player.nationality)
   const [editDob, setEditDob] = useState(player.dateOfBirth ?? '')
   const [editPhotoUrl, setEditPhotoUrl] = useState(player.photoUrl ?? '')
-  const [editSocials, setEditSocials] = useState<SocialProfiles>(player.socials ?? {})
+  const [editSocials, setEditSocials] = useState<SocialProfiles>(
+    player.socials ?? {}
+  )
   const [editBio, setEditBio] = useState(player.bio ?? '')
   const [editDevice, setEditDevice] = useState(player.gearConfig?.device ?? '')
-  const [editLayout, setEditLayout] = useState(player.gearConfig?.controlLayout ?? '')
-  const [editGyro, setEditGyro] = useState(player.gearConfig?.gyroSensitivity ?? '')
-  const [editSensCode, setEditSensCode] = useState(player.gearConfig?.sensitivityCode ?? '')
-  const [editCrosshair, setEditCrosshair] = useState(player.gearConfig?.crosshairCode ?? '')
+  const [editLayout, setEditLayout] = useState(
+    player.gearConfig?.controlLayout ?? ''
+  )
+  const [editGyro, setEditGyro] = useState(
+    player.gearConfig?.gyroSensitivity ?? ''
+  )
+  const [editSensCode, setEditSensCode] = useState(
+    player.gearConfig?.sensitivityCode ?? ''
+  )
+  const [editCrosshair, setEditCrosshair] = useState(
+    player.gearConfig?.crosshairCode ?? ''
+  )
   const [editDpi, setEditDpi] = useState(player.gearConfig?.dpi ?? '')
   const [profileMsg, setProfileMsg] = useState<string | null>(null)
 
@@ -190,7 +235,9 @@ export function PlayerDetailManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setProfileMsg(res.ok ? 'Profile & gear settings updated!' : data.error ?? 'Error')
+    setProfileMsg(
+      res.ok ? 'Profile & gear settings updated!' : data.error ?? 'Error'
+    )
     if (res.ok) window.location.reload()
   }
 
@@ -212,7 +259,9 @@ export function PlayerDetailManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setSwitchMsg(res.ok ? 'Organization switched & history updated!' : data.error ?? 'Error')
+    setSwitchMsg(
+      res.ok ? 'Organization switched & history updated!' : data.error ?? 'Error'
+    )
     if (res.ok) window.location.reload()
   }
 
@@ -252,7 +301,9 @@ export function PlayerDetailManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setStatMsg(res.ok ? 'Tournament stat saved & total recalculated!' : data.error ?? 'Error')
+    setStatMsg(
+      res.ok ? 'Tournament stat saved & total recalculated!' : data.error ?? 'Error'
+    )
     if (res.ok) window.location.reload()
   }
 
@@ -284,7 +335,9 @@ export function PlayerDetailManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setBaselineMsg(res.ok ? 'Verified baseline & sources saved!' : data.error ?? 'Error')
+    setBaselineMsg(
+      res.ok ? 'Verified baseline & sources saved!' : data.error ?? 'Error'
+    )
     if (res.ok) window.location.reload()
   }
 
@@ -293,351 +346,880 @@ export function PlayerDetailManager({
     0
   )
 
+  const gearEntries = Object.entries(player.gearConfig ?? {}).filter(
+    ([, v]) => Boolean(v)
+  )
+
   return (
     <div className="space-y-6">
-      {/* Career Totals Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
-            Total Career Finishes
-          </p>
-          <p className="mt-1 font-mono text-2xl font-black text-[#F4F1FA]">
-            {player.totalElims}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
-            Tracked Tournament Kills
-          </p>
-          <p className="mt-1 font-mono text-2xl font-black text-[#C4B5FD]">
-            {trackedTournamentElims}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
-            Verified Baseline Kills
-          </p>
-          <p className="mt-1 font-mono text-2xl font-black text-[#E9E4F5]">
-            {player.baselineElims}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
-            Current Org
-          </p>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <p className="text-base font-bold text-[#F4F1FA]">
-              {player.currentOrg?.name ?? 'Free Agent'}
-            </p>
+      {/* Player Header Card */}
+      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            {player.photoUrl ? (
+              <img
+                src={player.photoUrl}
+                alt={player.ign}
+                className="h-16 w-16 shrink-0 rounded-xl border border-[#3B315E] bg-[#0B0816] object-cover"
+              />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] font-display text-lg font-extrabold text-[#C4B5FD]">
+                {player.ign.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-xl font-extrabold text-[#F4F1FA]">
+                  {player.ign}
+                </h2>
+                <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                  {player.role}
+                </span>
+                <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                  {player.game?.name ?? 'Game'}
+                </span>
+                <span className="rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6EE7B7]">
+                  {player.status}
+                </span>
+              </div>
+
+              <p className="text-xs text-[#A79EC2]">
+                {player.realName ?? '—'} · {player.nationality}
+                {player.dateOfBirth ? ` · Born ${player.dateOfBirth}` : ''} ·{' '}
+                <span className="font-semibold text-[#F4F1FA]">
+                  {player.currentOrg
+                    ? `${player.currentOrg.name} [${player.currentOrg.shortCode}]`
+                    : 'Free Agent'}
+                </span>
+              </p>
+
+              {player.bio && (
+                <p className="max-w-2xl text-xs leading-relaxed text-[#C9C1E0]">
+                  {player.bio}
+                </p>
+              )}
+
+              <div className="pt-1">
+                <SocialIconsRow socials={player.socials} />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setProfileMsg(null)
+                setProfileModalOpen(true)
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-3.5 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit Profile &amp; Gear</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSwitchMsg(null)
+                setSwitchModalOpen(true)
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-bold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5 text-[#C4B5FD]" />
+              <span>Switch Org</span>
+            </button>
             {canDelete && (
               <button
                 type="button"
                 onClick={async () => {
-                  if (!confirm(`Permanently delete player "${player.ign}"? This cannot be undone.`)) return
-                  const res = await fetch(`/api/players?id=${encodeURIComponent(player.id)}`, { method: 'DELETE' })
+                  if (
+                    !confirm(
+                      `Permanently delete player "${player.ign}"? This cannot be undone.`
+                    )
+                  )
+                    return
+                  const res = await fetch(
+                    `/api/players?id=${encodeURIComponent(player.id)}`,
+                    { method: 'DELETE' }
+                  )
                   if (res.ok) {
                     router.push('/players')
                     router.refresh()
                   } else {
-                    const data = (await res.json().catch(() => ({}))) as { error?: string }
+                    const data = (await res
+                      .json()
+                      .catch(() => ({}))) as { error?: string }
                     alert(data.error ?? 'Failed to delete player')
                   }
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 py-1 text-[11px] font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3.5 text-xs font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
               >
-                <Trash2 className="h-3 w-3" />
-                Delete Player
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete</span>
               </button>
+            )}
+          </div>
+        </div>
+
+        {/* Career Totals KPI Strip */}
+        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-[#3B315E] pt-4 sm:grid-cols-4">
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+                Total Career Finishes
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setBaselineMsg(null)
+                  setBaselineModalOpen(true)
+                }}
+                className="text-[10px] font-semibold text-[#C4B5FD] hover:text-white"
+              >
+                Edit
+              </button>
+            </div>
+            <p className="mt-1 font-mono text-2xl font-black text-[#F4F1FA]">
+              {player.totalElims.toLocaleString('en-IN')}
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+            <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+              Tracked Tournament Kills
+            </p>
+            <p className="mt-1 font-mono text-2xl font-black text-[#C4B5FD]">
+              {trackedTournamentElims.toLocaleString('en-IN')}
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+                Verified Baseline Kills
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setBaselineMsg(null)
+                  setBaselineModalOpen(true)
+                }}
+                className="text-[10px] font-semibold text-[#C4B5FD] hover:text-white"
+              >
+                Edit
+              </button>
+            </div>
+            <p className="mt-1 font-mono text-2xl font-black text-[#E9E4F5]">
+              {player.baselineElims.toLocaleString('en-IN')}
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+                Matches Played
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setBaselineMsg(null)
+                  setBaselineModalOpen(true)
+                }}
+                className="text-[10px] font-semibold text-[#C4B5FD] hover:text-white"
+              >
+                Edit
+              </button>
+            </div>
+            <p className="mt-1 font-mono text-2xl font-black text-[#F4F1FA]">
+              {player.matchesPlayed.toLocaleString('en-IN')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Career History + Tournament Stats */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Career History Card */}
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+              <div className="flex items-center gap-2">
+                <History className="h-4 w-4 text-[#C4B5FD]" />
+                <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
+                  Career History ({player.tenures.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPastMsg(null)
+                  setTenureModalOpen(true)
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+              >
+                <Plus className="h-3 w-3" />
+                <span>Add Past Stint</span>
+              </button>
+            </div>
+
+            {player.tenures.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+                No organization tenures recorded yet.
+              </p>
+            ) : (
+              <div className="space-y-2.5 text-xs">
+                {player.tenures.map((tn) => (
+                  <div
+                    key={tn.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-bold text-[#F4F1FA]">
+                          {tn.orgName}
+                        </p>
+                        <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
+                          {tn.role} · {tn.tenureType}
+                        </span>
+                        {tn.isCurrent && (
+                          <span className="rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6EE7B7]">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#A79EC2]">
+                        {new Date(tn.joinedAt).toLocaleDateString('en-IN')} –{' '}
+                        {tn.isCurrent
+                          ? 'Present'
+                          : tn.leftAt
+                            ? new Date(tn.leftAt).toLocaleDateString('en-IN')
+                            : 'Ended'}
+                      </p>
+                    </div>
+                    {tn.sourceUrl && (
+                      <a
+                        href={tn.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:underline"
+                      >
+                        Proof <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Tournament Career Stats Card */}
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-[#C4B5FD]" />
+                <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
+                  Tournament Stats &amp; Baseline ({player.tournamentStats.length})
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatMsg(null)
+                    setStatModalOpen(true)
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-[11px] font-bold text-white hover:bg-[#5A22BD]"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>Log Stat</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBaselineMsg(null)
+                    setBaselineModalOpen(true)
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                >
+                  <ShieldCheck className="h-3 w-3" />
+                  <span>Baseline</span>
+                </button>
+              </div>
+            </div>
+
+            {player.tournamentStats.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+                No per-tournament stats logged yet. Click{' '}
+                <strong>+ Log Stat</strong> or <strong>Baseline</strong> above.
+              </p>
+            ) : (
+              <div className="space-y-2.5 text-xs">
+                {player.tournamentStats.map((st) => (
+                  <div
+                    key={st.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5"
+                  >
+                    <div>
+                      <p className="font-bold text-[#F4F1FA]">
+                        {st.tournamentShortName}{' '}
+                        <span className="text-[11px] font-normal text-[#A79EC2]">
+                          ({st.tournamentTier})
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+                        {st.elims} kills in {st.matchesPlayed} matches
+                        {st.teamPlacement ? ` · Placed #${st.teamPlacement}` : ''}
+                      </p>
+                    </div>
+                    {st.sourceUrl && (
+                      <a
+                        href={st.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:underline"
+                      >
+                        Proof <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(player.baselineElims > 0 || player.statsSourceNote) && (
+              <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 text-xs">
+                <p className="font-semibold text-[#C4B5FD]">
+                  Baseline Mode: {player.statsMode.replace('_', ' ')} ·{' '}
+                  {player.baselineElims} kills / {player.baselineMatches} matches
+                </p>
+                {player.statsSourceNote && (
+                  <p className="mt-1 text-[11px] text-[#A79EC2]">
+                    {player.statsSourceNote}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Switch Org + Manual Historical Tenure */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Gear & Sensitivity Overview Card */}
+      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+          <div className="flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-[#C4B5FD]" />
+            <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
+              Device, Gear &amp; Sensitivity Settings
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setProfileMsg(null)
+              setProfileModalOpen(true)
+            }}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+          >
+            <Pencil className="h-3 w-3" />
+            <span>Edit Gear</span>
+          </button>
+        </div>
+
+        {gearEntries.length === 0 ? (
+          <p className="mt-4 rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+            No device or sensitivity settings configured yet.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {gearEntries.map(([key, val]) => (
+              <div
+                key={key}
+                className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5"
+              >
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                  {key.replace(/([A-Z])/g, ' $1')}
+                </p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#F4F1FA]">
+                  {String(val)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Modal 1: Edit Profile, Photo & Gear */}
+      <ModalDialog
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        title={`Edit ${player.ign} Profile & Gear`}
+        subtitle="Update player photo, bio, socials, device, and sensitivity settings."
+        maxWidth="max-w-2xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="player-profile-gear-form"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
+            >
+              Save Profile &amp; Gear
+            </button>
+          </>
+        }
+      >
         <form
-          onSubmit={onSwitchOrg}
-          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+          id="player-profile-gear-form"
+          onSubmit={onSaveProfileAndGear}
+          className="space-y-4"
         >
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            Switch Organization (Auto-Tracks Career History)
-          </h2>
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={toOrgId}
-              onChange={(e) => setToOrgId(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="">Release to Free Agency</option>
-              {orgs.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name} [{o.shortCode}]
-                </option>
-              ))}
-            </select>
-            <select
-              value={switchRole}
-              onChange={(e) => setSwitchRole(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              {roles.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                IGN
+              </label>
+              <input
+                required
+                value={editIgn}
+                onChange={(e) => setEditIgn(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Real Name
+              </label>
+              <input
+                value={editRealName}
+                onChange={(e) => setEditRealName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Nationality
+              </label>
+              <input
+                value={editNationality}
+                onChange={(e) => setEditNationality(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Date of Birth (YYYY-MM-DD)
+              </label>
+              <input
+                value={editDob}
+                onChange={(e) => setEditDob(e.target.value)}
+                placeholder="YYYY-MM-DD"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={tenureType}
-              onChange={(e) =>
-                setTenureType(
-                  e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
-                )
-              }
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="permanent">Permanent</option>
-              <option value="loan">Loan</option>
-              <option value="stand_in">Stand-in</option>
-              <option value="trial">Trial</option>
-            </select>
-            <select
-              value={credibility}
-              onChange={(e) =>
-                setCredibility(
-                  e.target.value as 'official' | 'confirmed' | 'rumor'
-                )
-              }
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              <option value="official">Official Announcement</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="rumor">Rumor (Feed Only)</option>
-            </select>
+
+          <ImageUploadField
+            label="Player Profile Photo (R2)"
+            value={editPhotoUrl}
+            onChange={setEditPhotoUrl}
+            folder="players"
+          />
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Player Bio
+            </label>
+            <textarea
+              rows={3}
+              placeholder="Player career background and highlights..."
+              value={editBio}
+              onChange={(e) => setEditBio(e.target.value)}
+              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+            />
           </div>
+
+          <SocialLinksFields socials={editSocials} onChange={setEditSocials} />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              placeholder="Device (e.g. iPhone 16 Pro Max)"
+              value={editDevice}
+              onChange={(e) => setEditDevice(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              placeholder="Control Layout"
+              value={editLayout}
+              onChange={(e) => setEditLayout(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              placeholder="Gyro Sensitivity"
+              value={editGyro}
+              onChange={(e) => setEditGyro(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              placeholder="Sensitivity Code"
+              value={editSensCode}
+              onChange={(e) => setEditSensCode(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              placeholder="DPI / Mouse Sens"
+              value={editDpi}
+              onChange={(e) => setEditDpi(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              placeholder="Crosshair Code"
+              value={editCrosshair}
+              onChange={(e) => setEditCrosshair(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
+
+          {profileMsg && (
+            <p className="text-xs font-semibold text-[#C4B5FD]">{profileMsg}</p>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* Modal 2: Switch Organization */}
+      <ModalDialog
+        open={switchModalOpen}
+        onClose={() => setSwitchModalOpen(false)}
+        title={`Switch Organization for ${player.ign}`}
+        subtitle="Moves the current organization into career history and logs a transfer."
+        maxWidth="max-w-lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setSwitchModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="switch-org-form"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
+            >
+              Execute Roster Move
+            </button>
+          </>
+        }
+      >
+        <form id="switch-org-form" onSubmit={onSwitchOrg} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Destination Organization
+              </label>
+              <select
+                value={toOrgId}
+                onChange={(e) => setToOrgId(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="">Release to Free Agency</option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} [{o.shortCode}]
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Role
+              </label>
+              <select
+                value={switchRole}
+                onChange={(e) => setSwitchRole(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {roles.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tenure Type
+              </label>
+              <select
+                value={tenureType}
+                onChange={(e) =>
+                  setTenureType(
+                    e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
+                  )
+                }
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="permanent">Permanent</option>
+                <option value="loan">Loan</option>
+                <option value="stand_in">Stand-in</option>
+                <option value="trial">Trial</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Credibility
+              </label>
+              <select
+                value={credibility}
+                onChange={(e) =>
+                  setCredibility(
+                    e.target.value as 'official' | 'confirmed' | 'rumor'
+                  )
+                }
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="official">Official Announcement</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="rumor">Rumor (Feed Only)</option>
+              </select>
+            </div>
+          </div>
+
           <input
             value={switchSourceUrl}
             onChange={(e) => setSwitchSourceUrl(e.target.value)}
             placeholder="Proof URL (Required for Official/Confirmed)"
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
           />
           <input
             required
             value={switchSummary}
             onChange={(e) => setSwitchSummary(e.target.value)}
             placeholder="Transfer summary note"
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
           />
-          <button
-            type="submit"
-            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
-          >
-            Execute Roster Move
-          </button>
-          {switchMsg && <p className="text-xs text-[#C4B5FD]">{switchMsg}</p>}
+          {switchMsg && (
+            <p className="text-xs font-semibold text-[#C4B5FD]">{switchMsg}</p>
+          )}
         </form>
+      </ModalDialog>
 
-        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            Career History ({player.tenures.length})
-          </h2>
-          <div className="max-h-44 space-y-2 overflow-y-auto text-xs">
-            {player.tenures.map((tn) => (
-              <div
-                key={tn.id}
-                className="flex items-center justify-between rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2"
-              >
-                <div>
-                  <p className="font-bold text-[#F4F1FA]">
-                    {tn.orgName} ({tn.role})
-                  </p>
-                  <p className="text-[11px] text-[#A79EC2]">
-                    {new Date(tn.joinedAt).toLocaleDateString('en-IN')} –{' '}
-                    {tn.isCurrent
-                      ? 'Present'
-                      : tn.leftAt
-                        ? new Date(tn.leftAt).toLocaleDateString('en-IN')
-                        : 'Ended'}
-                  </p>
-                </div>
-                {tn.sourceUrl && (
-                  <a
-                    href={tn.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] text-[#C4B5FD] underline"
-                  >
-                    Proof
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <form
-            onSubmit={onAddManualTenure}
-            className="space-y-2 border-t border-[#3B315E] pt-3"
-          >
-            <p className="text-xs font-bold text-[#C4B5FD]">
-              + Add Past Organization Manually (Requires Proof)
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                required
-                placeholder="Past Org Name (e.g. TSM Entity)"
-                value={pastOrgName}
-                onChange={(e) => setPastOrgName(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
-              />
-              <input
-                required
-                placeholder="Role"
-                value={pastRole}
-                onChange={(e) => setPastRole(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
-              />
+      {/* Modal 3: Add Past Organization Manually */}
+      <ModalDialog
+        open={tenureModalOpen}
+        onClose={() => setTenureModalOpen(false)}
+        title={`Add Past Organization for ${player.ign}`}
+        subtitle="Record a historical team tenure with proof link."
+        maxWidth="max-w-lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setTenureModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="add-past-tenure-form"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
+            >
+              Add Historical Stint
+            </button>
+          </>
+        }
+      >
+        <form
+          id="add-past-tenure-form"
+          onSubmit={onAddManualTenure}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input
+              required
+              placeholder="Past Org Name (e.g. TSM Entity)"
+              value={pastOrgName}
+              onChange={(e) => setPastOrgName(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            />
+            <input
+              required
+              placeholder="Role"
+              value={pastRole}
+              onChange={(e) => setPastRole(e.target.value)}
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            />
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Joined Date
+              </label>
               <input
                 required
                 type="date"
                 value={joinedAt}
                 onChange={(e) => setJoinedAt(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Left Date (optional)
+              </label>
               <input
                 type="date"
                 value={leftAt}
                 onChange={(e) => setLeftAt(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
-            <input
-              required
-              placeholder="Proof URL (https://...)"
-              value={pastSourceUrl}
-              onChange={(e) => setPastSourceUrl(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
-            />
+          </div>
+          <input
+            required
+            placeholder="Proof URL (https://...)"
+            value={pastSourceUrl}
+            onChange={(e) => setPastSourceUrl(e.target.value)}
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+          />
+          {pastMsg && (
+            <p className="text-xs font-semibold text-[#C4B5FD]">{pastMsg}</p>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* Modal 4: Log Tournament Stat */}
+      <ModalDialog
+        open={statModalOpen}
+        onClose={() => setStatModalOpen(false)}
+        title={`Log Tournament Stat for ${player.ign}`}
+        subtitle="Record kills, matches, and placement for a tournament."
+        maxWidth="max-w-lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setStatModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#6B2CD9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#5A22BD]"
+              form="add-tournament-stat-form"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
             >
-              Add Historical Stint
+              Save Tournament Stat
             </button>
-            {pastMsg && <p className="text-xs text-[#C4B5FD]">{pastMsg}</p>}
-          </form>
-        </div>
-      </div>
-
-      {/* Tournament Career Stats + Direct Finishes Baseline */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            Tournament Career Stats ({player.tournamentStats.length})
-          </h2>
-          <div className="max-h-48 space-y-2 overflow-y-auto text-xs">
-            {player.tournamentStats.map((st) => (
-              <div
-                key={st.id}
-                className="flex items-center justify-between rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2"
-              >
-                <div>
-                  <p className="font-bold text-[#F4F1FA]">
-                    {st.tournamentShortName} ({st.tournamentTier})
-                  </p>
-                  <p className="text-[11px] text-[#A79EC2]">
-                    {st.elims} kills in {st.matchesPlayed} matches
-                    {st.teamPlacement ? ` · Placed #${st.teamPlacement}` : ''}
-                  </p>
-                </div>
-                {st.sourceUrl && (
-                  <a
-                    href={st.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] text-[#C4B5FD] underline"
-                  >
-                    Proof
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <form
-            onSubmit={onAddTournamentStat}
-            className="space-y-2 border-t border-[#3B315E] pt-3"
+          </>
+        }
+      >
+        <form
+          id="add-tournament-stat-form"
+          onSubmit={onAddTournamentStat}
+          className="space-y-4"
+        >
+          <select
+            value={statTournamentId}
+            onChange={(e) => setStatTournamentId(e.target.value)}
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
           >
-            <p className="text-xs font-bold text-[#C4B5FD]">
-              + Log Kills &amp; Placement for a Tournament (Requires Proof)
-            </p>
-            <select
-              value={statTournamentId}
-              onChange={(e) => setStatTournamentId(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-            >
-              {tournaments.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <div className="grid grid-cols-3 gap-2">
+            {tournaments.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Matches
+              </label>
               <input
                 required
                 type="number"
                 min={1}
-                placeholder="Matches"
                 value={statMatches}
                 onChange={(e) => setStatMatches(Number(e.target.value))}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Finishes
+              </label>
               <input
                 required
                 type="number"
                 min={0}
-                placeholder="Finishes"
                 value={statElims}
                 onChange={(e) => setStatElims(Number(e.target.value))}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Rank #
+              </label>
               <input
                 type="number"
                 min={1}
-                placeholder="Team Rank #"
+                placeholder="#"
                 value={statPlacement}
                 onChange={(e) => setStatPlacement(e.target.value)}
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
-            <input
-              required
-              placeholder="Proof URL (Broadcast / Liquipedia / Scoreboard)"
-              value={statSourceUrl}
-              onChange={(e) => setStatSourceUrl(e.target.value)}
-              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
-            />
+          </div>
+          <input
+            required
+            placeholder="Proof URL (Broadcast / Liquipedia / Scoreboard)"
+            value={statSourceUrl}
+            onChange={(e) => setStatSourceUrl(e.target.value)}
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+          />
+          {statMsg && (
+            <p className="text-xs font-semibold text-[#C4B5FD]">{statMsg}</p>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* Modal 5: Verified Career Baseline */}
+      <ModalDialog
+        open={baselineModalOpen}
+        onClose={() => setBaselineModalOpen(false)}
+        title={`Verified Career Baseline — ${player.ign}`}
+        subtitle="Set pre-tracked career baseline kills & matches with source justification."
+        maxWidth="max-w-lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setBaselineModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#6B2CD9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#5A22BD]"
+              form="update-baseline-form"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
             >
-              Add Tournament Stat
+              Save &amp; Recalculate
             </button>
-            {statMsg && <p className="text-xs text-[#C4B5FD]">{statMsg}</p>}
-          </form>
-        </div>
-
+          </>
+        }
+      >
         <form
+          id="update-baseline-form"
           onSubmit={onUpdateBaseline}
-          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+          className="space-y-4"
         >
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            Direct Career Finishes &amp; Source Justification
-          </h2>
-          <p className="text-[11px] text-[#A79EC2]">
-            If full tournament logs aren&apos;t available, enter verified career
-            baseline finishes here. Proof note &amp; URLs are mandatory.
-          </p>
           <select
             value={statsMode}
             onChange={(e) =>
@@ -645,7 +1227,7 @@ export function PlayerDetailManager({
                 e.target.value as 'hybrid' | 'tracked_only' | 'manual_override'
               )
             }
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
           >
             <option value="hybrid">
               Hybrid (Baseline + Tracked Tournaments)
@@ -653,9 +1235,9 @@ export function PlayerDetailManager({
             <option value="tracked_only">Tracked Tournaments Only</option>
             <option value="manual_override">Direct Manual Total Only</option>
           </select>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[11px] text-[#C4B5FD]">
+              <label className="mb-1 block text-xs font-semibold text-[#C4B5FD]">
                 Baseline Finishes
               </label>
               <input
@@ -663,11 +1245,11 @@ export function PlayerDetailManager({
                 min={0}
                 value={baselineElims}
                 onChange={(e) => setBaselineElims(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-[#C4B5FD]">
+              <label className="mb-1 block text-xs font-semibold text-[#C4B5FD]">
                 Baseline Matches
               </label>
               <input
@@ -675,7 +1257,7 @@ export function PlayerDetailManager({
                 min={0}
                 value={baselineMatches}
                 onChange={(e) => setBaselineMatches(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -684,131 +1266,19 @@ export function PlayerDetailManager({
             value={statsSourceNote}
             onChange={(e) => setStatsSourceNote(e.target.value)}
             placeholder="Exact explanation of where these finishes came from..."
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
           />
           <input
             value={statsSourceUrlsText}
             onChange={(e) => setStatsSourceUrlsText(e.target.value)}
             placeholder="Proof URLs (comma-separated https://...)"
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
           />
-          <button
-            type="submit"
-            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
-          >
-            Save Verified Baseline &amp; Recalculate
-          </button>
           {baselineMsg && (
-            <p className="text-xs text-[#C4B5FD]">{baselineMsg}</p>
+            <p className="text-xs font-semibold text-[#C4B5FD]">{baselineMsg}</p>
           )}
         </form>
-      </div>
-
-      {/* Player Profile & Gear / Sensitivity Config Editor */}
-      <form
-        onSubmit={onSaveProfileAndGear}
-        className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
-      >
-        <h2 className="text-sm font-bold text-[#F4F1FA]">
-          Profile, Photo &amp; Gear / Sensitivity Setup
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input
-            required
-            placeholder="IGN"
-            value={editIgn}
-            onChange={(e) => setEditIgn(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Real Name"
-            value={editRealName}
-            onChange={(e) => setEditRealName(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Nationality"
-            value={editNationality}
-            onChange={(e) => setEditNationality(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Date of Birth (YYYY-MM-DD)"
-            value={editDob}
-            onChange={(e) => setEditDob(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <div className="sm:col-span-2">
-            <ImageUploadField
-              label="Player Profile Photo (R2)"
-              value={editPhotoUrl}
-              onChange={setEditPhotoUrl}
-              folder="players"
-            />
-          </div>
-        </div>
-
-        <SocialLinksFields socials={editSocials} onChange={setEditSocials} />
-
-        <textarea
-          rows={2}
-          placeholder="Player Bio"
-          value={editBio}
-          onChange={(e) => setEditBio(e.target.value)}
-          className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-        />
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input
-            placeholder="Device (e.g. iPhone 16 Pro Max)"
-            value={editDevice}
-            onChange={(e) => setEditDevice(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Control Layout (e.g. 4-Finger Claw)"
-            value={editLayout}
-            onChange={(e) => setEditLayout(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Gyro Sensitivity"
-            value={editGyro}
-            onChange={(e) => setEditGyro(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Sensitivity Code"
-            value={editSensCode}
-            onChange={(e) => setEditSensCode(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="DPI / Mouse Sens"
-            value={editDpi}
-            onChange={(e) => setEditDpi(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-          <input
-            placeholder="Crosshair Code"
-            value={editCrosshair}
-            onChange={(e) => setEditCrosshair(e.target.value)}
-            className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-          />
-        </div>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="submit"
-            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
-          >
-            Save Profile &amp; Gear
-          </button>
-          {profileMsg && (
-            <span className="text-xs text-[#C4B5FD]">{profileMsg}</span>
-          )}
-        </div>
-      </form>
+      </ModalDialog>
     </div>
   )
 }

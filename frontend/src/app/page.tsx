@@ -8,7 +8,17 @@ import {
   getTransfersList,
   getLiveStreamsList,
 } from '@esportstalks/backend'
-import { Trophy, ArrowUpRight, Radio, ArrowLeftRight, Flame } from 'lucide-react'
+import {
+  Trophy,
+  ArrowUpRight,
+  Radio,
+  ArrowLeftRight,
+  Flame,
+  Building2,
+  UserCheck,
+  Sparkles,
+  Newspaper,
+} from 'lucide-react'
 
 export const revalidate = 60
 
@@ -80,6 +90,63 @@ export default async function HomePage() {
             </Link>
           )}
         </div>
+      </section>
+
+      {/* Quick Explore Strip */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {[
+          {
+            href: '/orgs',
+            label: 'Organizations',
+            desc: 'Teams & multi-game rosters',
+            icon: Building2,
+          },
+          {
+            href: '/players',
+            label: 'Players',
+            desc: 'Pro profiles & career stats',
+            icon: UserCheck,
+          },
+          {
+            href: '/creators',
+            label: 'Creators',
+            desc: 'Streamers, coaches & casters',
+            icon: Sparkles,
+          },
+          {
+            href: '/news',
+            label: 'Newsroom',
+            desc: 'Breaking esports coverage',
+            icon: Newspaper,
+          },
+          {
+            href: '/live',
+            label: 'Live Center',
+            desc: 'Official broadcasts & streams',
+            icon: Radio,
+          },
+        ].map((card) => {
+          const Icon = card.icon
+          return (
+            <Link
+              key={card.href}
+              href={card.href}
+              className="group flex items-start gap-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 transition hover:-translate-y-0.5 hover:border-purple-400/60 hover:bg-[#130828]"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-950/60 text-purple-300 transition group-hover:border-purple-400 group-hover:text-white">
+                <Icon className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-white group-hover:text-purple-300">
+                  {card.label}
+                </p>
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-purple-200/65">
+                  {card.desc}
+                </p>
+              </div>
+            </Link>
+          )
+        })}
       </section>
 
       {/* Dynamic CMS-ordered Sections */}
@@ -336,6 +403,72 @@ export default async function HomePage() {
 
         return null
       })}
+
+      {/* Fallback Highlights when Home Sections haven't been configured yet */}
+      {enabledSections.length === 0 && (articles.length > 0 || tournaments.length > 0) && (
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {articles.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-white">
+                  Latest News
+                </h2>
+                <Link
+                  href="/news"
+                  className="text-xs font-semibold text-purple-300 hover:text-white"
+                >
+                  All News →
+                </Link>
+              </div>
+              <div className="space-y-2.5">
+                {articles.slice(0, 4).map((a) => (
+                  <Link
+                    key={a.id}
+                    href={`/news/${a.slug}`}
+                    className="block rounded-xl border border-purple-500/15 bg-[#090414] p-3.5 transition hover:border-purple-400/50"
+                  >
+                    <p className="text-[11px] font-bold uppercase text-purple-400">
+                      {a.category}
+                    </p>
+                    <p className="mt-1 font-display text-sm font-bold text-white">
+                      {a.title}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tournaments.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-white">
+                  Recent &amp; Live Tournaments
+                </h2>
+              </div>
+              <div className="space-y-2.5">
+                {tournaments.slice(0, 4).map((t) => (
+                  <Link
+                    key={t.id}
+                    href={`/${t.gameSlug}/tournaments/${t.slug}`}
+                    className="flex items-center justify-between rounded-xl border border-purple-500/15 bg-[#090414] p-3.5 transition hover:border-purple-400/50"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-sm font-bold text-white">
+                        {t.name}
+                      </p>
+                      <p className="text-[11px] text-purple-200/70">
+                        {t.gameSlug.toUpperCase()} · {t.tier} · {t.status}
+                      </p>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-purple-300" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   )
 }

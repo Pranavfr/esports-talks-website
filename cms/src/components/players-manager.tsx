@@ -62,7 +62,7 @@ export function PlayersManager({
     : games
   const [players, setPlayers] = useState(initialPlayers)
   const [filterGame, setFilterGame] = useState(
-    defaultGameId ?? editableGames[0]?.id ?? 'all'
+    defaultGameId ?? (allowedGameIds ? (editableGames[0]?.id ?? 'all') : 'all')
   )
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
