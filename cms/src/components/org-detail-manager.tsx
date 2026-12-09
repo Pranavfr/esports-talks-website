@@ -146,9 +146,13 @@ export function OrgDetailManager({
   const [orgSocials, setOrgSocials] = useState<SocialProfiles>(org.socials ?? {})
   const [orgSaveMsg, setOrgSaveMsg] = useState<string | null>(null)
 
-  // Add Game Roster under Org
+  // Add Game Roster under Org (multi-select, excluding already-added games)
+  const availableGames = useMemo(
+    () => games.filter((g) => !org.teams.some((t) => t.gameId === g.id)),
+    [games, org.teams]
+  )
   const [addGameModalOpen, setAddGameModalOpen] = useState(false)
-  const [teamGameId, setTeamGameId] = useState(games[0]?.id ?? '')
+  const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
   const [teamName, setTeamName] = useState(org.name)
   const [teamTag, setTeamTag] = useState(org.shortCode)
   const [teamMsg, setTeamMsg] = useState<string | null>(null)
@@ -330,23 +334,29 @@ export function OrgDetailManager({
 
   async function onCreateTeam(e: React.FormEvent) {
     e.preventDefault()
+    if (selectedGameIds.length === 0) {
+      setTeamMsg('Select at least one game.')
+      return
+    }
     setTeamMsg(null)
     setAddingTeam(true)
     try {
-      const res = await fetch('/api/teams', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orgId: org.id,
-          gameId: teamGameId,
-          name: teamName,
-          tag: teamTag,
-        }),
-      })
-      const data = (await res.json()) as { error?: string }
-      if (!res.ok) {
-        setTeamMsg(data.error ?? 'Failed to add game')
-        return
+      for (const gameId of selectedGameIds) {
+        const res = await fetch('/api/teams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orgId: org.id,
+            gameId,
+            name: teamName,
+            tag: teamTag,
+          }),
+        })
+        const data = (await res.json()) as { error?: string }
+        if (!res.ok) {
+          setTeamMsg(data.error ?? 'Failed to add game')
+          return
+        }
       }
       window.location.reload()
     } finally {
@@ -676,6 +686,7 @@ export function OrgDetailManager({
             type="button"
             onClick={() => {
               setTeamMsg(null)
+              setSelectedGameIds([])
               setTeamName(org.name)
               setTeamTag(org.shortCode)
               setAddGameModalOpen(true)
@@ -959,12 +970,12 @@ export function OrgDetailManager({
         </div>
       </div>
 
-      {/* Add Competing Game Modal (with Game Icons) */}
+      {/* Add Competing Game Modal (Multi-Select, Excludes Already Added Games) */}
       <ModalDialog
         open={addGameModalOpen}
         onClose={() => setAddGameModalOpen(false)}
         title={`Add Competing Game to ${org.name}`}
-        subtitle="Select a game title to create a roster under this organization."
+        subtitle="Select one or more game titles to create rosters under this organization."
         maxWidth="max-w-xl"
         footer={
           <>
@@ -978,61 +989,97 @@ export function OrgDetailManager({
             <button
               type="submit"
               form="add-game-roster-form"
-              disabled={addingTeam || !teamGameId}
+              disabled={addingTeam || selectedGameIds.length === 0}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
             >
-              {addingTeam ? 'Adding...' : 'Add Game Roster'}
+              {addingTeam
+                ? 'Adding...'
+                : selectedGameIds.length > 1
+                  ? `Add ${selectedGameIds.length} Game Rosters`
+                  : 'Add Game Roster'}
             </button>
           </>
         }
       >
         <form id="add-game-roster-form" onSubmit={onCreateTeam} className="space-y-4">
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-              Select Game
-            </label>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {games.map((g) => {
-                const selected = teamGameId === g.id
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setTeamGameId(g.id)}
-                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
-                      selected
-                        ? 'border-[#8B5CF6] bg-[#231048] text-white'
-                        : 'border-[#3B315E] bg-[#0B0816] text-[#F4F1FA] hover:border-[#6B2CD9]'
-                    }`}
-                  >
-                    {g.logoUrl ? (
-                      <img
-                        src={g.logoUrl}
-                        alt={g.shortName}
-                        className="h-9 w-9 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-[11px] font-bold text-white"
-                        style={
-                          g.accentColor
-                            ? { borderColor: g.accentColor }
-                            : undefined
-                        }
-                      >
-                        {g.shortName}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold">{g.shortName}</p>
-                      <p className="truncate text-[10px] text-[#A79EC2]">
-                        {g.name}
-                      </p>
-                    </div>
-                  </button>
-                )
-              })}
+            <div className="mb-2 flex items-center justify-between">
+              <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Select Games ({selectedGameIds.length} selected)
+              </label>
+              {availableGames.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedGameIds((prev) =>
+                      prev.length === availableGames.length
+                        ? []
+                        : availableGames.map((g) => g.id)
+                    )
+                  }
+                  className="text-[11px] font-semibold text-[#C4B5FD] hover:text-white"
+                >
+                  {selectedGameIds.length === availableGames.length
+                    ? 'Clear all'
+                    : 'Select all'}
+                </button>
+              )}
             </div>
+
+            {availableGames.length === 0 ? (
+              <div className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+                All available games have already been added to {org.name}.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {availableGames.map((g) => {
+                  const selected = selectedGameIds.includes(g.id)
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedGameIds((prev) =>
+                          prev.includes(g.id)
+                            ? prev.filter((id) => id !== g.id)
+                            : [...prev, g.id]
+                        )
+                      }
+                      className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                        selected
+                          ? 'border-[#8B5CF6] bg-[#231048] text-white'
+                          : 'border-[#3B315E] bg-[#0B0816] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                      }`}
+                    >
+                      {g.logoUrl ? (
+                        <img
+                          src={g.logoUrl}
+                          alt={g.shortName}
+                          className="h-9 w-9 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-[11px] font-bold text-white"
+                          style={
+                            g.accentColor
+                              ? { borderColor: g.accentColor }
+                              : undefined
+                          }
+                        >
+                          {g.shortName}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold">{g.shortName}</p>
+                        <p className="truncate text-[10px] text-[#A79EC2]">
+                          {g.name}
+                        </p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
