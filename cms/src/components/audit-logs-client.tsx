@@ -1,0 +1,242 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
+
+export interface AuditLogRow {
+  id: string
+  actorEmail: string
+  action: string
+  entityType: string
+  entityId: string | null
+  createdAt: Date | string
+}
+
+export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
+  const [search, setSearch] = useState('')
+  const [actorFilter, setActorFilter] = useState('all')
+  const [actionCategory, setActionCategory] = useState('all')
+  const [exactAction, setExactAction] = useState('all')
+  const [entityFilter, setEntityFilter] = useState('all')
+  const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all')
+
+  const actors = useMemo(() => {
+    const set = new Set<string>()
+    for (const l of logs) set.add(l.actorEmail)
+    return Array.from(set).sort()
+  }, [logs])
+
+  const entityTypes = useMemo(() => {
+    const set = new Set<string>()
+    for (const l of logs) set.add(l.entityType)
+    return Array.from(set).sort()
+  }, [logs])
+
+  const exactActions = useMemo(() => {
+    const set = new Set<string>()
+    for (const l of logs) set.add(l.action)
+    return Array.from(set).sort()
+  }, [logs])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const now = Date.now()
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+
+    return logs.filter((log) => {
+      if (actorFilter !== 'all' && log.actorEmail !== actorFilter) return false
+      if (entityFilter !== 'all' && log.entityType !== entityFilter) return false
+      if (exactAction !== 'all' && log.action !== exactAction) return false
+
+      if (actionCategory !== 'all') {
+        const a = log.action.toLowerCase()
+        if (actionCategory === 'create' && !a.includes('create') && !a.includes('add')) return false
+        if (actionCategory === 'update' && !a.includes('update') && !a.includes('upsert') && !a.includes('save') && !a.includes('edit')) return false
+        if (actionCategory === 'delete' && !a.includes('delete') && !a.includes('remove')) return false
+        if (actionCategory === 'archive' && !a.includes('archive') && !a.includes('restore')) return false
+        if (actionCategory === 'transfer' && !a.includes('switch') && !a.includes('transfer')) return false
+        if (actionCategory === 'review' && !a.includes('review')) return false
+        if (actionCategory === 'lock' && !a.includes('lock')) return false
+      }
+
+      if (dateRange !== 'all') {
+        const ts = new Date(log.createdAt).getTime()
+        if (dateRange === 'today' && ts < startOfToday.getTime()) return false
+        if (dateRange === '7d' && ts < now - 7 * 24 * 60 * 60 * 1000) return false
+        if (dateRange === '30d' && ts < now - 30 * 24 * 60 * 60 * 1000) return false
+      }
+
+      if (!q) return true
+      return (
+        log.actorEmail.toLowerCase().includes(q) ||
+        log.action.toLowerCase().includes(q) ||
+        log.entityType.toLowerCase().includes(q) ||
+        (log.entityId ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [logs, search, actorFilter, actionCategory, exactAction, entityFilter, dateRange])
+
+  const hasFilters =
+    Boolean(search.trim()) ||
+    actorFilter !== 'all' ||
+    actionCategory !== 'all' ||
+    exactAction !== 'all' ||
+    entityFilter !== 'all' ||
+    dateRange !== 'all'
+
+  return (
+    <div className="space-y-4">
+      {/* All-Type Filters Toolbar */}
+      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search actor, action, entity, or ID..."
+              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
+
+          <select
+            value={actorFilter}
+            onChange={(e) => setActorFilter(e.target.value)}
+            className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+          >
+            <option value="all">All Actors</option>
+            {actors.map((email) => (
+              <option key={email} value={email}>
+                {email}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={entityFilter}
+            onChange={(e) => setEntityFilter(e.target.value)}
+            className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+          >
+            <option value="all">All Entity Types</option>
+            {entityTypes.map((et) => (
+              <option key={et} value={et}>
+                {et}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={actionCategory}
+            onChange={(e) => setActionCategory(e.target.value)}
+            className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+          >
+            <option value="all">All Operation Types</option>
+            <option value="create">Create / Add</option>
+            <option value="update">Update / Edit</option>
+            <option value="delete">Delete / Remove</option>
+            <option value="archive">Archive / Restore</option>
+            <option value="transfer">Org Switch / Transfer</option>
+            <option value="review">Review Queue</option>
+            <option value="lock">Lock / Unlock</option>
+          </select>
+
+          <select
+            value={exactAction}
+            onChange={(e) => setExactAction(e.target.value)}
+            className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+          >
+            <option value="all">All Exact Actions</option>
+            {exactActions.map((act) => (
+              <option key={act} value={act}>
+                {act}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={dateRange}
+            onChange={(e) =>
+              setDateRange(e.target.value as 'all' | 'today' | '7d' | '30d')
+            }
+            className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+          >
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+          </select>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setActorFilter('all')
+                setActionCategory('all')
+                setExactAction('all')
+                setEntityFilter('all')
+                setDateRange('all')
+              }}
+              className="h-10 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <p className="text-[11px] font-medium text-[#A79EC2]">
+          Showing <strong className="text-[#F4F1FA]">{filtered.length}</strong> of{' '}
+          {logs.length} audit events
+        </p>
+      </div>
+
+      {/* Audit Table */}
+      <div className="overflow-x-auto rounded-xl border border-[#3B315E] bg-[#130F21]">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b-2 border-[#3B315E] bg-[#1A142D] text-[11px] font-bold uppercase tracking-wider text-[#F4F1FA]">
+            <tr>
+              <th className="px-4 py-3.5">Timestamp</th>
+              <th className="px-4 py-3.5">Actor</th>
+              <th className="px-4 py-3.5">Action</th>
+              <th className="px-4 py-3.5">Entity</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#3B315E]">
+            {filtered.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={4}
+                  className="px-4 py-10 text-center text-xs text-[#A79EC2]"
+                >
+                  No audit logs match the selected filters.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((log) => (
+                <tr key={log.id} className="hover:bg-[#1E1734]">
+                  <td className="px-4 py-3 font-mono text-[11px] text-[#A79EC2]">
+                    {new Date(log.createdAt).toLocaleString('en-IN')}
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-[#F4F1FA]">
+                    {log.actorEmail}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="rounded border border-[#6B2CD9] bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] font-bold text-[#C4B5FD]">
+                      {log.action}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[#F4F1FA]">
+                    {log.entityType}
+                    {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}

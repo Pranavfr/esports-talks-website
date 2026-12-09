@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Shield, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Search, Shield, Trash2 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import {
   ALL_CMS_PERMISSIONS,
@@ -47,6 +47,39 @@ export function TeamManager({
   games: GameOption[]
 }) {
   const [members, setMembers] = useState(initialMembers)
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [authFilter, setAuthFilter] = useState<'all' | 'custom' | 'env'>('all')
+  const [gameFilter, setGameFilter] = useState('all')
+
+  const filteredMembers = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return members.filter((m) => {
+      if (roleFilter !== 'all' && m.role !== roleFilter) return false
+      if (statusFilter === 'active' && !m.isActive) return false
+      if (statusFilter === 'inactive' && m.isActive) return false
+      if (authFilter === 'custom' && !m.hasPassword) return false
+      if (authFilter === 'env' && m.hasPassword) return false
+      if (gameFilter !== 'all') {
+        if (m.role !== 'game_editor') return false
+        if (!m.allGamesAccess && !m.assignedGameIds.includes(gameFilter)) return false
+      }
+      if (!q) return true
+      return (
+        m.displayName.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q) ||
+        m.role.toLowerCase().includes(q)
+      )
+    })
+  }, [members, search, roleFilter, statusFilter, authFilter, gameFilter])
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    roleFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    authFilter !== 'all' ||
+    gameFilter !== 'all'
   const [modalOpen, setModalOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<AdminMember | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -238,7 +271,8 @@ export function TeamManager({
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
         <div className="flex items-center gap-3">
           <span className="font-display text-base font-bold text-[#F4F1FA]">
-            Active Team Accounts ({members.length})
+            Active Team Accounts ({filteredMembers.length}
+            {hasActiveFilters ? ` / ${members.length}` : ''})
           </span>
           {msg && (
             <span className="rounded-md bg-[#123828] px-3 py-1 text-xs font-semibold text-[#6EE7B7]">
@@ -265,9 +299,94 @@ export function TeamManager({
         </button>
       </div>
 
+      {/* Filters Bar */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+        <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name or email..."
+            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-3 text-xs text-[#F4F1FA]"
+          />
+        </div>
+
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+        >
+          <option value="all">All Roles</option>
+          {(Object.keys(ROLE_DESCRIPTIONS) as AdminRole[]).map((rKey) => (
+            <option key={rKey} value={rKey}>
+              {ROLE_DESCRIPTIONS[rKey].label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')
+          }
+          className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+        >
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Disabled</option>
+        </select>
+
+        <select
+          value={authFilter}
+          onChange={(e) =>
+            setAuthFilter(e.target.value as 'all' | 'custom' | 'env')
+          }
+          className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+        >
+          <option value="all">All Password Types</option>
+          <option value="custom">Custom Password</option>
+          <option value="env">Env Fallback</option>
+        </select>
+
+        <select
+          value={gameFilter}
+          onChange={(e) => setGameFilter(e.target.value)}
+          className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+        >
+          <option value="all">All Game Scopes</option>
+          {games.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.shortName} Editors
+            </option>
+          ))}
+        </select>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('')
+              setRoleFilter('all')
+              setStatusFilter('all')
+              setAuthFilter('all')
+              setGameFilter('all')
+            }}
+            className="h-10 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {/* Member Directory */}
       <div className="space-y-3">
-        {members.map((m) => (
+        {filteredMembers.length === 0 ? (
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-xs text-[#A79EC2]">
+            No team accounts match the selected filters.
+          </div>
+        ) : (
+          filteredMembers.map((m) => (
           <div
             key={m.id}
             className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
@@ -347,7 +466,8 @@ export function TeamManager({
               </button>
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
 
       {/* Create / Edit Admin Modal */}
