@@ -142,8 +142,8 @@ export function OrgsManager({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
-            {filtered.length} orgs
+          <span className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 font-mono text-xs font-semibold text-[#A79EC2]">
+            {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
           </span>
           <button
             type="button"
@@ -160,69 +160,88 @@ export function OrgsManager({
       </div>
 
       {/* Full-width 3-col Organizations Grid */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((o) => (
-          <div
-            key={o.id}
-            className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
-          >
-            <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono font-bold text-[#C4B5FD]">
-                  [{o.shortCode}]
-                </span>
-                <span className="text-[11px] font-medium text-[#A79EC2]">
-                  {o.country} · {o.playerCount} players
-                </span>
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-12 text-center">
+          <p className="font-display text-base font-bold text-[#F4F1FA]">
+            No organizations found
+          </p>
+          <p className="mt-1 text-xs text-[#A79EC2]">
+            {search.trim()
+              ? 'Try clearing your search query.'
+              : 'Click "Add Organization" above to create your first organization.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((o) => (
+            <div
+              key={o.id}
+              className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
+                    [{o.shortCode}]
+                  </span>
+                  <span className="truncate text-[11px] font-medium text-[#A79EC2]">
+                    {o.country} · {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
+                  </span>
+                </div>
+
+                <Link
+                  href={`/orgs/${o.id}`}
+                  className="group mt-4 flex items-center gap-3.5"
+                >
+                  {o.logoUrl ? (
+                    <img
+                      src={o.logoUrl}
+                      alt={o.name}
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                      {o.shortCode}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
+                      {o.name}
+                    </h2>
+                    <p className="mt-0.5 truncate text-[11px] text-[#A79EC2]">
+                      {o.aliases.length > 0
+                        ? `Formerly: ${o.aliases.map((a) => a.aliasName).join(', ')}`
+                        : `${o.region} · ${o.teams.length} ${o.teams.length === 1 ? 'roster' : 'rosters'}`}
+                    </p>
+                  </div>
+                </Link>
               </div>
 
-              <Link
-                href={`/orgs/${o.id}`}
-                className="group mt-3 flex items-center gap-3"
-              >
-                {o.logoUrl ? (
-                  <img
-                    src={o.logoUrl}
-                    alt={o.name}
-                    className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
-                    {o.shortCode}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
-                    {o.name}
-                  </h2>
-                  {o.aliases.length > 0 && (
-                    <p className="truncate text-[11px] text-[#A79EC2]">
-                      Formerly: {o.aliases.map((a) => a.aliasName).join(', ')}
-                    </p>
+              <div className="mt-5 space-y-3 border-t border-[#3B315E] pt-4">
+                <div className="flex min-h-[24px] flex-wrap items-center gap-1.5">
+                  {o.teams.length > 0 ? (
+                    o.teams.map((t) => (
+                      <span
+                        key={t.id}
+                        className="rounded-md bg-[#6B2CD9] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white"
+                      >
+                        {t.gameName}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-[11px] text-[#7E749E]">
+                      No game rosters linked yet
+                    </span>
                   )}
                 </div>
-              </Link>
-            </div>
 
-            <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
-              <SocialIconsRow socials={o.socials} />
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {o.teams.map((t) => (
-                    <span
-                      key={t.id}
-                      className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white"
-                    >
-                      {t.gameName}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <SocialIconsRow socials={o.socials} />
+
+                <div className="flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
                   <Link
                     href={`/orgs/${o.id}`}
-                    className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
+                    className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                   >
-                    Manage →
+                    Manage Rosters →
                   </Link>
                   {canDelete && (
                     <button
@@ -239,18 +258,18 @@ export function OrgsManager({
                         }
                       }}
                       aria-label={`Delete ${o.name}`}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29]"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                       <span>Delete</span>
                     </button>
                   )}
                 </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Add Organization Modal */}
       <ModalDialog
