@@ -8,6 +8,7 @@ import { SocialPills } from '@/components/social-pills'
 
 export interface PublicCreatorItem {
   id: string
+  slug: string
   name: string
   realName: string | null
   category: string
@@ -138,17 +139,22 @@ export function CreatorsDirectoryClient({
                 <div className="space-y-3.5">
                   {/* Top Row: Avatar/Monogram + Category */}
                   <div className="flex items-center justify-between gap-3">
-                    {c.photoUrl ? (
-                      <img
-                        src={c.photoUrl}
-                        alt={c.name}
-                        className="h-11 w-11 shrink-0 rounded-xl border border-purple-500/30 bg-black/40 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-900/70 font-display text-xs font-black text-purple-200">
-                        {c.name.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
+                    <Link
+                      href={`/creators/${c.slug}`}
+                      className="shrink-0 transition hover:opacity-90"
+                    >
+                      {c.photoUrl ? (
+                        <img
+                          src={c.photoUrl}
+                          alt={c.name}
+                          className="h-11 w-11 rounded-xl border border-purple-500/30 bg-black/40 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-900/70 font-display text-xs font-black text-purple-200">
+                          {c.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </Link>
                     <span className="truncate text-[10px] font-bold uppercase tracking-widest text-purple-300/75">
                       {c.category}
                     </span>
@@ -156,9 +162,12 @@ export function CreatorsDirectoryClient({
 
                   {/* Name + Real Name / Nationality */}
                   <div className="min-w-0">
-                    <h2 className="truncate font-display text-lg font-bold text-white">
+                    <Link
+                      href={`/creators/${c.slug}`}
+                      className="block truncate font-display text-lg font-bold text-white transition hover:text-purple-300"
+                    >
                       {c.name}
-                    </h2>
+                    </Link>
                     <p className="mt-0.5 truncate text-xs text-purple-200/70">
                       {c.realName ? `${c.realName} · ` : ''}
                       {c.nationality}

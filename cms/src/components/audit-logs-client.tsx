@@ -20,6 +20,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
   const [entityFilter, setEntityFilter] = useState('all')
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all')
   const [referenceNow, setReferenceNow] = useState(0)
+  const [pageSize, setPageSize] = useState<number>(25)
 
   const actors = useMemo(() => {
     const set = new Set<string>()
@@ -76,6 +77,11 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
       )
     })
   }, [logs, search, actorFilter, actionCategory, exactAction, entityFilter, dateRange, referenceNow])
+
+  const visibleLogs = useMemo(
+    () => (pageSize === 0 ? filtered : filtered.slice(0, pageSize)),
+    [filtered, pageSize]
+  )
 
   const hasFilters =
     Boolean(search.trim()) ||
@@ -187,10 +193,31 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
           )}
         </div>
 
-        <p className="text-[11px] font-medium text-[#A79EC2]">
-          Showing <strong className="text-[#F4F1FA]">{filtered.length}</strong> of{' '}
-          {logs.length} audit events
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[11px] font-medium text-[#A79EC2]">
+            Showing <strong className="text-[#F4F1FA]">{visibleLogs.length}</strong> of{' '}
+            <strong className="text-[#F4F1FA]">{filtered.length}</strong>{' '}
+            {filtered.length !== logs.length ? `matched (${logs.length} total)` : 'audit events'}
+          </p>
+
+          <div className="flex items-center gap-1.5 text-[11px]">
+            <span className="text-[#A79EC2]">Show:</span>
+            {[25, 50, 100, 250, 0].map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => setPageSize(size)}
+                className={`rounded-md px-2.5 py-1 font-mono font-semibold transition ${
+                  pageSize === size
+                    ? 'bg-[#6B2CD9] text-white'
+                    : 'border border-[#3B315E] bg-[#0B0816] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                }`}
+              >
+                {size === 0 ? 'All' : size}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Audit Table */}
@@ -205,7 +232,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#3B315E]">
-            {filtered.length === 0 ? (
+            {visibleLogs.length === 0 ? (
               <tr>
                 <td
                   colSpan={4}
@@ -215,7 +242,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
                 </td>
               </tr>
             ) : (
-              filtered.map((log) => (
+              visibleLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-[#1E1734]">
                   <td className="px-4 py-3 font-mono text-[11px] text-[#A79EC2]">
                     {new Date(log.createdAt).toLocaleString('en-IN')}
@@ -238,6 +265,18 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
           </tbody>
         </table>
       </div>
+
+      {pageSize !== 0 && visibleLogs.length < filtered.length && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setPageSize((prev) => prev + 25)}
+            className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+          >
+            Load 25 more ({filtered.length - visibleLogs.length} remaining)
+          </button>
+        </div>
+      )}
     </div>
   )
 }

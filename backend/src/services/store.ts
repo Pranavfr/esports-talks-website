@@ -663,6 +663,89 @@ export async function getPublicCreatorsList(orgSlug?: string) {
   return orgSlug ? mapped.filter((c) => c.orgSlug === orgSlug) : mapped
 }
 
+export async function getPublicCreatorBySlug(slug: string) {
+  if (!isDatabaseConfigured()) return null
+  const db = getDb()
+
+  let [creator] = await db
+    .select()
+    .from(orgCreators)
+    .where(and(eq(orgCreators.slug, slug), isNull(orgCreators.archivedAt)))
+    .limit(1)
+
+  if (!creator && /^[0-9a-f-]{36}$/i.test(slug)) {
+    ;[creator] = await db
+      .select()
+      .from(orgCreators)
+      .where(and(eq(orgCreators.id, slug), isNull(orgCreators.archivedAt)))
+      .limit(1)
+  }
+
+  if (!creator) return null
+
+  const [orgRows, gameRows, siblingRows] = await Promise.all([
+    creator.orgId
+      ? db
+          .select()
+          .from(orgs)
+          .where(and(eq(orgs.id, creator.orgId), isNull(orgs.archivedAt)))
+          .limit(1)
+      : Promise.resolve([]),
+    creator.primaryGameId
+      ? db
+          .select()
+          .from(games)
+          .where(eq(games.id, creator.primaryGameId))
+          .limit(1)
+      : Promise.resolve([]),
+    creator.orgId
+      ? db
+          .select()
+          .from(orgCreators)
+          .where(
+            and(
+              eq(orgCreators.orgId, creator.orgId),
+              isNull(orgCreators.archivedAt)
+            )
+          )
+          .orderBy(asc(orgCreators.name))
+      : Promise.resolve([]),
+  ])
+
+  const org = orgRows[0] ?? null
+  const game = gameRows[0] ?? null
+  const otherOrgCreators = siblingRows
+    .filter((c) => c.id !== creator.id)
+    .slice(0, 6)
+
+  return {
+    ...creator,
+    org: org
+      ? {
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          shortCode: org.shortCode,
+          logoUrl: org.logoUrl,
+          country: org.country,
+          region: org.region,
+          status: org.status,
+        }
+      : null,
+    game: game
+      ? {
+          id: game.id,
+          name: game.name,
+          shortName: game.shortName,
+          slug: game.slug,
+          logoUrl: game.logoUrl,
+          accentColor: game.accentColor,
+        }
+      : null,
+    otherOrgCreators,
+  }
+}
+
 export async function getPublicPlayerProfile(gameSlug: string, playerSlug: string) {
   if (!isDatabaseConfigured()) {
     return null

@@ -174,22 +174,31 @@ export default async function HomePage() {
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                 <Link
                   href={`/news/${leadArticle.slug}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-purple-500/25 bg-[#0F0720] p-6 transition hover:border-purple-400/60 lg:col-span-2"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-purple-500/25 bg-[#0F0720] transition hover:border-purple-400/60 lg:col-span-2"
                 >
-                  <div className="space-y-3">
-                    <span className="inline-block rounded-md bg-purple-600/30 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-purple-200">
-                      {leadArticle.category}
-                    </span>
-                    <h3 className="font-display text-2xl font-bold leading-tight text-white group-hover:text-purple-300 sm:text-3xl">
-                      {leadArticle.title}
-                    </h3>
-                    <p className="text-sm text-purple-100/70">
-                      {leadArticle.excerpt}
-                    </p>
-                  </div>
-                  <div className="mt-6 flex items-center justify-between text-xs text-purple-300/65">
-                    <span>{leadArticle.authorName}</span>
-                    <span>Read story →</span>
+                  {leadArticle.coverImageUrl && (
+                    <img
+                      src={leadArticle.coverImageUrl}
+                      alt={leadArticle.title}
+                      className="h-56 w-full border-b border-purple-500/15 object-cover sm:h-64"
+                    />
+                  )}
+                  <div className="flex flex-1 flex-col justify-between p-6">
+                    <div className="space-y-3">
+                      <span className="inline-block rounded-md bg-purple-600/30 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-purple-200">
+                        {leadArticle.category}
+                      </span>
+                      <h3 className="font-display text-2xl font-bold leading-tight text-white group-hover:text-purple-300 sm:text-3xl">
+                        {leadArticle.title}
+                      </h3>
+                      <p className="text-sm text-purple-100/70">
+                        {leadArticle.excerpt}
+                      </p>
+                    </div>
+                    <div className="mt-6 flex items-center justify-between text-xs text-purple-300/65">
+                      <span>{leadArticle.authorName}</span>
+                      <span>Read story →</span>
+                    </div>
                   </div>
                 </Link>
 
@@ -198,14 +207,23 @@ export default async function HomePage() {
                     <Link
                       key={article.id}
                       href={`/news/${article.slug}`}
-                      className="block rounded-2xl border border-purple-500/20 bg-[#0E071D] p-4 transition hover:border-purple-400/50"
+                      className="flex items-center gap-3 rounded-2xl border border-purple-500/20 bg-[#0E071D] p-3.5 transition hover:border-purple-400/50"
                     >
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">
-                        {article.category}
-                      </span>
-                      <h4 className="mt-1 font-display text-sm font-bold text-white">
-                        {article.title}
-                      </h4>
+                      {article.coverImageUrl && (
+                        <img
+                          src={article.coverImageUrl}
+                          alt={article.title}
+                          className="h-16 w-20 shrink-0 rounded-xl border border-purple-500/20 object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">
+                          {article.category}
+                        </span>
+                        <h4 className="mt-0.5 line-clamp-2 font-display text-sm font-bold text-white">
+                          {article.title}
+                        </h4>
+                      </div>
                     </Link>
                   ))}
                 </div>
@@ -425,14 +443,23 @@ export default async function HomePage() {
                   <Link
                     key={a.id}
                     href={`/news/${a.slug}`}
-                    className="block rounded-xl border border-purple-500/15 bg-[#090414] p-3.5 transition hover:border-purple-400/50"
+                    className="flex items-center gap-3 rounded-xl border border-purple-500/15 bg-[#090414] p-3 transition hover:border-purple-400/50"
                   >
-                    <p className="text-[11px] font-bold uppercase text-purple-400">
-                      {a.category}
-                    </p>
-                    <p className="mt-1 font-display text-sm font-bold text-white">
-                      {a.title}
-                    </p>
+                    {a.coverImageUrl && (
+                      <img
+                        src={a.coverImageUrl}
+                        alt={a.title}
+                        className="h-14 w-20 shrink-0 rounded-lg border border-purple-500/20 object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase text-purple-400">
+                        {a.category}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 font-display text-sm font-bold text-white">
+                        {a.title}
+                      </p>
+                    </div>
                   </Link>
                 ))}
               </div>

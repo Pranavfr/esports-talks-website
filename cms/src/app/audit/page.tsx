@@ -17,7 +17,7 @@ export default async function CmsAuditPage() {
     )
   }
 
-  const logs = await listAuditLogs(actor, 250)
+  const logs = await listAuditLogs(actor, 500)
 
   return (
     <div className="space-y-6">

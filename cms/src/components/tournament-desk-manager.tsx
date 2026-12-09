@@ -48,6 +48,8 @@ interface DeskData {
     venue: string | null
     prizePoolInr: number
     prizePoolUsd: number
+    startsAt?: Date | string | null
+    endsAt?: Date | string | null
     sourceUrl: string | null
     verifiedLocked: boolean
     scoringRules: {
@@ -152,8 +154,19 @@ export function TournamentDeskManager({
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
 
   // Metadata & Scoring Rules edit state
+  const toDateInput = (val?: Date | string | null) => {
+    if (!val) return ''
+    const d = new Date(val)
+    return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10)
+  }
   const [statusVal, setStatusVal] = useState(desk.tournament.status)
   const [tierVal, setTierVal] = useState(desk.tournament.tier)
+  const [startsAtVal, setStartsAtVal] = useState(() =>
+    toDateInput(desk.tournament.startsAt)
+  )
+  const [endsAtVal, setEndsAtVal] = useState(() =>
+    toDateInput(desk.tournament.endsAt)
+  )
   const [verifiedLocked, setVerifiedLocked] = useState(
     desk.tournament.verifiedLocked
   )
@@ -356,6 +369,8 @@ export function TournamentDeskManager({
         venue: desk.tournament.venue || 'Online',
         prizePoolInr: desk.tournament.prizePoolInr,
         prizePoolUsd: desk.tournament.prizePoolUsd,
+        startsAt: startsAtVal || null,
+        endsAt: endsAtVal || null,
         scoringRules: {
           elimPoints: Number(elimPts) || 0,
           placementPoints:
@@ -367,7 +382,10 @@ export function TournamentDeskManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setMetaMsg(res.ok ? 'Tournament settings & scoring saved!' : data.error ?? 'Failed')
+    setMetaMsg(
+      res.ok ? 'Tournament schedule & settings saved!' : data.error ?? 'Failed'
+    )
+    if (res.ok) router.refresh()
   }
 
   async function handleToggleLock() {
@@ -382,11 +400,15 @@ export function TournamentDeskManager({
     if (res.ok) setVerifiedLocked(!verifiedLocked)
   }
 
+  const orgIdsWithLineup = new Set(
+    desk.allGameTeams.map((t) => t.orgId).filter(Boolean)
+  )
   const filteredOrgs = desk.allOrgs.filter(
     (o) =>
-      !orgSearch.trim() ||
-      o.name.toLowerCase().includes(orgSearch.toLowerCase()) ||
-      o.shortCode.toLowerCase().includes(orgSearch.toLowerCase())
+      orgIdsWithLineup.has(o.id) &&
+      (!orgSearch.trim() ||
+        o.name.toLowerCase().includes(orgSearch.toLowerCase()) ||
+        o.shortCode.toLowerCase().includes(orgSearch.toLowerCase()))
   )
 
   return (
@@ -414,12 +436,36 @@ export function TournamentDeskManager({
             <option value="live">Live</option>
             <option value="completed">Past (Completed)</option>
           </select>
+          <div className="flex items-center gap-1.5">
+            <label className="text-[11px] font-semibold text-[#A79EC2]">
+              Start
+            </label>
+            <input
+              type="date"
+              aria-label="Tournament start date"
+              value={startsAtVal}
+              onChange={(e) => setStartsAtVal(e.target.value)}
+              className="h-11 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <label className="text-[11px] font-semibold text-[#A79EC2]">
+              End
+            </label>
+            <input
+              type="date"
+              aria-label="Tournament end date"
+              value={endsAtVal}
+              onChange={(e) => setEndsAtVal(e.target.value)}
+              className="h-11 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
           <button
             type="button"
             onClick={handleSaveMeta}
             className="h-11 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
           >
-            Update Status/Tier
+            Save Schedule &amp; Status
           </button>
           {metaMsg && (
             <span className="text-xs font-semibold text-[#C4B5FD]">{metaMsg}</span>
@@ -607,62 +653,39 @@ export function TournamentDeskManager({
           className="w-full max-w-sm rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
         />
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {filteredOrgs.map((o) => {
-            const added = alreadyParticipatingOrgIds.has(o.id)
-            const checked = selectedOrgIds.includes(o.id)
-            return (
-              <label
-                key={o.id}
-                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
-                  added
-                    ? 'border-[#12694A] bg-[#123828] text-[#6EE7B7]'
-                    : checked
-                      ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                      : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  disabled={added}
-                  checked={added || checked}
-                  onChange={() => toggleOrg(o.id)}
-                />
-                <span className="truncate font-semibold">
-                  {o.name} [{o.shortCode}]
-                </span>
-              </label>
-            )
-          })}
-        </div>
-
-        {desk.allGameTeams.some((t) => !t.orgId) && (
-          <div className="space-y-2 border-t border-[#3B315E] pt-3">
-            <p className="text-[11px] font-bold text-[#C4B5FD]">
-              Independent Teams in {desk.game?.shortName} (Without Parent Org):
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {desk.allGameTeams
-                .filter((t) => !t.orgId)
-                .map((t) => {
-                  const added = alreadyParticipatingTeamIds.has(t.id)
-                  const checked = selectedTeamIds.includes(t.id)
-                  return (
-                    <label
-                      key={t.id}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-xs text-[#F4F1FA]"
-                    >
-                      <input
-                        type="checkbox"
-                        disabled={added}
-                        checked={added || checked}
-                        onChange={() => toggleTeam(t.id)}
-                      />
-                      {t.name} [{t.tag}]
-                    </label>
-                  )
-                })}
-            </div>
+        {filteredOrgs.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+            No organizations have a {desk.game?.shortName ?? 'game'} lineup yet.
+            Add this game under <strong>Organizations</strong> first.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {filteredOrgs.map((o) => {
+              const added = alreadyParticipatingOrgIds.has(o.id)
+              const checked = selectedOrgIds.includes(o.id)
+              return (
+                <label
+                  key={o.id}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
+                    added
+                      ? 'border-[#12694A] bg-[#123828] text-[#6EE7B7]'
+                      : checked
+                        ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
+                        : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={added}
+                    checked={added || checked}
+                    onChange={() => toggleOrg(o.id)}
+                  />
+                  <span className="truncate font-semibold">
+                    {o.name} [{o.shortCode}]
+                  </span>
+                </label>
+              )
+            })}
           </div>
         )}
 
