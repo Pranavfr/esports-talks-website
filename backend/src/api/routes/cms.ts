@@ -14,6 +14,9 @@ import {
   archiveEntity,
   authenticateAdminUser,
   bulkAddTournamentTeams,
+  bulkImportOrgs,
+  bulkImportPlayers,
+  changeOwnPassword,
   deleteAdminUser,
   deleteArticle,
   deleteCreator,
@@ -31,6 +34,8 @@ import {
   deleteTournamentStage,
   deleteTournamentTier,
   deleteTransfer,
+  findDuplicateCandidates,
+  globalCmsSearch,
   listCreatorsAll,
   listLiveStreamsAdmin,
   listRankingsAdmin,
@@ -45,6 +50,7 @@ import {
   savePageWithRbac,
   saveRankingSnapshot,
   switchPlayerOrg,
+  toggleEntityVerified,
   toggleTournamentLock,
   upsertAdminUser,
   upsertCreator,
@@ -81,6 +87,15 @@ function errStatus(msg: string): 400 | 403 {
   return msg.includes('Permission denied') || msg.includes('locked')
     ? 403
     : 400
+}
+
+function isQueuedResult(res: unknown): res is { queued: true; reviewItem: unknown } {
+  return Boolean(
+    res &&
+      typeof res === 'object' &&
+      'queued' in res &&
+      (res as { queued?: boolean }).queued === true
+  )
 }
 
 // ---------- Auth ----------
@@ -131,6 +146,21 @@ cmsApi.post('/auth/login', async (c) => {
 cmsApi.post('/auth/logout', (c) => {
   deleteCookie(c, CMS_COOKIE_NAME, { path: '/' })
   return c.json({ ok: true })
+})
+
+cmsApi.post('/auth/change-password', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    await changeOwnPassword(actor, body, verifyAdminPassword)
+    return c.json({ ok: true })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Password change failed' },
+      400
+    )
+  }
 })
 
 // ---------- Revalidate & Archive ----------
@@ -437,6 +467,14 @@ cmsApi.post('/games', async (c) => {
   try {
     const body = await c.req.json()
     const saved = await upsertGame(actor, body)
+    if (isQueuedResult(saved)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: saved.reviewItem,
+        message: 'Game change submitted to Review Queue for Lead Approval.',
+      })
+    }
     await triggerFrontendRevalidate(['/', `/${saved?.slug ?? ''}`])
     return c.json({ ok: true, game: saved })
   } catch (err) {
@@ -469,7 +507,15 @@ cmsApi.post('/orgs', async (c) => {
   try {
     const body = await c.req.json()
     const saved = await upsertOrg(actor, body)
-    await triggerFrontendRevalidate(['/'])
+    if (isQueuedResult(saved)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: saved.reviewItem,
+        message: 'Organization change submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/orgs'])
     return c.json({ ok: true, org: saved })
   } catch (err) {
     return c.json(
@@ -485,6 +531,14 @@ cmsApi.post('/teams', async (c) => {
   try {
     const body = await c.req.json()
     const saved = await upsertTeam(actor, body)
+    if (isQueuedResult(saved)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: saved.reviewItem,
+        message: 'Team roster change submitted to Review Queue for Lead Approval.',
+      })
+    }
     await triggerFrontendRevalidate(['/'])
     return c.json({ ok: true, team: saved })
   } catch (err) {
@@ -526,7 +580,15 @@ cmsApi.post('/creators', async (c) => {
   try {
     const body = await c.req.json()
     const creator = await upsertCreator(actor, body)
-    await triggerFrontendRevalidate()
+    if (isQueuedResult(creator)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: creator.reviewItem,
+        message: 'Creator change submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/creators'])
     return c.json({ ok: true, creator })
   } catch (err) {
     return c.json(
@@ -543,7 +605,15 @@ cmsApi.post('/players', async (c) => {
   try {
     const body = await c.req.json()
     const saved = await upsertPlayer(actor, body)
-    await triggerFrontendRevalidate(['/'])
+    if (isQueuedResult(saved)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: saved.reviewItem,
+        message: 'Player change submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/players'])
     return c.json({ ok: true, player: saved })
   } catch (err) {
     return c.json(
@@ -575,7 +645,15 @@ cmsApi.post('/players/switch-org', async (c) => {
   try {
     const body = await c.req.json()
     const result = await switchPlayerOrg(actor, body)
-    await triggerFrontendRevalidate(['/'])
+    if (isQueuedResult(result)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: result.reviewItem,
+        message: 'Roster transfer submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/players'])
     return c.json(result)
   } catch (err) {
     return c.json(
@@ -630,6 +708,14 @@ cmsApi.post('/roster/transfer', async (c) => {
       sourceUrl: body.sourceUrl ?? null,
       postToTransfers: true,
     })
+    if (isQueuedResult(result)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: result.reviewItem,
+        message: 'Roster transfer submitted to Review Queue for Lead Approval.',
+      })
+    }
     const reval = await triggerFrontendRevalidate(['/'])
     return c.json({ ok: true, result, revalidated: reval })
   } catch (err) {
@@ -733,10 +819,86 @@ cmsApi.post('/reviews', async (c) => {
   try {
     const body = await c.req.json()
     const updated = await processReviewQueueItem(actor, body)
-    await triggerFrontendRevalidate(['/', '/news'])
+    await triggerFrontendRevalidate([
+      '/',
+      '/news',
+      '/orgs',
+      '/players',
+      '/creators',
+      '/tournaments',
+      '/bgmi',
+    ])
     return c.json({ ok: true, item: updated })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to review item'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// ---------- Search, Duplicates, Verification Locks & Bulk Import ----------
+cmsApi.get('/search', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const q = c.req.query('q') ?? ''
+  const results = await globalCmsSearch(q)
+  return c.json({ results })
+})
+
+cmsApi.get('/duplicates', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const rawType = c.req.query('type') ?? 'player'
+  const type =
+    rawType === 'org' || rawType === 'game' || rawType === 'player'
+      ? rawType
+      : 'player'
+  const q = c.req.query('q') ?? ''
+  const candidates = await findDuplicateCandidates(type, q)
+  return c.json({ candidates })
+})
+
+cmsApi.post('/verify-entity', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const updated = await toggleEntityVerified(actor, body)
+    await triggerFrontendRevalidate(['/', '/orgs', '/players'])
+    return c.json({ ok: true, entity: updated })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to toggle lock'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/bulk-import/orgs', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await bulkImportOrgs(actor, body)
+    if (result.created > 0) {
+      await triggerFrontendRevalidate(['/', '/orgs'])
+    }
+    return c.json(result)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Bulk import failed'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/bulk-import/players', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await bulkImportPlayers(actor, body)
+    if (result.created > 0) {
+      await triggerFrontendRevalidate(['/', '/players', '/bgmi'])
+    }
+    return c.json(result)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Bulk import failed'
     return c.json({ error: msg }, errStatus(msg))
   }
 })
@@ -785,7 +947,15 @@ cmsApi.post('/tournaments', async (c) => {
   try {
     const body = await c.req.json()
     const tournament = await upsertTournament(actor, body)
-    await triggerFrontendRevalidate(['/'])
+    if (isQueuedResult(tournament)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: tournament.reviewItem,
+        message: 'Tournament change submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/tournaments'])
     return c.json({ ok: true, tournament })
   } catch (err) {
     return c.json(

@@ -1,4 +1,4 @@
-import { eq, asc, desc, isNull, and, inArray } from 'drizzle-orm'
+import { eq, asc, desc, isNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import { tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
@@ -32,6 +32,7 @@ import {
 import {
   assertPermission,
   hasPermission,
+  requiresApprovalQueue,
   type AdminActor,
   type AdminRole,
   type CmsPermission,
@@ -61,6 +62,10 @@ import {
   brMatchSaveSchema,
   seriesMatchSaveSchema,
   reviewActionSchema,
+  verifyEntitySchema,
+  changeOwnPasswordSchema,
+  bulkImportOrgsSchema,
+  bulkImportPlayersSchema,
   slugify,
 } from './validators'
 
@@ -82,6 +87,44 @@ async function writeAudit(params: {
     beforeData: params.beforeData ?? null,
     afterData: params.afterData ?? null,
   })
+}
+
+async function queueReviewSubmission(params: {
+  actor: AdminActor
+  entityType: string
+  entityId?: string | null
+  action: 'create' | 'update'
+  payload: Record<string, unknown>
+  sourceUrl?: string | null
+}) {
+  const db = getDb()
+  const [reviewItem] = await db
+    .insert(reviewQueue)
+    .values({
+      submittedById: params.actor.id,
+      submittedByEmail: params.actor.email,
+      entityType: params.entityType,
+      entityId: params.entityId ?? null,
+      action: params.action,
+      payload: params.payload,
+      sourceUrl: params.sourceUrl ?? null,
+      status: 'pending',
+    })
+    .returning()
+
+  await writeAudit({
+    actor: params.actor,
+    action: `submit_${params.entityType}_review`,
+    entityType: 'review_queue',
+    entityId: reviewItem.id,
+    afterData: {
+      entityType: params.entityType,
+      entityId: params.entityId ?? null,
+      action: params.action,
+    },
+  })
+
+  return { queued: true as const, reviewItem }
 }
 
 const actorCache = new Map<string, { actor: AdminActor; expiresAt: number }>()
@@ -136,6 +179,8 @@ export async function resolveAdminActorByEmail(
       customPermissions: (found.customPermissions ?? []) as CmsPermission[],
       revokedPermissions: (found.revokedPermissions ?? []) as CmsPermission[],
       canPublishDirectly: found.canPublishDirectly,
+      requireApproval:
+        Boolean(found.requireApproval) || found.role === 'contributor',
     }
     actorCache.set(cleanEmail, {
       actor,
@@ -261,6 +306,29 @@ export async function upsertGame(actor: AdminActor, rawInput: unknown) {
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.shortName || input.name)
 
+  let existingVerified = false
+  if (input.id) {
+    const [existingRow] = await db
+      .select({ isVerified: games.isVerified })
+      .from(games)
+      .where(eq(games.id, input.id))
+      .limit(1)
+    existingVerified = Boolean(existingRow?.isVerified)
+  }
+
+  if (
+    requiresApprovalQueue(actor) ||
+    (existingVerified && !hasPermission(actor, 'lock_verified'))
+  ) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'game',
+      entityId: input.id ?? null,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+    })
+  }
+
   const values = {
     slug: cleanSlug,
     name: input.name,
@@ -277,6 +345,7 @@ export async function upsertGame(actor: AdminActor, rawInput: unknown) {
       placementPoints: input.placementPoints,
     },
     isActive: input.isActive,
+    updatedByEmail: actor.email,
   }
 
   let saved
@@ -290,7 +359,7 @@ export async function upsertGame(actor: AdminActor, rawInput: unknown) {
   } else {
     const [inserted] = await db
       .insert(games)
-      .values(values)
+      .values({ ...values, createdByEmail: actor.email })
       .onConflictDoUpdate({
         target: games.slug,
         set: values,
@@ -457,6 +526,30 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
 
+  let existingVerified = false
+  if (input.id) {
+    const [existingRow] = await db
+      .select({ isVerified: orgs.isVerified })
+      .from(orgs)
+      .where(eq(orgs.id, input.id))
+      .limit(1)
+    existingVerified = Boolean(existingRow?.isVerified)
+  }
+
+  if (
+    requiresApprovalQueue(actor) ||
+    (existingVerified && !hasPermission(actor, 'lock_verified'))
+  ) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'org',
+      entityId: input.id ?? null,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.websiteUrl ?? null,
+    })
+  }
+
   const values = {
     slug: cleanSlug,
     name: input.name,
@@ -469,13 +562,14 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     bio: input.bio ?? null,
     socials: input.socials,
     status: input.status,
+    updatedByEmail: actor.email,
   }
 
   const [saved] = input.id
     ? await db.update(orgs).set(values).where(eq(orgs.id, input.id)).returning()
     : await db
         .insert(orgs)
-        .values(values)
+        .values({ ...values, createdByEmail: actor.email })
         .onConflictDoUpdate({ target: orgs.slug, set: values })
         .returning()
 
@@ -524,6 +618,15 @@ export async function deleteTeam(actor: AdminActor, teamId: string) {
 export async function upsertTeam(actor: AdminActor, rawInput: unknown) {
   const input = createTeamSchema.parse(rawInput)
   assertPermission(actor, 'manage_teams', input.gameId)
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'team',
+      entityId: input.id ?? null,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+    })
+  }
   const db = getDb()
   const cleanSlug = slugify(input.slug || `${input.name}-${input.tag}`)
 
@@ -749,8 +852,43 @@ export async function getPlayerFullById(playerId: string) {
 export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
   const input = createPlayerSchema.parse(rawInput)
   assertPermission(actor, 'manage_players', input.gameId)
+  if (
+    input.statsMode !== 'tracked_only' &&
+    input.baselineElims > 0 &&
+    !input.statsSourceNote?.trim() &&
+    input.statsSourceUrls.length === 0
+  ) {
+    throw new Error(
+      'Provide a source justification note or proof URL for manual / baseline eliminations.'
+    )
+  }
+
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.ign)
+
+  let existingVerified = false
+  if (input.id) {
+    const [existingRow] = await db
+      .select({ isVerified: players.isVerified })
+      .from(players)
+      .where(eq(players.id, input.id))
+      .limit(1)
+    existingVerified = Boolean(existingRow?.isVerified)
+  }
+
+  if (
+    requiresApprovalQueue(actor) ||
+    (existingVerified && !hasPermission(actor, 'lock_verified'))
+  ) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'player',
+      entityId: input.id ?? null,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.statsSourceUrls[0] ?? null,
+    })
+  }
 
   let resolvedOrgId = input.currentOrgId ?? null
   let resolvedTeamId = input.currentTeamId ?? null
@@ -799,6 +937,7 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
     statsSourceNote: input.statsSourceNote ?? null,
     statsSourceUrls: input.statsSourceUrls,
     gearConfig: input.gearConfig,
+    updatedByEmail: actor.email,
   }
 
   let saved
@@ -810,7 +949,10 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
       .returning()
     saved = updated
   } else {
-    const [inserted] = await db.insert(players).values(values).returning()
+    const [inserted] = await db
+      .insert(players)
+      .values({ ...values, createdByEmail: actor.email })
+      .returning()
     saved = inserted
 
     // Create initial tenure if created directly under an Org/Team
@@ -874,6 +1016,20 @@ export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
   if (!player) throw new Error('Player not found')
 
   assertPermission(actor, 'manage_players', player.gameId)
+
+  if (
+    requiresApprovalQueue(actor) ||
+    (player.isVerified && !hasPermission(actor, 'lock_verified'))
+  ) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'transfer',
+      entityId: player.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
 
   let nextOrgId = input.toOrgId ?? null
   let nextTeamId = input.toTeamId ?? null
@@ -1005,6 +1161,20 @@ export async function addManualTenure(actor: AdminActor, rawInput: unknown) {
   if (!player) throw new Error('Player not found')
   assertPermission(actor, 'manage_players', player.gameId)
 
+  if (
+    requiresApprovalQueue(actor) ||
+    (player.isVerified && !hasPermission(actor, 'lock_verified'))
+  ) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'transfer',
+      entityId: player.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
+
   const [created] = await db
     .insert(rosterTenures)
     .values({
@@ -1102,6 +1272,17 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
   assertPermission(actor, 'manage_tournaments', input.gameId)
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
+
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament',
+      entityId: input.id ?? null,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
 
   let resolvedScoringRules = input.scoringRules
   if (!resolvedScoringRules && !input.id) {
@@ -1703,6 +1884,7 @@ export async function listAdminUsers(actor: AdminActor) {
     customPermissions: (r.customPermissions ?? []) as CmsPermission[],
     revokedPermissions: (r.revokedPermissions ?? []) as CmsPermission[],
     canPublishDirectly: r.canPublishDirectly,
+    requireApproval: Boolean(r.requireApproval) || r.role === 'contributor',
     isActive: r.isActive,
     hasPassword: Boolean(r.passwordHash),
     lastLoginAt: r.lastLoginAt,
@@ -1743,7 +1925,8 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
     allGamesAccess: input.allGamesAccess,
     customPermissions: input.customPermissions,
     revokedPermissions: input.revokedPermissions,
-    canPublishDirectly: input.canPublishDirectly,
+    canPublishDirectly: input.role === 'contributor' ? false : input.canPublishDirectly,
+    requireApproval: input.role === 'contributor' ? true : input.requireApproval,
     isActive: input.isActive,
   }
 
@@ -1785,6 +1968,8 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
     customPermissions: (saved.customPermissions ?? []) as CmsPermission[],
     revokedPermissions: (saved.revokedPermissions ?? []) as CmsPermission[],
     canPublishDirectly: saved.canPublishDirectly,
+    requireApproval:
+      Boolean(saved.requireApproval) || saved.role === 'contributor',
     isActive: saved.isActive,
     hasPassword: Boolean(saved.passwordHash),
     lastLoginAt: saved.lastLoginAt,
@@ -1849,6 +2034,16 @@ export async function listCreatorsAll(orgId?: string) {
 export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
   const input = createCreatorSchema.parse(rawInput)
   assertPermission(actor, 'manage_creators', input.primaryGameId ?? null)
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'creator',
+      entityId: input.id ?? null,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
   const values = {
@@ -2880,18 +3075,38 @@ export async function processReviewQueueItem(
     .limit(1)
   if (!item) throw new Error('Review item not found')
 
-  if (item.entityType === 'article' && item.entityId) {
-    if (input.decision === 'approved') {
+  const reviewerActor: AdminActor = {
+    ...actor,
+    requireApproval: false,
+  }
+
+  let executionResult: unknown = null
+  if (input.decision === 'approved') {
+    if (item.entityType === 'article' && item.entityId) {
       await db
         .update(articles)
         .set({ status: 'published', publishedAt: new Date(), updatedAt: new Date() })
         .where(eq(articles.id, item.entityId))
-    } else {
-      await db
-        .update(articles)
-        .set({ status: 'draft', updatedAt: new Date() })
-        .where(eq(articles.id, item.entityId))
+    } else if (item.entityType === 'game') {
+      executionResult = await upsertGame(reviewerActor, item.payload)
+    } else if (item.entityType === 'org') {
+      executionResult = await upsertOrg(reviewerActor, item.payload)
+    } else if (item.entityType === 'team') {
+      executionResult = await upsertTeam(reviewerActor, item.payload)
+    } else if (item.entityType === 'player') {
+      executionResult = await upsertPlayer(reviewerActor, item.payload)
+    } else if (item.entityType === 'creator') {
+      executionResult = await upsertCreator(reviewerActor, item.payload)
+    } else if (item.entityType === 'transfer') {
+      executionResult = await switchPlayerOrg(reviewerActor, item.payload)
+    } else if (item.entityType === 'tournament') {
+      executionResult = await upsertTournament(reviewerActor, item.payload)
     }
+  } else if (item.entityType === 'article' && item.entityId) {
+    await db
+      .update(articles)
+      .set({ status: 'draft', updatedAt: new Date() })
+      .where(eq(articles.id, item.entityId))
   }
 
   const [updated] = await db
@@ -2910,9 +3125,13 @@ export async function processReviewQueueItem(
     action: `review_${input.decision}`,
     entityType: 'review_queue',
     entityId: item.id,
-    afterData: { decision: input.decision, reviewNote: input.reviewNote ?? null },
+    afterData: {
+      reviewedEntityType: item.entityType,
+      decision: input.decision,
+      reviewNote: input.reviewNote ?? null,
+    },
   })
-  return updated
+  return { ...updated, executionResult }
 }
 
 export async function recordMediaDeleteAudit(actor: AdminActor, id: string) {
@@ -3003,4 +3222,502 @@ export async function deleteTransfer(actor: AdminActor, id: string) {
 
 export async function deleteReviewQueueItem(actor: AdminActor, id: string) {
   return hardDeleteEntity<{ id: string }>(actor, reviewQueue, id, 'review_queue')
+}
+
+export async function toggleEntityVerified(actor: AdminActor, rawInput: unknown) {
+  assertPermission(actor, 'lock_verified')
+  const input = verifyEntitySchema.parse(rawInput)
+  const db = getDb()
+
+  const tableMap = {
+    game: games,
+    org: orgs,
+    player: players,
+  } as const
+  const table = tableMap[input.entityType]
+
+  const [updated] = await db
+    .update(table)
+    .set({ isVerified: input.verified, updatedByEmail: actor.email })
+    .where(eq(table.id, input.id))
+    .returning()
+  if (!updated) throw new Error(`${input.entityType} not found`)
+
+  await writeAudit({
+    actor,
+    action: input.verified ? `verify_${input.entityType}` : `unverify_${input.entityType}`,
+    entityType: input.entityType,
+    entityId: input.id,
+    afterData: { isVerified: input.verified },
+  })
+  return updated
+}
+
+export async function changeOwnPassword(
+  actor: AdminActor,
+  rawInput: unknown,
+  verifyFallbackEnvPassword: (pw: string) => boolean
+) {
+  const input = changeOwnPasswordSchema.parse(rawInput)
+  if (!isDatabaseConfigured()) {
+    throw new Error('Database must be configured to update account passwords.')
+  }
+  const db = getDb()
+  const cleanEmail = actor.email.trim().toLowerCase()
+
+  const [found] = await db
+    .select()
+    .from(adminUsers)
+    .where(eq(adminUsers.email, cleanEmail))
+    .limit(1)
+
+  if (!found) {
+    throw new Error('Account record not found in Team & Roles.')
+  }
+
+  const currentValid = found.passwordHash
+    ? verifyAdminPasswordHash(input.currentPassword, found.passwordHash)
+    : verifyFallbackEnvPassword(input.currentPassword)
+
+  if (!currentValid) {
+    throw new Error('Current password is incorrect.')
+  }
+
+  const nextHash = hashAdminPassword(input.newPassword)
+  await db
+    .update(adminUsers)
+    .set({ passwordHash: nextHash })
+    .where(eq(adminUsers.id, found.id))
+  actorCache.delete(cleanEmail)
+
+  await writeAudit({
+    actor,
+    action: 'change_own_password',
+    entityType: 'admin_user',
+    entityId: found.id,
+  })
+  return { ok: true }
+}
+
+export async function findDuplicateCandidates(
+  type: 'player' | 'org' | 'game',
+  query: string
+) {
+  const clean = query.trim()
+  if (!isDatabaseConfigured() || clean.length < 2) return []
+  const db = getDb()
+  const pattern = `%${clean}%`
+
+  if (type === 'player') {
+    const [rows, gRows, oRows] = await Promise.all([
+      db
+        .select({
+          id: players.id,
+          ign: players.ign,
+          realName: players.realName,
+          slug: players.slug,
+          gameId: players.gameId,
+          currentOrgId: players.currentOrgId,
+          isVerified: players.isVerified,
+        })
+        .from(players)
+        .where(
+          and(
+            isNull(players.archivedAt),
+            or(
+              ilike(players.ign, pattern),
+              ilike(players.realName, pattern),
+              ilike(players.slug, pattern)
+            )
+          )
+        )
+        .limit(6),
+      db.select({ id: games.id, shortName: games.shortName }).from(games),
+      db.select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode }).from(orgs),
+    ])
+    const gameMap = new Map(gRows.map((g) => [g.id, g.shortName]))
+    const orgMap = new Map(oRows.map((o) => [o.id, o]))
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.ign,
+      subtitle: `${r.realName ? `${r.realName} · ` : ''}${gameMap.get(r.gameId) ?? 'Game'}${
+        r.currentOrgId && orgMap.get(r.currentOrgId)
+          ? ` · ${orgMap.get(r.currentOrgId)?.shortCode}`
+          : ' · Free Agent'
+      }`,
+      href: `/players/${r.id}`,
+      isVerified: r.isVerified,
+    }))
+  }
+
+  if (type === 'org') {
+    const [oRows, aliasRows] = await Promise.all([
+      db
+        .select({
+          id: orgs.id,
+          name: orgs.name,
+          shortCode: orgs.shortCode,
+          slug: orgs.slug,
+          region: orgs.region,
+          isVerified: orgs.isVerified,
+        })
+        .from(orgs)
+        .where(
+          and(
+            isNull(orgs.archivedAt),
+            or(
+              ilike(orgs.name, pattern),
+              ilike(orgs.shortCode, pattern),
+              ilike(orgs.slug, pattern)
+            )
+          )
+        )
+        .limit(6),
+      db
+        .select({ orgId: orgAliases.orgId, aliasName: orgAliases.aliasName })
+        .from(orgAliases)
+        .where(ilike(orgAliases.aliasName, pattern))
+        .limit(6),
+    ])
+    const seen = new Set(oRows.map((o) => o.id))
+    const extraAliasOrgIds = aliasRows
+      .map((a) => a.orgId)
+      .filter((id) => !seen.has(id))
+    const extraOrgs =
+      extraAliasOrgIds.length > 0
+        ? await db
+            .select({
+              id: orgs.id,
+              name: orgs.name,
+              shortCode: orgs.shortCode,
+              slug: orgs.slug,
+              region: orgs.region,
+              isVerified: orgs.isVerified,
+            })
+            .from(orgs)
+            .where(inArray(orgs.id, extraAliasOrgIds))
+        : []
+    return [...oRows, ...extraOrgs].slice(0, 6).map((o) => ({
+      id: o.id,
+      title: `${o.name} (${o.shortCode})`,
+      subtitle: `Region ${o.region} · /orgs/${o.slug}`,
+      href: `/orgs/${o.id}`,
+      isVerified: o.isVerified,
+    }))
+  }
+
+  const gRows = await db
+    .select({
+      id: games.id,
+      name: games.name,
+      shortName: games.shortName,
+      slug: games.slug,
+      isVerified: games.isVerified,
+    })
+    .from(games)
+    .where(
+      or(
+        ilike(games.name, pattern),
+        ilike(games.shortName, pattern),
+        ilike(games.slug, pattern)
+      )
+    )
+    .limit(6)
+  return gRows.map((g) => ({
+    id: g.id,
+    title: `${g.name} (${g.shortName})`,
+    subtitle: `slug: ${g.slug}`,
+    href: `/games`,
+    isVerified: g.isVerified,
+  }))
+}
+
+export async function globalCmsSearch(query: string) {
+  const clean = query.trim()
+  if (!isDatabaseConfigured() || clean.length < 2) return []
+  const db = getDb()
+  const pattern = `%${clean}%`
+
+  const [pRows, oRows, gRows, tRows, cRows, aRows] = await Promise.all([
+    db
+      .select({ id: players.id, ign: players.ign, realName: players.realName })
+      .from(players)
+      .where(
+        and(
+          isNull(players.archivedAt),
+          or(ilike(players.ign, pattern), ilike(players.realName, pattern))
+        )
+      )
+      .limit(5),
+    db
+      .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode })
+      .from(orgs)
+      .where(
+        and(
+          isNull(orgs.archivedAt),
+          or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
+        )
+      )
+      .limit(5),
+    db
+      .select({ id: games.id, name: games.name, shortName: games.shortName })
+      .from(games)
+      .where(or(ilike(games.name, pattern), ilike(games.shortName, pattern)))
+      .limit(4),
+    db
+      .select({
+        id: tournaments.id,
+        name: tournaments.name,
+        shortName: tournaments.shortName,
+        tier: tournaments.tier,
+      })
+      .from(tournaments)
+      .where(
+        and(
+          isNull(tournaments.archivedAt),
+          or(ilike(tournaments.name, pattern), ilike(tournaments.shortName, pattern))
+        )
+      )
+      .limit(5),
+    db
+      .select({ id: orgCreators.id, name: orgCreators.name, category: orgCreators.category })
+      .from(orgCreators)
+      .where(
+        and(
+          isNull(orgCreators.archivedAt),
+          or(ilike(orgCreators.name, pattern), ilike(orgCreators.realName, pattern))
+        )
+      )
+      .limit(4),
+    db
+      .select({ id: articles.id, title: articles.title, category: articles.category })
+      .from(articles)
+      .where(or(ilike(articles.title, pattern), ilike(articles.excerpt, pattern)))
+      .limit(4),
+  ])
+
+  return [
+    ...pRows.map((p) => ({
+      id: p.id,
+      kind: 'Player' as const,
+      title: p.ign,
+      subtitle: p.realName ?? 'Player Profile',
+      href: `/players/${p.id}`,
+    })),
+    ...oRows.map((o) => ({
+      id: o.id,
+      kind: 'Organization' as const,
+      title: `${o.name} (${o.shortCode})`,
+      subtitle: 'Organization & Rosters',
+      href: `/orgs/${o.id}`,
+    })),
+    ...tRows.map((t) => ({
+      id: t.id,
+      kind: 'Tournament' as const,
+      title: t.shortName || t.name,
+      subtitle: `${t.tier} · ${t.name}`,
+      href: `/tournaments/${t.id}`,
+    })),
+    ...gRows.map((g) => ({
+      id: g.id,
+      kind: 'Game' as const,
+      title: g.name,
+      subtitle: g.shortName,
+      href: '/games',
+    })),
+    ...cRows.map((c) => ({
+      id: c.id,
+      kind: 'Creator' as const,
+      title: c.name,
+      subtitle: c.category,
+      href: '/creators',
+    })),
+    ...aRows.map((a) => ({
+      id: a.id,
+      kind: 'Article' as const,
+      title: a.title,
+      subtitle: a.category,
+      href: '/news',
+    })),
+  ]
+}
+
+export async function bulkImportOrgs(actor: AdminActor, rawInput: unknown) {
+  assertPermission(actor, 'manage_orgs')
+  const input = bulkImportOrgsSchema.parse(rawInput)
+  const db = getDb()
+
+  const existing = await db
+    .select({ id: orgs.id, slug: orgs.slug, name: orgs.name, shortCode: orgs.shortCode })
+    .from(orgs)
+  const existingSlugs = new Set(existing.map((o) => o.slug.toLowerCase()))
+  const existingNames = new Set(existing.map((o) => o.name.toLowerCase()))
+
+  let created = 0
+  let skipped = 0
+  let queued = 0
+  const errors: string[] = []
+
+  for (let i = 0; i < input.rows.length; i++) {
+    const row = input.rows[i]
+    const slug = slugify(row.name)
+    const isDup =
+      existingSlugs.has(slug) || existingNames.has(row.name.toLowerCase())
+
+    if (isDup && input.skipDuplicates) {
+      skipped++
+      continue
+    }
+
+    try {
+      const payload = {
+        name: row.name,
+        shortCode: row.shortCode,
+        region: row.region,
+        country: row.country,
+        foundedYear: row.foundedYear ?? null,
+        websiteUrl: row.websiteUrl ?? input.sourceUrl ?? null,
+        status: row.status,
+        aliases: row.aliases,
+      }
+      const res = await upsertOrg(actor, payload)
+      if (res && typeof res === 'object' && 'queued' in res && res.queued) {
+        queued++
+      } else {
+        created++
+        existingSlugs.add(slug)
+        existingNames.add(row.name.toLowerCase())
+      }
+    } catch (err) {
+      errors.push(
+        `Row ${i + 1} (${row.name}): ${err instanceof Error ? err.message : 'Failed'}`
+      )
+    }
+  }
+
+  return { ok: true, created, skipped, queued, errors }
+}
+
+export async function bulkImportPlayers(actor: AdminActor, rawInput: unknown) {
+  const input = bulkImportPlayersSchema.parse(rawInput)
+  const db = getDb()
+
+  const existingPlayers = await db
+    .select({
+      id: players.id,
+      gameId: players.gameId,
+      ign: players.ign,
+      slug: players.slug,
+    })
+    .from(players)
+    .where(isNull(players.archivedAt))
+
+  const existingKeys = new Set(
+    existingPlayers.flatMap((p) => [
+      `${p.gameId}:${p.ign.toLowerCase()}`,
+      `${p.gameId}:${p.slug.toLowerCase()}`,
+    ])
+  )
+
+  let created = 0
+  let skipped = 0
+  let queued = 0
+  const errors: string[] = []
+
+  for (let i = 0; i < input.rows.length; i++) {
+    const row = input.rows[i]
+    try {
+      assertPermission(actor, 'manage_players', row.gameId)
+      const slug = slugify(row.ign)
+      const k1 = `${row.gameId}:${row.ign.toLowerCase()}`
+      const k2 = `${row.gameId}:${slug}`
+      if ((existingKeys.has(k1) || existingKeys.has(k2)) && input.skipDuplicates) {
+        skipped++
+        continue
+      }
+
+      const proofUrl = row.sourceUrl ?? input.sourceUrl ?? null
+      const note =
+        row.statsSourceNote?.trim() ||
+        (row.baselineElims > 0 && proofUrl
+          ? `Imported from verified source`
+          : null)
+
+      const res = await upsertPlayer(actor, {
+        ign: row.ign,
+        realName: row.realName ?? null,
+        gameId: row.gameId,
+        currentOrgId: row.currentOrgId ?? null,
+        nationality: row.nationality,
+        role: row.role,
+        status: row.status,
+        statsMode: 'hybrid',
+        baselineElims: row.baselineElims,
+        baselineMatches: row.baselineMatches,
+        statsSourceNote: note,
+        statsSourceUrls: proofUrl ? [proofUrl] : [],
+      })
+
+      if (res && typeof res === 'object' && 'queued' in res && res.queued) {
+        queued++
+      } else {
+        created++
+        existingKeys.add(k1)
+        existingKeys.add(k2)
+      }
+    } catch (err) {
+      errors.push(
+        `Row ${i + 1} (${row.ign}): ${err instanceof Error ? err.message : 'Failed'}`
+      )
+    }
+  }
+
+  return { ok: true, created, skipped, queued, errors }
+}
+
+export async function getTeamActivitySummary(days = 7) {
+  if (!isDatabaseConfigured()) {
+    return { pendingReviews: 0, contributors: [] as { email: string; actions: number; lastActionAt: Date | string }[] }
+  }
+  const db = getDb()
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+  const [recentLogs, pendingRows] = await Promise.all([
+    db
+      .select({
+        actorEmail: auditLogs.actorEmail,
+        action: auditLogs.action,
+        createdAt: auditLogs.createdAt,
+      })
+      .from(auditLogs)
+      .where(gte(auditLogs.createdAt, cutoff))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(500),
+    db
+      .select({ id: reviewQueue.id })
+      .from(reviewQueue)
+      .where(eq(reviewQueue.status, 'pending')),
+  ])
+
+  const counts = new Map<string, { email: string; actions: number; lastActionAt: Date }>()
+  for (const log of recentLogs) {
+    const prev = counts.get(log.actorEmail)
+    if (!prev) {
+      counts.set(log.actorEmail, {
+        email: log.actorEmail,
+        actions: 1,
+        lastActionAt: log.createdAt,
+      })
+    } else {
+      prev.actions++
+    }
+  }
+
+  const contributors = Array.from(counts.values()).sort(
+    (a, b) => b.actions - a.actions
+  )
+
+  return {
+    pendingReviews: pendingRows.length,
+    contributors,
+  }
 }

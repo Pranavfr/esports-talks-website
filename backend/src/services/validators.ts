@@ -352,6 +352,7 @@ export const adminUserUpsertSchema = z.object({
     'managing_editor',
     'stats_lead',
     'game_editor',
+    'contributor',
     'writer',
   ]),
   assignedGameIds: z.array(z.string().uuid()).default([]),
@@ -359,6 +360,7 @@ export const adminUserUpsertSchema = z.object({
   customPermissions: z.array(cmsPermissionEnum).default([]),
   revokedPermissions: z.array(cmsPermissionEnum).default([]),
   canPublishDirectly: z.boolean().default(true),
+  requireApproval: z.boolean().default(false),
   isActive: z.boolean().default(true),
 })
 
@@ -519,4 +521,64 @@ export const reviewActionSchema = z.object({
   id: z.string().uuid(),
   decision: z.enum(['approved', 'rejected']),
   reviewNote: z.string().trim().max(500).optional().nullable(),
+})
+
+export const verifyEntitySchema = z.object({
+  entityType: z.enum(['game', 'org', 'player']),
+  id: z.string().uuid(),
+  verified: z.boolean(),
+})
+
+export const changeOwnPasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z
+    .string()
+    .trim()
+    .min(6, 'New password must be at least 6 characters')
+    .max(128),
+})
+
+export const bulkImportOrgsSchema = z.object({
+  skipDuplicates: z.boolean().default(true),
+  sourceUrl: optionalUrlSchema,
+  rows: z
+    .array(
+      z.object({
+        name: z.string().trim().min(2).max(120),
+        shortCode: z.string().trim().min(1).max(16),
+        region: z.string().trim().min(2).max(30).default('IN'),
+        country: z.string().trim().min(2).max(60).default('India'),
+        foundedYear: z.number().int().min(1995).max(2035).optional().nullable(),
+        websiteUrl: optionalUrlSchema,
+        status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
+        aliases: z.array(z.string().trim().min(1)).default([]),
+      })
+    )
+    .min(1, 'Provide at least 1 organization row')
+    .max(200),
+})
+
+export const bulkImportPlayersSchema = z.object({
+  skipDuplicates: z.boolean().default(true),
+  sourceUrl: optionalUrlSchema,
+  rows: z
+    .array(
+      z.object({
+        ign: z.string().trim().min(1).max(60),
+        realName: z.string().trim().max(120).optional().nullable(),
+        gameId: z.string().uuid(),
+        currentOrgId: z.string().uuid().optional().nullable(),
+        nationality: z.string().trim().min(2).max(60).default('India'),
+        role: z.string().trim().min(1).max(60),
+        status: z
+          .enum(['active', 'benched', 'loaned', 'free_agent', 'retired'])
+          .default('active'),
+        baselineElims: z.number().int().min(0).default(0),
+        baselineMatches: z.number().int().min(0).default(0),
+        statsSourceNote: z.string().trim().max(500).optional().nullable(),
+        sourceUrl: optionalUrlSchema,
+      })
+    )
+    .min(1, 'Provide at least 1 player row')
+    .max(200),
 })

@@ -28,6 +28,7 @@ interface AdminMember {
   customPermissions: CmsPermission[]
   revokedPermissions: CmsPermission[]
   canPublishDirectly: boolean
+  requireApproval: boolean
   isActive: boolean
   hasPassword: boolean
 }
@@ -62,7 +63,7 @@ export function TeamManager({
       if (authFilter === 'custom' && !m.hasPassword) return false
       if (authFilter === 'env' && m.hasPassword) return false
       if (gameFilter !== 'all') {
-        if (m.role !== 'game_editor') return false
+        if (m.role !== 'game_editor' && m.role !== 'contributor') return false
         if (!m.allGamesAccess && !m.assignedGameIds.includes(gameFilter)) return false
       }
       if (!q) return true
@@ -94,6 +95,7 @@ export function TeamManager({
   const [customPermissions, setCustomPermissions] = useState<CmsPermission[]>([])
   const [revokedPermissions, setRevokedPermissions] = useState<CmsPermission[]>([])
   const [canPublishDirectly, setCanPublishDirectly] = useState(true)
+  const [requireApproval, setRequireApproval] = useState(false)
   const [isActive, setIsActive] = useState(true)
   const [msg, setMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -111,6 +113,7 @@ export function TeamManager({
     setCustomPermissions([])
     setRevokedPermissions([])
     setCanPublishDirectly(true)
+    setRequireApproval(false)
     setIsActive(true)
     setMsg(null)
     setErrorMsg(null)
@@ -129,6 +132,7 @@ export function TeamManager({
     setCustomPermissions(member.customPermissions ?? [])
     setRevokedPermissions(member.revokedPermissions ?? [])
     setCanPublishDirectly(member.canPublishDirectly)
+    setRequireApproval(Boolean(member.requireApproval) || member.role === 'contributor')
     setIsActive(member.isActive)
     setMsg(null)
     setErrorMsg(null)
@@ -193,11 +197,17 @@ export function TeamManager({
           ...(password.trim().length > 0 ? { password } : {}),
           role,
           assignedGameIds:
-            role === 'game_editor' && !allGamesAccess ? assignedGameIds : [],
-          allGamesAccess: role === 'game_editor' ? allGamesAccess : false,
+            (role === 'game_editor' || role === 'contributor') && !allGamesAccess
+              ? assignedGameIds
+              : [],
+          allGamesAccess:
+            role === 'game_editor' || role === 'contributor'
+              ? allGamesAccess
+              : false,
           customPermissions: role === 'super_admin' ? [] : customPermissions,
           revokedPermissions: role === 'super_admin' ? [] : revokedPermissions,
-          canPublishDirectly,
+          canPublishDirectly: role === 'contributor' ? false : canPublishDirectly,
+          requireApproval: role === 'contributor' ? true : requireApproval,
           isActive,
         }),
       })
@@ -413,7 +423,7 @@ export function TeamManager({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#A79EC2]">
-                {m.role === 'game_editor' && (
+                {(m.role === 'game_editor' || m.role === 'contributor') && (
                   <span>
                     Games:{' '}
                     {m.allGamesAccess ? (
@@ -438,6 +448,11 @@ export function TeamManager({
                 {m.revokedPermissions?.length > 0 && (
                   <span className="text-[#FCA5A5]">
                     -{m.revokedPermissions.length} revoked permission(s)
+                  </span>
+                )}
+                {(m.requireApproval || m.role === 'contributor') && (
+                  <span className="rounded bg-[#422006] px-1.5 py-0.5 text-[10px] font-bold text-[#FDE68A]">
+                    Requires Review Approval
                   </span>
                 )}
                 <span>
@@ -575,9 +590,14 @@ export function TeamManager({
             <select
               value={role}
               onChange={(e) => {
-                setRole(e.target.value as AdminRole)
+                const nextRole = e.target.value as AdminRole
+                setRole(nextRole)
                 setCustomPermissions([])
                 setRevokedPermissions([])
+                if (nextRole === 'contributor') {
+                  setRequireApproval(true)
+                  setCanPublishDirectly(false)
+                }
               }}
               className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
             >
@@ -597,8 +617,8 @@ export function TeamManager({
           {ROLE_DESCRIPTIONS[role].summary}
         </p>
 
-        {/* Game Scope Selector for Game Data Editor */}
-        {role === 'game_editor' && (
+        {/* Game Scope Selector for Game Data Editor or Contributor */}
+        {(role === 'game_editor' || role === 'contributor') && (
           <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#171228] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#F4F1FA]">
@@ -759,11 +779,21 @@ export function TeamManager({
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
-              checked={canPublishDirectly}
+              checked={role === 'contributor' ? true : requireApproval}
+              disabled={role === 'contributor'}
+              onChange={(e) => setRequireApproval(e.target.checked)}
+            />
+            Require Review Queue approval before Players, Orgs, Games &amp;
+            Tournaments go live
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={role === 'contributor' ? false : canPublishDirectly}
+              disabled={role === 'contributor'}
               onChange={(e) => setCanPublishDirectly(e.target.checked)}
             />
-            Can publish articles directly (uncheck to require Managing Editor
-            review)
+            Can publish articles directly
           </label>
           <label className="flex items-center gap-2">
             <input

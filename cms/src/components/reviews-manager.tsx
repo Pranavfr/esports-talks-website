@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Check, Eye, Trash2, X } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
@@ -27,6 +28,7 @@ export function ReviewsManager({
   initialItems: ReviewItem[]
   canDelete?: boolean
 }) {
+  const router = useRouter()
   const [items, setItems] = useState(initialItems)
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [noteById, setNoteById] = useState<Record<string, string>>({})
@@ -64,6 +66,7 @@ export function ReviewsManager({
           : 'Sent back to Drafts.'
       )
       if (inspectItem?.id === id) setInspectItem(null)
+      router.refresh()
     } finally {
       setBusyId(null)
     }
@@ -145,12 +148,16 @@ export function ReviewsManager({
       ) : (
         <div className="space-y-3">
           {visible.map((item) => {
+            const p = item.payload ?? {}
             const title =
-              typeof item.payload?.title === 'string'
-                ? item.payload.title
-                : item.entityType
+              (typeof p.title === 'string' && p.title) ||
+              (typeof p.ign === 'string' && p.ign) ||
+              (typeof p.name === 'string' && p.name) ||
+              (typeof p.shortName === 'string' && p.shortName) ||
+              (typeof p.summary === 'string' && p.summary) ||
+              item.entityType
             const slug =
-              typeof item.payload?.slug === 'string' ? item.payload.slug : ''
+              typeof p.slug === 'string' ? p.slug : ''
             return (
               <div
                 key={item.id}
@@ -180,6 +187,9 @@ export function ReviewsManager({
                     </span>
                     <span className="rounded-md bg-[#1A142D] px-2 py-0.5 text-[11px] font-bold uppercase text-[#C4B5FD]">
                       {item.entityType}
+                    </span>
+                    <span className="rounded-md border border-[#3B315E] bg-[#0B0816] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+                      {item.action}
                     </span>
                     <strong className="font-display text-base text-[#F4F1FA]">
                       {title}

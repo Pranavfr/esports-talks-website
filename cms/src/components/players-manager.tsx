@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, Trash2 } from 'lucide-react'
+import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { BulkImportModal } from '@/components/bulk-import-modal'
+import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
   SocialIconsRow,
@@ -39,6 +41,9 @@ interface PlayerSummary {
   totalElims: number
   matchesPlayed: number
   baselineElims: number
+  isVerified?: boolean
+  createdByEmail?: string | null
+  updatedByEmail?: string | null
 }
 
 export function PlayersManager({
@@ -47,6 +52,8 @@ export function PlayersManager({
   orgs,
   defaultGameId,
   allowedGameIds = null,
+  canEdit = true,
+  canVerify = false,
   canDelete = false,
 }: {
   initialPlayers: PlayerSummary[]
@@ -54,6 +61,8 @@ export function PlayersManager({
   orgs: OrgOption[]
   defaultGameId?: string
   allowedGameIds?: string[] | null
+  canEdit?: boolean
+  canVerify?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -65,7 +74,11 @@ export function PlayersManager({
     defaultGameId ?? (allowedGameIds ? (editableGames[0]?.id ?? 'all') : 'all')
   )
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const pageSize = 24
   const [modalOpen, setModalOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const initialGame =
@@ -121,10 +134,25 @@ export function PlayersManager({
       })
       const data = (await res.json()) as {
         error?: string
+        queued?: boolean
+        message?: string
         player?: PlayerSummary
       }
-      if (!res.ok || !data.player) {
+      if (!res.ok) {
         setMsg(data.error ?? 'Validation error')
+        return
+      }
+      if (data.queued) {
+        setBannerMsg(
+          data.message ?? 'Player submitted to Review Queue for Lead Approval!'
+        )
+        setIgn('')
+        setRealName('')
+        setModalOpen(false)
+        return
+      }
+      if (!data.player) {
+        setMsg('Validation error')
         return
       }
       const g = games.find((x) => x.id === gameId)
@@ -164,8 +192,45 @@ export function PlayersManager({
     return matchesGame && matchesQuery
   })
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage]
+  )
+
+  async function toggleVerifyPlayer(p: PlayerSummary) {
+    const next = !p.isVerified
+    const res = await fetch('/api/verify-entity', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entityType: 'player', id: p.id, verified: next }),
+    })
+    if (res.ok) {
+      setPlayers((prev) =>
+        prev.map((item) => (item.id === p.id ? { ...item, isVerified: next } : item))
+      )
+      setBannerMsg(
+        next ? `Locked "${p.ign}" as Verified.` : `Unlocked "${p.ign}".`
+      )
+    }
+  }
+
   return (
     <div className="space-y-6">
+      {bannerMsg && (
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+          <span>{bannerMsg}</span>
+          <button
+            type="button"
+            onClick={() => setBannerMsg(null)}
+            className="text-[#A79EC2] hover:text-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
         <div className="flex flex-1 flex-wrap items-center gap-3">
@@ -174,7 +239,10 @@ export function PlayersManager({
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
               placeholder="Search player IGN, real name, or org..."
               className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
             />
@@ -182,7 +250,10 @@ export function PlayersManager({
 
           <select
             value={filterGame}
-            onChange={(e) => setFilterGame(e.target.value)}
+            onChange={(e) => {
+              setFilterGame(e.target.value)
+              setPage(1)
+            }}
             className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
           >
             {!allowedGameIds && <option value="all">All Games</option>}
@@ -194,36 +265,56 @@ export function PlayersManager({
           </select>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
             {filtered.length} players
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              setMsg(null)
-              setModalOpen(true)
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Player</span>
-          </button>
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onClick={() => setBulkOpen(true)}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                <span>Bulk Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMsg(null)
+                  setModalOpen(true)
+                }}
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Player</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       {/* Full-width 3-col Players Grid */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((p) => (
+        {paged.map((p) => (
           <div
             key={p.id}
             className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
           >
             <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white">
-                  {p.gameName} · {p.role}
-                </span>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white">
+                    {p.gameName} · {p.role}
+                  </span>
+                  {p.isVerified && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
+                      <ShieldCheck className="h-3 w-3" />
+                      Verified
+                    </span>
+                  )}
+                </div>
                 <span className="font-mono text-xs font-bold text-[#F4F1FA]">
                   {p.totalElims} finishes
                 </span>
@@ -257,11 +348,30 @@ export function PlayersManager({
 
             <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
               <SocialIconsRow socials={p.socials} />
+              {(p.updatedByEmail || p.createdByEmail) && (
+                <p className="truncate text-[10px] text-[#8B82A8]">
+                  Updated by {p.updatedByEmail || p.createdByEmail}
+                </p>
+              )}
               <div className="flex items-center justify-between">
                 <span className="rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#A79EC2]">
                   {p.status.replace('_', ' ')}
                 </span>
                 <div className="flex items-center gap-2">
+                  {canVerify && (
+                    <button
+                      type="button"
+                      onClick={() => toggleVerifyPlayer(p)}
+                      title={p.isVerified ? 'Unlock Verified Record' : 'Verify & Lock Record'}
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs transition ${
+                        p.isVerified
+                          ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
+                          : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                      }`}
+                    >
+                      {p.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                    </button>
+                  )}
                   <Link
                     href={`/players/${p.id}`}
                     className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
@@ -296,6 +406,42 @@ export function PlayersManager({
         ))}
       </div>
 
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
+          <span>
+            Page {safePage} of {totalPages} ({filtered.length} total)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        mode="players"
+        games={editableGames}
+        orgs={orgs}
+        existing={players.map((p) => ({ ign: p.ign, gameId: p.gameId }))}
+        onImported={() => router.refresh()}
+      />
+
       {/* Create Player Modal */}
       <ModalDialog
         open={modalOpen}
@@ -328,6 +474,8 @@ export function PlayersManager({
           onSubmit={onSubmit}
           className="space-y-4"
         >
+          <DuplicateWarningBanner type="player" query={ign || realName} />
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -410,6 +558,8 @@ export function PlayersManager({
               </select>
             </div>
           </div>
+
+          <DuplicateWarningBanner type="player" query={ign || realName} />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

@@ -3,8 +3,10 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, Trash2 } from 'lucide-react'
+import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { BulkImportModal } from '@/components/bulk-import-modal'
+import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
   SocialIconsRow,
@@ -26,19 +28,30 @@ interface OrgSummary {
   aliases: { id: string; aliasName: string }[]
   teams: { id: string; name: string; tag: string; gameName: string }[]
   playerCount: number
+  isVerified?: boolean
+  createdByEmail?: string | null
+  updatedByEmail?: string | null
 }
 
 export function OrgsManager({
   initialOrgs,
+  canEdit = true,
+  canVerify = false,
   canDelete = false,
 }: {
   initialOrgs: OrgSummary[]
+  canEdit?: boolean
+  canVerify?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
   const [orgs, setOrgs] = useState(initialOrgs)
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const pageSize = 24
   const [modalOpen, setModalOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const [name, setName] = useState('')
@@ -63,6 +76,30 @@ export function OrgsManager({
         o.country.toLowerCase().includes(q)
     )
   }, [orgs, search])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage]
+  )
+
+  async function toggleVerifyOrg(o: OrgSummary) {
+    const next = !o.isVerified
+    const res = await fetch('/api/verify-entity', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entityType: 'org', id: o.id, verified: next }),
+    })
+    if (res.ok) {
+      setOrgs((prev) =>
+        prev.map((item) => (item.id === o.id ? { ...item, isVerified: next } : item))
+      )
+      setBannerMsg(
+        next ? `Locked "${o.name}" as Verified.` : `Unlocked "${o.name}".`
+      )
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -92,10 +129,26 @@ export function OrgsManager({
       })
       const data = (await res.json()) as {
         error?: string
+        queued?: boolean
+        message?: string
         org?: { id: string; slug: string; name: string; shortCode: string }
       }
-      if (!res.ok || !data.org) {
+      if (!res.ok) {
         setMsg(data.error ?? 'Failed to save organization')
+        return
+      }
+      if (data.queued) {
+        setBannerMsg(
+          data.message ??
+            'Organization submitted to Review Queue for Lead Approval!'
+        )
+        setName('')
+        setShortCode('')
+        setModalOpen(false)
+        return
+      }
+      if (!data.org) {
+        setMsg('Failed to save organization')
         return
       }
       setOrgs((prev) => [
@@ -128,6 +181,19 @@ export function OrgsManager({
 
   return (
     <div className="space-y-6">
+      {bannerMsg && (
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+          <span>{bannerMsg}</span>
+          <button
+            type="button"
+            onClick={() => setBannerMsg(null)}
+            className="text-[#A79EC2] hover:text-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
         <div className="relative min-w-[240px] flex-1 max-w-md">
@@ -135,27 +201,42 @@ export function OrgsManager({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
             placeholder="Search organizations by name, tag, or country..."
             className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 font-mono text-xs font-semibold text-[#A79EC2]">
             {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              setMsg(null)
-              setModalOpen(true)
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Organization</span>
-          </button>
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onClick={() => setBulkOpen(true)}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                <span>Bulk Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMsg(null)
+                  setModalOpen(true)
+                }}
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Organization</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -173,16 +254,24 @@ export function OrgsManager({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((o) => (
+          {paged.map((o) => (
             <div
               key={o.id}
               className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
-                    [{o.shortCode}]
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
+                      [{o.shortCode}]
+                    </span>
+                    {o.isVerified && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
+                        <ShieldCheck className="h-3 w-3" />
+                        Verified
+                      </span>
+                    )}
+                  </div>
                   <span className="truncate text-[11px] font-medium text-[#A79EC2]">
                     {o.country} · {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
                   </span>
@@ -236,13 +325,35 @@ export function OrgsManager({
 
                 <SocialIconsRow socials={o.socials} />
 
+                {(o.updatedByEmail || o.createdByEmail) && (
+                  <p className="truncate text-[10px] text-[#8B82A8]">
+                    Updated by {o.updatedByEmail || o.createdByEmail}
+                  </p>
+                )}
+
                 <div className="flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
-                  <Link
-                    href={`/orgs/${o.id}`}
-                    className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
-                  >
-                    Manage Rosters →
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/orgs/${o.id}`}
+                      className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                    >
+                      Manage Rosters →
+                    </Link>
+                    {canVerify && (
+                      <button
+                        type="button"
+                        onClick={() => toggleVerifyOrg(o)}
+                        title={o.isVerified ? 'Unlock Verified Org' : 'Verify & Lock Org'}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border text-xs transition ${
+                          o.isVerified
+                            ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
+                            : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                        }`}
+                      >
+                        {o.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                      </button>
+                    )}
+                  </div>
                   {canDelete && (
                     <button
                       type="button"
@@ -268,6 +379,40 @@ export function OrgsManager({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        mode="orgs"
+        existing={orgs.map((o) => ({ name: o.name, shortCode: o.shortCode }))}
+        onImported={() => router.refresh()}
+      />
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
+          <span>
+            Page {safePage} of {totalPages} ({filtered.length} total)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
 
@@ -299,6 +444,8 @@ export function OrgsManager({
         }
       >
         <form id="create-org-form" onSubmit={onSubmit} className="space-y-4">
+          <DuplicateWarningBanner type="org" query={name || shortCode} />
+
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Organization Name

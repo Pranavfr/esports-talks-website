@@ -178,10 +178,23 @@ export function TournamentsManager({
       })
       const data = (await res.json()) as {
         error?: string
+        queued?: boolean
+        message?: string
         tournament?: TournamentSummary
       }
-      if (!res.ok || !data.tournament) {
+      if (!res.ok) {
         setMsg(data.error ?? 'Failed to save tournament')
+        return
+      }
+      if (data.queued) {
+        setMsg(
+          data.message ??
+            'Submitted to Review Queue! A Lead will approve it to go live.'
+        )
+        return
+      }
+      if (!data.tournament) {
+        setMsg('Failed to save tournament')
         return
       }
       const g = games.find((x) => x.id === gameId)

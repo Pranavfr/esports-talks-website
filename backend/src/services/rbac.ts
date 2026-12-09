@@ -3,6 +3,7 @@ export type AdminRole =
   | 'managing_editor'
   | 'stats_lead'
   | 'game_editor'
+  | 'contributor'
   | 'writer'
 
 export type CmsPermission =
@@ -163,6 +164,7 @@ export interface AdminActor {
   customPermissions?: CmsPermission[]
   revokedPermissions?: CmsPermission[]
   canPublishDirectly: boolean
+  requireApproval?: boolean
 }
 
 export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
@@ -210,6 +212,14 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_rankings',
     'manage_streams',
   ],
+  contributor: [
+    'manage_orgs',
+    'manage_teams',
+    'manage_players',
+    'manage_creators',
+    'manage_tournaments',
+    'manage_player_stats',
+  ],
   writer: ['manage_articles'],
 }
 
@@ -240,10 +250,16 @@ export function canAccessGame(
   actor: AdminActor,
   gameId?: string | null
 ): boolean {
-  if (actor.role !== 'game_editor') return true
+  if (actor.role !== 'game_editor' && actor.role !== 'contributor') return true
   if (actor.allGamesAccess) return true
   if (!gameId) return true
   return actor.assignedGameIds.includes(gameId)
+}
+
+export function requiresApprovalQueue(actor: AdminActor): boolean {
+  if (actor.role === 'super_admin') return false
+  if (actor.requireApproval) return true
+  return actor.role === 'contributor'
 }
 
 export function assertPermission(
@@ -286,6 +302,11 @@ export const ROLE_DESCRIPTIONS: Record<
     label: 'Game Data Editor (Game-Scoped or All Games)',
     summary:
       'Manages teams, players, transfers, tournaments, stats, and Org Content Creators/Streamers for assigned games or all games.',
+  },
+  contributor: {
+    label: 'Data Contributor (Approval Required)',
+    summary:
+      'Submits new Players, Orgs, Rostermania moves, Creators, and Tournaments to the Review Queue for a Lead to approve before going live.',
   },
   writer: {
     label: 'Newsroom Writer',

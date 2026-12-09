@@ -32,6 +32,9 @@ export default async function CmsGamesPage() {
       <GamesManager
         initialGames={games}
         initialTiers={tiers}
+        canManageGames={hasPermission(actor, 'manage_games')}
+        canManageTiers={hasPermission(actor, 'manage_tiers')}
+        canVerify={hasPermission(actor, 'lock_verified')}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

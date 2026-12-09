@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import { Outfit, Inter, JetBrains_Mono } from 'next/font/google'
 import { getCmsActor } from '@/lib/auth'
+import {
+  getEffectivePermissions,
+  requiresApprovalQueue,
+} from '@esportstalks/backend/rbac'
 import { CmsLayoutFrame } from '@/components/cms-layout-frame'
 import './globals.css'
 
@@ -49,7 +53,16 @@ export default async function CmsRootLayout({
         suppressHydrationWarning
       >
         <CmsLayoutFrame
-          actor={actor ? { email: actor.email, role: actor.role } : null}
+          actor={
+            actor
+              ? {
+                  email: actor.email,
+                  role: actor.role,
+                  permissions: getEffectivePermissions(actor),
+                  requireApproval: requiresApprovalQueue(actor),
+                }
+              : null
+          }
           siteUrl={siteUrl}
         >
           {children}

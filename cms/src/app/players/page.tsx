@@ -50,6 +50,8 @@ export default async function CmsPlayersPage({
         orgs={orgs}
         defaultGameId={gameId}
         allowedGameIds={allowedGameIds}
+        canEdit={hasPermission(actor, 'manage_players')}
+        canVerify={hasPermission(actor, 'lock_verified')}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

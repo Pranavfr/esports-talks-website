@@ -71,6 +71,9 @@ export const games = pgTable('games', {
     }),
   sortOrder: integer('sort_order').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
+  isVerified: boolean('is_verified').notNull().default(false),
+  createdByEmail: text('created_by_email'),
+  updatedByEmail: text('updated_by_email'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -93,6 +96,9 @@ export const orgs = pgTable('orgs', {
   websiteUrl: text('website_url'),
   socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
   status: text('status').notNull().default('active'), // active | inactive | disbanded
+  isVerified: boolean('is_verified').notNull().default(false),
+  createdByEmail: text('created_by_email'),
+  updatedByEmail: text('updated_by_email'),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -180,6 +186,9 @@ export const players = pgTable('players', {
   totalElims: integer('total_elims').notNull().default(0),
   matchesPlayed: integer('matches_played').notNull().default(0),
 
+  isVerified: boolean('is_verified').notNull().default(false),
+  createdByEmail: text('created_by_email'),
+  updatedByEmail: text('updated_by_email'),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()

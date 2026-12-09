@@ -20,6 +20,8 @@ export function DashboardWorkspace({
   articles,
   games,
   counts,
+  canReview = false,
+  contributors = [],
 }: {
   articles: DemoArticle[]
   games: GameSummary[]
@@ -30,7 +32,10 @@ export function DashboardWorkspace({
     tournaments: number
     articles: number
     media: number
+    pendingReviews?: number
   }
+  canReview?: boolean
+  contributors?: { email: string; actions: number }[]
 }) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<StatusTab>('all')
@@ -186,7 +191,7 @@ export function DashboardWorkspace({
       </div>
 
       {/* Compact Metrics Strip */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
         {[
           { label: 'Articles', value: counts.articles, href: '/news' },
           { label: 'Tournaments', value: counts.tournaments, href: '/tournaments' },
@@ -194,6 +199,11 @@ export function DashboardWorkspace({
           { label: 'Organizations', value: counts.orgs, href: '/orgs' },
           { label: 'Games', value: counts.games, href: '/games' },
           { label: 'Media Assets', value: counts.media, href: '/media' },
+          {
+            label: 'Pending Reviews',
+            value: counts.pendingReviews ?? 0,
+            href: canReview ? '/reviews' : '/',
+          },
         ].map((m) => (
           <Link
             key={m.label}
@@ -545,6 +555,44 @@ export function DashboardWorkspace({
                 Open studio rundown
               </button>
             </div>
+          </div>
+
+          {/* Team Output Tracker (Last 7 Days) */}
+          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
+                Team Activity (7d)
+              </h3>
+              {canReview && (
+                <Link
+                  href="/reviews"
+                  className="rounded-md bg-[#1A142D] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
+                >
+                  {counts.pendingReviews ?? 0} pending
+                </Link>
+              )}
+            </div>
+            {contributors.length === 0 ? (
+              <p className="mt-3 text-xs text-[#A79EC2]">
+                No logged CMS edits in the last 7 days.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {contributors.slice(0, 6).map((c) => (
+                  <div
+                    key={c.email}
+                    className="flex items-center justify-between rounded-lg border border-[#3B315E]/70 bg-[#0B0816] px-3 py-2 text-xs"
+                  >
+                    <span className="truncate font-medium text-[#F4F1FA]">
+                      {c.email}
+                    </span>
+                    <span className="ml-2 shrink-0 rounded bg-[#1A142D] px-2 py-0.5 font-mono font-bold text-[#C4B5FD]">
+                      {c.actions}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

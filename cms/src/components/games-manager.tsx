@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Lock, Pencil, Plus, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
@@ -26,6 +27,9 @@ interface GameItem {
   teamCount: number
   playerCount: number
   tournamentCount: number
+  isVerified?: boolean
+  createdByEmail?: string | null
+  updatedByEmail?: string | null
 }
 
 interface TierItem {
@@ -41,10 +45,16 @@ interface TierItem {
 export function GamesManager({
   initialGames,
   initialTiers,
+  canManageGames = true,
+  canManageTiers = true,
+  canVerify = false,
   canDelete = false,
 }: {
   initialGames: GameItem[]
   initialTiers: TierItem[]
+  canManageGames?: boolean
+  canManageTiers?: boolean
+  canVerify?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -75,6 +85,7 @@ export function GamesManager({
   )
   const [savingGame, setSavingGame] = useState(false)
   const [gameMsg, setGameMsg] = useState<string | null>(null)
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null)
 
   // Tier modal & form state
   const [tierModalOpen, setTierModalOpen] = useState(false)
@@ -181,11 +192,24 @@ export function GamesManager({
       })
       const data = (await res.json()) as {
         ok?: boolean
+        queued?: boolean
+        message?: string
         error?: string
         game?: GameItem
       }
-      if (!res.ok || !data.game) {
+      if (!res.ok) {
         setGameMsg(data.error ?? 'Failed to save game')
+        return
+      }
+      if (data.queued) {
+        setBannerMsg(
+          data.message ?? 'Game submitted to Review Queue for Lead Approval!'
+        )
+        setGameModalOpen(false)
+        return
+      }
+      if (!data.game) {
+        setGameMsg('Failed to save game')
         return
       }
       const prevGame = games.find((x) => x.id === data.game!.id)
@@ -240,8 +264,38 @@ export function GamesManager({
 
   const sortedTiers = [...tiers].sort((a, b) => a.sortOrder - b.sortOrder)
 
+  async function toggleVerifyGame(g: GameItem) {
+    const next = !g.isVerified
+    const res = await fetch('/api/verify-entity', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entityType: 'game', id: g.id, verified: next }),
+    })
+    if (res.ok) {
+      setGames((prev) =>
+        prev.map((item) => (item.id === g.id ? { ...item, isVerified: next } : item))
+      )
+      setBannerMsg(
+        next ? `Locked "${g.name}" as Verified.` : `Unlocked "${g.name}".`
+      )
+    }
+  }
+
   return (
     <div className="space-y-6">
+      {bannerMsg && (
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+          <span>{bannerMsg}</span>
+          <button
+            type="button"
+            onClick={() => setBannerMsg(null)}
+            className="text-[#A79EC2] hover:text-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Tab Bar + Action CTA */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6 py-2">
         <div className="flex items-center gap-6">
@@ -296,27 +350,31 @@ export function GamesManager({
 
         <div className="py-2">
           {activeTab === 'games' ? (
-            <button
-              type="button"
-              onClick={openNewGameModal}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Game</span>
-            </button>
+            canManageGames && (
+              <button
+                type="button"
+                onClick={openNewGameModal}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Game</span>
+              </button>
+            )
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setTierOrder(tiers.length + 1)
-                setTierMsg(null)
-                setTierModalOpen(true)
-              }}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Tier</span>
-            </button>
+            canManageTiers && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTierOrder(tiers.length + 1)
+                  setTierMsg(null)
+                  setTierModalOpen(true)
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Tier</span>
+              </button>
+            )
           )}
         </div>
       </div>
@@ -347,7 +405,7 @@ export function GamesManager({
                       <h2 className="font-display text-lg font-bold leading-snug text-[#F4F1FA]">
                         {g.name}
                       </h2>
-                      <div className="mt-1 flex items-center gap-2">
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-md bg-[#1A142D] px-2 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
                           <span
                             className="h-2 w-2 rounded-full"
@@ -358,6 +416,12 @@ export function GamesManager({
                         <span className="text-[11px] font-medium text-[#A79EC2]">
                           {g.regionFocus}
                         </span>
+                        {g.isVerified && (
+                          <span className="inline-flex items-center gap-1 rounded bg-[#123828] px-1.5 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
+                            <ShieldCheck className="h-3 w-3" />
+                            Verified
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -410,15 +474,37 @@ export function GamesManager({
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#3B315E] pt-4">
-                <button
-                  type="button"
-                  onClick={() => loadGameForEdit(g)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
-                >
-                  <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
-                  <span>Edit</span>
-                </button>
+              {(g.updatedByEmail || g.createdByEmail) && (
+                <p className="mt-3 truncate text-[10px] text-[#8B82A8]">
+                  Updated by {g.updatedByEmail || g.createdByEmail}
+                </p>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#3B315E] pt-4">
+                {canManageGames && (
+                  <button
+                    type="button"
+                    onClick={() => loadGameForEdit(g)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                    <span>Edit</span>
+                  </button>
+                )}
+                {canVerify && (
+                  <button
+                    type="button"
+                    onClick={() => toggleVerifyGame(g)}
+                    title={g.isVerified ? 'Unlock Verified Game' : 'Verify & Lock Game'}
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition ${
+                      g.isVerified
+                        ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
+                        : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                    }`}
+                  >
+                    {g.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                  </button>
+                )}
                 <Link
                   href={`/players?gameId=${g.id}`}
                   className="inline-flex h-10 items-center rounded-lg bg-[#6B2CD9] px-3 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
@@ -556,6 +642,12 @@ export function GamesManager({
         }
       >
         <form id="game-form" onSubmit={submitGame} className="space-y-4">
+          <DuplicateWarningBanner
+            type="game"
+            query={name || shortName}
+            excludeId={editingGameId}
+          />
+
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
               Full Game Name

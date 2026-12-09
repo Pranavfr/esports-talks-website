@@ -8,7 +8,12 @@ export function CmsLayoutFrame({
   siteUrl = 'http://localhost:3000',
   children,
 }: {
-  actor: { email: string; role?: string } | null
+  actor: {
+    email: string
+    role?: string
+    permissions?: string[]
+    requireApproval?: boolean
+  } | null
   siteUrl?: string
   children: React.ReactNode
 }) {
@@ -19,7 +24,13 @@ export function CmsLayoutFrame({
   }
 
   return (
-    <CmsShell email={actor.email} role={actor.role} siteUrl={siteUrl}>
+    <CmsShell
+      email={actor.email}
+      role={actor.role}
+      permissions={actor.permissions}
+      requireApproval={actor.requireApproval}
+      siteUrl={siteUrl}
+    >
       {children}
     </CmsShell>
   )

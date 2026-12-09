@@ -138,9 +138,22 @@ export function CreatorsManager({
           sourceUrl: sourceUrl || null,
         }),
       })
-      const data = (await res.json()) as { error?: string }
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
       if (!res.ok) {
         setErrorMsg(data.error ?? 'Failed to save creator')
+        return
+      }
+      if (data.queued) {
+        setErrorMsg(null)
+        alert(
+          data.message ??
+            'Creator submitted to Review Queue for Lead Approval!'
+        )
+        setModalOpen(false)
         return
       }
       const listRes = await fetch('/api/creators')

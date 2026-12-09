@@ -128,12 +128,13 @@ export const adminUsers = pgTable('admin_users', {
   email: text('email').notNull().unique(),
   displayName: text('display_name').notNull(),
   passwordHash: text('password_hash'),
-  role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | writer
+  role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | contributor | writer
   assignedGameIds: jsonb('assigned_game_ids').$type<string[]>().notNull().default([]),
   allGamesAccess: boolean('all_games_access').notNull().default(false),
   customPermissions: jsonb('custom_permissions').$type<string[]>().notNull().default([]),
   revokedPermissions: jsonb('revoked_permissions').$type<string[]>().notNull().default([]),
   canPublishDirectly: boolean('can_publish_directly').notNull().default(true),
+  requireApproval: boolean('require_approval').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })

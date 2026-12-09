@@ -27,6 +27,8 @@ export default async function CmsOrgsPage() {
       </div>
       <OrgsManager
         initialOrgs={orgs}
+        canEdit={hasPermission(actor, 'manage_orgs')}
+        canVerify={hasPermission(actor, 'lock_verified')}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>
