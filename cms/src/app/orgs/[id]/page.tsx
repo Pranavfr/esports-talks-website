@@ -20,6 +20,14 @@ export default async function CmsOrgDetailPage({
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
+  if (!hasPermission(actor, 'manage_orgs') && !hasPermission(actor, 'manage_teams')) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+        Access denied: your role does not have organization or roster permissions.
+      </div>
+    )
+  }
+
   const { id } = await params
   const [org, games, allPlayers, allCreators] = await Promise.all([
     getOrgById(id),

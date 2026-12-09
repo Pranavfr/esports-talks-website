@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Eye, Trash2, X } from 'lucide-react'
+import { Check, Eye, Search, Trash2, X } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface ReviewItem {
@@ -31,6 +31,8 @@ export function ReviewsManager({
   const router = useRouter()
   const [items, setItems] = useState(initialItems)
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
+  const [entityFilter, setEntityFilter] = useState('all')
+  const [search, setSearch] = useState('')
   const [noteById, setNoteById] = useState<Record<string, string>>({})
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -91,10 +93,33 @@ export function ReviewsManager({
     },
   ]
 
+  const entityTypes = useMemo(
+    () => Array.from(new Set(items.map((i) => i.entityType))).sort(),
+    [items]
+  )
+
   const visible = useMemo(() => {
-    if (activeTab === 'all') return items
-    return items.filter((i) => i.status === activeTab)
-  }, [items, activeTab])
+    const q = search.trim().toLowerCase()
+    return items.filter((i) => {
+      if (activeTab !== 'all' && i.status !== activeTab) return false
+      if (entityFilter !== 'all' && i.entityType !== entityFilter) return false
+      if (!q) return true
+      const p = i.payload ?? {}
+      const label =
+        (typeof p.title === 'string' && p.title) ||
+        (typeof p.ign === 'string' && p.ign) ||
+        (typeof p.name === 'string' && p.name) ||
+        (typeof p.shortName === 'string' && p.shortName) ||
+        (typeof p.summary === 'string' && p.summary) ||
+        ''
+      return (
+        i.submittedByEmail.toLowerCase().includes(q) ||
+        i.entityType.toLowerCase().includes(q) ||
+        label.toLowerCase().includes(q) ||
+        (i.sourceUrl ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [items, activeTab, entityFilter, search])
 
   return (
     <div className="space-y-6">
@@ -136,6 +161,44 @@ export function ReviewsManager({
           <span className="rounded-md bg-[#123828] px-3 py-1.5 text-xs font-semibold text-[#6EE7B7]">
             {statusMsg}
           </span>
+        )}
+      </div>
+
+      {/* Entity Type + Submitter Filter Row */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+        <div className="relative min-w-[220px] flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by submitter email, name/IGN, or source..."
+            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-3 text-xs text-[#F4F1FA]"
+          />
+        </div>
+        <select
+          value={entityFilter}
+          onChange={(e) => setEntityFilter(e.target.value)}
+          className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+        >
+          <option value="all">All Entity Types</option>
+          {entityTypes.map((et) => (
+            <option key={et} value={et}>
+              {et}
+            </option>
+          ))}
+        </select>
+        {(search.trim() || entityFilter !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('')
+              setEntityFilter('all')
+            }}
+            className="h-10 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:text-white"
+          >
+            Clear
+          </button>
         )}
       </div>
 

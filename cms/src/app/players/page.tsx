@@ -26,7 +26,8 @@ export default async function CmsPlayersPage({
   ])
 
   const allowedGameIds =
-    actor.role === 'game_editor' && !actor.allGamesAccess
+    (actor.role === 'game_editor' || actor.role === 'contributor') &&
+    !actor.allGamesAccess
       ? actor.assignedGameIds
       : null
 
@@ -52,6 +53,7 @@ export default async function CmsPlayersPage({
         allowedGameIds={allowedGameIds}
         canEdit={hasPermission(actor, 'manage_players')}
         canVerify={hasPermission(actor, 'lock_verified')}
+        canArchive={hasPermission(actor, 'archive_entity')}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

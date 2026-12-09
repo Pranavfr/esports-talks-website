@@ -36,6 +36,7 @@ import {
   deleteTransfer,
   findDuplicateCandidates,
   globalCmsSearch,
+  listArchivedEntities,
   listCreatorsAll,
   listLiveStreamsAdmin,
   listRankingsAdmin,
@@ -178,6 +179,29 @@ cmsApi.post('/revalidate', async (c) => {
     '/bgmi/transfers',
   ])
   return c.json(result)
+})
+
+cmsApi.get('/archive', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const typeParam = c.req.query('entityType')
+    const validType =
+      typeParam === 'org' ||
+      typeParam === 'team' ||
+      typeParam === 'player' ||
+      typeParam === 'creator' ||
+      typeParam === 'tournament'
+        ? typeParam
+        : undefined
+    const items = await listArchivedEntities(actor, validType)
+    return c.json({ items })
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      403
+    )
+  }
 })
 
 cmsApi.post('/archive', async (c) => {

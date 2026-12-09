@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Eye, Search } from 'lucide-react'
+import { ModalDialog } from '@/components/ui/modal-dialog'
 
 export interface AuditLogRow {
   id: string
@@ -9,6 +10,8 @@ export interface AuditLogRow {
   action: string
   entityType: string
   entityId: string | null
+  beforeData?: Record<string, unknown> | null
+  afterData?: Record<string, unknown> | null
   createdAt: Date | string
 }
 
@@ -20,6 +23,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
   const [entityFilter, setEntityFilter] = useState('all')
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all')
   const [referenceNow, setReferenceNow] = useState(0)
+  const [inspectLog, setInspectLog] = useState<AuditLogRow | null>(null)
   const [pageSize, setPageSize] = useState<number>(25)
 
   const actors = useMemo(() => {
@@ -229,13 +233,14 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
               <th className="px-4 py-3.5">Actor</th>
               <th className="px-4 py-3.5">Action</th>
               <th className="px-4 py-3.5">Entity</th>
+              <th className="px-4 py-3.5 text-right">Details</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#3B315E]">
             {visibleLogs.length === 0 ? (
               <tr>
                 <td
-                  colSpan={4}
+                  colSpan={5}
                   className="px-4 py-10 text-center text-xs text-[#A79EC2]"
                 >
                   No audit logs match the selected filters.
@@ -259,6 +264,20 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
                     {log.entityType}
                     {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
                   </td>
+                  <td className="px-4 py-3 text-right">
+                    {log.beforeData || log.afterData ? (
+                      <button
+                        type="button"
+                        onClick={() => setInspectLog(log)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>Diff</span>
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-[#7E749E]">—</span>
+                    )}
+                  </td>
                 </tr>
               ))
             )}
@@ -277,6 +296,54 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
           </button>
         </div>
       )}
+
+      <ModalDialog
+        open={Boolean(inspectLog)}
+        onClose={() => setInspectLog(null)}
+        title={`Audit Event: ${inspectLog?.action ?? ''}`}
+        subtitle={
+          inspectLog
+            ? `${inspectLog.actorEmail} · ${inspectLog.entityType}${
+                inspectLog.entityId ? ` (${inspectLog.entityId})` : ''
+              }`
+            : undefined
+        }
+        maxWidth="max-w-3xl"
+        footer={
+          <button
+            type="button"
+            onClick={() => setInspectLog(null)}
+            className="h-10 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white hover:bg-[#5A22BD]"
+          >
+            Close
+          </button>
+        }
+      >
+        {inspectLog && (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase text-[#FCA5A5]">
+                Before Change
+              </p>
+              <pre className="max-h-80 overflow-auto rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 font-mono text-[11px] text-[#F4F1FA]">
+                {inspectLog.beforeData
+                  ? JSON.stringify(inspectLog.beforeData, null, 2)
+                  : 'null (New Record)'}
+              </pre>
+            </div>
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase text-[#6EE7B7]">
+                After Change
+              </p>
+              <pre className="max-h-80 overflow-auto rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 font-mono text-[11px] text-[#F4F1FA]">
+                {inspectLog.afterData
+                  ? JSON.stringify(inspectLog.afterData, null, 2)
+                  : 'null (Deleted)'}
+              </pre>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   )
 }

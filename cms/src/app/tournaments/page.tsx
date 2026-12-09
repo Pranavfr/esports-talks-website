@@ -31,7 +31,8 @@ export default async function CmsTournamentsPage({
     ])
 
   const allowedGameIds =
-    actor.role === 'game_editor' && !actor.allGamesAccess
+    (actor.role === 'game_editor' || actor.role === 'contributor') &&
+    !actor.allGamesAccess
       ? actor.assignedGameIds
       : null
 
@@ -57,6 +58,7 @@ export default async function CmsTournamentsPage({
         matchEntryTournaments={matchEntryTournaments}
         defaultGameId={gameId}
         allowedGameIds={allowedGameIds}
+        canArchive={hasPermission(actor, 'archive_entity')}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

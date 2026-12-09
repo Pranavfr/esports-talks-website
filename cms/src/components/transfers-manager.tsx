@@ -194,9 +194,23 @@ export function TransfersManager({
           postToTransfers,
         }),
       })
-      const data = (await res.json()) as { error?: string }
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
       if (!res.ok) {
         setErrorMsg(data.error ?? 'Failed to execute roster move')
+        return
+      }
+      if (data.queued) {
+        setSuccessMsg(
+          data.message ??
+            `Roster move for ${selectedPlayer.ign} submitted to Review Queue for Lead Approval!`
+        )
+        setSummary('')
+        setSourceUrl('')
+        setOpenModal(false)
         return
       }
 

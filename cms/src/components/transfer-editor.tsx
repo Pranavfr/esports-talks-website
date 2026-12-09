@@ -33,9 +33,17 @@ export function TransferEditor({
         sourceUrl: sourceUrl || null,
       }),
     })
-    const data = (await res.json()) as { error?: string }
+    const data = (await res.json()) as {
+      error?: string
+      queued?: boolean
+      message?: string
+    }
     setStatusMsg(
-      res.ok ? 'Transfer recorded & roster updated!' : data.error ?? 'Failed'
+      !res.ok
+        ? data.error ?? 'Failed'
+        : data.queued
+          ? data.message ?? 'Transfer submitted to Review Queue for Lead Approval!'
+          : 'Transfer recorded & roster updated!'
     )
   }
 

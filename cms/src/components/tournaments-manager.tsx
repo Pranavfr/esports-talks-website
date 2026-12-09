@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Plus, Search, Trophy, Award, Crosshair, Trash2 } from 'lucide-react'
 import { MatchEntryEditor } from './match-entry-editor'
+import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
@@ -49,6 +50,7 @@ export function TournamentsManager({
   matchEntryTournaments,
   defaultGameId,
   allowedGameIds = null,
+  canArchive = false,
   canDelete = false,
 }: {
   initialTournaments: TournamentSummary[]
@@ -58,6 +60,7 @@ export function TournamentsManager({
   matchEntryTournaments: DemoTournament[]
   defaultGameId?: string
   allowedGameIds?: string[] | null
+  canArchive?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -301,7 +304,8 @@ export function TournamentsManager({
           </button>
         </div>
 
-        <div className="py-2">
+        <div className="flex items-center gap-2 py-2">
+          {canArchive && <ArchivedEntitiesButton entityType="tournament" />}
           <button
             type="button"
             onClick={() => {

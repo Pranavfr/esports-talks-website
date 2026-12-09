@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { ImageUploadField } from '@/components/image-upload-field'
@@ -54,6 +55,7 @@ export function PlayersManager({
   allowedGameIds = null,
   canEdit = true,
   canVerify = false,
+  canArchive = false,
   canDelete = false,
 }: {
   initialPlayers: PlayerSummary[]
@@ -63,6 +65,7 @@ export function PlayersManager({
   allowedGameIds?: string[] | null
   canEdit?: boolean
   canVerify?: boolean
+  canArchive?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -269,6 +272,7 @@ export function PlayersManager({
           <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
             {filtered.length} players
           </span>
+          {canArchive && <ArchivedEntitiesButton entityType="player" />}
           {canEdit && (
             <>
               <button

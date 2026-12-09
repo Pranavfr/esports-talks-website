@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { ImageUploadField } from '@/components/image-upload-field'
@@ -37,11 +38,13 @@ export function OrgsManager({
   initialOrgs,
   canEdit = true,
   canVerify = false,
+  canArchive = false,
   canDelete = false,
 }: {
   initialOrgs: OrgSummary[]
   canEdit?: boolean
   canVerify?: boolean
+  canArchive?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -214,6 +217,7 @@ export function OrgsManager({
           <span className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 font-mono text-xs font-semibold text-[#A79EC2]">
             {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
           </span>
+          {canArchive && <ArchivedEntitiesButton entityType="org" />}
           {canEdit && (
             <>
               <button

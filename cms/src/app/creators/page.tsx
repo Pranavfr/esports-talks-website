@@ -48,6 +48,7 @@ export default async function CmsCreatorsPage() {
         initialCreators={creators}
         orgs={orgs}
         games={games}
+        canArchive={hasPermission(actor, 'archive_entity')}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

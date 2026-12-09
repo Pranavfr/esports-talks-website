@@ -310,11 +310,23 @@ export function OrgDetailManager({
         socials: orgSocials,
       }),
     })
-    const data = (await res.json()) as { error?: string }
-    setOrgSaveMsg(
-      res.ok ? 'Organization updated! Reloading...' : data.error ?? 'Failed'
-    )
-    if (res.ok) window.location.reload()
+    const data = (await res.json()) as {
+      error?: string
+      queued?: boolean
+      message?: string
+    }
+    if (!res.ok) {
+      setOrgSaveMsg(data.error ?? 'Failed')
+      return
+    }
+    if (data.queued) {
+      setOrgSaveMsg(
+        data.message ?? 'Organization update submitted to Review Queue for Lead Approval!'
+      )
+      return
+    }
+    setOrgSaveMsg('Organization updated! Reloading...')
+    window.location.reload()
   }
 
   async function onArchiveEntity(
@@ -330,7 +342,8 @@ export function OrgDetailManager({
     })
     if (res.ok) {
       if (entityType === 'org') {
-        window.location.href = '/orgs'
+        router.push('/orgs')
+        router.refresh()
       } else {
         window.location.reload()
       }
@@ -346,6 +359,7 @@ export function OrgDetailManager({
     setTeamMsg(null)
     setAddingTeam(true)
     try {
+      let queuedCount = 0
       for (const gameId of selectedGameIds) {
         const res = await fetch('/api/teams', {
           method: 'POST',
@@ -357,11 +371,22 @@ export function OrgDetailManager({
             tag: teamTag,
           }),
         })
-        const data = (await res.json()) as { error?: string }
+        const data = (await res.json()) as {
+          error?: string
+          queued?: boolean
+          message?: string
+        }
         if (!res.ok) {
           setTeamMsg(data.error ?? 'Failed to add game')
           return
         }
+        if (data.queued) queuedCount++
+      }
+      if (queuedCount > 0) {
+        setTeamMsg(
+          `Submitted ${queuedCount} roster request(s) to Review Queue for Lead Approval!`
+        )
+        return
       }
       window.location.reload()
     } finally {
@@ -394,9 +419,20 @@ export function OrgDetailManager({
           postToTransfers: true,
         }),
       })
-      const data = (await res.json()) as { error?: string }
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
       if (!res.ok) {
         setAssignMsg(data.error ?? 'Failed to add player')
+        return
+      }
+      if (data.queued) {
+        setAssignMsg(
+          data.message ??
+            'Roster assignment submitted to Review Queue for Lead Approval!'
+        )
         return
       }
       window.location.reload()
@@ -427,9 +463,20 @@ export function OrgDetailManager({
           status: c.status || 'active',
         }),
       })
-      const data = (await res.json()) as { error?: string }
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
       if (!res.ok) {
         setCreatorLinkMsg(data.error ?? 'Failed to link creator')
+        return
+      }
+      if (data.queued) {
+        setCreatorLinkMsg(
+          data.message ??
+            'Creator link submitted to Review Queue for Lead Approval!'
+        )
         return
       }
       window.location.reload()
@@ -456,15 +503,27 @@ export function OrgDetailManager({
         socials: creatorSocials,
       }),
     })
-    const data = (await res.json()) as { error?: string }
+    const data = (await res.json()) as {
+      error?: string
+      queued?: boolean
+      message?: string
+    }
+    if (!res.ok) {
+      setCreatorMsg(data.error ?? 'Failed')
+      return
+    }
+    if (data.queued) {
+      setCreatorMsg(
+        data.message ?? 'Creator submitted to Review Queue for Lead Approval!'
+      )
+      return
+    }
     setCreatorMsg(
-      res.ok
-        ? creatorEditId
-          ? 'Creator updated! Refreshing...'
-          : 'Creator added to org! Refreshing...'
-        : data.error ?? 'Failed'
+      creatorEditId
+        ? 'Creator updated! Refreshing...'
+        : 'Creator added to org! Refreshing...'
     )
-    if (res.ok) window.location.reload()
+    window.location.reload()
   }
 
   async function onConfirmRemove(e: React.FormEvent) {
@@ -488,9 +547,20 @@ export function OrgDetailManager({
           postToTransfers: true,
         }),
       })
-      const data = (await res.json()) as { error?: string }
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
       if (!res.ok) {
         setRemoveError(data.error ?? 'Failed to remove player')
+        return
+      }
+      if (data.queued) {
+        setRemoveError(
+          data.message ??
+            'Player release submitted to Review Queue for Lead Approval!'
+        )
         return
       }
       window.location.reload()

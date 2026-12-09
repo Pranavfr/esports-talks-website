@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import {
   getPublicShellData,
   getHomeSectionsData,
+  hasPermission,
   listNavigationItemsAll,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
@@ -12,6 +13,14 @@ export const dynamic = 'force-dynamic'
 export default async function CmsSitePage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
+
+  if (!hasPermission(actor, 'manage_site')) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+        Access denied: your role does not allow editing site settings or homepage layout.
+      </div>
+    )
+  }
 
   const [shell, sections, navItems] = await Promise.all([
     getPublicShellData(),

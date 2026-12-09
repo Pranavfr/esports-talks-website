@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
+  canAccessGame,
   getPlayerFullById,
   listOrgsWithDetails,
   listTournamentsFull,
@@ -19,6 +20,14 @@ export default async function CmsPlayerDetailPage({
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
+  if (!hasPermission(actor, 'manage_players')) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+        Access denied: your role does not allow managing players.
+      </div>
+    )
+  }
+
   const { id } = await params
   const [player, orgs, tournaments] = await Promise.all([
     getPlayerFullById(id),
@@ -26,6 +35,13 @@ export default async function CmsPlayerDetailPage({
     listTournamentsFull(),
   ])
   if (!player) notFound()
+  if (!canAccessGame(actor, player.gameId)) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+        Access denied: you are not assigned to {player.game?.shortName ?? 'this game'}.
+      </div>
+    )
+  }
 
   return (
     <>

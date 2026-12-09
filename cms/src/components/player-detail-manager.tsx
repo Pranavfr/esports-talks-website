@@ -234,11 +234,23 @@ export function PlayerDetailManager({
         },
       }),
     })
-    const data = (await res.json()) as { error?: string }
-    setProfileMsg(
-      res.ok ? 'Profile & gear settings updated!' : data.error ?? 'Error'
-    )
-    if (res.ok) window.location.reload()
+    const data = (await res.json()) as {
+      error?: string
+      queued?: boolean
+      message?: string
+    }
+    if (!res.ok) {
+      setProfileMsg(data.error ?? 'Error')
+      return
+    }
+    if (data.queued) {
+      setProfileMsg(
+        data.message ?? 'Profile changes submitted to Review Queue for Lead Approval!'
+      )
+      return
+    }
+    setProfileMsg('Profile & gear settings updated!')
+    window.location.reload()
   }
 
   async function onSwitchOrg(e: React.FormEvent) {
@@ -258,11 +270,23 @@ export function PlayerDetailManager({
         postToTransfers: true,
       }),
     })
-    const data = (await res.json()) as { error?: string }
-    setSwitchMsg(
-      res.ok ? 'Organization switched & history updated!' : data.error ?? 'Error'
-    )
-    if (res.ok) window.location.reload()
+    const data = (await res.json()) as {
+      error?: string
+      queued?: boolean
+      message?: string
+    }
+    if (!res.ok) {
+      setSwitchMsg(data.error ?? 'Error')
+      return
+    }
+    if (data.queued) {
+      setSwitchMsg(
+        data.message ?? 'Organization switch submitted to Review Queue for Lead Approval!'
+      )
+      return
+    }
+    setSwitchMsg('Organization switched & history updated!')
+    window.location.reload()
   }
 
   async function onAddManualTenure(e: React.FormEvent) {
@@ -334,11 +358,23 @@ export function PlayerDetailManager({
         statsSourceUrls: urls,
       }),
     })
-    const data = (await res.json()) as { error?: string }
-    setBaselineMsg(
-      res.ok ? 'Verified baseline & sources saved!' : data.error ?? 'Error'
-    )
-    if (res.ok) window.location.reload()
+    const data = (await res.json()) as {
+      error?: string
+      queued?: boolean
+      message?: string
+    }
+    if (!res.ok) {
+      setBaselineMsg(data.error ?? 'Error')
+      return
+    }
+    if (data.queued) {
+      setBaselineMsg(
+        data.message ?? 'Baseline stats update submitted to Review Queue for Lead Approval!'
+      )
+      return
+    }
+    setBaselineMsg('Verified baseline & sources saved!')
+    window.location.reload()
   }
 
   const trackedTournamentElims = player.tournamentStats.reduce(

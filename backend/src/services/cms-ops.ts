@@ -1,4 +1,4 @@
-import { eq, asc, desc, isNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
+import { eq, asc, desc, isNull, isNotNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import { tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
@@ -2109,6 +2109,122 @@ export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
     entityId: input.id,
   })
   return { ok: true, archivedAt }
+}
+
+export async function listArchivedEntities(
+  actor: AdminActor,
+  entityType?: 'org' | 'team' | 'player' | 'creator' | 'tournament'
+) {
+  assertPermission(actor, 'archive_entity')
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const items: {
+    id: string
+    entityType: 'org' | 'team' | 'player' | 'creator' | 'tournament'
+    name: string
+    subtitle: string
+    archivedAt: Date
+  }[] = []
+
+  if (!entityType || entityType === 'org') {
+    const rows = await db
+      .select({
+        id: orgs.id,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        archivedAt: orgs.archivedAt,
+      })
+      .from(orgs)
+      .where(isNotNull(orgs.archivedAt))
+      .orderBy(desc(orgs.archivedAt))
+    for (const r of rows) {
+      if (r.archivedAt) {
+        items.push({
+          id: r.id,
+          entityType: 'org',
+          name: `${r.name} [${r.shortCode}]`,
+          subtitle: 'Organization',
+          archivedAt: r.archivedAt,
+        })
+      }
+    }
+  }
+
+  if (!entityType || entityType === 'player') {
+    const rows = await db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        realName: players.realName,
+        archivedAt: players.archivedAt,
+      })
+      .from(players)
+      .where(isNotNull(players.archivedAt))
+      .orderBy(desc(players.archivedAt))
+    for (const r of rows) {
+      if (r.archivedAt) {
+        items.push({
+          id: r.id,
+          entityType: 'player',
+          name: r.ign,
+          subtitle: r.realName ?? 'Player',
+          archivedAt: r.archivedAt,
+        })
+      }
+    }
+  }
+
+  if (!entityType || entityType === 'creator') {
+    const rows = await db
+      .select({
+        id: orgCreators.id,
+        name: orgCreators.name,
+        category: orgCreators.category,
+        archivedAt: orgCreators.archivedAt,
+      })
+      .from(orgCreators)
+      .where(isNotNull(orgCreators.archivedAt))
+      .orderBy(desc(orgCreators.archivedAt))
+    for (const r of rows) {
+      if (r.archivedAt) {
+        items.push({
+          id: r.id,
+          entityType: 'creator',
+          name: r.name,
+          subtitle: r.category,
+          archivedAt: r.archivedAt,
+        })
+      }
+    }
+  }
+
+  if (!entityType || entityType === 'tournament') {
+    const rows = await db
+      .select({
+        id: tournaments.id,
+        name: tournaments.name,
+        tier: tournaments.tier,
+        archivedAt: tournaments.archivedAt,
+      })
+      .from(tournaments)
+      .where(isNotNull(tournaments.archivedAt))
+      .orderBy(desc(tournaments.archivedAt))
+    for (const r of rows) {
+      if (r.archivedAt) {
+        items.push({
+          id: r.id,
+          entityType: 'tournament',
+          name: r.name,
+          subtitle: r.tier,
+          archivedAt: r.archivedAt,
+        })
+      }
+    }
+  }
+
+  return items.sort(
+    (a, b) => b.archivedAt.getTime() - a.archivedAt.getTime()
+  )
 }
 
 export async function listNavigationItemsAll() {

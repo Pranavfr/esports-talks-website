@@ -188,8 +188,9 @@ export function TournamentDeskManager({
 
   // Stand-in picker per team
   const [standInByTeam, setStandInByTeam] = useState<Record<string, string>>({})
+  const [showMassPaste, setShowMassPaste] = useState(false)
+  const [massPasteText, setMassPasteText] = useState('')
 
-  const alreadyParticipatingTeamIds = new Set(teamsState.map((t) => t.teamId))
   const alreadyParticipatingOrgIds = new Set(
     teamsState.map((t) => t.orgId).filter(Boolean)
   )
@@ -200,10 +201,83 @@ export function TournamentDeskManager({
     )
   }
 
-  function toggleTeam(id: string) {
-    setSelectedTeamIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+  function applyMassPaste() {
+    const lines = massPasteText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+    if (lines.length === 0) return
+    let matchedTeams = 0
+    let matchedPlayers = 0
+
+    setTeamsState((prev) =>
+      prev.map((team) => {
+        let updatedTeam = { ...team }
+        for (const line of lines) {
+          const cols = line
+            .split(/[\t,]+/)
+            .map((c) => c.trim())
+            .filter((c) => c.length > 0)
+          if (cols.length < 2) continue
+          const token = cols[0].toLowerCase()
+          if (
+            team.teamTag.toLowerCase() === token ||
+            team.teamName.toLowerCase() === token
+          ) {
+            const rank = Number(cols[1])
+            const prize = cols[2] ? Number(cols[2]) : team.prizeWonInr
+            const pts = cols[3] ? Number(cols[3]) : team.circuitPointsEarned
+            updatedTeam = {
+              ...updatedTeam,
+              finalPlacement: Number.isFinite(rank) && rank > 0 ? rank : updatedTeam.finalPlacement,
+              prizeWonInr: Number.isFinite(prize) ? prize : updatedTeam.prizeWonInr,
+              circuitPointsEarned: Number.isFinite(pts) ? pts : updatedTeam.circuitPointsEarned,
+            }
+            matchedTeams++
+          }
+        }
+        updatedTeam = {
+          ...updatedTeam,
+          players: updatedTeam.players.map((p) => {
+            for (const line of lines) {
+              const cols = line
+                .split(/[\t,]+/)
+                .map((c) => c.trim())
+                .filter((c) => c.length > 0)
+              if (cols.length < 2) continue
+              if (p.ign.toLowerCase() === cols[0].toLowerCase()) {
+                const n1 = Number(cols[1])
+                const n2 = cols[2] !== undefined ? Number(cols[2]) : NaN
+                const n3 = cols[3] !== undefined ? Number(cols[3]) : NaN
+                const n4 = cols[4] !== undefined ? Number(cols[4]) : NaN
+                matchedPlayers++
+                if (cols.length === 2) {
+                  return {
+                    ...p,
+                    elims: Number.isFinite(n1) ? n1 : p.elims,
+                  }
+                }
+                return {
+                  ...p,
+                  matchesPlayed: Number.isFinite(n1) ? n1 : p.matchesPlayed,
+                  elims: Number.isFinite(n2) ? n2 : p.elims,
+                  assists: Number.isFinite(n3) ? n3 : p.assists,
+                  mvps: Number.isFinite(n4) ? n4 : p.mvps,
+                }
+              }
+            }
+            return p
+          }),
+        }
+        return updatedTeam
+      })
     )
+
+    setSaveMsg(
+      `Applied pasted rows: matched ${matchedTeams} team placement row(s) and ${matchedPlayers} player stat row(s). Review below and click Save All.`
+    )
+    setShowMassPaste(false)
+    setMassPasteText('')
   }
 
   async function handleBulkAdd() {
@@ -710,7 +784,15 @@ export function TournamentDeskManager({
               className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA] placeholder-[#8B82A8]"
             />
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowMassPaste((v) => !v)}
+              disabled={teamsState.length === 0}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] disabled:opacity-50"
+            >
+              {showMassPaste ? 'Hide CSV Paste' : 'Paste CSV / Sheets'}
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -736,6 +818,37 @@ export function TournamentDeskManager({
             </button>
           </div>
         </div>
+        {showMassPaste && (
+          <div className="space-y-2 rounded-xl border border-[#4C4075] bg-[#130F21] p-4">
+            <p className="text-xs font-semibold text-[#C4B5FD]">
+              Paste team placements (`TEAM_TAG, rank, prize_inr, circuit_pts`) or
+              player stats (`PLAYER_IGN, kills` or `PLAYER_IGN, matches, kills, assists, mvps`) — one row per line:
+            </p>
+            <textarea
+              rows={5}
+              value={massPasteText}
+              onChange={(e) => setMassPasteText(e.target.value)}
+              placeholder={"SOUL, 1, 2500000, 100\nGODL, 2, 1200000, 75\nJonathan, 24, 42, 11, 2\nManya, 24, 28, 18, 1"}
+              className="w-full rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMassPaste(false)}
+                className="h-9 rounded-lg border border-[#3B315E] px-3 text-xs font-semibold text-[#A79EC2]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={applyMassPaste}
+                className="h-9 rounded-lg bg-[#6B2CD9] px-4 text-xs font-semibold text-white hover:bg-[#5A22BD]"
+              >
+                Apply Pasted Rows
+              </button>
+            </div>
+          </div>
+        )}
         {saveMsg && (
           <p className="rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-2 text-xs font-semibold text-[#F4F1FA]">
             {saveMsg}

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Archive, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { ArchivedEntitiesButton } from './archived-entities-button'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -50,11 +51,13 @@ export function CreatorsManager({
   initialCreators,
   orgs,
   games,
+  canArchive = false,
   canDelete = false,
 }: {
   initialCreators: CreatorItem[]
   orgs: OrgOption[]
   games: GameOption[]
+  canArchive?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -235,10 +238,11 @@ export function CreatorsManager({
           </select>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
             {visibleCreators.length} creators
           </span>
+          {canArchive && <ArchivedEntitiesButton entityType="creator" />}
           <button
             type="button"
             onClick={openNewModal}

@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
+  canAccessGame,
   getTournamentDeskById,
   listTournamentTiers,
   hasPermission,
@@ -18,12 +19,30 @@ export default async function CmsTournamentDeskPage({
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
+  if (
+    !hasPermission(actor, 'manage_tournaments') &&
+    !hasPermission(actor, 'manage_player_stats')
+  ) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+        Access denied: your role does not allow tournament or stats editing.
+      </div>
+    )
+  }
+
   const { id } = await params
   const [desk, tiers] = await Promise.all([
     getTournamentDeskById(id),
     listTournamentTiers(),
   ])
   if (!desk) notFound()
+  if (!canAccessGame(actor, desk.tournament.gameId)) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm text-[#FCA5A5]">
+        Access denied: you are not assigned to {desk.game?.shortName ?? 'this game'}.
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
