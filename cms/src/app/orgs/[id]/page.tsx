@@ -4,6 +4,7 @@ import {
   getOrgById,
   listGamesAll,
   listPlayersFull,
+  listCreatorsAll,
   hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
@@ -20,10 +21,11 @@ export default async function CmsOrgDetailPage({
   if (!actor) redirect('/login')
 
   const { id } = await params
-  const [org, games, allPlayers] = await Promise.all([
+  const [org, games, allPlayers, allCreators] = await Promise.all([
     getOrgById(id),
     listGamesAll(),
     listPlayersFull(),
+    listCreatorsAll(),
   ])
   if (!org) notFound()
 
@@ -55,6 +57,7 @@ export default async function CmsOrgDetailPage({
         org={org}
         games={games}
         allPlayers={allPlayers}
+        allCreators={allCreators}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

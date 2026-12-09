@@ -3,7 +3,17 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Archive, Building2, Pencil, Search, Sparkles, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  Building2,
+  Gamepad2,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  UserPlus,
+} from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
@@ -57,6 +67,31 @@ interface OrgCreatorItem {
   sourceUrl: string | null
 }
 
+interface ExistingCreator {
+  id: string
+  orgId: string | null
+  orgName: string | null
+  primaryGameId: string | null
+  gameName: string
+  name: string
+  realName: string | null
+  category: string
+  nationality: string
+  photoUrl: string | null
+  bio: string | null
+  socials: SocialProfiles
+  status: string
+  sourceUrl: string | null
+}
+
+interface OrgTeam {
+  id: string
+  name: string
+  tag: string
+  gameId: string
+  gameName: string
+}
+
 interface OrgDetail {
   id: string
   name: string
@@ -70,7 +105,7 @@ interface OrgDetail {
   socials: SocialProfiles
   status: string
   aliases: { id: string; aliasName: string }[]
-  teams: { id: string; name: string; tag: string; gameId: string; gameName: string }[]
+  teams: OrgTeam[]
   players: OrgPlayer[]
   creators: OrgCreatorItem[]
 }
@@ -79,14 +114,17 @@ export function OrgDetailManager({
   org,
   games,
   allPlayers,
+  allCreators = [],
   canDelete = false,
 }: {
   org: OrgDetail
   games: GameOption[]
   allPlayers: ExistingPlayer[]
+  allCreators?: ExistingCreator[]
   canDelete?: boolean
 }) {
   const router = useRouter()
+
   // Edit Organization Profile
   const [showOrgEdit, setShowOrgEdit] = useState(false)
   const [orgName, setOrgName] = useState(org.name)
@@ -106,45 +144,59 @@ export function OrgDetailManager({
   const [orgSocials, setOrgSocials] = useState<SocialProfiles>(org.socials ?? {})
   const [orgSaveMsg, setOrgSaveMsg] = useState<string | null>(null)
 
-  // Add Team under Org
+  // Add Game Roster under Org
   const [teamGameId, setTeamGameId] = useState(games[0]?.id ?? '')
   const [teamName, setTeamName] = useState(org.name)
   const [teamTag, setTeamTag] = useState(org.shortCode)
   const [teamMsg, setTeamMsg] = useState<string | null>(null)
+  const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null)
 
-  // Add New Player directly under Org
-  const [playerGameId, setPlayerGameId] = useState(games[0]?.id ?? '')
-  const selectedGame = games.find((g) => g.id === playerGameId)
-  const gameRoles = selectedGame?.rolesSchema ?? ['Player']
-  const [ign, setIgn] = useState('')
-  const [realName, setRealName] = useState('')
-  const [role, setRole] = useState(gameRoles[0] ?? 'Assaulter')
-  const [playerMsg, setPlayerMsg] = useState<string | null>(null)
-
-  // Sign existing player to this Org (with search)
+  // Per-Game "Add Player to Roster" Modal
+  const [addPlayerTeam, setAddPlayerTeam] = useState<OrgTeam | null>(null)
   const [playerSearch, setPlayerSearch] = useState('')
-  const assignablePlayers = useMemo(() => {
+  const [assignPlayerId, setAssignPlayerId] = useState('')
+  const [assignRole, setAssignRole] = useState('Assaulter')
+  const [assignSourceUrl, setAssignSourceUrl] = useState('')
+  const [assignSummary, setAssignSummary] = useState('')
+  const [assignMsg, setAssignMsg] = useState<string | null>(null)
+  const [assigning, setAssigning] = useState(false)
+
+  const assignablePlayersForTeam = useMemo(() => {
+    if (!addPlayerTeam) return []
     const q = playerSearch.trim().toLowerCase()
     return allPlayers.filter((p) => {
       if (p.currentOrgId === org.id) return false
+      if (p.gameId !== addPlayerTeam.gameId) return false
       if (!q) return true
       return (
         p.ign.toLowerCase().includes(q) ||
-        p.gameName.toLowerCase().includes(q) ||
         (p.orgName ?? 'free agent').toLowerCase().includes(q)
       )
     })
-  }, [allPlayers, org.id, playerSearch])
+  }, [addPlayerTeam, allPlayers, org.id, playerSearch])
 
-  const [assignPlayerId, setAssignPlayerId] = useState(
-    assignablePlayers[0]?.id ?? ''
-  )
-  const [assignRole, setAssignRole] = useState('Assaulter')
-  const [assignSummary, setAssignSummary] = useState('')
-  const [assignSourceUrl, setAssignSourceUrl] = useState('')
-  const [assignMsg, setAssignMsg] = useState<string | null>(null)
+  // Search & Add Existing Creator to Org
+  const [creatorSearch, setCreatorSearch] = useState('')
+  const [linkingCreatorId, setLinkingCreatorId] = useState<string | null>(null)
+  const [creatorLinkMsg, setCreatorLinkMsg] = useState<string | null>(null)
 
-  // Add / Edit Content Creator under Org
+  const searchableCreators = useMemo(() => {
+    const q = creatorSearch.trim().toLowerCase()
+    return allCreators
+      .filter((c) => {
+        if (c.orgId === org.id) return false
+        if (!q) return true
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.category.toLowerCase().includes(q) ||
+          (c.orgName ?? 'independent').toLowerCase().includes(q)
+        )
+      })
+      .slice(0, 6)
+  }, [allCreators, creatorSearch, org.id])
+
+  // Add / Edit Creator Modal
+  const [creatorModalOpen, setCreatorModalOpen] = useState(false)
   const [creatorEditId, setCreatorEditId] = useState<string | null>(null)
   const [creatorName, setCreatorName] = useState('')
   const [creatorRealName, setCreatorRealName] = useState('')
@@ -162,10 +214,45 @@ export function OrgDetailManager({
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
 
-  // Delete game roster state
-  const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null)
+  function openAddPlayerModal(team: OrgTeam) {
+    const game = games.find((g) => g.id === team.gameId)
+    setAddPlayerTeam(team)
+    setPlayerSearch('')
+    setAssignPlayerId('')
+    setAssignRole(game?.rolesSchema?.[0] ?? 'Player')
+    setAssignSourceUrl('')
+    setAssignSummary(`Signed by ${org.name}`)
+    setAssignMsg(null)
+  }
+
+  function openNewCreatorModal() {
+    setCreatorEditId(null)
+    setCreatorName('')
+    setCreatorRealName('')
+    setCreatorCategory('Content Creator')
+    setCreatorGameId('')
+    setCreatorPhotoUrl('')
+    setCreatorSourceUrl('')
+    setCreatorSocials({})
+    setCreatorMsg(null)
+    setCreatorModalOpen(true)
+  }
+
+  function openEditCreatorModal(c: OrgCreatorItem) {
+    setCreatorEditId(c.id)
+    setCreatorName(c.name)
+    setCreatorRealName(c.realName ?? '')
+    setCreatorCategory(c.category)
+    setCreatorGameId(c.primaryGameId ?? '')
+    setCreatorPhotoUrl(c.photoUrl ?? '')
+    setCreatorSourceUrl(c.sourceUrl ?? '')
+    setCreatorSocials(c.socials ?? {})
+    setCreatorMsg(null)
+    setCreatorModalOpen(true)
+  }
 
   async function onDeleteTeam(teamId: string) {
+    if (!confirm('Delete this game roster from the organization?')) return
     setDeletingTeamId(teamId)
     setTeamMsg(null)
     try {
@@ -211,7 +298,9 @@ export function OrgDetailManager({
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setOrgSaveMsg(res.ok ? 'Organization updated! Reloading...' : data.error ?? 'Failed')
+    setOrgSaveMsg(
+      res.ok ? 'Organization updated! Reloading...' : data.error ?? 'Failed'
+    )
     if (res.ok) window.location.reload()
   }
 
@@ -227,8 +316,11 @@ export function OrgDetailManager({
       body: JSON.stringify({ entityType, id }),
     })
     if (res.ok) {
-      window.location.href = entityType === 'org' ? '/orgs' : window.location.href
-      if (entityType !== 'org') window.location.reload()
+      if (entityType === 'org') {
+        window.location.href = '/orgs'
+      } else {
+        window.location.reload()
+      }
     }
   }
 
@@ -247,60 +339,78 @@ export function OrgDetailManager({
     })
     const data = (await res.json()) as { error?: string }
     setTeamMsg(
-      res.ok ? 'Team linked to org! Refreshing...' : data.error ?? 'Failed'
+      res.ok ? 'Game roster added! Refreshing...' : data.error ?? 'Failed'
     )
     if (res.ok) window.location.reload()
   }
 
-  async function onCreatePlayerUnderOrg(e: React.FormEvent) {
+  async function onAssignPlayerToGame(e: React.FormEvent) {
     e.preventDefault()
-    setPlayerMsg(null)
-    const matchingTeam = org.teams.find((t) => t.gameId === playerGameId)
-    const res = await fetch('/api/players', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        gameId: playerGameId,
-        currentOrgId: org.id,
-        currentTeamId: matchingTeam?.id ?? null,
-        ign,
-        realName,
-        role,
-      }),
-    })
-    const data = (await res.json()) as { error?: string }
-    setPlayerMsg(res.ok ? 'Player created under org!' : data.error ?? 'Failed')
-    if (res.ok) window.location.reload()
-  }
-
-  async function onAssignExisting(e: React.FormEvent) {
-    e.preventDefault()
+    if (!addPlayerTeam) return
     setAssignMsg(null)
-    const targetId = assignPlayerId || assignablePlayers[0]?.id
+    const targetId = assignPlayerId || assignablePlayersForTeam[0]?.id
     if (!targetId) {
-      setAssignMsg('Select a player to add.')
+      setAssignMsg('Select a player to add to this roster.')
       return
     }
-    const res = await fetch('/api/players/switch-org', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        playerId: targetId,
-        toOrgId: org.id,
-        role: assignRole,
-        credibility: 'official',
-        summary: assignSummary || `Signed by ${org.name}`,
-        sourceUrl: assignSourceUrl,
-        postToTransfers: true,
-      }),
-    })
-    const data = (await res.json()) as { error?: string }
-    setAssignMsg(
-      res.ok
-        ? 'Player signed to org & previous org moved to history!'
-        : data.error ?? 'Failed'
-    )
-    if (res.ok) window.location.reload()
+    setAssigning(true)
+    try {
+      const res = await fetch('/api/players/switch-org', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          playerId: targetId,
+          toOrgId: org.id,
+          toTeamId: addPlayerTeam.id,
+          role: assignRole,
+          credibility: 'official',
+          summary: assignSummary || `Signed by ${org.name}`,
+          sourceUrl: assignSourceUrl,
+          postToTransfers: true,
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setAssignMsg(data.error ?? 'Failed to add player')
+        return
+      }
+      window.location.reload()
+    } finally {
+      setAssigning(false)
+    }
+  }
+
+  async function onLinkExistingCreator(c: ExistingCreator) {
+    setLinkingCreatorId(c.id)
+    setCreatorLinkMsg(null)
+    try {
+      const res = await fetch('/api/creators', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: c.id,
+          orgId: org.id,
+          primaryGameId: c.primaryGameId ?? null,
+          name: c.name,
+          realName: c.realName ?? null,
+          category: c.category,
+          nationality: c.nationality,
+          photoUrl: c.photoUrl ?? null,
+          bio: c.bio ?? null,
+          sourceUrl: c.sourceUrl ?? null,
+          socials: c.socials ?? {},
+          status: c.status || 'active',
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setCreatorLinkMsg(data.error ?? 'Failed to link creator')
+        return
+      }
+      window.location.reload()
+    } finally {
+      setLinkingCreatorId(null)
+    }
   }
 
   async function onSaveCreator(e: React.FormEvent) {
@@ -326,7 +436,7 @@ export function OrgDetailManager({
       res.ok
         ? creatorEditId
           ? 'Creator updated! Refreshing...'
-          : 'Content creator added under org! Refreshing...'
+          : 'Creator added to org! Refreshing...'
         : data.error ?? 'Failed'
     )
     if (res.ok) window.location.reload()
@@ -358,7 +468,6 @@ export function OrgDetailManager({
         setRemoveError(data.error ?? 'Failed to remove player')
         return
       }
-      setRemoveTarget(null)
       window.location.reload()
     } finally {
       setRemoving(false)
@@ -367,26 +476,26 @@ export function OrgDetailManager({
 
   return (
     <div className="space-y-6">
-      {/* Org Profile Edit Header Bar */}
-      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Organization Header + Profile Editor */}
+      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {org.logoUrl ? (
               <img
                 src={org.logoUrl}
                 alt={org.name}
-                className="h-11 w-11 rounded-lg border border-[#3B315E] object-cover"
+                className="h-12 w-12 rounded-lg border border-[#3B315E] object-cover"
               />
             ) : (
-              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#231B3B] text-[#C4B5FD]">
-                <Building2 className="h-5 w-5" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#1A142D] text-[#C4B5FD]">
+                <Building2 className="h-6 w-6" />
               </div>
             )}
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold text-[#F4F1FA]">
-                  Organization Profile &amp; Branding
-                </span>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-lg font-extrabold text-[#F4F1FA]">
+                  {org.name} [{org.shortCode}]
+                </h2>
                 <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
                   {org.status}
                 </span>
@@ -405,7 +514,7 @@ export function OrgDetailManager({
             <button
               type="button"
               onClick={() => setShowOrgEdit((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs font-bold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-bold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               <Pencil className="h-3.5 w-3.5" />
               {showOrgEdit ? 'Hide Org Editor' : 'Edit Org Details'}
@@ -413,7 +522,7 @@ export function OrgDetailManager({
             <button
               type="button"
               onClick={() => onArchiveEntity('org', org.id, org.name)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-3 py-1.5 text-xs font-bold text-[#FCA5A5]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-3 text-xs font-bold text-[#FCA5A5]"
             >
               <Archive className="h-3.5 w-3.5" />
               Archive Org
@@ -432,7 +541,7 @@ export function OrgDetailManager({
                     alert(data.error ?? 'Failed to delete organization')
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 py-1.5 text-xs font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete Org
@@ -458,7 +567,7 @@ export function OrgDetailManager({
                 required
                 value={orgShortCode}
                 onChange={(e) => setOrgShortCode(e.target.value)}
-                placeholder="Tag (e.g. SOUL)"
+                placeholder="Tag (e.g. GODL)"
                 className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
               <select
@@ -536,117 +645,294 @@ export function OrgDetailManager({
         )}
       </div>
 
-      {/* Org Game Teams + Players Lists */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            Game Rosters / Teams ({org.teams.length})
-          </h2>
-          <div className="space-y-2 text-xs">
-            {org.teams.map((t) => (
-              <div
-                key={t.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
-              >
-                <span className="font-bold text-[#F4F1FA]">
-                  {t.name} [{t.tag}]
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold text-white">
-                    {t.gameName}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={deletingTeamId === t.id}
-                    onClick={() => onDeleteTeam(t.id)}
-                    className="rounded-md bg-[#3A121B] px-2.5 py-1 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white disabled:opacity-50"
-                  >
-                    {deletingTeamId === t.id ? '...' : 'Delete'}
-                  </button>
-                </div>
-              </div>
-            ))}
+      {/* Games & Rosters Section */}
+      <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3B315E] pb-4">
+          <div className="flex items-center gap-2">
+            <Gamepad2 className="h-4 w-4 text-[#C4B5FD]" />
+            <h2 className="font-display text-base font-bold text-[#F4F1FA]">
+              Competing Games &amp; Rosters ({org.teams.length})
+            </h2>
           </div>
 
-          <form
-            onSubmit={onCreateTeam}
-            className="space-y-2 border-t border-[#3B315E] pt-4"
-          >
-            <p className="text-xs font-bold text-[#C4B5FD]">
-              + Add Roster in a Game
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                value={teamGameId}
-                onChange={(e) => setTeamGameId(e.target.value)}
-                className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 text-xs text-[#F4F1FA]"
-              >
-                {games.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.shortName}
-                  </option>
-                ))}
-              </select>
-              <input
-                required
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Team Name"
-                className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 text-xs text-[#F4F1FA]"
-              />
-              <input
-                required
-                value={teamTag}
-                onChange={(e) => setTeamTag(e.target.value)}
-                placeholder="Tag"
-                className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 text-xs text-[#F4F1FA]"
-              />
-            </div>
+          <form onSubmit={onCreateTeam} className="flex flex-wrap items-center gap-2">
+            <select
+              value={teamGameId}
+              onChange={(e) => setTeamGameId(e.target.value)}
+              className="h-10 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            >
+              {games.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.shortName} — {g.name}
+                </option>
+              ))}
+            </select>
+            <input
+              required
+              value={teamName}
+              onChange={(e) => setTeamName(e.target.value)}
+              placeholder="Team Name"
+              className="h-10 w-40 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
+            <input
+              required
+              value={teamTag}
+              onChange={(e) => setTeamTag(e.target.value)}
+              placeholder="Tag"
+              className="h-10 w-24 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            />
             <button
               type="submit"
-              className="h-10 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white hover:bg-[#5A22BD]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
             >
-              Add Game Roster
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Game</span>
             </button>
-            {teamMsg && <p className="text-xs text-[#C4B5FD]">{teamMsg}</p>}
           </form>
         </div>
 
+        {teamMsg && <p className="text-xs text-[#C4B5FD]">{teamMsg}</p>}
+
+        {org.teams.length === 0 ? (
+          <div className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-8 text-center text-xs text-[#A79EC2]">
+            No games added for {org.name} yet. Select a game above and click{' '}
+            <strong>+ Add Game</strong> to create a roster.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {org.teams.map((t) => {
+              const gameRoster = org.players.filter(
+                (p) => p.gameName === t.gameName
+              )
+              return (
+                <div
+                  key={t.id}
+                  className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-[#6B2CD9] px-2.5 py-1 text-[11px] font-bold uppercase text-white">
+                        {t.gameName}
+                      </span>
+                      <span className="font-display text-sm font-bold text-[#F4F1FA]">
+                        {t.name} [{t.tag}]
+                      </span>
+                      <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] text-[#A79EC2]">
+                        {gameRoster.length} players
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openAddPlayerModal(t)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                      >
+                        <UserPlus className="h-3 w-3" />
+                        <span>Add Player</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingTeamId === t.id}
+                        onClick={() => onDeleteTeam(t.id)}
+                        className="inline-flex h-8 items-center rounded-lg bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white disabled:opacity-50"
+                      >
+                        {deletingTeamId === t.id ? '...' : 'Delete'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {gameRoster.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-[#3B315E] px-3 py-4 text-center text-xs text-[#A79EC2]">
+                      No players in the {t.gameName} roster yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 text-xs">
+                      {gameRoster.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
+                        >
+                          <Link
+                            href={`/players/${p.id}`}
+                            className="min-w-0 flex-1 hover:text-[#D8B4FE]"
+                          >
+                            <span className="font-bold text-[#F4F1FA]">
+                              {p.ign}
+                            </span>
+                            <span className="ml-2 text-[#A79EC2]">
+                              · {p.role}
+                            </span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRemoveTarget(p)
+                              setRemoveSummary(`Released from ${org.name}`)
+                              setRemoveSourceUrl('')
+                              setRemoveError(null)
+                            }}
+                            className="shrink-0 rounded-lg bg-[#3A121B] px-3 py-1 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Content Creators & Streamers Section */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Linked Creators */}
         <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <h2 className="text-sm font-bold text-[#F4F1FA]">
-            Players Under {org.name} ({org.players.length})
-          </h2>
-          {org.players.length === 0 ? (
-            <p className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-4 text-xs text-[#A79EC2]">
-              No active players under {org.name}. Add or sign players below.
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#F4F1FA]">
+              <Sparkles className="h-4 w-4 text-[#C4B5FD]" />
+              Content Creators &amp; Streamers ({org.creators.length})
+            </h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={openNewCreatorModal}
+                className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-[11px] font-bold text-white hover:bg-[#5A22BD]"
+              >
+                <Plus className="h-3 w-3" />
+                <span>New Creator</span>
+              </button>
+              <Link
+                href="/creators"
+                className="text-xs font-semibold text-[#C4B5FD] hover:underline"
+              >
+                Creators Hub →
+              </Link>
+            </div>
+          </div>
+
+          {org.creators.length === 0 ? (
+            <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-xs text-[#A79EC2]">
+              No creators or streamers linked to {org.name} yet. Search and add
+              an existing creator on the right, or click{' '}
+              <strong>+ New Creator</strong>.
             </p>
           ) : (
             <div className="space-y-2 text-xs">
-              {org.players.map((p) => (
+              {org.creators.map((c) => (
                 <div
-                  key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
+                  key={c.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 py-2.5"
                 >
-                  <Link
-                    href={`/players/${p.id}`}
-                    className="min-w-0 flex-1 hover:text-[#D8B4FE]"
-                  >
-                    <span className="font-bold text-[#F4F1FA]">{p.ign}</span>
-                    <span className="ml-2 text-[#A79EC2]">
-                      {p.gameName} · {p.role}
-                    </span>
-                  </Link>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-[#F4F1FA]">{c.name}</p>
+                    <p className="truncate text-[11px] text-[#A79EC2]">
+                      {c.category} · {c.gameName} · {c.status}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <SocialIconsRow socials={c.socials} />
+                    <button
+                      type="button"
+                      onClick={() => openEditCreatorModal(c)}
+                      className="rounded border border-[#3B315E] bg-[#130F21] p-1.5 text-[#F4F1FA] hover:border-[#6B2CD9]"
+                      title="Edit creator"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onArchiveEntity('creator', c.id, c.name)}
+                      className="rounded border border-[#5C1D2B] bg-[#3A121B] p-1.5 text-[#FCA5A5]"
+                      title="Archive creator"
+                    >
+                      <Archive className="h-3 w-3" />
+                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm(`Permanently delete creator "${c.name}"?`)) return
+                          const res = await fetch(`/api/creators?id=${encodeURIComponent(c.id)}`, { method: 'DELETE' })
+                          if (res.ok) {
+                            window.location.reload()
+                          } else {
+                            const data = (await res.json().catch(() => ({}))) as { error?: string }
+                            alert(data.error ?? 'Failed to delete creator')
+                          }
+                        }}
+                        className="rounded border border-[#7F1D1D] bg-[#3A121B] p-1.5 text-[#FCA5A5] hover:bg-[#5B1A29]"
+                        title="Delete creator permanently"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Search & Add Existing Creator to Org */}
+        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+          <div>
+            <h3 className="text-sm font-bold text-[#F4F1FA]">
+              Search &amp; Add Existing Creator to {org.name}
+            </h3>
+            <p className="mt-0.5 text-xs text-[#A79EC2]">
+              Search creators from the Creators Hub and link them directly to{' '}
+              {org.name}.
+            </p>
+          </div>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <input
+              type="search"
+              value={creatorSearch}
+              onChange={(e) => setCreatorSearch(e.target.value)}
+              placeholder="Search creator name, category, or current org..."
+              className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#0B0816] pl-9 pr-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
+
+          {creatorLinkMsg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {creatorLinkMsg}
+            </p>
+          )}
+
+          {searchableCreators.length === 0 ? (
+            <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-xs text-[#A79EC2]">
+              No matching unlinked creators found.
+            </p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              {searchableCreators.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-[#F4F1FA]">{c.name}</p>
+                    <p className="truncate text-[11px] text-[#A79EC2]">
+                      {c.category} · {c.orgName ?? 'Independent'} · {c.gameName}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setRemoveTarget(p)
-                      setRemoveSummary(`Released from ${org.name}`)
-                      setRemoveSourceUrl('')
-                      setRemoveError(null)
-                    }}
-                    className="shrink-0 rounded-lg bg-[#3A121B] px-3 py-1.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
+                    disabled={linkingCreatorId === c.id}
+                    onClick={() => onLinkExistingCreator(c)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-[11px] font-bold text-white transition hover:bg-[#5A22BD] disabled:opacity-50"
                   >
-                    Remove
+                    <Plus className="h-3 w-3" />
+                    <span>
+                      {linkingCreatorId === c.id ? 'Adding...' : 'Add to Org'}
+                    </span>
                   </button>
                 </div>
               ))}
@@ -655,118 +941,168 @@ export function OrgDetailManager({
         </div>
       </div>
 
-      {/* Content Creators & Streamers Under Org */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#F4F1FA]">
-              <Sparkles className="h-4 w-4 text-[#C4B5FD]" />
-              Content Creators &amp; Streamers ({org.creators.length})
-            </h2>
-            <Link
-              href="/creators"
-              className="text-xs font-semibold text-[#C4B5FD] hover:underline"
+      {/* Add Player to Specific Game Roster Modal */}
+      <ModalDialog
+        open={Boolean(addPlayerTeam)}
+        onClose={() => setAddPlayerTeam(null)}
+        title={`Add Player to ${addPlayerTeam?.gameName ?? ''} Roster`}
+        subtitle={`Search existing players in ${addPlayerTeam?.gameName ?? ''} and sign them to ${org.name}.`}
+        maxWidth="max-w-lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setAddPlayerTeam(null)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
-              Open Full Creators Hub →
-            </Link>
-          </div>
-          {org.creators.length === 0 ? (
-            <p className="text-xs text-[#A79EC2]">
-              No creators or streamers linked to {org.name} yet. Add one on the
-              right — Game Data Editors can add creators even when scoped.
-            </p>
-          ) : (
-            <div className="space-y-2 text-xs">
-              {org.creators.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#171228] px-3 py-2.5"
-                >
-                  <div>
-                    <p className="font-bold text-[#F4F1FA]">{c.name}</p>
-                    <p className="text-[11px] text-[#A79EC2]">
-                      {c.category} · {c.gameName} · {c.status}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <SocialIconsRow socials={c.socials} />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreatorEditId(c.id)
-                        setCreatorName(c.name)
-                        setCreatorRealName(c.realName ?? '')
-                        setCreatorCategory(c.category)
-                        setCreatorGameId(c.primaryGameId ?? '')
-                        setCreatorPhotoUrl(c.photoUrl ?? '')
-                        setCreatorSourceUrl(c.sourceUrl ?? '')
-                        setCreatorSocials(c.socials ?? {})
-                      }}
-                      className="rounded border border-[#3B315E] bg-[#130F21] p-1 text-[#F4F1FA]"
-                      title="Edit creator"
-                    >
-                      <Pencil className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onArchiveEntity('creator', c.id, c.name)}
-                      className="rounded border border-[#5C1D2B] bg-[#3A121B] p-1 text-[#FCA5A5]"
-                      title="Archive creator"
-                    >
-                      <Archive className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="add-player-to-game-form"
+              disabled={assigning || assignablePlayersForTeam.length === 0}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
+            >
+              {assigning ? 'Adding...' : 'Add to Roster'}
+            </button>
+          </>
+        }
+      >
         <form
-          onSubmit={onSaveCreator}
-          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+          id="add-player-to-game-form"
+          onSubmit={onAssignPlayerToGame}
+          className="space-y-4"
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#F4F1FA]">
-              {creatorEditId
-                ? `Edit Creator (${creatorName})`
-                : `+ Add Content Creator / Streamer Under ${org.name}`}
-            </h3>
-            {creatorEditId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCreatorEditId(null)
-                  setCreatorName('')
-                  setCreatorRealName('')
-                  setCreatorSocials({})
-                }}
-                className="text-xs font-semibold text-[#C4B5FD]"
-              >
-                Cancel Edit
-              </button>
-            )}
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <input
+              type="search"
+              value={playerSearch}
+              onChange={(e) => {
+                setPlayerSearch(e.target.value)
+                setAssignPlayerId('')
+              }}
+              placeholder="Search player IGN or current org..."
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-9 pr-3 text-sm text-[#F4F1FA]"
+            />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Player
+              </label>
+              <select
+                value={assignPlayerId || assignablePlayersForTeam[0]?.id || ''}
+                onChange={(e) => setAssignPlayerId(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {assignablePlayersForTeam.length === 0 ? (
+                  <option value="">No matching players</option>
+                ) : (
+                  assignablePlayersForTeam.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.ign} ({p.orgName ?? 'Free Agent'})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Role
+              </label>
+              <input
+                required
+                value={assignRole}
+                onChange={(e) => setAssignRole(e.target.value)}
+                placeholder="Role in Roster"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Proof / Announcement URL
+            </label>
+            <input
+              required
+              value={assignSourceUrl}
+              onChange={(e) => setAssignSourceUrl(e.target.value)}
+              placeholder="https://x.com/... or official post"
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Signing Note
+            </label>
+            <input
+              required
+              value={assignSummary}
+              onChange={(e) => setAssignSummary(e.target.value)}
+              placeholder="Signing summary"
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          {assignMsg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {assignMsg}
+            </p>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* Add / Edit Creator Modal */}
+      <ModalDialog
+        open={creatorModalOpen}
+        onClose={() => setCreatorModalOpen(false)}
+        title={creatorEditId ? `Edit Creator (${creatorName})` : `New Creator Under ${org.name}`}
+        subtitle="Create or edit a content creator, streamer, coach, or caster."
+        maxWidth="max-w-xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setCreatorModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="org-creator-form"
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD]"
+            >
+              {creatorEditId ? 'Save Changes' : 'Save Creator'}
+            </button>
+          </>
+        }
+      >
+        <form id="org-creator-form" onSubmit={onSaveCreator} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
             <input
               required
               placeholder="Creator / Streamer Name"
               value={creatorName}
               onChange={(e) => setCreatorName(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
             />
             <input
               placeholder="Real Name (optional)"
               value={creatorRealName}
               onChange={(e) => setCreatorRealName(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <select
               value={creatorCategory}
               onChange={(e) => setCreatorCategory(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
             >
               {CREATOR_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -777,7 +1113,7 @@ export function OrgDetailManager({
             <select
               value={creatorGameId}
               onChange={(e) => setCreatorGameId(e.target.value)}
-              className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
             >
               <option value="">All / Variety / IRL</option>
               {games.map((g) => (
@@ -798,156 +1134,14 @@ export function OrgDetailManager({
             placeholder="Official Signing / Proof URL (https://...)"
             value={creatorSourceUrl}
             onChange={(e) => setCreatorSourceUrl(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
           />
           <SocialLinksFields socials={creatorSocials} onChange={setCreatorSocials} />
-          <button
-            type="submit"
-            className="rounded-xl bg-[#6B2CD9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5A22BD]"
-          >
-            {creatorEditId ? 'Save Creator Changes' : 'Add Creator to Org'}
-          </button>
           {creatorMsg && <p className="text-xs text-[#C4B5FD]">{creatorMsg}</p>}
         </form>
-      </div>
+      </ModalDialog>
 
-      {/* Bidirectional Player Addition Forms */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <form
-          onSubmit={onCreatePlayerUnderOrg}
-          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
-        >
-          <h3 className="text-sm font-bold text-[#F4F1FA]">
-            + Create New Player Directly Under {org.name}
-          </h3>
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={playerGameId}
-              onChange={(e) => {
-                const gid = e.target.value
-                setPlayerGameId(gid)
-                const g = games.find((x) => x.id === gid)
-                if (g?.rolesSchema?.[0]) setRole(g.rolesSchema[0])
-              }}
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-            >
-              {games.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-            >
-              {gameRoles.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              required
-              placeholder="Player IGN"
-              value={ign}
-              onChange={(e) => setIgn(e.target.value)}
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-            />
-            <input
-              placeholder="Real Name"
-              value={realName}
-              onChange={(e) => setRealName(e.target.value)}
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-            />
-          </div>
-          <button
-            type="submit"
-            className="h-10 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white hover:bg-[#5A22BD]"
-          >
-            Create Player &amp; Link to Org
-          </button>
-          {playerMsg && <p className="text-xs text-[#C4B5FD]">{playerMsg}</p>}
-        </form>
-
-        <form
-          onSubmit={onAssignExisting}
-          className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
-        >
-          <h3 className="text-sm font-bold text-[#F4F1FA]">
-            + Search &amp; Sign Existing Player to {org.name}
-          </h3>
-          <p className="text-[11px] text-[#A79EC2]">
-            Search players from other orgs or Free Agency. Signing updates the
-            player&apos;s org and moves their previous org into career history.
-          </p>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
-            <input
-              type="search"
-              value={playerSearch}
-              onChange={(e) => {
-                setPlayerSearch(e.target.value)
-                setAssignPlayerId('')
-              }}
-              placeholder="Search player IGN, game, or current org..."
-              className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#130F21] pl-9 pr-3 text-xs text-[#F4F1FA]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={assignPlayerId || assignablePlayers[0]?.id || ''}
-              onChange={(e) => setAssignPlayerId(e.target.value)}
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-            >
-              {assignablePlayers.length === 0 ? (
-                <option value="">No matching players</option>
-              ) : (
-                assignablePlayers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.ign} ({p.gameName} · {p.orgName ?? 'Free Agent'})
-                  </option>
-                ))
-              )}
-            </select>
-            <input
-              required
-              value={assignRole}
-              onChange={(e) => setAssignRole(e.target.value)}
-              placeholder="Role in Org"
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-            />
-          </div>
-          <input
-            required
-            value={assignSourceUrl}
-            onChange={(e) => setAssignSourceUrl(e.target.value)}
-            placeholder="Proof URL (https://x.com/... or official post) — REQUIRED"
-            className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-          />
-          <input
-            required
-            value={assignSummary}
-            onChange={(e) => setAssignSummary(e.target.value)}
-            placeholder="Signing summary note"
-            className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-          />
-          <button
-            type="submit"
-            disabled={assignablePlayers.length === 0}
-            className="h-10 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white hover:bg-[#5A22BD] disabled:opacity-50"
-          >
-            Sign Player &amp; Update History
-          </button>
-          {assignMsg && <p className="text-xs text-[#C4B5FD]">{assignMsg}</p>}
-        </form>
-      </div>
-
+      {/* Remove Player Modal */}
       <ModalDialog
         open={Boolean(removeTarget)}
         onClose={() => setRemoveTarget(null)}
@@ -992,18 +1186,17 @@ export function OrgDetailManager({
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-              Release Summary
+              Release Note
             </label>
             <input
               required
               value={removeSummary}
               onChange={(e) => setRemoveSummary(e.target.value)}
-              placeholder={`Released from ${org.name}`}
               className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
           {removeError && (
-            <p className="rounded-lg bg-[#3A121B] px-3.5 py-2.5 text-xs font-semibold text-[#FCA5A5]">
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
               {removeError}
             </p>
           )}
