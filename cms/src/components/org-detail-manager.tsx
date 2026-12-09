@@ -31,6 +31,8 @@ interface GameOption {
   id: string
   shortName: string
   name: string
+  accentColor?: string
+  logoUrl?: string | null
   rolesSchema: string[]
 }
 
@@ -145,10 +147,12 @@ export function OrgDetailManager({
   const [orgSaveMsg, setOrgSaveMsg] = useState<string | null>(null)
 
   // Add Game Roster under Org
+  const [addGameModalOpen, setAddGameModalOpen] = useState(false)
   const [teamGameId, setTeamGameId] = useState(games[0]?.id ?? '')
   const [teamName, setTeamName] = useState(org.name)
   const [teamTag, setTeamTag] = useState(org.shortCode)
   const [teamMsg, setTeamMsg] = useState<string | null>(null)
+  const [addingTeam, setAddingTeam] = useState(false)
   const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null)
 
   // Per-Game "Add Player to Roster" Modal
@@ -327,21 +331,27 @@ export function OrgDetailManager({
   async function onCreateTeam(e: React.FormEvent) {
     e.preventDefault()
     setTeamMsg(null)
-    const res = await fetch('/api/teams', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        orgId: org.id,
-        gameId: teamGameId,
-        name: teamName,
-        tag: teamTag,
-      }),
-    })
-    const data = (await res.json()) as { error?: string }
-    setTeamMsg(
-      res.ok ? 'Game roster added! Refreshing...' : data.error ?? 'Failed'
-    )
-    if (res.ok) window.location.reload()
+    setAddingTeam(true)
+    try {
+      const res = await fetch('/api/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orgId: org.id,
+          gameId: teamGameId,
+          name: teamName,
+          tag: teamTag,
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setTeamMsg(data.error ?? 'Failed to add game')
+        return
+      }
+      window.location.reload()
+    } finally {
+      setAddingTeam(false)
+    }
   }
 
   async function onAssignPlayerToGame(e: React.FormEvent) {
@@ -648,59 +658,45 @@ export function OrgDetailManager({
       {/* Games & Rosters Section */}
       <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3B315E] pb-4">
-          <div className="flex items-center gap-2">
-            <Gamepad2 className="h-4 w-4 text-[#C4B5FD]" />
-            <h2 className="font-display text-base font-bold text-[#F4F1FA]">
-              Competing Games &amp; Rosters ({org.teams.length})
-            </h2>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+              <Gamepad2 className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-bold text-[#F4F1FA]">
+                Competing Games &amp; Rosters ({org.teams.length})
+              </h2>
+              <p className="text-xs text-[#A79EC2]">
+                Add games this organization competes in and manage each game&apos;s roster.
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={onCreateTeam} className="flex flex-wrap items-center gap-2">
-            <select
-              value={teamGameId}
-              onChange={(e) => setTeamGameId(e.target.value)}
-              className="h-10 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-            >
-              {games.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.shortName} — {g.name}
-                </option>
-              ))}
-            </select>
-            <input
-              required
-              value={teamName}
-              onChange={(e) => setTeamName(e.target.value)}
-              placeholder="Team Name"
-              className="h-10 w-40 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-            />
-            <input
-              required
-              value={teamTag}
-              onChange={(e) => setTeamTag(e.target.value)}
-              placeholder="Tag"
-              className="h-10 w-24 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-            />
-            <button
-              type="submit"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Game</span>
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={() => {
+              setTeamMsg(null)
+              setTeamName(org.name)
+              setTeamTag(org.shortCode)
+              setAddGameModalOpen(true)
+            }}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Game</span>
+          </button>
         </div>
 
-        {teamMsg && <p className="text-xs text-[#C4B5FD]">{teamMsg}</p>}
+        {teamMsg && <p className="text-xs text-[#FCA5A5]">{teamMsg}</p>}
 
         {org.teams.length === 0 ? (
-          <div className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-8 text-center text-xs text-[#A79EC2]">
-            No games added for {org.name} yet. Select a game above and click{' '}
-            <strong>+ Add Game</strong> to create a roster.
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-8 text-center text-xs text-[#A79EC2]">
+            No games added for {org.name} yet. Click <strong>+ Add Game</strong> above to add a competing game and roster.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {org.teams.map((t) => {
+              const game = games.find((g) => g.id === t.gameId)
               const gameRoster = org.players.filter(
                 (p) => p.gameName === t.gameName
               )
@@ -709,20 +705,42 @@ export function OrgDetailManager({
                   key={t.id}
                   className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-[#6B2CD9] px-2.5 py-1 text-[11px] font-bold uppercase text-white">
-                        {t.gameName}
-                      </span>
-                      <span className="font-display text-sm font-bold text-[#F4F1FA]">
-                        {t.name} [{t.tag}]
-                      </span>
-                      <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] text-[#A79EC2]">
-                        {gameRoster.length} players
-                      </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B315E] pb-3.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {game?.logoUrl ? (
+                        <img
+                          src={game.logoUrl}
+                          alt={t.gameName}
+                          className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-xs font-bold text-white"
+                          style={
+                            game?.accentColor
+                              ? { borderColor: game.accentColor }
+                              : undefined
+                          }
+                        >
+                          {game?.shortName ?? t.gameName.slice(0, 3)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display text-sm font-bold text-[#F4F1FA]">
+                            {game?.name ?? t.gameName}
+                          </span>
+                          <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#C4B5FD]">
+                            {t.tag}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#A79EC2]">
+                          {t.name} · {gameRoster.length} {gameRoster.length === 1 ? 'player' : 'players'}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={() => openAddPlayerModal(t)}
@@ -940,6 +958,117 @@ export function OrgDetailManager({
           )}
         </div>
       </div>
+
+      {/* Add Competing Game Modal (with Game Icons) */}
+      <ModalDialog
+        open={addGameModalOpen}
+        onClose={() => setAddGameModalOpen(false)}
+        title={`Add Competing Game to ${org.name}`}
+        subtitle="Select a game title to create a roster under this organization."
+        maxWidth="max-w-xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setAddGameModalOpen(false)}
+              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="add-game-roster-form"
+              disabled={addingTeam || !teamGameId}
+              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
+            >
+              {addingTeam ? 'Adding...' : 'Add Game Roster'}
+            </button>
+          </>
+        }
+      >
+        <form id="add-game-roster-form" onSubmit={onCreateTeam} className="space-y-4">
+          <div>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Select Game
+            </label>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {games.map((g) => {
+                const selected = teamGameId === g.id
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setTeamGameId(g.id)}
+                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                      selected
+                        ? 'border-[#8B5CF6] bg-[#231048] text-white'
+                        : 'border-[#3B315E] bg-[#0B0816] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                    }`}
+                  >
+                    {g.logoUrl ? (
+                      <img
+                        src={g.logoUrl}
+                        alt={g.shortName}
+                        className="h-9 w-9 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-[11px] font-bold text-white"
+                        style={
+                          g.accentColor
+                            ? { borderColor: g.accentColor }
+                            : undefined
+                        }
+                      >
+                        {g.shortName}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold">{g.shortName}</p>
+                      <p className="truncate text-[10px] text-[#A79EC2]">
+                        {g.name}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Roster / Team Name
+              </label>
+              <input
+                required
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                placeholder="Team Name"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tag
+              </label>
+              <input
+                required
+                value={teamTag}
+                onChange={(e) => setTeamTag(e.target.value)}
+                placeholder="Tag"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          {teamMsg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {teamMsg}
+            </p>
+          )}
+        </form>
+      </ModalDialog>
 
       {/* Add Player to Specific Game Roster Modal */}
       <ModalDialog
