@@ -159,7 +159,7 @@ export function CmsShell({
 
           <nav
             aria-label="Primary"
-            className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-2"
+            className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pb-2"
           >
             {navGroups.map((group) => (
               <div key={group.label}>

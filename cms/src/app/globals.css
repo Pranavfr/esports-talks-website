@@ -57,3 +57,12 @@
 .font-display {
   font-family: var(--font-outfit), system-ui, sans-serif;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
