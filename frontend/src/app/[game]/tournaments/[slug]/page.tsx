@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ExternalLink, ShieldCheck, Trophy } from 'lucide-react'
-import { getPublicTournamentDetail } from '@esportstalks/backend'
+import {
+  getPublicTournamentDetail,
+  isHeadToHeadEngine,
+} from '@esportstalks/backend'
 
 export const revalidate = 30
 
@@ -14,7 +17,7 @@ export default async function TournamentDetailPage({
   const tournament = await getPublicTournamentDetail(game, slug)
   if (!tournament) notFound()
 
-  const isSeries = tournament.engineType === 'series_bracket'
+  const isSeries = isHeadToHeadEngine(tournament.engineType)
 
   return (
     <div className="space-y-8">

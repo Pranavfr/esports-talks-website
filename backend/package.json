@@ -10,6 +10,7 @@
     "./db": "./src/db/client.ts",
     "./services": "./src/services/index.ts",
     "./points": "./src/services/points.ts",
+    "./engines": "./src/services/game-engines.ts",
     "./rbac": "./src/services/rbac.ts",
     "./storage": "./src/storage/r2.ts"
   },

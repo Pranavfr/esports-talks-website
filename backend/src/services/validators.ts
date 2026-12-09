@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { GAME_ENGINE_VALUES } from './game-engines'
 
 const httpUrlSchema = z
   .string()
@@ -46,7 +47,7 @@ export const createGameSchema = z.object({
   name: z.string().trim().min(2, 'Game name is required').max(120),
   shortName: z.string().trim().min(2, 'Short name is required').max(30),
   description: z.string().trim().max(500).optional().nullable(),
-  engineType: z.enum(['battle_royale', 'series_bracket']),
+  engineType: z.enum(GAME_ENGINE_VALUES),
   regionFocus: z.enum(['IN', 'GLOBAL', 'BOTH']),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Invalid hex color'),
   logoUrl: optionalUrlSchema,

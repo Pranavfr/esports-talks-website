@@ -1,3 +1,4 @@
+import type { GameEngineType } from './game-engines'
 import type {
   FooterColumnConfig,
   SocialLinkConfig,
@@ -58,7 +59,7 @@ export interface GameData {
   name: string
   shortName: string
   description?: string | null
-  engineType: 'battle_royale' | 'series_bracket'
+  engineType: GameEngineType
   regionFocus: 'IN' | 'GLOBAL' | 'BOTH'
   accentColor: string
   logoUrl?: string | null

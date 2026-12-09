@@ -38,6 +38,7 @@ import {
   type CmsPermission,
 } from './rbac'
 import { scoreBrEntry, computeBrStandings } from './points'
+import { isHeadToHeadEngine } from './game-engines'
 import { hashAdminPassword, verifyAdminPasswordHash } from './password'
 import {
   createGameSchema,
@@ -2752,7 +2753,7 @@ export async function recalculateTournamentStandingsFromMatches(
 
   const teamMap = new Map(teamRows.map((tm) => [tm.id, tm]))
 
-  if (gameRow?.engineType === 'series_bracket') {
+  if (isHeadToHeadEngine(gameRow?.engineType)) {
     const scoreByTeam = new Map<string, { wins: number; diff: number }>()
     for (const p of participantRows) {
       scoreByTeam.set(p.teamId, { wins: 0, diff: 0 })

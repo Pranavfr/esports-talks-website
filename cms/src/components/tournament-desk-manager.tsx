@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
+import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
 import { TournamentMatchScorer } from './tournament-match-scorer'
 
 interface PlayerRowState {
@@ -473,7 +474,7 @@ export function TournamentDeskManager({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {desk.game?.engineType !== 'series_bracket' && (
+          {!isHeadToHeadEngine(desk.game?.engineType) && (
             <button
               type="button"
               onClick={() => setShowScoringEditor((v) => !v)}
@@ -575,7 +576,7 @@ export function TournamentDeskManager({
               : 'border border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:text-[#F4F1FA]'
           }`}
         >
-          2. Match &amp; {desk.game?.engineType === 'series_bracket' ? 'Series' : 'Lobby'} Scorer ({desk.matches.length})
+          2. Match &amp; {isHeadToHeadEngine(desk.game?.engineType) ? 'Series' : 'Lobby'} Scorer ({desk.matches.length})
         </button>
         <button
           type="button"

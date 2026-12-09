@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import {
+  getGameEngineMeta,
   getPublicShellData,
   getTournamentsList,
   getTeamRankings,
@@ -100,9 +101,7 @@ export default async function GameOverviewPage({
                   {gameInfo.shortName}
                 </span>
                 <span className="text-purple-300/80">
-                  {gameInfo.engineType === 'battle_royale'
-                    ? 'Battle Royale'
-                    : 'Series & Bracket'}
+                  {getGameEngineMeta(gameInfo.engineType).shortLabel}
                 </span>
                 <span className="rounded bg-white/5 px-2 py-0.5 text-purple-200/80">
                   {gameInfo.regionFocus === 'IN'

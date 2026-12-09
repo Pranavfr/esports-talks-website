@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { scoreBrEntry } from '@esportstalks/backend/points'
+import { isLobbyPointsEngine } from '@esportstalks/backend/engines'
 import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
 
 interface GameMapMeta {
@@ -23,7 +24,7 @@ export function MatchEntryEditor({
 }) {
   const brTournaments = tournaments.filter((t) => {
     const g = games.find((x) => x.slug === t.gameSlug)
-    return !g || g.engineType === 'battle_royale'
+    return !g || isLobbyPointsEngine(g.engineType)
   })
   const initialTournament = brTournaments[0] ?? tournaments[0]
   const [tournamentId, setTournamentId] = useState(initialTournament?.id ?? '')

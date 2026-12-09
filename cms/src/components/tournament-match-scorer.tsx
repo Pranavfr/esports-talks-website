@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { scoreBrEntry } from '@esportstalks/backend/points'
+import { getGameEngineMeta, isHeadToHeadEngine } from '@esportstalks/backend/engines'
 
 interface ScoringRules {
   elimPoints: number
@@ -88,13 +89,11 @@ export function TournamentMatchScorer({
   participatingTeams: ParticipatingTeamSummary[]
 }) {
   const router = useRouter()
-  const isSeries = gameEngineType === 'series_bracket'
+  const isSeries = isHeadToHeadEngine(gameEngineType)
   const availableMaps =
     mapPool.length > 0
       ? mapPool
-      : isSeries
-        ? ['Ascent', 'Bind', 'Haven', 'Lotus', 'Sunset']
-        : ['Erangel', 'Miramar', 'Sanhok', 'Rondo']
+      : getGameEngineMeta(gameEngineType).defaultMaps
 
   // Stages state
   const [stages, setStages] = useState(initialStages)

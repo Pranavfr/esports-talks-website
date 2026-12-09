@@ -43,6 +43,7 @@ import {
   type LiveStreamData,
 } from './types'
 import { computeBrStandings, scoreBrEntry } from './points'
+import { normalizeGameEngine } from './game-engines'
 
 const EMPTY_SITE_SETTINGS: SiteSettingsData = {
   id: 'default',
@@ -131,10 +132,7 @@ export async function getPublicShellData(): Promise<PublicShellData> {
       name: g.name,
       shortName: g.shortName,
       description: g.description ?? null,
-      engineType:
-        g.engineType === 'series_bracket'
-          ? 'series_bracket'
-          : 'battle_royale',
+      engineType: normalizeGameEngine(g.engineType),
       regionFocus:
         g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
           ? g.regionFocus
@@ -988,10 +986,7 @@ export async function getPublicTournamentDetail(
     isLan: t.isLan,
     isOfficialCircuit: t.isOfficialCircuit,
     editionYear: t.editionYear,
-    engineType:
-      game.engineType === 'series_bracket'
-        ? ('series_bracket' as const)
-        : ('battle_royale' as const),
+    engineType: normalizeGameEngine(game.engineType),
     stages: stageRows.map((s) => ({
       id: s.id,
       name: s.name,

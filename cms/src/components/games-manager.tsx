@@ -7,6 +7,13 @@ import { Lock, Pencil, Plus, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import {
+  GAME_ENGINE_OPTIONS,
+  getGameEngineMeta,
+  isLobbyPointsEngine,
+  normalizeGameEngine,
+  type GameEngineType,
+} from '@esportstalks/backend/engines'
 
 interface GameItem {
   id: string
@@ -69,9 +76,7 @@ export function GamesManager({
   )
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
-  const [engineType, setEngineType] = useState<
-    'battle_royale' | 'series_bracket'
-  >('battle_royale')
+  const [engineType, setEngineType] = useState<GameEngineType>('battle_royale')
   const [regionFocus, setRegionFocus] = useState<'IN' | 'GLOBAL' | 'BOTH'>('IN')
   const [accentColor, setAccentColor] = useState('#8B5CF6')
   const [logoUrl, setLogoUrl] = useState('')
@@ -117,9 +122,7 @@ export function GamesManager({
     setEditingGameId(g.id)
     setName(g.name)
     setShortName(g.shortName)
-    setEngineType(
-      g.engineType === 'series_bracket' ? 'series_bracket' : 'battle_royale'
-    )
+    setEngineType(normalizeGameEngine(g.engineType))
     setRegionFocus(
       g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
         ? g.regionFocus
@@ -427,9 +430,7 @@ export function GamesManager({
                   </div>
 
                   <span className="shrink-0 rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-[11px] font-semibold text-[#A79EC2]">
-                    {g.engineType === 'battle_royale'
-                      ? 'BR Lobby'
-                      : '5v5 Bracket'}
+                    {getGameEngineMeta(g.engineType).shortLabel}
                   </span>
                 </div>
 
@@ -694,16 +695,26 @@ export function GamesManager({
               </label>
               <select
                 value={engineType}
-                onChange={(e) =>
-                  setEngineType(
-                    e.target.value as 'battle_royale' | 'series_bracket'
-                  )
-                }
+                onChange={(e) => {
+                  const nextEngine = normalizeGameEngine(e.target.value)
+                  setEngineType(nextEngine)
+                  if (!editingGameId) {
+                    const meta = getGameEngineMeta(nextEngine)
+                    setRolesText(meta.defaultRoles.join(', '))
+                    setMapsText(meta.defaultMaps.join(', '))
+                  }
+                }}
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >
-                <option value="battle_royale">Battle Royale</option>
-                <option value="series_bracket">5v5 Bracket</option>
+                {GAME_ENGINE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
+              <p className="mt-1 text-[11px] text-[#A79EC2]">
+                {getGameEngineMeta(engineType).description}
+              </p>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -753,7 +764,7 @@ export function GamesManager({
             />
           </div>
 
-          {engineType === 'battle_royale' && (
+          {isLobbyPointsEngine(engineType) && (
             <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#3B315E] bg-[#1A142D] p-3.5 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
