@@ -1,4 +1,4 @@
-import type { BrScoringRules } from '../db/schema/tournaments.js'
+import type { BrScoringRules } from '../db/schema/tournaments'
 
 export interface BrMatchEntryInput {
   teamId: string

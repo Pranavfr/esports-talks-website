@@ -1,13 +1,13 @@
 import { eq, asc, desc, isNull, and, inArray } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../db/client.js'
-import { deleteMediaObject } from '../storage/r2.js'
+import { getDb, isDatabaseConfigured } from '../db/client'
+import { deleteMediaObject } from '../storage/r2'
 import {
   siteSettings,
   navigationItems,
   homeSections,
   pages,
   mediaAssets,
-} from '../db/schema/cms.js'
+} from '../db/schema/cms'
 import {
   games,
   orgs,
@@ -17,7 +17,7 @@ import {
   rosterTenures,
   transfers,
   orgCreators,
-} from '../db/schema/esports.js'
+} from '../db/schema/esports'
 import {
   tournaments,
   tournamentStages,
@@ -26,8 +26,8 @@ import {
   matchResultsBr,
   playerMatchStats,
   playerTournamentStats,
-} from '../db/schema/tournaments.js'
-import { articles, rankingsSnapshots, rankingEntries, liveStreams } from '../db/schema/editorial.js'
+} from '../db/schema/tournaments'
+import { articles, rankingsSnapshots, rankingEntries, liveStreams } from '../db/schema/editorial'
 import {
   type SiteSettingsData,
   type NavItemData,
@@ -41,8 +41,8 @@ import {
   type ArticleData,
   type RankingRowData,
   type LiveStreamData,
-} from './types.js'
-import { computeBrStandings, scoreBrEntry } from './points.js'
+} from './types'
+import { computeBrStandings, scoreBrEntry } from './points'
 
 const EMPTY_SITE_SETTINGS: SiteSettingsData = {
   id: 'default',

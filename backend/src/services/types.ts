@@ -1,9 +1,9 @@
 import type {
   FooterColumnConfig,
   SocialLinkConfig,
-} from '../db/schema/cms.js'
-import type { PlayerGearConfig } from '../db/schema/esports.js'
-import type { BrStandingRow } from './points.js'
+} from '../db/schema/cms'
+import type { PlayerGearConfig } from '../db/schema/esports'
+import type { BrStandingRow } from './points'
 
 export interface SiteSettingsData {
   id: string

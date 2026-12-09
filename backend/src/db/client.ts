@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
-import * as schema from './schema/index.js'
+import * as schema from './schema/index'
 
 const globalForDb = globalThis as unknown as {
   __etPgPool?: Pool

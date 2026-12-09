@@ -7,8 +7,8 @@ import {
   jsonb,
   timestamp,
 } from 'drizzle-orm/pg-core'
-import { games, teams, players } from './esports.js'
-import { tournaments } from './tournaments.js'
+import { games, teams, players } from './esports'
+import { tournaments } from './tournaments'
 
 export const articles = pgTable('articles', {
   id: uuid('id').defaultRandom().primaryKey(),

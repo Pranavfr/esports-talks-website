@@ -1,6 +1,6 @@
 import { eq, asc, desc, isNull, and, inArray } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../db/client.js'
-import { tournamentTiers, navigationItems, pages } from '../db/schema/cms.js'
+import { getDb, isDatabaseConfigured } from '../db/client'
+import { tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
   games,
   orgs,
@@ -10,7 +10,7 @@ import {
   rosterTenures,
   transfers,
   orgCreators,
-} from '../db/schema/esports.js'
+} from '../db/schema/esports'
 import {
   tournaments,
   tournamentStages,
@@ -19,7 +19,7 @@ import {
   tournamentParticipants,
   playerTournamentStats,
   playerMatchStats,
-} from '../db/schema/tournaments.js'
+} from '../db/schema/tournaments'
 import {
   adminUsers,
   auditLogs,
@@ -28,16 +28,16 @@ import {
   rankingsSnapshots,
   rankingEntries,
   liveStreams,
-} from '../db/schema/editorial.js'
+} from '../db/schema/editorial'
 import {
   assertPermission,
   hasPermission,
   type AdminActor,
   type AdminRole,
   type CmsPermission,
-} from './rbac.js'
-import { scoreBrEntry, computeBrStandings } from './points.js'
-import { hashAdminPassword, verifyAdminPasswordHash } from './password.js'
+} from './rbac'
+import { scoreBrEntry, computeBrStandings } from './points'
+import { hashAdminPassword, verifyAdminPasswordHash } from './password'
 import {
   createGameSchema,
   createTierSchema,
@@ -62,7 +62,7 @@ import {
   seriesMatchSaveSchema,
   reviewActionSchema,
   slugify,
-} from './validators.js'
+} from './validators'
 
 async function writeAudit(params: {
   actor: AdminActor

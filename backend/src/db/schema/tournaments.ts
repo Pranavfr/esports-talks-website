@@ -7,7 +7,7 @@ import {
   timestamp,
   boolean,
 } from 'drizzle-orm/pg-core'
-import { games, orgs, teams, players } from './esports.js'
+import { games, orgs, teams, players } from './esports'
 
 export interface BrScoringRules {
   elimPoints: number
