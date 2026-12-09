@@ -292,6 +292,14 @@ cmsApi.get('/media', async (c) => {
 cmsApi.post('/media', async (c) => {
   const actor = await requireActor(c)
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, 'manage_media')
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      403
+    )
+  }
 
   const formData = await c.req.parseBody()
   const file = formData.file
@@ -332,6 +340,14 @@ cmsApi.post('/media', async (c) => {
 cmsApi.delete('/media', async (c) => {
   const actor = await requireActor(c)
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, 'manage_media')
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      403
+    )
+  }
 
   const body = (await c.req.json().catch(() => null)) as { id?: string } | null
   if (!body?.id) {

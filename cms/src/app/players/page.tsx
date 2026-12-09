@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import {
+  isGameScopedRole,
   listPlayersFull,
   listGamesAll,
   listOrgsWithDetails,
@@ -26,8 +27,7 @@ export default async function CmsPlayersPage({
   ])
 
   const allowedGameIds =
-    (actor.role === 'game_editor' || actor.role === 'contributor') &&
-    !actor.allGamesAccess
+    isGameScopedRole(actor.role) && !actor.allGamesAccess
       ? actor.assignedGameIds
       : null
 

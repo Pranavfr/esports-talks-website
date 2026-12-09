@@ -42,7 +42,11 @@ export default async function CmsTeamPage() {
           specific titles.
         </p>
       </div>
-      <TeamManager initialMembers={members} games={games} />
+      <TeamManager
+        initialMembers={members}
+        games={games}
+        currentActorRole={actor.role}
+      />
     </div>
   )
 }

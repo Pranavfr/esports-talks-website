@@ -5,6 +5,9 @@ import { Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Search, Shield, Trash2 
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import {
   ALL_CMS_PERMISSIONS,
+  COORDINATOR_FORBIDDEN_PERMISSIONS,
+  COORDINATOR_MANAGED_ROLES,
+  isGameScopedRole,
   PERMISSION_METADATA,
   ROLE_DESCRIPTIONS,
   ROLE_PERMISSIONS,
@@ -43,10 +46,16 @@ const PERMISSION_GROUPS: Array<'Esports' | 'Stats' | 'Editorial' | 'Admin'> = [
 export function TeamManager({
   initialMembers,
   games,
+  currentActorRole = 'super_admin',
 }: {
   initialMembers: AdminMember[]
   games: GameOption[]
+  currentActorRole?: string
 }) {
+  const isCoordinator = currentActorRole === 'team_coordinator'
+  const assignableRoles: AdminRole[] = isCoordinator
+    ? COORDINATOR_MANAGED_ROLES
+    : (Object.keys(ROLE_DESCRIPTIONS) as AdminRole[])
   const [members, setMembers] = useState(initialMembers)
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
@@ -63,7 +72,7 @@ export function TeamManager({
       if (authFilter === 'custom' && !m.hasPassword) return false
       if (authFilter === 'env' && m.hasPassword) return false
       if (gameFilter !== 'all') {
-        if (m.role !== 'game_editor' && m.role !== 'contributor') return false
+        if (!isGameScopedRole(m.role)) return false
         if (!m.allGamesAccess && !m.assignedGameIds.includes(gameFilter)) return false
       }
       if (!q) return true
@@ -197,11 +206,11 @@ export function TeamManager({
           ...(password.trim().length > 0 ? { password } : {}),
           role,
           assignedGameIds:
-            (role === 'game_editor' || role === 'contributor') && !allGamesAccess
+            isGameScopedRole(role) && !allGamesAccess
               ? assignedGameIds
               : [],
           allGamesAccess:
-            role === 'game_editor' || role === 'contributor'
+            isGameScopedRole(role)
               ? allGamesAccess
               : false,
           customPermissions: role === 'super_admin' ? [] : customPermissions,
@@ -423,7 +432,7 @@ export function TeamManager({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#A79EC2]">
-                {(m.role === 'game_editor' || m.role === 'contributor') && (
+                {isGameScopedRole(m.role) && (
                   <span>
                     Games:{' '}
                     {m.allGamesAccess ? (
@@ -463,22 +472,31 @@ export function TeamManager({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => loadMemberIntoForm(m)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
-              >
-                <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
-                <span>Edit / Password</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(m)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#3A121B] text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
-                title="Remove Admin"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {(!isCoordinator ||
+                COORDINATOR_MANAGED_ROLES.includes(m.role as AdminRole)) ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => loadMemberIntoForm(m)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                    <span>Edit / Password</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(m)}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#3A121B] text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
+                    title="Remove Admin"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </>
+              ) : (
+                <span className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-2 text-[11px] font-semibold text-[#A79EC2]">
+                  Protected Lead
+                </span>
+              )}
             </div>
           </div>
           ))
@@ -601,7 +619,7 @@ export function TeamManager({
               }}
               className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
             >
-              {(Object.keys(ROLE_DESCRIPTIONS) as AdminRole[]).map((r) => (
+              {assignableRoles.map((r) => (
                 <option key={r} value={r}>
                   {ROLE_DESCRIPTIONS[r].label}
                 </option>
@@ -617,8 +635,8 @@ export function TeamManager({
           {ROLE_DESCRIPTIONS[role].summary}
         </p>
 
-        {/* Game Scope Selector for Game Data Editor or Contributor */}
-        {(role === 'game_editor' || role === 'contributor') && (
+        {/* Game Scope Selector for Game-Scoped Roles */}
+        {isGameScopedRole(role) && (
           <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#171228] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#F4F1FA]">
@@ -742,7 +760,11 @@ export function TeamManager({
                         >
                           <input
                             type="checkbox"
-                            disabled={role === 'super_admin'}
+                            disabled={
+                              role === 'super_admin' ||
+                              (isCoordinator &&
+                                COORDINATOR_FORBIDDEN_PERMISSIONS.includes(perm))
+                            }
                             checked={checked}
                             onChange={() => togglePermission(perm)}
                             className="mt-0.5"

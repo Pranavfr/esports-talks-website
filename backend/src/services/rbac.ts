@@ -1,10 +1,44 @@
 export type AdminRole =
   | 'super_admin'
+  | 'team_coordinator'
   | 'managing_editor'
   | 'stats_lead'
+  | 'game_reviewer'
   | 'game_editor'
+  | 'tournament_scorer'
+  | 'rostermania_editor'
+  | 'media_curator'
   | 'contributor'
   | 'writer'
+
+export const GAME_SCOPED_ROLES: AdminRole[] = [
+  'game_reviewer',
+  'game_editor',
+  'tournament_scorer',
+  'rostermania_editor',
+  'contributor',
+]
+
+export const COORDINATOR_MANAGED_ROLES: AdminRole[] = [
+  'contributor',
+  'tournament_scorer',
+  'rostermania_editor',
+  'media_curator',
+  'writer',
+]
+
+export const COORDINATOR_FORBIDDEN_PERMISSIONS: CmsPermission[] = [
+  'hard_delete',
+  'manage_site',
+  'manage_users',
+  'lock_verified',
+  'manage_games',
+  'review_queue',
+]
+
+export function isGameScopedRole(role: string): boolean {
+  return GAME_SCOPED_ROLES.includes(role as AdminRole)
+}
 
 export type CmsPermission =
   | 'manage_games'
@@ -18,6 +52,7 @@ export type CmsPermission =
   | 'lock_verified'
   | 'manage_rankings'
   | 'manage_streams'
+  | 'manage_media'
   | 'manage_articles'
   | 'publish_articles'
   | 'manage_site'
@@ -39,6 +74,7 @@ export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'lock_verified',
   'manage_rankings',
   'manage_streams',
+  'manage_media',
   'manage_articles',
   'publish_articles',
   'manage_site',
@@ -112,6 +148,11 @@ export const PERMISSION_METADATA: Record<
     group: 'Stats',
     description: 'Add and toggle official tournament live streams.',
   },
+  manage_media: {
+    label: 'Media Library (R2 Assets)',
+    group: 'Editorial',
+    description: 'Upload, organize, and remove images in Cloudflare R2 Media Library.',
+  },
   manage_articles: {
     label: 'Newsroom & Pages',
     group: 'Editorial',
@@ -169,6 +210,7 @@ export interface AdminActor {
 
 export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
   super_admin: ALL_CMS_PERMISSIONS,
+  team_coordinator: ['manage_users', 'view_audit'],
   managing_editor: [
     'manage_games',
     'manage_tiers',
@@ -180,6 +222,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_player_stats',
     'manage_rankings',
     'manage_streams',
+    'manage_media',
     'manage_articles',
     'publish_articles',
     'manage_site',
@@ -198,9 +241,24 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'lock_verified',
     'manage_rankings',
     'manage_streams',
+    'manage_media',
     'archive_entity',
     'view_audit',
     'review_queue',
+  ],
+  game_reviewer: [
+    'manage_orgs',
+    'manage_teams',
+    'manage_players',
+    'manage_creators',
+    'manage_tournaments',
+    'manage_player_stats',
+    'manage_rankings',
+    'manage_streams',
+    'manage_media',
+    'lock_verified',
+    'review_queue',
+    'view_audit',
   ],
   game_editor: [
     'manage_orgs',
@@ -211,7 +269,21 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_player_stats',
     'manage_rankings',
     'manage_streams',
+    'manage_media',
   ],
+  tournament_scorer: [
+    'manage_tournaments',
+    'manage_player_stats',
+    'manage_streams',
+  ],
+  rostermania_editor: [
+    'manage_orgs',
+    'manage_teams',
+    'manage_players',
+    'manage_creators',
+    'manage_media',
+  ],
+  media_curator: ['manage_media'],
   contributor: [
     'manage_orgs',
     'manage_teams',
@@ -219,8 +291,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_creators',
     'manage_tournaments',
     'manage_player_stats',
+    'manage_media',
   ],
-  writer: ['manage_articles'],
+  writer: ['manage_articles', 'manage_media'],
 }
 
 export function getEffectivePermissions(actor: AdminActor): CmsPermission[] {
@@ -250,7 +323,7 @@ export function canAccessGame(
   actor: AdminActor,
   gameId?: string | null
 ): boolean {
-  if (actor.role !== 'game_editor' && actor.role !== 'contributor') return true
+  if (!isGameScopedRole(actor.role)) return true
   if (actor.allGamesAccess) return true
   if (!gameId) return true
   return actor.assignedGameIds.includes(gameId)
@@ -288,6 +361,11 @@ export const ROLE_DESCRIPTIONS: Record<
     summary:
       'Full platform control: admin accounts & individual passwords, game schemas, hard delete, verified locks, and granular overrides.',
   },
+  team_coordinator: {
+    label: 'Team Coordinator (Bureaucrat)',
+    summary:
+      'Onboards & manages Contributors, Scorers, Roster Editors, Media Curators, and Writers (cannot modify Leads or Super Admins).',
+  },
   managing_editor: {
     label: 'Managing Editor',
     summary:
@@ -296,17 +374,37 @@ export const ROLE_DESCRIPTIONS: Record<
   stats_lead: {
     label: 'Stats & Tournaments Lead',
     summary:
-      'Verifies tournaments, standings, player finishes, rankings, content creators, and locks completed tournaments.',
+      'Verifies tournaments, standings, player finishes, rankings, content creators, approves all queues, and locks completed tournaments.',
+  },
+  game_reviewer: {
+    label: 'Game Reviewer (Game Moderator)',
+    summary:
+      'Game-scoped Moderator: full Game Data access PLUS approves Review Queue items & toggles Verified locks within their assigned games.',
   },
   game_editor: {
     label: 'Game Data Editor (Game-Scoped or All Games)',
     summary:
-      'Manages teams, players, transfers, tournaments, stats, and Org Content Creators/Streamers for assigned games or all games.',
+      'Manages teams, players, transfers, tournaments, stats, rankings, and Org Content Creators for assigned games or all games.',
+  },
+  tournament_scorer: {
+    label: 'Live Match & Tournament Scorer',
+    summary:
+      'Focused matchday role: updates live BR/Series scores, player match stats, standings, and Live Streams for assigned games.',
+  },
+  rostermania_editor: {
+    label: 'Rostermania & Roster Editor',
+    summary:
+      'Focused transfer & profile role: manages Orgs, Teams, Players, Creators, Career Tenures, and Rostermania moves.',
+  },
+  media_curator: {
+    label: 'Media & Brand Curator',
+    summary:
+      'Uploads and organizes logos, player portraits, banners, and thumbnails in Cloudflare R2 Media Library.',
   },
   contributor: {
     label: 'Data Contributor (Approval Required)',
     summary:
-      'Submits new Players, Orgs, Rostermania moves, Creators, and Tournaments to the Review Queue for a Lead to approve before going live.',
+      'Submits new Players, Orgs, Rostermania moves, Creators, and Tournaments to the Review Queue for a Lead or Game Reviewer to approve.',
   },
   writer: {
     label: 'Newsroom Writer',

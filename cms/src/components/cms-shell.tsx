@@ -48,7 +48,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         icon: Newspaper,
         anyOf: ['manage_articles'],
       },
-      { href: '/media', label: 'Media Library', icon: ImageIcon },
+      {
+        href: '/media',
+        label: 'Media Library',
+        icon: ImageIcon,
+        anyOf: ['manage_media'],
+      },
       {
         href: '/tournaments',
         label: 'Tournaments',

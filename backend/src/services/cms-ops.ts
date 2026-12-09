@@ -31,7 +31,11 @@ import {
 } from '../db/schema/editorial'
 import {
   assertPermission,
+  canAccessGame,
+  COORDINATOR_FORBIDDEN_PERMISSIONS,
+  COORDINATOR_MANAGED_ROLES,
   hasPermission,
+  isGameScopedRole,
   requiresApprovalQueue,
   type AdminActor,
   type AdminRole,
@@ -1897,8 +1901,24 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
   assertPermission(actor, 'manage_users')
   const input = adminUserUpsertSchema.parse(rawInput)
   const db = getDb()
-  const cleanEmail = input.email.toLowerCase()
+  const cleanEmail = input.email.trim().toLowerCase()
   actorCache.delete(cleanEmail)
+
+  if (actor.role === 'team_coordinator') {
+    if (!COORDINATOR_MANAGED_ROLES.includes(input.role as AdminRole)) {
+      throw new Error(
+        'Team Coordinators can only create or manage Contributors, Scorers, Roster Editors, Media Curators, and Writers.'
+      )
+    }
+    const forbidden = input.customPermissions.filter((p) =>
+      COORDINATOR_FORBIDDEN_PERMISSIONS.includes(p)
+    )
+    if (forbidden.length > 0) {
+      throw new Error(
+        `Team Coordinators cannot grant privileged permissions: ${forbidden.join(', ')}`
+      )
+    }
+  }
 
   const newHash = input.password ? hashAdminPassword(input.password) : undefined
 
@@ -1914,6 +1934,15 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
         .where(eq(adminUsers.email, cleanEmail))
         .limit(1)
   const existing = existingRows[0]
+  if (
+    existing &&
+    actor.role === 'team_coordinator' &&
+    !COORDINATOR_MANAGED_ROLES.includes(existing.role as AdminRole)
+  ) {
+    throw new Error(
+      'Team Coordinators cannot modify Lead, Reviewer, Coordinator, or Super Admin accounts.'
+    )
+  }
   if (existing && existing.email !== cleanEmail) {
     actorCache.delete(existing.email)
   }
@@ -1922,8 +1951,10 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
     email: cleanEmail,
     displayName: input.displayName,
     role: input.role,
-    assignedGameIds: input.assignedGameIds,
-    allGamesAccess: input.allGamesAccess,
+    assignedGameIds: isGameScopedRole(input.role) && !input.allGamesAccess
+      ? input.assignedGameIds
+      : [],
+    allGamesAccess: isGameScopedRole(input.role) ? input.allGamesAccess : false,
     customPermissions: input.customPermissions,
     revokedPermissions: input.revokedPermissions,
     canPublishDirectly: input.role === 'contributor' ? false : input.canPublishDirectly,
@@ -1988,7 +2019,15 @@ export async function deleteAdminUser(actor: AdminActor, id: string) {
     .limit(1)
   if (!target) throw new Error('Admin account not found')
   if (actor.id && target.id === actor.id) {
-    throw new Error('You cannot delete your own active Super Admin account.')
+    throw new Error('You cannot delete your own active admin account.')
+  }
+  if (
+    actor.role === 'team_coordinator' &&
+    !COORDINATOR_MANAGED_ROLES.includes(target.role as AdminRole)
+  ) {
+    throw new Error(
+      'Team Coordinators cannot delete Lead, Reviewer, Coordinator, or Super Admin accounts.'
+    )
   }
   await db.delete(adminUsers).where(eq(adminUsers.id, id))
   actorCache.delete(target.email)
@@ -3170,11 +3209,24 @@ export async function listReviewQueue(actor: AdminActor) {
   assertPermission(actor, 'review_queue')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  return db
+  const rows = await db
     .select()
     .from(reviewQueue)
     .orderBy(desc(reviewQueue.createdAt))
     .limit(100)
+
+  if (!isGameScopedRole(actor.role) || actor.allGamesAccess) {
+    return rows
+  }
+
+  return rows.filter((item) => {
+    const p = item.payload ?? {}
+    const gid =
+      (typeof p.gameId === 'string' && p.gameId) ||
+      (typeof p.primaryGameId === 'string' && p.primaryGameId) ||
+      null
+    return canAccessGame(actor, gid)
+  })
 }
 
 export async function processReviewQueueItem(
@@ -3191,6 +3243,27 @@ export async function processReviewQueueItem(
     .where(eq(reviewQueue.id, input.id))
     .limit(1)
   if (!item) throw new Error('Review item not found')
+
+  if (isGameScopedRole(actor.role) && !actor.allGamesAccess) {
+    const p = item.payload ?? {}
+    let itemGameId =
+      (typeof p.gameId === 'string' && p.gameId) ||
+      (typeof p.primaryGameId === 'string' && p.primaryGameId) ||
+      null
+    if (!itemGameId && item.entityType === 'transfer' && item.entityId) {
+      const [pl] = await db
+        .select({ gameId: players.gameId })
+        .from(players)
+        .where(eq(players.id, item.entityId))
+        .limit(1)
+      itemGameId = pl?.gameId ?? null
+    }
+    if (itemGameId && !canAccessGame(actor, itemGameId)) {
+      throw new Error(
+        'Permission denied: submission belongs to a game outside your assigned scope.'
+      )
+    }
+  }
 
   const reviewerActor: AdminActor = {
     ...actor,
@@ -3345,6 +3418,22 @@ export async function toggleEntityVerified(actor: AdminActor, rawInput: unknown)
   assertPermission(actor, 'lock_verified')
   const input = verifyEntitySchema.parse(rawInput)
   const db = getDb()
+
+  if (isGameScopedRole(actor.role) && !actor.allGamesAccess) {
+    if (input.entityType === 'game' && !canAccessGame(actor, input.id)) {
+      throw new Error('Permission denied: Game Reviewer is not assigned to this game.')
+    }
+    if (input.entityType === 'player') {
+      const [pl] = await db
+        .select({ gameId: players.gameId })
+        .from(players)
+        .where(eq(players.id, input.id))
+        .limit(1)
+      if (pl && !canAccessGame(actor, pl.gameId)) {
+        throw new Error('Permission denied: player belongs to a game outside your scope.')
+      }
+    }
+  }
 
   const tableMap = {
     game: games,
