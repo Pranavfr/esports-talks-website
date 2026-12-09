@@ -39,6 +39,8 @@ interface GameOption {
 interface ExistingPlayer {
   id: string
   ign: string
+  realName?: string | null
+  photoUrl?: string | null
   gameId: string
   gameName: string
   role: string
@@ -49,6 +51,9 @@ interface ExistingPlayer {
 interface OrgPlayer {
   id: string
   ign: string
+  realName?: string | null
+  photoUrl?: string | null
+  nationality?: string
   role: string
   gameName: string
   status: string
@@ -497,44 +502,55 @@ export function OrgDetailManager({
   return (
     <div className="space-y-6">
       {/* Organization Header + Profile Editor */}
-      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
             {org.logoUrl ? (
               <img
                 src={org.logoUrl}
                 alt={org.name}
-                className="h-12 w-12 rounded-lg border border-[#3B315E] object-cover"
+                className="h-16 w-16 shrink-0 rounded-xl border border-[#3B315E] bg-[#0B0816] object-cover"
               />
             ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#1A142D] text-[#C4B5FD]">
-                <Building2 className="h-6 w-6" />
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+                <Building2 className="h-7 w-7" />
               </div>
             )}
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-lg font-extrabold text-[#F4F1FA]">
-                  {org.name} [{org.shortCode}]
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-xl font-extrabold text-[#F4F1FA]">
+                  {org.name}
                 </h2>
-                <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                <span className="rounded-md bg-[#1A142D] px-2.5 py-0.5 font-mono text-xs font-bold text-[#C4B5FD]">
+                  [{org.shortCode}]
+                </span>
+                <span className="rounded-full bg-[#231B3B] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#C4B5FD]">
                   {org.status}
                 </span>
               </div>
               <p className="text-xs text-[#A79EC2]">
                 {org.region} · {org.country}
+                {org.foundedYear ? ` · Founded ${org.foundedYear}` : ''}
                 {org.aliases.length > 0
                   ? ` · Aliases: ${org.aliases.map((a) => a.aliasName).join(', ')}`
                   : ''}
               </p>
+              {org.bio && (
+                <p className="max-w-2xl text-xs leading-relaxed text-[#C9C1E0]">
+                  {org.bio}
+                </p>
+              )}
+              <div className="pt-1">
+                <SocialIconsRow socials={org.socials} />
+              </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <SocialIconsRow socials={org.socials} />
             <button
               type="button"
               onClick={() => setShowOrgEdit((v) => !v)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-bold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-bold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               <Pencil className="h-3.5 w-3.5" />
               {showOrgEdit ? 'Hide Org Editor' : 'Edit Org Details'}
@@ -542,7 +558,7 @@ export function OrgDetailManager({
             <button
               type="button"
               onClick={() => onArchiveEntity('org', org.id, org.name)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-3 text-xs font-bold text-[#FCA5A5]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-3.5 text-xs font-bold text-[#FCA5A5]"
             >
               <Archive className="h-3.5 w-3.5" />
               Archive Org
@@ -561,12 +577,40 @@ export function OrgDetailManager({
                     alert(data.error ?? 'Failed to delete organization')
                   }
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3.5 text-xs font-bold text-[#FCA5A5] hover:bg-[#5B1A29]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete Org
               </button>
             )}
+          </div>
+        </div>
+
+        {/* Summary KPI Strip */}
+        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-[#3B315E] pt-4 sm:grid-cols-3">
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A79EC2]">
+              Competing Games
+            </p>
+            <p className="mt-1 font-display text-xl font-extrabold text-[#F4F1FA]">
+              {org.teams.length}
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A79EC2]">
+              Active Players
+            </p>
+            <p className="mt-1 font-display text-xl font-extrabold text-[#F4F1FA]">
+              {org.players.length}
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A79EC2]">
+              Creators &amp; Staff
+            </p>
+            <p className="mt-1 font-display text-xl font-extrabold text-[#F4F1FA]">
+              {org.creators.length}
+            </p>
           </div>
         </div>
 
@@ -705,7 +749,7 @@ export function OrgDetailManager({
             No games added for {org.name} yet. Click <strong>+ Add Game</strong> above to add a competing game and roster.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="space-y-5">
             {org.teams.map((t) => {
               const game = games.find((g) => g.id === t.gameId)
               const gameRoster = org.players.filter(
@@ -714,19 +758,19 @@ export function OrgDetailManager({
               return (
                 <div
                   key={t.id}
-                  className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4"
+                  className="space-y-4 rounded-xl border border-[#3B315E] bg-[#0B0816] p-5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B315E] pb-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B315E] pb-4">
+                    <div className="flex min-w-0 items-center gap-3.5">
                       {game?.logoUrl ? (
                         <img
                           src={game.logoUrl}
                           alt={t.gameName}
-                          className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
+                          className="h-12 w-12 shrink-0 rounded-xl border border-[#3B315E] bg-[#130F21] object-cover"
                         />
                       ) : (
                         <div
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-xs font-bold text-white"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] font-display text-xs font-bold text-white"
                           style={
                             game?.accentColor
                               ? { borderColor: game.accentColor }
@@ -737,16 +781,20 @@ export function OrgDetailManager({
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-display text-sm font-bold text-[#F4F1FA]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-display text-base font-bold text-[#F4F1FA]">
                             {game?.name ?? t.gameName}
+                          </h3>
+                          <span className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                            {t.gameName}
                           </span>
-                          <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#C4B5FD]">
-                            {t.tag}
+                          <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C4B5FD]">
+                            {t.name} [{t.tag}]
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#A79EC2]">
-                          {t.name} · {gameRoster.length} {gameRoster.length === 1 ? 'player' : 'players'}
+                        <p className="mt-0.5 text-xs text-[#A79EC2]">
+                          {gameRoster.length}{' '}
+                          {gameRoster.length === 1 ? 'player' : 'players'} in active roster
                         </p>
                       </div>
                     </div>
@@ -755,43 +803,60 @@ export function OrgDetailManager({
                       <button
                         type="button"
                         onClick={() => openAddPlayerModal(t)}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-3.5 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
                       >
-                        <UserPlus className="h-3 w-3" />
+                        <UserPlus className="h-3.5 w-3.5" />
                         <span>Add Player</span>
                       </button>
                       <button
                         type="button"
                         disabled={deletingTeamId === t.id}
                         onClick={() => onDeleteTeam(t.id)}
-                        className="inline-flex h-8 items-center rounded-lg bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white disabled:opacity-50"
+                        className="inline-flex h-9 items-center rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29] disabled:opacity-50"
                       >
-                        {deletingTeamId === t.id ? '...' : 'Delete'}
+                        {deletingTeamId === t.id ? '...' : 'Delete Game'}
                       </button>
                     </div>
                   </div>
 
                   {gameRoster.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-[#3B315E] px-3 py-4 text-center text-xs text-[#A79EC2]">
-                      No players in the {t.gameName} roster yet.
-                    </p>
+                    <div className="rounded-lg border border-dashed border-[#3B315E] bg-[#130F21] px-4 py-6 text-center text-xs text-[#A79EC2]">
+                      No players in the {t.gameName} roster yet. Click{' '}
+                      <strong>+ Add Player</strong> above to sign players to this game.
+                    </div>
                   ) : (
-                    <div className="space-y-2 text-xs">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                       {gameRoster.map((p) => (
                         <div
                           key={p.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
+                          className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3.5 transition hover:border-[#6B2CD9]"
                         >
                           <Link
                             href={`/players/${p.id}`}
-                            className="min-w-0 flex-1 hover:text-[#D8B4FE]"
+                            className="flex min-w-0 flex-1 items-center gap-3"
                           >
-                            <span className="font-bold text-[#F4F1FA]">
-                              {p.ign}
-                            </span>
-                            <span className="ml-2 text-[#A79EC2]">
-                              · {p.role}
-                            </span>
+                            {p.photoUrl ? (
+                              <img
+                                src={p.photoUrl}
+                                alt={p.ign}
+                                className="h-11 w-11 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-xs font-bold text-[#C4B5FD]">
+                                {p.ign.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate font-display text-sm font-bold text-[#F4F1FA] hover:text-[#D8B4FE]">
+                                {p.ign}
+                              </p>
+                              <p className="truncate text-[11px] text-[#A79EC2]">
+                                {p.realName || p.nationality || 'Player'} ·{' '}
+                                <span className="font-semibold text-[#C4B5FD]">
+                                  {p.role}
+                                </span>
+                              </p>
+                            </div>
                           </Link>
                           <button
                             type="button"
@@ -801,7 +866,7 @@ export function OrgDetailManager({
                               setRemoveSourceUrl('')
                               setRemoveError(null)
                             }}
-                            className="shrink-0 rounded-lg bg-[#3A121B] px-3 py-1 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
+                            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-2.5 text-[11px] font-semibold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white"
                           >
                             Remove
                           </button>
@@ -816,69 +881,174 @@ export function OrgDetailManager({
         )}
       </div>
 
-      {/* Content Creators & Streamers Section */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Linked Creators */}
-        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#F4F1FA]">
-              <Sparkles className="h-4 w-4 text-[#C4B5FD]" />
-              Content Creators &amp; Streamers ({org.creators.length})
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={openNewCreatorModal}
-                className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-[11px] font-bold text-white hover:bg-[#5A22BD]"
-              >
-                <Plus className="h-3 w-3" />
-                <span>New Creator</span>
-              </button>
-              <Link
-                href="/creators"
-                className="text-xs font-semibold text-[#C4B5FD] hover:underline"
-              >
-                Creators Hub →
-              </Link>
+      {/* Content Creators & Streamers Section (Full-Width, Spacious Cards + Search & Add) */}
+      <div className="space-y-5 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3B315E] pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-bold text-[#F4F1FA]">
+                Content Creators &amp; Streamers ({org.creators.length})
+              </h2>
+              <p className="text-xs text-[#A79EC2]">
+                Search existing creators to link to {org.name}, or create a new creator profile.
+              </p>
             </div>
           </div>
 
-          {org.creators.length === 0 ? (
-            <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-xs text-[#A79EC2]">
-              No creators or streamers linked to {org.name} yet. Search and add
-              an existing creator on the right, or click{' '}
-              <strong>+ New Creator</strong>.
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={openNewCreatorModal}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white hover:bg-[#5A22BD]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New Creator</span>
+            </button>
+            <Link
+              href="/creators"
+              className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+            >
+              Creators Hub →
+            </Link>
+          </div>
+        </div>
+
+        {/* Search & Add Existing Creator Bar */}
+        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative min-w-[240px] flex-1 max-w-lg">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+              <input
+                type="search"
+                value={creatorSearch}
+                onChange={(e) => setCreatorSearch(e.target.value)}
+                placeholder="Search existing creators by name, category, or org to add..."
+                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] pl-10 pr-4 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <span className="text-[11px] font-medium text-[#A79EC2]">
+              {searchableCreators.length} available to add
+            </span>
+          </div>
+
+          {creatorLinkMsg && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {creatorLinkMsg}
             </p>
-          ) : (
-            <div className="space-y-2 text-xs">
-              {org.creators.map((c) => (
+          )}
+
+          {searchableCreators.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {searchableCreators.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-[#F4F1FA]">{c.name}</p>
-                    <p className="truncate text-[11px] text-[#A79EC2]">
-                      {c.category} · {c.gameName} · {c.status}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {c.photoUrl ? (
+                      <img
+                        src={c.photoUrl}
+                        alt={c.name}
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-xs font-bold text-[#C4B5FD]">
+                        {c.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[#F4F1FA]">
+                        {c.name}
+                      </p>
+                      <p className="truncate text-[11px] text-[#A79EC2]">
+                        {c.category} · {c.orgName ?? 'Independent'} · {c.gameName}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <SocialIconsRow socials={c.socials} />
+                  <button
+                    type="button"
+                    disabled={linkingCreatorId === c.id}
+                    onClick={() => onLinkExistingCreator(c)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-[11px] font-bold text-white transition hover:bg-[#5A22BD] disabled:opacity-50"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{linkingCreatorId === c.id ? '...' : 'Add'}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Linked Creators Cards */}
+        {org.creators.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#3B315E] bg-[#0B0816] p-8 text-center text-xs text-[#A79EC2]">
+            No creators or streamers linked to {org.name} yet. Search above to link an existing creator or click{' '}
+            <strong>+ New Creator</strong>.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {org.creators.map((c) => (
+              <div
+                key={c.id}
+                className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#0B0816] p-4 transition hover:border-[#6B2CD9]"
+              >
+                <div className="flex items-start gap-3">
+                  {c.photoUrl ? (
+                    <img
+                      src={c.photoUrl}
+                      alt={c.name}
+                      className="h-12 w-12 shrink-0 rounded-xl border border-[#3B315E] bg-[#130F21] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                      {c.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate font-display text-base font-bold text-[#F4F1FA]">
+                        {c.name}
+                      </p>
+                      <span className="shrink-0 rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#6EE7B7]">
+                        {c.status}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-[#A79EC2]">
+                      {c.realName || c.nationality}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD]">
+                        {c.category}
+                      </span>
+                      <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold text-[#A79EC2]">
+                        {c.gameName}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3">
+                  <SocialIconsRow socials={c.socials} />
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => openEditCreatorModal(c)}
-                      className="rounded border border-[#3B315E] bg-[#130F21] p-1.5 text-[#F4F1FA] hover:border-[#6B2CD9]"
-                      title="Edit creator"
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
                     >
-                      <Pencil className="h-3 w-3" />
+                      <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                      <span>Edit</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onArchiveEntity('creator', c.id, c.name)}
-                      className="rounded border border-[#5C1D2B] bg-[#3A121B] p-1.5 text-[#FCA5A5]"
-                      title="Archive creator"
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5]"
                     >
-                      <Archive className="h-3 w-3" />
+                      <Archive className="h-3.5 w-3.5" />
+                      <span>Archive</span>
                     </button>
                     {canDelete && (
                       <button
@@ -893,81 +1063,18 @@ export function OrgDetailManager({
                             alert(data.error ?? 'Failed to delete creator')
                           }
                         }}
-                        className="rounded border border-[#7F1D1D] bg-[#3A121B] p-1.5 text-[#FCA5A5] hover:bg-[#5B1A29]"
-                        title="Delete creator permanently"
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] hover:bg-[#5B1A29]"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete</span>
                       </button>
                     )}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Search & Add Existing Creator to Org */}
-        <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-          <div>
-            <h3 className="text-sm font-bold text-[#F4F1FA]">
-              Search &amp; Add Existing Creator to {org.name}
-            </h3>
-            <p className="mt-0.5 text-xs text-[#A79EC2]">
-              Search creators from the Creators Hub and link them directly to{' '}
-              {org.name}.
-            </p>
+              </div>
+            ))}
           </div>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
-            <input
-              type="search"
-              value={creatorSearch}
-              onChange={(e) => setCreatorSearch(e.target.value)}
-              placeholder="Search creator name, category, or current org..."
-              className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#0B0816] pl-9 pr-3 text-xs text-[#F4F1FA]"
-            />
-          </div>
-
-          {creatorLinkMsg && (
-            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
-              {creatorLinkMsg}
-            </p>
-          )}
-
-          {searchableCreators.length === 0 ? (
-            <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-xs text-[#A79EC2]">
-              No matching unlinked creators found.
-            </p>
-          ) : (
-            <div className="space-y-2 text-xs">
-              {searchableCreators.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-[#F4F1FA]">{c.name}</p>
-                    <p className="truncate text-[11px] text-[#A79EC2]">
-                      {c.category} · {c.orgName ?? 'Independent'} · {c.gameName}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={linkingCreatorId === c.id}
-                    onClick={() => onLinkExistingCreator(c)}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-[11px] font-bold text-white transition hover:bg-[#5A22BD] disabled:opacity-50"
-                  >
-                    <Plus className="h-3 w-3" />
-                    <span>
-                      {linkingCreatorId === c.id ? 'Adding...' : 'Add to Org'}
-                    </span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Add Competing Game Modal (Multi-Select, Excludes Already Added Games) */}
