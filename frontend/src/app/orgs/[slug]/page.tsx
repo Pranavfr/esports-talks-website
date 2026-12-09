@@ -44,13 +44,23 @@ export default async function OrgProfilePage({
 
       {/* Hero Bento Card */}
       <section
-        className="relative overflow-hidden rounded-2xl border border-purple-500/25 bg-[#0E071D] p-6 sm:p-8"
+        className="relative overflow-hidden rounded-2xl border border-purple-500/25 bg-[#0E071D]"
         style={{
           backgroundImage:
             'repeating-linear-gradient(-45deg, rgba(168,85,247,0.035) 0px, rgba(168,85,247,0.035) 1px, transparent 1px, transparent 10px)',
         }}
       >
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+        {org.bannerUrl && (
+          <div className="relative h-36 w-full overflow-hidden border-b border-purple-500/20 sm:h-48">
+            <img
+              src={org.bannerUrl}
+              alt={`${org.name} banner`}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0E071D] via-[#0E071D]/30 to-transparent" />
+          </div>
+        )}
+        <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
           {org.logoUrl ? (
             <img
               src={org.logoUrl}
@@ -163,6 +173,75 @@ export default async function OrgProfilePage({
             </p>
           </div>
         </div>
+
+        {(Boolean(org.founders?.length) ||
+          Boolean(org.ceo) ||
+          Boolean(org.headquarters) ||
+          Boolean(org.foundedYear) ||
+          Boolean(org.disbandedYear) ||
+          Boolean(org.sponsors?.length)) && (
+          <div className="grid grid-cols-1 gap-3 border-t border-purple-500/15 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+            {org.founders && org.founders.length > 0 && (
+              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
+                  Founders
+                </p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {org.founders.join(', ')}
+                </p>
+              </div>
+            )}
+            {org.ceo && (
+              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
+                  CEO / Management
+                </p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {org.ceo}
+                </p>
+              </div>
+            )}
+            {org.headquarters && (
+              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
+                  Headquarters
+                </p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {org.headquarters}
+                </p>
+              </div>
+            )}
+            {(org.foundedYear || org.disbandedYear) && (
+              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
+                  Timeline
+                </p>
+                <p className="mt-1 font-mono text-sm font-bold text-white">
+                  {org.foundedYear ? `Founded ${org.foundedYear}` : ''}
+                  {org.foundedYear && org.disbandedYear ? ' · ' : ''}
+                  {org.disbandedYear ? `Disbanded ${org.disbandedYear}` : ''}
+                </p>
+              </div>
+            )}
+            {org.sponsors && org.sponsors.length > 0 && (
+              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3 sm:col-span-2 lg:col-span-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
+                  Sponsors &amp; Partners
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {org.sponsors.map((sponsor) => (
+                    <span
+                      key={sponsor}
+                      className="rounded-full border border-purple-500/30 bg-purple-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-purple-200"
+                    >
+                      {sponsor}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Active Divisions & Lineups 3-Col Bento Grid */}

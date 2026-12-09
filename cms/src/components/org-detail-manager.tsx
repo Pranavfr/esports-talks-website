@@ -106,7 +106,13 @@ interface OrgDetail {
   region: string
   country: string
   foundedYear: number | null
+  disbandedYear?: number | null
+  headquarters?: string | null
+  ceo?: string | null
+  founders?: string[]
+  sponsors?: string[]
   logoUrl: string | null
+  bannerUrl?: string | null
   websiteUrl: string | null
   bio: string | null
   socials: SocialProfiles
@@ -141,8 +147,20 @@ export function OrgDetailManager({
   const [orgFoundedYear, setOrgFoundedYear] = useState(
     org.foundedYear ? String(org.foundedYear) : ''
   )
+  const [orgDisbandedYear, setOrgDisbandedYear] = useState(
+    org.disbandedYear ? String(org.disbandedYear) : ''
+  )
+  const [orgHeadquarters, setOrgHeadquarters] = useState(org.headquarters ?? '')
+  const [orgCeo, setOrgCeo] = useState(org.ceo ?? '')
+  const [orgFoundersText, setOrgFoundersText] = useState(
+    (org.founders ?? []).join(', ')
+  )
+  const [orgSponsorsText, setOrgSponsorsText] = useState(
+    (org.sponsors ?? []).join(', ')
+  )
   const [orgStatus, setOrgStatus] = useState(org.status || 'active')
   const [orgLogoUrl, setOrgLogoUrl] = useState(org.logoUrl ?? '')
+  const [orgBannerUrl, setOrgBannerUrl] = useState(org.bannerUrl ?? '')
   const [orgWebsiteUrl, setOrgWebsiteUrl] = useState(org.websiteUrl ?? '')
   const [orgBio, setOrgBio] = useState(org.bio ?? '')
   const [orgAliasesText, setOrgAliasesText] = useState(
@@ -292,6 +310,14 @@ export function OrgDetailManager({
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
+    const founders = orgFoundersText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const sponsors = orgSponsorsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
     const res = await fetch('/api/orgs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -302,8 +328,14 @@ export function OrgDetailManager({
         country: orgCountry,
         region: orgRegion,
         foundedYear: orgFoundedYear ? Number(orgFoundedYear) : null,
+        disbandedYear: orgDisbandedYear ? Number(orgDisbandedYear) : null,
+        headquarters: orgHeadquarters || null,
+        ceo: orgCeo || null,
+        founders,
+        sponsors,
         status: orgStatus,
         logoUrl: orgLogoUrl || null,
+        bannerUrl: orgBannerUrl || null,
         websiteUrl: orgWebsiteUrl || null,
         bio: orgBio || null,
         aliases,
@@ -600,11 +632,37 @@ export function OrgDetailManager({
               </div>
               <p className="text-xs text-[#A79EC2]">
                 {org.region} · {org.country}
+                {org.headquarters ? ` · HQ: ${org.headquarters}` : ''}
                 {org.foundedYear ? ` · Founded ${org.foundedYear}` : ''}
+                {org.disbandedYear ? ` · Disbanded ${org.disbandedYear}` : ''}
                 {org.aliases.length > 0
                   ? ` · Aliases: ${org.aliases.map((a) => a.aliasName).join(', ')}`
                   : ''}
               </p>
+              {((org.founders && org.founders.length > 0) ||
+                org.ceo ||
+                (org.sponsors && org.sponsors.length > 0)) && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#C4B5FD]">
+                  {org.founders && org.founders.length > 0 && (
+                    <span>
+                      <strong className="text-[#A79EC2] font-semibold">Founders:</strong>{' '}
+                      {org.founders.join(', ')}
+                    </span>
+                  )}
+                  {org.ceo && (
+                    <span>
+                      <strong className="text-[#A79EC2] font-semibold">CEO:</strong>{' '}
+                      {org.ceo}
+                    </span>
+                  )}
+                  {org.sponsors && org.sponsors.length > 0 && (
+                    <span>
+                      <strong className="text-[#A79EC2] font-semibold">Sponsors:</strong>{' '}
+                      {org.sponsors.join(', ')}
+                    </span>
+                  )}
+                </div>
+              )}
               {org.bio && (
                 <p className="max-w-2xl text-xs leading-relaxed text-[#C9C1E0]">
                   {org.bio}
@@ -745,6 +803,37 @@ export function OrgDetailManager({
                 placeholder="Aliases (comma separated)"
                 className="md:col-span-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
+              <input
+                value={orgFoundersText}
+                onChange={(e) => setOrgFoundersText(e.target.value)}
+                placeholder="Founders (comma separated, e.g. MortaL, Thug)"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+              <input
+                value={orgCeo}
+                onChange={(e) => setOrgCeo(e.target.value)}
+                placeholder="CEO / Management (e.g. Sidharth Joshi)"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+              <input
+                value={orgHeadquarters}
+                onChange={(e) => setOrgHeadquarters(e.target.value)}
+                placeholder="Headquarters (e.g. Mumbai, India)"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+              <input
+                type="number"
+                value={orgDisbandedYear}
+                onChange={(e) => setOrgDisbandedYear(e.target.value)}
+                placeholder="Disbanded Year (optional)"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+              <input
+                value={orgSponsorsText}
+                onChange={(e) => setOrgSponsorsText(e.target.value)}
+                placeholder="Sponsors / Partners (comma separated)"
+                className="md:col-span-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-3">
@@ -753,6 +842,12 @@ export function OrgDetailManager({
                   value={orgLogoUrl}
                   onChange={setOrgLogoUrl}
                   folder="orgs"
+                />
+                <ImageUploadField
+                  label="Organization Banner"
+                  value={orgBannerUrl}
+                  onChange={setOrgBannerUrl}
+                  folder="banners"
                 />
                 <textarea
                   rows={3}

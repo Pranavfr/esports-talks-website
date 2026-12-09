@@ -23,7 +23,13 @@ interface OrgSummary {
   region: string
   country: string
   foundedYear: number | null
+  disbandedYear?: number | null
+  headquarters?: string | null
+  ceo?: string | null
+  founders?: string[]
+  sponsors?: string[]
   logoUrl?: string | null
+  bannerUrl?: string | null
   socials?: SocialProfiles
   status: string
   aliases: { id: string; aliasName: string }[]
@@ -62,9 +68,15 @@ export function OrgsManager({
   const [country, setCountry] = useState('India')
   const [region, setRegion] = useState('IN')
   const [foundedYear, setFoundedYear] = useState('')
+  const [disbandedYear, setDisbandedYear] = useState('')
+  const [headquarters, setHeadquarters] = useState('')
+  const [ceo, setCeo] = useState('')
+  const [foundersText, setFoundersText] = useState('')
+  const [sponsorsText, setSponsorsText] = useState('')
   const [aliasesText, setAliasesText] = useState('')
   const [websiteUrl, setWebsiteUrl] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
+  const [bannerUrl, setBannerUrl] = useState('')
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [bio, setBio] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
@@ -113,6 +125,14 @@ export function OrgsManager({
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
+      const founders = foundersText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const sponsors = sponsorsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
 
       const res = await fetch('/api/orgs', {
         method: 'POST',
@@ -123,7 +143,13 @@ export function OrgsManager({
           country,
           region,
           foundedYear: foundedYear ? Number(foundedYear) : null,
+          disbandedYear: disbandedYear ? Number(disbandedYear) : null,
+          headquarters: headquarters || null,
+          ceo: ceo || null,
+          founders,
+          sponsors,
           logoUrl: logoUrl || null,
+          bannerUrl: bannerUrl || null,
           websiteUrl,
           socials,
           bio,
@@ -161,7 +187,13 @@ export function OrgsManager({
           region,
           country,
           foundedYear: foundedYear ? Number(foundedYear) : null,
+          disbandedYear: disbandedYear ? Number(disbandedYear) : null,
+          headquarters: headquarters || null,
+          ceo: ceo || null,
+          founders,
+          sponsors,
           logoUrl: logoUrl || null,
+          bannerUrl: bannerUrl || null,
           socials,
           status: 'active',
           aliases: aliases.map((a, idx) => ({ id: String(idx), aliasName: a })),
@@ -171,9 +203,16 @@ export function OrgsManager({
       ])
       setName('')
       setShortCode('')
+      setFoundedYear('')
+      setDisbandedYear('')
+      setHeadquarters('')
+      setCeo('')
+      setFoundersText('')
+      setSponsorsText('')
       setAliasesText('')
       setWebsiteUrl('')
       setLogoUrl('')
+      setBannerUrl('')
       setSocials({})
       setBio('')
       setModalOpen(false)
@@ -305,6 +344,11 @@ export function OrgsManager({
                         ? `Formerly: ${o.aliases.map((a) => a.aliasName).join(', ')}`
                         : `${o.region} · ${o.teams.length} ${o.teams.length === 1 ? 'roster' : 'rosters'}`}
                     </p>
+                    {o.founders && o.founders.length > 0 && (
+                      <p className="mt-0.5 truncate text-[11px] text-[#C4B5FD]">
+                        Founders: {o.founders.join(', ')}
+                      </p>
+                    )}
                   </div>
                 </Link>
               </div>
@@ -515,12 +559,82 @@ export function OrgsManager({
             </div>
           </div>
 
-          <ImageUploadField
-            label="Organization Logo (R2)"
-            value={logoUrl}
-            onChange={setLogoUrl}
-            folder="teams"
-          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Founders
+              </label>
+              <input
+                placeholder="Comma-separated (e.g. MortaL, Thug, Goldy)"
+                value={foundersText}
+                onChange={(e) => setFoundersText(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                CEO / Management
+              </label>
+              <input
+                placeholder="e.g. Sidharth Joshi"
+                value={ceo}
+                onChange={(e) => setCeo(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Headquarters
+              </label>
+              <input
+                placeholder="e.g. Mumbai, Maharashtra"
+                value={headquarters}
+                onChange={(e) => setHeadquarters(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Disbanded Year
+              </label>
+              <input
+                placeholder="Optional (if disbanded)"
+                type="number"
+                value={disbandedYear}
+                onChange={(e) => setDisbandedYear(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Sponsors / Partners
+              </label>
+              <input
+                placeholder="Comma-separated (e.g. iQOO, Red Bull)"
+                value={sponsorsText}
+                onChange={(e) => setSponsorsText(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ImageUploadField
+              label="Organization Logo (R2)"
+              value={logoUrl}
+              onChange={setLogoUrl}
+              folder="teams"
+            />
+            <ImageUploadField
+              label="Banner Image (R2)"
+              value={bannerUrl}
+              onChange={setBannerUrl}
+              folder="banners"
+            />
+          </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

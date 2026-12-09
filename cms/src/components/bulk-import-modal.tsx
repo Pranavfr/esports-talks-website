@@ -56,9 +56,9 @@ const PLAYER_SAMPLE = [
 ].join('\n')
 
 const ORG_SAMPLE = [
-  'name,short_code,region,country,founded_year,website_url,aliases',
-  'Team Soul,SOUL,IN,India,2019,https://teamsoul.in,Soul|S8UL Soul',
-  'GodLike Esports,GODL,IN,India,2018,https://godlike.in,GodLike|GODL',
+  'name,short_code,region,country,founded_year,founders,ceo,headquarters,sponsors,website_url,aliases',
+  'Team Soul,SOUL,IN,India,2019,MortaL|Thug,Sidharth Joshi,Mumbai,iQOO|Monster Energy,https://teamsoul.in,Soul|S8UL Soul',
+  'GodLike Esports,GODL,IN,India,2018,Kronten,Chetan Chandgude,Mumbai,KRAFTON|Red Bull,https://godlike.in,GodLike|GODL',
 ].join('\n')
 
 export function BulkImportModal({
@@ -125,6 +125,10 @@ export function BulkImportModal({
             'region',
             'country',
             'founded_year',
+            'founders',
+            'ceo',
+            'headquarters',
+            'sponsors',
             'website_url',
             'aliases',
           ]
@@ -169,6 +173,20 @@ export function BulkImportModal({
               record.founded_year && /^\d{4}$/.test(record.founded_year)
                 ? Number(record.founded_year)
                 : null,
+            disbandedYear:
+              record.disbanded_year && /^\d{4}$/.test(record.disbanded_year)
+                ? Number(record.disbanded_year)
+                : null,
+            founders: (record.founders || '')
+              .split('|')
+              .map((s) => s.trim())
+              .filter(Boolean),
+            ceo: record.ceo || null,
+            headquarters: record.headquarters || null,
+            sponsors: (record.sponsors || '')
+              .split('|')
+              .map((s) => s.trim())
+              .filter(Boolean),
             websiteUrl: record.website_url || null,
             status:
               record.status === 'inactive' || record.status === 'disbanded'
