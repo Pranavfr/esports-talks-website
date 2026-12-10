@@ -3380,7 +3380,11 @@ export async function savePageWithRbac(
     isPublished: boolean
   }
 ) {
-  assertPermission(actor, 'manage_articles')
+  if (!hasPermission(actor, 'manage_pages') && !hasPermission(actor, 'manage_site')) {
+    throw new Error(
+      `Permission denied: ${actor.role} cannot manage dynamic pages`
+    )
+  }
   const canPublish = hasPermission(actor, 'publish_articles')
   const finalPublished = Boolean(body.isPublished) && canPublish
   const db = getDb()
@@ -3869,101 +3873,145 @@ export async function findDuplicateCandidates(
   }))
 }
 
-export async function globalCmsSearch(query: string) {
+export async function globalCmsSearch(query: string, actor?: AdminActor) {
   const clean = query.trim()
   if (!isDatabaseConfigured() || clean.length < 2) return []
   const db = getDb()
   const pattern = `%${clean}%`
 
+  const canPlayers = !actor || hasPermission(actor, 'manage_players')
+  const canOrgs =
+    !actor || hasPermission(actor, 'manage_orgs') || hasPermission(actor, 'manage_teams')
+  const canGames =
+    !actor || hasPermission(actor, 'manage_games') || hasPermission(actor, 'manage_tiers')
+  const canTournaments =
+    !actor ||
+    hasPermission(actor, 'manage_tournaments') ||
+    hasPermission(actor, 'manage_player_stats')
+  const canCreators = !actor || hasPermission(actor, 'manage_creators')
+  const canArticles = !actor || hasPermission(actor, 'manage_articles')
+  const canCodex =
+    !actor || hasPermission(actor, 'manage_codex') || hasPermission(actor, 'manage_games')
+
   const [pRows, oRows, gRows, tRows, cRows, aRows, codexRows] = await Promise.all([
-    db
-      .select({ id: players.id, ign: players.ign, realName: players.realName })
-      .from(players)
-      .where(
-        and(
-          isNull(players.archivedAt),
-          or(ilike(players.ign, pattern), ilike(players.realName, pattern))
-        )
-      )
-      .limit(5),
-    db
-      .select({
-        id: orgs.id,
-        slug: orgs.slug,
-        name: orgs.name,
-        shortCode: orgs.shortCode,
-      })
-      .from(orgs)
-      .where(
-        and(
-          isNull(orgs.archivedAt),
-          or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
-        )
-      )
-      .limit(5),
-    db
-      .select({ id: games.id, name: games.name, shortName: games.shortName })
-      .from(games)
-      .where(or(ilike(games.name, pattern), ilike(games.shortName, pattern)))
-      .limit(4),
-    db
-      .select({
-        id: tournaments.id,
-        name: tournaments.name,
-        shortName: tournaments.shortName,
-        tier: tournaments.tier,
-      })
-      .from(tournaments)
-      .where(
-        and(
-          isNull(tournaments.archivedAt),
-          or(ilike(tournaments.name, pattern), ilike(tournaments.shortName, pattern))
-        )
-      )
-      .limit(5),
-    db
-      .select({ id: orgCreators.id, name: orgCreators.name, category: orgCreators.category })
-      .from(orgCreators)
-      .where(
-        and(
-          isNull(orgCreators.archivedAt),
-          or(ilike(orgCreators.name, pattern), ilike(orgCreators.realName, pattern))
-        )
-      )
-      .limit(4),
-    db
-      .select({ id: articles.id, title: articles.title, category: articles.category })
-      .from(articles)
-      .where(or(ilike(articles.title, pattern), ilike(articles.excerpt, pattern)))
-      .limit(4),
-    db
-      .select({
-        id: gameCodexEntries.id,
-        gameId: gameCodexEntries.gameId,
-        name: gameCodexEntries.name,
-        subCategory: gameCodexEntries.subCategory,
-      })
-      .from(gameCodexEntries)
-      .where(
-        and(
-          isNull(gameCodexEntries.archivedAt),
-          or(
-            ilike(gameCodexEntries.name, pattern),
-            ilike(gameCodexEntries.subCategory, pattern)
+    canPlayers
+      ? db
+          .select({ id: players.id, gameId: players.gameId, ign: players.ign, realName: players.realName })
+          .from(players)
+          .where(
+            and(
+              isNull(players.archivedAt),
+              or(ilike(players.ign, pattern), ilike(players.realName, pattern))
+            )
           )
-        )
-      )
-      .limit(5),
+          .limit(8)
+      : Promise.resolve([]),
+    canOrgs
+      ? db
+          .select({
+            id: orgs.id,
+            slug: orgs.slug,
+            name: orgs.name,
+            shortCode: orgs.shortCode,
+          })
+          .from(orgs)
+          .where(
+            and(
+              isNull(orgs.archivedAt),
+              or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
+            )
+          )
+          .limit(5)
+      : Promise.resolve([]),
+    canGames
+      ? db
+          .select({ id: games.id, name: games.name, shortName: games.shortName })
+          .from(games)
+          .where(or(ilike(games.name, pattern), ilike(games.shortName, pattern)))
+          .limit(6)
+      : Promise.resolve([]),
+    canTournaments
+      ? db
+          .select({
+            id: tournaments.id,
+            gameId: tournaments.gameId,
+            name: tournaments.name,
+            shortName: tournaments.shortName,
+            tier: tournaments.tier,
+          })
+          .from(tournaments)
+          .where(
+            and(
+              isNull(tournaments.archivedAt),
+              or(ilike(tournaments.name, pattern), ilike(tournaments.shortName, pattern))
+            )
+          )
+          .limit(8)
+      : Promise.resolve([]),
+    canCreators
+      ? db
+          .select({
+            id: orgCreators.id,
+            primaryGameId: orgCreators.primaryGameId,
+            name: orgCreators.name,
+            category: orgCreators.category,
+          })
+          .from(orgCreators)
+          .where(
+            and(
+              isNull(orgCreators.archivedAt),
+              or(ilike(orgCreators.name, pattern), ilike(orgCreators.realName, pattern))
+            )
+          )
+          .limit(6)
+      : Promise.resolve([]),
+    canArticles
+      ? db
+          .select({
+            id: articles.id,
+            gameId: articles.gameId,
+            title: articles.title,
+            category: articles.category,
+          })
+          .from(articles)
+          .where(or(ilike(articles.title, pattern), ilike(articles.excerpt, pattern)))
+          .limit(4)
+      : Promise.resolve([]),
+    canCodex
+      ? db
+          .select({
+            id: gameCodexEntries.id,
+            gameId: gameCodexEntries.gameId,
+            name: gameCodexEntries.name,
+            subCategory: gameCodexEntries.subCategory,
+          })
+          .from(gameCodexEntries)
+          .where(
+            and(
+              isNull(gameCodexEntries.archivedAt),
+              or(
+                ilike(gameCodexEntries.name, pattern),
+                ilike(gameCodexEntries.subCategory, pattern)
+              )
+            )
+          )
+          .limit(8)
+      : Promise.resolve([]),
   ])
 
+  const gameAllowed = (gameId?: string | null) => !actor || canAccessGame(actor, gameId)
+
   return [
-    ...pRows.map((p) => ({
-      id: p.id,
-      kind: 'Player' as const,
-      title: p.ign,
-      subtitle: p.realName ?? 'Player Profile',
-      href: `/players/${p.id}`,
-    })),
+    ...pRows
+      .filter((p) => gameAllowed(p.gameId))
+      .slice(0, 5)
+      .map((p) => ({
+        id: p.id,
+        kind: 'Player' as const,
+        title: p.ign,
+        subtitle: p.realName ?? 'Player Profile',
+        href: `/players/${p.id}`,
+      })),
     ...oRows.map((o) => ({
       id: o.id,
       kind: 'Organization' as const,
@@ -3971,41 +4019,56 @@ export async function globalCmsSearch(query: string) {
       subtitle: 'Organization & Rosters',
       href: `/orgs/${o.slug}`,
     })),
-    ...tRows.map((t) => ({
-      id: t.id,
-      kind: 'Tournament' as const,
-      title: t.shortName || t.name,
-      subtitle: `${t.tier} · ${t.name}`,
-      href: `/tournaments/${t.id}`,
-    })),
-    ...gRows.map((g) => ({
-      id: g.id,
-      kind: 'Game' as const,
-      title: g.name,
-      subtitle: g.shortName,
-      href: '/games',
-    })),
-    ...cRows.map((c) => ({
-      id: c.id,
-      kind: 'Creator' as const,
-      title: c.name,
-      subtitle: c.category,
-      href: '/creators',
-    })),
-    ...aRows.map((a) => ({
-      id: a.id,
-      kind: 'Article' as const,
-      title: a.title,
-      subtitle: a.category,
-      href: '/news',
-    })),
-    ...codexRows.map((ce) => ({
-      id: ce.id,
-      kind: 'Codex' as const,
-      title: ce.name,
-      subtitle: ce.subCategory ?? 'Game Codex Item',
-      href: `/codex?gameId=${ce.gameId}&entryId=${ce.id}`,
-    })),
+    ...tRows
+      .filter((t) => gameAllowed(t.gameId))
+      .slice(0, 5)
+      .map((t) => ({
+        id: t.id,
+        kind: 'Tournament' as const,
+        title: t.shortName || t.name,
+        subtitle: `${t.tier} · ${t.name}`,
+        href: `/tournaments/${t.id}`,
+      })),
+    ...gRows
+      .filter((g) => gameAllowed(g.id))
+      .slice(0, 4)
+      .map((g) => ({
+        id: g.id,
+        kind: 'Game' as const,
+        title: g.name,
+        subtitle: g.shortName,
+        href: '/games',
+      })),
+    ...cRows
+      .filter((c) => gameAllowed(c.primaryGameId))
+      .slice(0, 4)
+      .map((c) => ({
+        id: c.id,
+        kind: 'Creator' as const,
+        title: c.name,
+        subtitle: c.category,
+        href: '/creators',
+      })),
+    ...aRows
+      .filter((a) => gameAllowed(a.gameId))
+      .slice(0, 4)
+      .map((a) => ({
+        id: a.id,
+        kind: 'Article' as const,
+        title: a.title,
+        subtitle: a.category,
+        href: '/news',
+      })),
+    ...codexRows
+      .filter((ce) => gameAllowed(ce.gameId))
+      .slice(0, 5)
+      .map((ce) => ({
+        id: ce.id,
+        kind: 'Codex' as const,
+        title: ce.name,
+        subtitle: ce.subCategory ?? 'Game Codex Item',
+        href: `/codex?gameId=${ce.gameId}&entryId=${ce.id}`,
+      })),
   ]
 }
 
@@ -4271,7 +4334,7 @@ export async function submitContributorApplication(rawInput: unknown) {
 }
 
 export async function listContributorApplications(actor: AdminActor) {
-  assertPermission(actor, 'manage_users')
+  assertPermission(actor, 'manage_applications')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
   const [appRows, gameRows, adminRows] = await Promise.all([
@@ -4311,7 +4374,7 @@ export async function processContributorApplication(
   actor: AdminActor,
   rawInput: unknown
 ) {
-  assertPermission(actor, 'manage_users')
+  assertPermission(actor, 'manage_applications')
   const input = processContributorApplicationSchema.parse(rawInput)
   const db = getDb()
 

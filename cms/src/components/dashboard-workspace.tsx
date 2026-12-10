@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   ArrowUpRight,
+  BookOpen,
   CheckSquare,
   Download,
   FileText,
@@ -18,7 +19,9 @@ import {
   Plus,
   Radio,
   Search,
+  ShieldCheck,
   Trophy,
+  UserPlus,
   Users,
 } from 'lucide-react'
 import type { DemoArticle } from '@esportstalks/backend'
@@ -80,6 +83,7 @@ export function DashboardWorkspace({
   liveStreams,
   counts,
   canReview = false,
+  permissions,
   contributors = [],
 }: {
   actor: {
@@ -103,8 +107,16 @@ export function DashboardWorkspace({
     pendingReviews: number
   }
   canReview?: boolean
+  permissions?: string[]
   contributors?: { email: string; actions: number }[]
 }) {
+  const permSet = useMemo(() => new Set(permissions ?? []), [permissions])
+  const hasPerm = (p: string) => !permissions || permSet.has(p)
+  const canManageArticles = hasPerm('manage_articles')
+  const canManageTournaments =
+    hasPerm('manage_tournaments') || hasPerm('manage_player_stats')
+  const canManagePlayers = hasPerm('manage_players')
+  const canManageGames = hasPerm('manage_games') || hasPerm('manage_tiers')
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<StatusTab>('all')
   const [pulseTab, setPulseTab] = useState<PulseTab>('events')
@@ -250,21 +262,28 @@ export function DashboardWorkspace({
             <Download className="h-3.5 w-3.5 text-[#A79EC2]" />
             <span>Export CSV</span>
           </button>
-          <Link
-            href="/news"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#6B2CD9] px-4 text-xs font-bold text-white shadow-lg shadow-purple-950/50 transition hover:bg-[#7C3AED]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>New Article</span>
-          </Link>
+          {canManageArticles && (
+            <Link
+              href="/news"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#6B2CD9] px-4 text-xs font-bold text-white shadow-lg shadow-purple-950/50 transition hover:bg-[#7C3AED]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Article</span>
+            </Link>
+          )}
         </div>
       </header>
 
       {/* 4 Domain Pillar Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
-          href="/news"
-          className="group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:-translate-y-0.5 hover:border-[#8B5CF6] hover:bg-[#1A142D]"
+          href={canManageArticles ? '/news' : '#'}
+          aria-disabled={!canManageArticles}
+          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+            canManageArticles
+              ? 'hover:-translate-y-0.5 hover:border-[#8B5CF6] hover:bg-[#1A142D]'
+              : 'pointer-events-none opacity-80'
+          }`}
         >
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-violet-500 to-purple-400" />
           <div className="flex items-start justify-between">
@@ -295,8 +314,13 @@ export function DashboardWorkspace({
         </Link>
 
         <Link
-          href="/tournaments"
-          className="group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:-translate-y-0.5 hover:border-amber-400/70 hover:bg-[#1A142D]"
+          href={canManageTournaments ? '/tournaments' : '#'}
+          aria-disabled={!canManageTournaments}
+          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+            canManageTournaments
+              ? 'hover:-translate-y-0.5 hover:border-amber-400/70 hover:bg-[#1A142D]'
+              : 'pointer-events-none opacity-80'
+          }`}
         >
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-amber-400 to-orange-400" />
           <div className="flex items-start justify-between">
@@ -324,8 +348,13 @@ export function DashboardWorkspace({
         </Link>
 
         <Link
-          href="/players"
-          className="group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:-translate-y-0.5 hover:border-sky-400/70 hover:bg-[#1A142D]"
+          href={canManagePlayers ? '/players' : '#'}
+          aria-disabled={!canManagePlayers}
+          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+            canManagePlayers
+              ? 'hover:-translate-y-0.5 hover:border-sky-400/70 hover:bg-[#1A142D]'
+              : 'pointer-events-none opacity-80'
+          }`}
         >
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-sky-400 to-cyan-400" />
           <div className="flex items-start justify-between">
@@ -350,8 +379,13 @@ export function DashboardWorkspace({
         </Link>
 
         <Link
-          href="/games"
-          className="group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:-translate-y-0.5 hover:border-emerald-400/70 hover:bg-[#1A142D]"
+          href={canManageGames ? '/games' : '#'}
+          aria-disabled={!canManageGames}
+          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+            canManageGames
+              ? 'hover:-translate-y-0.5 hover:border-emerald-400/70 hover:bg-[#1A142D]'
+              : 'pointer-events-none opacity-80'
+          }`}
         >
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-400 to-teal-400" />
           <div className="flex items-start justify-between">
@@ -410,13 +444,15 @@ export function DashboardWorkspace({
               })}
             </div>
 
-            <Link
-              href="/news"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#C4B5FD] hover:text-white"
-            >
-              <span>Manage all stories</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {canManageArticles && (
+              <Link
+                href="/news"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#C4B5FD] hover:text-white"
+              >
+                <span>Manage all stories</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
           </div>
 
           {/* Search + Filters */}
@@ -723,107 +759,140 @@ export function DashboardWorkspace({
           </div>
 
           {/* Quick Draft Card */}
-          <form
-            onSubmit={handleQuickDraft}
-            className="space-y-3.5 rounded-2xl border border-[#3B315E] bg-[#130F21] p-5"
-          >
-            <div className="flex items-center justify-between border-b border-[#3B315E] pb-3">
-              <h2 className="font-display text-sm font-bold text-white">
-                Quick Draft
-              </h2>
-              <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
-                Instant Save
-              </span>
-            </div>
-
-            <input
-              id="quick-draft-title"
-              required
-              value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
-              placeholder="Headline (e.g. BGIS Finals Recap)..."
-              className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3.5 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
-            />
-
-            <select
-              id="quick-draft-game"
-              value={draftGame}
-              onChange={(e) => setDraftGame(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-white"
+          {canManageArticles && (
+            <form
+              onSubmit={handleQuickDraft}
+              className="space-y-3.5 rounded-2xl border border-[#3B315E] bg-[#130F21] p-5"
             >
-              {games.map((g) => (
-                <option key={g.id} value={g.slug}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+              <div className="flex items-center justify-between border-b border-[#3B315E] pb-3">
+                <h2 className="font-display text-sm font-bold text-white">
+                  Quick Draft
+                </h2>
+                <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+                  Instant Save
+                </span>
+              </div>
 
-            <textarea
-              id="quick-draft-notes"
-              rows={2}
-              value={draftExcerpt}
-              onChange={(e) => setDraftExcerpt(e.target.value)}
-              placeholder="Short summary or key bullet..."
-              className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
-            />
+              <input
+                id="quick-draft-title"
+                required
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                placeholder="Headline (e.g. BGIS Finals Recap)..."
+                className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3.5 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
+              />
 
-            {draftNotice && (
-              <p
-                className={`rounded-lg px-3 py-2 text-xs font-semibold ${
-                  draftNotice.ok
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-rose-500/15 text-rose-300'
-                }`}
+              <select
+                id="quick-draft-game"
+                value={draftGame}
+                onChange={(e) => setDraftGame(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-white"
               >
-                {draftNotice.text}
-              </p>
-            )}
+                {games.map((g) => (
+                  <option key={g.id} value={g.slug}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
 
-            <button
-              type="submit"
-              disabled={savingDraft}
-              className="h-10 w-full rounded-xl bg-[#6B2CD9] text-xs font-bold text-white transition hover:bg-[#7C3AED] disabled:opacity-60"
-            >
-              {savingDraft ? 'Saving...' : 'Save Draft to Newsroom'}
-            </button>
-          </form>
+              <textarea
+                id="quick-draft-notes"
+                rows={2}
+                value={draftExcerpt}
+                onChange={(e) => setDraftExcerpt(e.target.value)}
+                placeholder="Short summary or key bullet..."
+                className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
+              />
 
-          {/* 2x2 Quick Shortcuts */}
+              {draftNotice && (
+                <p
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                    draftNotice.ok
+                      ? 'bg-emerald-500/15 text-emerald-300'
+                      : 'bg-rose-500/15 text-rose-300'
+                  }`}
+                >
+                  {draftNotice.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingDraft}
+                className="h-10 w-full rounded-xl bg-[#6B2CD9] text-xs font-bold text-white transition hover:bg-[#7C3AED] disabled:opacity-60"
+              >
+                {savingDraft ? 'Saving...' : 'Save Draft to Newsroom'}
+              </button>
+            </form>
+          )}
+
+          {/* Role-Filtered Quick Shortcuts */}
           <div className="grid grid-cols-2 gap-2.5">
             {[
+              {
+                label: 'Contributor Inbox',
+                href: '/applications',
+                icon: UserPlus,
+                allowed: hasPerm('manage_applications'),
+              },
+              {
+                label: 'Team & Roles',
+                href: '/team',
+                icon: ShieldCheck,
+                allowed: hasPerm('manage_users'),
+              },
               {
                 label: 'Review Queue',
                 href: '/reviews',
                 icon: CheckSquare,
+                allowed: hasPerm('review_queue'),
+              },
+              {
+                label: 'Game Codex',
+                href: '/codex',
+                icon: BookOpen,
+                allowed: hasPerm('manage_codex') || hasPerm('manage_games'),
+              },
+              {
+                label: 'Rostermania',
+                href: '/transfers',
+                icon: ArrowRightLeft,
+                allowed: hasPerm('manage_players'),
               },
               {
                 label: 'Site Builder',
                 href: '/site',
                 icon: Layers,
+                allowed: hasPerm('manage_site'),
               },
               {
                 label: 'Media Library',
                 href: '/media',
                 icon: ImageIcon,
+                allowed: hasPerm('manage_media'),
               },
               {
                 label: 'Audit Logs',
                 href: '/audit',
                 icon: History,
+                allowed: hasPerm('view_audit'),
               },
-            ].map((s) => {
-              const Icon = s.icon
-              return (
-                <Link
-                  key={s.href}
-                  href={s.href}
-                  className="flex items-center gap-2.5 rounded-xl border border-[#3B315E] bg-[#130F21] px-3.5 py-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-[#C4B5FD]" />
-                  <span className="truncate">{s.label}</span>
-                </Link>
-              )
-            })}
+            ]
+              .filter((s) => s.allowed)
+              .slice(0, 6)
+              .map((s) => {
+                const Icon = s.icon
+                return (
+                  <Link
+                    key={s.href}
+                    href={s.href}
+                    className="flex items-center gap-2.5 rounded-xl border border-[#3B315E] bg-[#130F21] px-3.5 py-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-[#C4B5FD]" />
+                    <span className="truncate">{s.label}</span>
+                  </Link>
+                )
+              })}
           </div>
           {/* Team Output Tracker (Last 7 Days) */}
           <div className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">

@@ -17,6 +17,18 @@ export default async function CmsCodexPage({
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
+  const canEdit =
+    hasPermission(actor, 'manage_codex') ||
+    hasPermission(actor, 'manage_games')
+
+  if (!canEdit) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm font-semibold text-[#FCA5A5]">
+        Access denied: your role does not allow managing the Game Codex. Ask a Super Admin to enable &quot;Game Codex &amp; Wiki Encyclopedia&quot; in Team &amp; Roles.
+      </div>
+    )
+  }
+
   const params = await searchParams
   const overview = await listCodexOverviewForCms(params.gameId)
 
@@ -33,10 +45,6 @@ export default async function CmsCodexPage({
     effectiveGameId && effectiveGameId !== overview.selectedGameId
       ? await listCodexOverviewForCms(effectiveGameId)
       : overview
-
-  const canEdit =
-    hasPermission(actor, 'manage_codex') ||
-    hasPermission(actor, 'manage_games')
 
   return (
     <div className="space-y-6">

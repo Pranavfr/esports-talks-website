@@ -79,11 +79,13 @@ export function ApplicationsManager({
   initialApplications,
   games,
   currentActorRole = 'super_admin',
+  canProvision = true,
   canDelete = false,
 }: {
   initialApplications: ApplicationItem[]
   games: GameOption[]
   currentActorRole?: string
+  canProvision?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -212,8 +214,8 @@ export function ApplicationsManager({
       )
       setBannerMsg(
         decision === 'shortlisted'
-          ? `Shortlisted pitch from ${app.fullName}.`
-          : `Declined pitch from ${app.fullName}.`
+          ? `Shortlisted application from ${app.fullName}.`
+          : `Declined application from ${app.fullName}.`
       )
       router.refresh()
     } finally {
@@ -301,7 +303,7 @@ export function ApplicationsManager({
     { key: 'shortlisted', label: 'Shortlisted', count: counts.shortlisted },
     { key: 'approved', label: 'Approved & Provisioned', count: counts.approved },
     { key: 'rejected', label: 'Declined', count: counts.rejected },
-    { key: 'all', label: 'All Pitches', count: counts.all },
+    { key: 'all', label: 'All Applications', count: counts.all },
   ]
 
   return (
@@ -341,7 +343,7 @@ export function ApplicationsManager({
                       : 'https://esports-talks-website-cms.vercel.app/login'
                   const text = [
                     `*Welcome to the EsportsTalks Editorial Team, ${issuedCreds.displayName}!*`,
-                    `Your contributor pitch has been approved.`,
+                    `Your EsportsTalks contributor application has been approved.`,
                     ``,
                     `*CMS Login URL:* ${loginUrl}`,
                     `*User ID (Email):* ${issuedCreds.email}`,
@@ -437,7 +439,7 @@ export function ApplicationsManager({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, email, game, org, or pitch..."
+              placeholder="Search name, email, game, org, or application..."
               className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-xs text-[#F4F1FA]"
             />
           </div>
@@ -448,7 +450,7 @@ export function ApplicationsManager({
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-12 text-center">
           <p className="font-display text-base font-bold text-[#F4F1FA]">
-            No editorial pitches in this view
+            No contributor applications in this view
           </p>
           <p className="mt-1 text-xs text-[#A79EC2]">
             Share your public `/contribute` page link so interested editors and community stats contributors can apply.
@@ -513,7 +515,7 @@ export function ApplicationsManager({
                       <button
                         type="button"
                         onClick={async () => {
-                          if (!confirm(`Delete pitch from ${app.fullName}?`)) return
+                          if (!confirm(`Delete application from ${app.fullName}?`)) return
                           const res = await fetch(
                             `/api/applications?id=${encodeURIComponent(app.id)}`,
                             { method: 'DELETE' }
@@ -581,10 +583,10 @@ export function ApplicationsManager({
                   </div>
                 </div>
 
-                {/* Pitch & Sample Proof */}
+                {/* Bio & Sample Proof */}
                 <div className="space-y-2 rounded-lg border border-[#3B315E]/80 bg-[#0B0816] p-3.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
-                    Applicant Pitch &amp; Verification Plan
+                    Contributor Summary &amp; Verification Plan
                   </p>
                   <p className="whitespace-pre-line text-xs leading-relaxed text-[#E2DCF2]">
                     {app.pitchSummary}
@@ -656,15 +658,21 @@ export function ApplicationsManager({
                         <X className="h-3.5 w-3.5" />
                         <span>Decline</span>
                       </button>
-                      <button
-                        type="button"
-                        disabled={busyId === app.id}
-                        onClick={() => openApproveModal(app)}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD] disabled:opacity-50"
-                      >
-                        <UserPlus className="h-3.5 w-3.5" />
-                        <span>Approve &amp; Create Login</span>
-                      </button>
+                      {canProvision ? (
+                        <button
+                          type="button"
+                          disabled={busyId === app.id}
+                          onClick={() => openApproveModal(app)}
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD] disabled:opacity-50"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          <span>Approve &amp; Create Login</span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-[11px] font-semibold text-[#A79EC2]">
+                          Team Coordinator / Super Admin creates login
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}

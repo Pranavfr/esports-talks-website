@@ -30,7 +30,9 @@ export const COORDINATOR_MANAGED_ROLES: AdminRole[] = [
 export const COORDINATOR_FORBIDDEN_PERMISSIONS: CmsPermission[] = [
   'hard_delete',
   'manage_site',
+  'manage_pages',
   'manage_users',
+  'manage_applications',
   'lock_verified',
   'manage_games',
   'review_queue',
@@ -55,9 +57,11 @@ export type CmsPermission =
   | 'manage_streams'
   | 'manage_media'
   | 'manage_articles'
+  | 'manage_pages'
   | 'publish_articles'
   | 'manage_site'
   | 'manage_users'
+  | 'manage_applications'
   | 'archive_entity'
   | 'hard_delete'
   | 'view_audit'
@@ -78,9 +82,11 @@ export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'manage_streams',
   'manage_media',
   'manage_articles',
+  'manage_pages',
   'publish_articles',
   'manage_site',
   'manage_users',
+  'manage_applications',
   'archive_entity',
   'hard_delete',
   'view_audit',
@@ -161,9 +167,14 @@ export const PERMISSION_METADATA: Record<
     description: 'Upload, organize, and remove images in Cloudflare R2 Media Library.',
   },
   manage_articles: {
-    label: 'Newsroom & Pages',
+    label: 'Newsroom Articles',
     group: 'Editorial',
-    description: 'Create and edit articles and dynamic CMS pages.',
+    description: 'Create and edit newsroom articles and transfer reports.',
+  },
+  manage_pages: {
+    label: 'Dynamic Pages (/p/[slug])',
+    group: 'Editorial',
+    description: 'Create and edit standalone Markdown pages served at /p/[slug].',
   },
   publish_articles: {
     label: 'Publish Content Directly',
@@ -179,6 +190,11 @@ export const PERMISSION_METADATA: Record<
     label: 'Manage CMS Team & Passwords',
     group: 'Admin',
     description: 'Create/edit admins, reset individual passwords, and configure RBAC.',
+  },
+  manage_applications: {
+    label: 'Contributor Inbox (Applications)',
+    group: 'Editorial',
+    description: 'Review public contributor applications, shortlist or decline applicants, and triage onboarding.',
   },
   archive_entity: {
     label: 'Archive Entities',
@@ -217,7 +233,7 @@ export interface AdminActor {
 
 export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
   super_admin: ALL_CMS_PERMISSIONS,
-  team_coordinator: ['manage_users', 'view_audit'],
+  team_coordinator: ['manage_users', 'manage_applications', 'view_audit'],
   managing_editor: [
     'manage_games',
     'manage_codex',
@@ -232,8 +248,10 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_streams',
     'manage_media',
     'manage_articles',
+    'manage_pages',
     'publish_articles',
     'manage_site',
+    'manage_applications',
     'archive_entity',
     'view_audit',
     'review_queue',

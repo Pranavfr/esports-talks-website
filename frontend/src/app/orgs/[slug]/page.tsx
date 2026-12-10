@@ -10,9 +10,10 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
-import { getPublicOrgBySlug } from '@esportstalks/backend'
+import { getPublicEntityCredits, getPublicOrgBySlug } from '@esportstalks/backend'
 import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPills } from '@/components/social-pills'
+import { WikiCreditsBar } from '@/components/wiki-credits-bar'
 
 export const revalidate = 60
 
@@ -44,6 +45,7 @@ export default async function OrgProfilePage({
   if (slug !== org.slug) {
     permanentRedirect(`/orgs/${org.slug}`)
   }
+  const credits = await getPublicEntityCredits('org', org.id)
 
   const teamGameIds = new Set(org.teams.map((t) => t.gameId))
   const teamIds = new Set(org.teams.map((t) => t.id))
@@ -487,6 +489,8 @@ export default async function OrgProfilePage({
         title={`${org.name} Photo Gallery`}
         images={org.galleryUrls}
       />
+
+      <WikiCreditsBar credits={credits} entityLabel="organization" />
     </div>
   )
 }

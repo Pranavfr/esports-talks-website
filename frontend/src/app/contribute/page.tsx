@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { CheckCircle2, FileCheck2, MessageCircle, ShieldCheck } from 'lucide-react'
+import { Award, CheckCircle2, FileCheck2, Layers, Megaphone, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react'
 import { getPublicShellData } from '@esportstalks/backend'
 import { ContributorPitchForm } from '@/components/contributor-pitch-form'
 import { HeroEsportsNetworkIllustration } from '@/components/contribute-illustrations'
@@ -8,9 +8,9 @@ import { HeroEsportsNetworkIllustration } from '@/components/contribute-illustra
 export const revalidate = 60
 
 export const metadata: Metadata = {
-  title: 'Join the EsportsTalks Editorial Team · Contribute',
+  title: 'Become an EsportsTalks Contributor · Editorial & Wiki Team',
   description:
-    'Apply to manage organizations, player stats, tournaments, Rostermania transfers, or esports news on EsportsTalks.',
+    'Become an EsportsTalks contributor and help build an esports wiki, live stats desk, and Rostermania hub built to surpass Liquipedia.',
 }
 
 export default async function ContributePage() {
@@ -21,11 +21,11 @@ export default async function ContributePage() {
     <div
       className={
         isRevampOnly
-          ? 'min-h-screen bg-[#06030D] px-3 py-4 sm:px-6 sm:py-6 lg:px-10'
+          ? 'min-h-screen bg-[#06030D] px-3 py-4 sm:px-5 sm:py-5 lg:px-7 xl:px-10'
           : ''
       }
     >
-      <div className="mx-auto w-full max-w-[1440px] space-y-6 sm:space-y-8">
+      <div className="mx-auto w-full max-w-[1780px] space-y-6 sm:space-y-7">
         {isRevampOnly && (
           <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-[#0F0720]/80 px-4 py-3 backdrop-blur-xl">
             <Link href="/" className="flex items-center gap-3">
@@ -62,18 +62,18 @@ export default async function ContributePage() {
           }}
         >
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-purple-400">
-                EsportsTalks · Editorial &amp; Data Crew
+            <div className="space-y-5 lg:col-span-7">
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-purple-400">
+                EsportsTalks · Community Contributor Program
               </p>
 
-              <h1 className="font-display text-2xl font-black uppercase leading-[1.06] tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Pitch to Become an{' '}
-                <span className="text-purple-400">EsportsTalks Editor</span>
+              <h1 className="font-display text-3xl font-black uppercase leading-[1.03] tracking-tight text-white sm:text-5xl lg:text-6xl">
+                Become an{' '}
+                <span className="text-purple-400">EsportsTalks Contributor</span>
               </h1>
 
-              <p className="max-w-2xl text-sm leading-relaxed text-purple-100/80 sm:text-base">
-                Help maintain rosters, player career stats, tournaments, and Rostermania moves across titles. Tell us which games or orgs you know well and what CMS access you want.
+              <p className="max-w-3xl text-base leading-relaxed text-purple-100/85 sm:text-xl">
+                Be part of building India &amp; Global esports&apos; deepest live wiki, real-time tournament stats engine, and verified Rostermania tracker — engineered to go beyond Liquipedia. Pick the games, orgs, or match desks you want to help lead.
               </p>
 
               {/* Supported Games Showcase Pills */}
@@ -83,7 +83,7 @@ export default async function ContributePage() {
                     Titles Covered ({shell.games.length})
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {shell.games.slice(0, 12).map((g) => (
+                    {shell.games.slice(0, 16).map((g) => (
                       <span
                         key={g.id}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/25 bg-[#130826] px-2.5 py-1 text-[11px] font-semibold text-purple-100"
@@ -98,9 +98,9 @@ export default async function ContributePage() {
                         <span>{g.shortName}</span>
                       </span>
                     ))}
-                    {shell.games.length > 12 && (
+                    {shell.games.length > 16 && (
                       <span className="rounded-lg border border-purple-500/20 bg-[#130826] px-2.5 py-1 text-[11px] font-semibold text-purple-300">
-                        +{shell.games.length - 12} more below
+                        +{shell.games.length - 16} more below
                       </span>
                     )}
                   </div>
@@ -118,7 +118,7 @@ export default async function ContributePage() {
             <div className="rounded-2xl border border-purple-500/20 bg-[#130826] p-4">
               <div className="flex items-center gap-2 text-xs font-bold text-purple-300">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-purple-400" />
-                <span>1. Pitch Your Scope</span>
+                <span>1. Choose Your Scope</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-purple-200/75">
                 Pick the exact sections (Orgs, Players, Tournaments, Rostermania, News) and games you track closely.
@@ -130,7 +130,7 @@ export default async function ContributePage() {
                 <span>2. Team Review</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-purple-200/75">
-                Our leads review your pitch, source links, and assign the matching role and game scope.
+                Our leads review your application, source links, and assign your matching CMS role and game scope.
               </p>
             </div>
             <div className="rounded-2xl border border-emerald-500/25 bg-[#0B1C16] p-4">
@@ -145,7 +145,65 @@ export default async function ContributePage() {
           </div>
         </section>
 
-        {/* Full-Width Pitch Form + Desktop Summary Sidebar */}
+        {/* Why Contribute: 3 Core Pillars Built to Surpass Liquipedia */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-purple-400">
+                Built for Speed, Credit &amp; Proof
+              </p>
+              <h2 className="mt-1 font-display text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
+                What Every EsportsTalks Contributor Gets
+              </h2>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/25 bg-[#130826] px-3 py-1 text-[11px] font-semibold text-purple-200">
+              <Sparkles className="h-3.5 w-3.5 text-purple-400" />
+              <span>Engineered to outperform legacy wikis</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-purple-500/25 bg-[#0D061B] p-5 sm:p-6">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-600/20 text-purple-300">
+                  <Award className="h-4 w-4" />
+                </span>
+                <span>Public Portfolio &amp; Wiki Credit</span>
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-purple-100/80 sm:text-sm">
+                Every player, org, and tournament you verify displays your{' '}
+                <strong className="text-white">Maintained By</strong> credit, backed by an auto-updated public portfolio of your verified edits and match scorecards to show esports teams and tournament organizers.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-purple-500/25 bg-[#0D061B] p-5 sm:p-6">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fuchsia-600/20 text-fuchsia-300">
+                  <Megaphone className="h-4 w-4" />
+                </span>
+                <span>Social Shoutouts &amp; Scoop Credit</span>
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-purple-100/80 sm:text-sm">
+                Break verified Rostermania moves or live tournament standings first and earn{' '}
+                <strong className="text-white">Desk Credit (@YourHandle)</strong> across EsportsTalks&apos; official X, Instagram, and Discord announcements to grow your own scene reputation.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-500/25 bg-[#081913] p-5 sm:p-6">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+                  <Layers className="h-4 w-4" />
+                </span>
+                <span>Zero-Code CMS (No Wiki Syntax)</span>
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-emerald-100/80 sm:text-sm">
+                Forget wrestling with Liquipedia <code className="rounded bg-black/40 px-1 py-0.5 font-mono text-[11px] text-emerald-200">{'{{Templates}}'}</code>. Update 16-team BR lobbies in one Mass Desk screen, bulk-import Google Sheets CSVs, and upload logos straight to R2.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Full-Width Application Form + Desktop Summary Sidebar */}
         <ContributorPitchForm games={shell.games} />
 
         {/* Proof Standard Footer Bar */}
@@ -161,14 +219,6 @@ export default async function ContributePage() {
               </p>
             </div>
           </div>
-          {!isRevampOnly && (
-            <Link
-              href="/orgs"
-              className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl border border-purple-500/30 bg-[#150B2B] px-4 text-xs font-bold text-purple-200 transition hover:border-purple-400 hover:text-white sm:w-auto"
-            >
-              Browse Database →
-            </Link>
-          )}
         </section>
       </div>
     </div>

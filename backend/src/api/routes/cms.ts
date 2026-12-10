@@ -80,7 +80,12 @@ import {
   upsertCodexCategory,
   upsertCodexEntry,
 } from '../../services/codex-ops'
-import { assertPermission, type AdminActor } from '../../services/rbac'
+import {
+  assertPermission,
+  canAccessGame,
+  hasPermission,
+  type AdminActor,
+} from '../../services/rbac'
 import { triggerFrontendRevalidate } from '../../services/revalidation'
 import {
   deleteMediaAsset,
@@ -968,7 +973,7 @@ cmsApi.get('/search', async (c) => {
   const actor = await requireActor(c)
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
   const q = c.req.query('q') ?? ''
-  const results = await globalCmsSearch(q)
+  const results = await globalCmsSearch(q, actor)
   return c.json({ results })
 })
 
@@ -1349,14 +1354,32 @@ registerHardDeleteRoute('/applications', deleteContributorApplication, () => [])
 cmsApi.get('/codex', async (c) => {
   const actor = await requireActor(c)
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  if (
+    !hasPermission(actor, 'manage_codex') &&
+    !hasPermission(actor, 'manage_games')
+  ) {
+    return c.json(
+      { error: `Permission denied: ${actor.role} cannot access Game Codex` },
+      403
+    )
+  }
   const gameId = c.req.query('gameId')
   const categoryId = c.req.query('categoryId') ?? undefined
   if (gameId) {
+    if (!canAccessGame(actor, gameId)) {
+      return c.json(
+        { error: 'Permission denied: you are not assigned to this game.' },
+        403
+      )
+    }
     const data = await listCodexDataForGame(gameId, categoryId)
     return c.json(data)
   }
   const overview = await listCodexOverviewForCms()
-  return c.json(overview)
+  return c.json({
+    ...overview,
+    games: overview.games.filter((g) => canAccessGame(actor, g.id)),
+  })
 })
 
 cmsApi.post('/codex/categories', async (c) => {

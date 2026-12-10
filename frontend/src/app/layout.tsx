@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: 'EsportsTalks — Major Revamp Coming Soon',
       description:
-        'India’s esports future deserves a home. Pitch to become an EsportsTalks editorial contributor.',
+        'India’s esports future deserves a home. Become an EsportsTalks editorial contributor.',
     }
   }
   const { settings } = await getPublicShellData()
@@ -57,7 +57,7 @@ export default async function RootLayout({
       >
         <div className="flex min-h-screen flex-col">
           <SiteHeader shell={shell} />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
             {children}
           </main>
           <SiteFooter shell={shell} />

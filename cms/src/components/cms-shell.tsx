@@ -112,9 +112,9 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
       },
       {
         href: '/applications',
-        label: 'Pitch Inbox',
+        label: 'Contributor Inbox',
         icon: UserPlus,
-        anyOf: ['manage_users'],
+        anyOf: ['manage_applications'],
       },
       {
         href: '/team',
@@ -137,7 +137,7 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         href: '/pages',
         label: 'Dynamic Pages',
         icon: FileText,
-        anyOf: ['manage_articles'],
+        anyOf: ['manage_pages', 'manage_site'],
       },
       {
         href: '/games',

@@ -45,12 +45,14 @@ export default async function CmsTeamPage() {
           </p>
         </div>
 
-        <Link
-          href="/applications"
-          className="inline-flex h-11 items-center rounded-lg border border-[#4C4075] bg-[#1A142D] px-4 text-sm font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
-        >
-          Pitch Inbox →
-        </Link>
+        {hasPermission(actor, 'manage_applications') && (
+          <Link
+            href="/applications"
+            className="inline-flex h-11 items-center rounded-lg border border-[#4C4075] bg-[#1A142D] px-4 text-sm font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+          >
+            Contributor Inbox →
+          </Link>
+        )}
       </div>
       <TeamManager
         initialMembers={members}

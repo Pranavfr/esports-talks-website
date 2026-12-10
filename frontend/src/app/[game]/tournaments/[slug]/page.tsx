@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ExternalLink, ShieldCheck, Trophy } from 'lucide-react'
 import {
+  getPublicEntityCredits,
   getPublicTournamentDetail,
   isHeadToHeadEngine,
 } from '@esportstalks/backend'
 import { PhotoGallerySection } from '@/components/photo-gallery-section'
+import { WikiCreditsBar } from '@/components/wiki-credits-bar'
 
 export const revalidate = 30
 
@@ -17,6 +19,7 @@ export default async function TournamentDetailPage({
   const { game, slug } = await params
   const tournament = await getPublicTournamentDetail(game, slug)
   if (!tournament) notFound()
+  const credits = await getPublicEntityCredits('tournament', tournament.id)
 
   const isSeries = isHeadToHeadEngine(tournament.engineType)
 
@@ -371,6 +374,8 @@ export default async function TournamentDetailPage({
         title={`${tournament.shortName || tournament.name} Gallery`}
         images={tournament.galleryUrls}
       />
+
+      <WikiCreditsBar credits={credits} entityLabel="tournament" />
     </div>
   )
 }

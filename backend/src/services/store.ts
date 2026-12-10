@@ -28,7 +28,16 @@ import {
   playerMatchStats,
   playerTournamentStats,
 } from '../db/schema/tournaments'
-import { articles, rankingsSnapshots, rankingEntries, liveStreams } from '../db/schema/editorial'
+import {
+  adminUsers,
+  articles,
+  auditLogs,
+  contributorApplications,
+  liveStreams,
+  rankingEntries,
+  rankingsSnapshots,
+} from '../db/schema/editorial'
+import { ROLE_DESCRIPTIONS, type AdminRole } from './rbac'
 import {
   type SiteSettingsData,
   type NavItemData,
@@ -1099,6 +1108,326 @@ export async function getPublicTournamentDetail(
       }
     }),
   }
+}
+
+export interface PublicContributorSummary {
+  id: string
+  handle: string
+  displayName: string
+  role: string
+  roleLabel: string
+  country: string
+  socialOrPortfolioUrl: string | null
+  allGamesAccess: boolean
+  games: { id: string; slug: string; name: string; shortName: string }[]
+  totalEdits: number
+  breakdown: {
+    orgs: number
+    players: number
+    tournaments: number
+    transfers: number
+    codex: number
+    articles: number
+  }
+  lastActiveAt: string | null
+}
+
+export interface PublicEntityCredit {
+  handle: string
+  displayName: string
+  roleLabel: string
+  editsCount: number
+  lastEditedAt: string
+}
+
+function toContributorHandle(displayName: string, id: string): string {
+  const base = displayName
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return base || `contributor-${id.slice(0, 6)}`
+}
+
+function classifyAuditBucket(entityType: string): keyof PublicContributorSummary['breakdown'] | null {
+  if (entityType === 'org' || entityType === 'team' || entityType === 'org_creator') return 'orgs'
+  if (entityType === 'player' || entityType === 'player_tenure' || entityType === 'player_stats') return 'players'
+  if (entityType === 'tournament' || entityType === 'match' || entityType === 'tournament_stage') return 'tournaments'
+  if (entityType === 'transfer') return 'transfers'
+  if (entityType === 'codex_entry' || entityType === 'codex_category') return 'codex'
+  if (entityType === 'article' || entityType === 'page') return 'articles'
+  return null
+}
+
+export async function getPublicContributorsList(): Promise<PublicContributorSummary[]> {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [adminRows, logRows, gameRows, appRows] = await Promise.all([
+    db
+      .select({
+        id: adminUsers.id,
+        email: adminUsers.email,
+        displayName: adminUsers.displayName,
+        role: adminUsers.role,
+        assignedGameIds: adminUsers.assignedGameIds,
+        allGamesAccess: adminUsers.allGamesAccess,
+        isActive: adminUsers.isActive,
+        createdAt: adminUsers.createdAt,
+      })
+      .from(adminUsers)
+      .where(eq(adminUsers.isActive, true))
+      .orderBy(asc(adminUsers.createdAt)),
+    db
+      .select({
+        actorEmail: auditLogs.actorEmail,
+        entityType: auditLogs.entityType,
+        createdAt: auditLogs.createdAt,
+      })
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(4000),
+    db
+      .select({
+        id: games.id,
+        slug: games.slug,
+        name: games.name,
+        shortName: games.shortName,
+      })
+      .from(games)
+      .where(eq(games.isActive, true)),
+    db
+      .select({
+        provisionedAdminId: contributorApplications.provisionedAdminId,
+        socialOrPortfolioUrl: contributorApplications.socialOrPortfolioUrl,
+        country: contributorApplications.country,
+      })
+      .from(contributorApplications),
+  ])
+
+  const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+  const appByAdminId = new Map(
+    appRows
+      .filter((a) => Boolean(a.provisionedAdminId))
+      .map((a) => [a.provisionedAdminId!, a])
+  )
+
+  const handleCounts = new Map<string, number>()
+  const statsByEmail = new Map<
+    string,
+    {
+      total: number
+      lastActiveAt: string | null
+      breakdown: PublicContributorSummary['breakdown']
+    }
+  >()
+
+  for (const log of logRows) {
+    const email = log.actorEmail.toLowerCase()
+    const current = statsByEmail.get(email) ?? {
+      total: 0,
+      lastActiveAt: null,
+      breakdown: { orgs: 0, players: 0, tournaments: 0, transfers: 0, codex: 0, articles: 0 },
+    }
+    current.total += 1
+    if (!current.lastActiveAt && log.createdAt) {
+      current.lastActiveAt = new Date(log.createdAt).toISOString()
+    }
+    const bucket = classifyAuditBucket(log.entityType)
+    if (bucket) current.breakdown[bucket] += 1
+    statsByEmail.set(email, current)
+  }
+
+  const summaries: PublicContributorSummary[] = adminRows.map((u) => {
+    const rawHandle = toContributorHandle(u.displayName, u.id)
+    const seen = handleCounts.get(rawHandle) ?? 0
+    handleCounts.set(rawHandle, seen + 1)
+    const handle = seen > 0 ? `${rawHandle}-${u.id.slice(0, 4)}` : rawHandle
+
+    const stat = statsByEmail.get(u.email.toLowerCase())
+    const appMeta = appByAdminId.get(u.id)
+    const assignedGames = (u.assignedGameIds ?? [])
+      .map((gid) => gameMap.get(gid))
+      .filter((g): g is NonNullable<typeof g> => Boolean(g))
+
+    return {
+      id: u.id,
+      handle,
+      displayName: u.displayName,
+      role: u.role,
+      roleLabel: ROLE_DESCRIPTIONS[u.role as AdminRole]?.label ?? u.role,
+      country: appMeta?.country ?? 'India',
+      socialOrPortfolioUrl: appMeta?.socialOrPortfolioUrl ?? null,
+      allGamesAccess: Boolean(u.allGamesAccess || u.role === 'super_admin' || u.role === 'managing_editor' || u.role === 'stats_lead'),
+      games: assignedGames,
+      totalEdits: stat?.total ?? 0,
+      breakdown: stat?.breakdown ?? {
+        orgs: 0,
+        players: 0,
+        tournaments: 0,
+        transfers: 0,
+        codex: 0,
+        articles: 0,
+      },
+      lastActiveAt: stat?.lastActiveAt ?? null,
+    }
+  })
+
+  return summaries.sort((a, b) => b.totalEdits - a.totalEdits)
+}
+
+export async function getPublicContributorByHandle(handle: string) {
+  if (!isDatabaseConfigured()) return null
+  const all = await getPublicContributorsList()
+  const match = all.find((c) => c.handle === handle.toLowerCase())
+  if (!match) return null
+
+  const db = getDb()
+  const [adminRow] = await db
+    .select({ email: adminUsers.email })
+    .from(adminUsers)
+    .where(eq(adminUsers.id, match.id))
+    .limit(1)
+
+  if (!adminRow) return null
+
+  const recentLogs = await db
+    .select({
+      id: auditLogs.id,
+      action: auditLogs.action,
+      entityType: auditLogs.entityType,
+      entityId: auditLogs.entityId,
+      createdAt: auditLogs.createdAt,
+    })
+    .from(auditLogs)
+    .where(eq(auditLogs.actorEmail, adminRow.email))
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(40)
+
+  const orgIds = recentLogs
+    .filter((l) => l.entityType === 'org' && l.entityId && isUuid(l.entityId))
+    .map((l) => l.entityId!)
+  const playerIds = recentLogs
+    .filter((l) => l.entityType === 'player' && l.entityId && isUuid(l.entityId))
+    .map((l) => l.entityId!)
+  const tourneyIds = recentLogs
+    .filter((l) => l.entityType === 'tournament' && l.entityId && isUuid(l.entityId))
+    .map((l) => l.entityId!)
+
+  const [orgRows, playerRows, tourneyRows, gameRows] = await Promise.all([
+    orgIds.length > 0
+      ? db.select({ id: orgs.id, name: orgs.name, slug: orgs.slug }).from(orgs).where(inArray(orgs.id, orgIds))
+      : Promise.resolve([]),
+    playerIds.length > 0
+      ? db
+          .select({ id: players.id, ign: players.ign, slug: players.slug, gameId: players.gameId })
+          .from(players)
+          .where(inArray(players.id, playerIds))
+      : Promise.resolve([]),
+    tourneyIds.length > 0
+      ? db
+          .select({ id: tournaments.id, name: tournaments.name, slug: tournaments.slug, gameId: tournaments.gameId })
+          .from(tournaments)
+          .where(inArray(tournaments.id, tourneyIds))
+      : Promise.resolve([]),
+    db.select({ id: games.id, slug: games.slug, shortName: games.shortName }).from(games),
+  ])
+
+  const orgMap = new Map(orgRows.map((o) => [o.id, o]))
+  const playerMap = new Map(playerRows.map((p) => [p.id, p]))
+  const tourneyMap = new Map(tourneyRows.map((t) => [t.id, t]))
+  const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+
+  const recentActivity = recentLogs.slice(0, 20).map((log) => {
+    let label = log.entityType.replace(/_/g, ' ')
+    let href: string | null = null
+    if (log.entityType === 'org' && log.entityId) {
+      const o = orgMap.get(log.entityId)
+      if (o) {
+        label = o.name
+        href = `/orgs/${o.slug}`
+      }
+    } else if (log.entityType === 'player' && log.entityId) {
+      const p = playerMap.get(log.entityId)
+      const g = p ? gameMap.get(p.gameId) : null
+      if (p && g) {
+        label = `${p.ign} (${g.shortName})`
+        href = `/${g.slug}/players/${p.slug}`
+      }
+    } else if (log.entityType === 'tournament' && log.entityId) {
+      const t = tourneyMap.get(log.entityId)
+      const g = t ? gameMap.get(t.gameId) : null
+      if (t && g) {
+        label = t.name
+        href = `/${g.slug}/tournaments/${t.slug}`
+      }
+    }
+
+    return {
+      id: log.id,
+      action: log.action.replace(/_/g, ' '),
+      entityType: log.entityType,
+      label,
+      href,
+      createdAt: new Date(log.createdAt).toISOString(),
+    }
+  })
+
+  return {
+    ...match,
+    recentActivity,
+  }
+}
+
+export async function getPublicEntityCredits(
+  entityType: 'org' | 'player' | 'tournament',
+  entityId: string
+): Promise<PublicEntityCredit[]> {
+  if (!isDatabaseConfigured() || !entityId) return []
+  const db = getDb()
+  const [logs, contributors] = await Promise.all([
+    db
+      .select({
+        actorEmail: auditLogs.actorEmail,
+        createdAt: auditLogs.createdAt,
+      })
+      .from(auditLogs)
+      .where(and(eq(auditLogs.entityType, entityType), eq(auditLogs.entityId, entityId)))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(50),
+    db
+      .select({
+        id: adminUsers.id,
+        email: adminUsers.email,
+        displayName: adminUsers.displayName,
+        role: adminUsers.role,
+      })
+      .from(adminUsers)
+      .where(eq(adminUsers.isActive, true)),
+  ])
+
+  const adminByEmail = new Map(contributors.map((c) => [c.email.toLowerCase(), c]))
+  const grouped = new Map<string, PublicEntityCredit>()
+
+  for (const l of logs) {
+    const admin = adminByEmail.get(l.actorEmail.toLowerCase())
+    if (!admin) continue
+    const handle = toContributorHandle(admin.displayName, admin.id)
+    const existing = grouped.get(admin.id)
+    const iso = new Date(l.createdAt).toISOString()
+    if (existing) {
+      existing.editsCount += 1
+    } else {
+      grouped.set(admin.id, {
+        handle,
+        displayName: admin.displayName,
+        roleLabel: ROLE_DESCRIPTIONS[admin.role as AdminRole]?.label ?? admin.role,
+        editsCount: 1,
+        lastEditedAt: iso,
+      })
+    }
+  }
+
+  return Array.from(grouped.values()).slice(0, 5)
 }
 
 export async function getPlayerRankings(gameSlug = 'bgmi') {

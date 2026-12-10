@@ -294,10 +294,10 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
         <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-400" />
         <div className="space-y-2">
           <h2 className="font-display text-2xl font-black text-white sm:text-3xl">
-            Pitch Received — Thank You, {fullName}!
+            Application Received — Thank You, {fullName}!
           </h2>
           <p className="mx-auto max-w-xl text-sm text-emerald-100/80">
-            Our editorial leads will review your pitch, game scope, and proof plan. If approved, we will send your CMS User ID and Password directly to your{' '}
+            Our editorial leads will review your application, game scope, and proof plan. If approved, we will send your CMS User ID and Password directly to your{' '}
             <strong className="text-white">WhatsApp ({whatsappNumber})</strong> and email.
           </p>
         </div>
@@ -340,7 +340,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
       <div className="sticky top-2 z-20 rounded-2xl border border-purple-500/30 bg-[#0B0419]/95 p-3 backdrop-blur-xl shadow-lg shadow-purple-950/40 lg:hidden">
         <div className="flex items-center justify-between gap-2 pb-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
-            Pitch Progress
+            Application Progress
           </span>
           <span className="font-mono text-xs font-bold text-emerald-300">
             {readinessPercent}% ready
@@ -375,7 +375,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
             href="#pitch-details"
             className="shrink-0 rounded-lg border border-purple-500/25 bg-[#14092B] px-3 py-1.5 font-semibold text-purple-200"
           >
-            4. Pitch
+            4. Background
           </a>
         </div>
       </div>
@@ -489,15 +489,18 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
 
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
-                  X (Twitter) / Liquipedia / YouTube / Portfolio URL
+                  Public X / Instagram / Liquipedia / Portfolio URL
                 </label>
                 <input
                   type="url"
                   value={socialOrPortfolioUrl}
                   onChange={(e) => setSocialOrPortfolioUrl(e.target.value)}
-                  placeholder="https://x.com/... or https://liquipedia.net/..."
+                  placeholder="https://x.com/yourhandle or https://instagram.com/..."
                   className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
                 />
+                <p className="mt-1 text-[11px] text-purple-300/65">
+                  Shown on your public contributor portfolio and tagged when we give social desk credits on X &amp; Instagram.
+                </p>
               </div>
             </div>
           </section>
@@ -740,7 +743,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
             </div>
           </section>
 
-          {/* Section 4: Pitch & Proof */}
+          {/* Section 4: Background & Proof */}
           <section
             id="pitch-details"
             className="space-y-5 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 sm:rounded-3xl sm:p-7"
@@ -748,7 +751,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
             <div className="flex items-center justify-between gap-4 border-b border-purple-500/15 pb-4">
               <div>
                 <h2 className="font-display text-base font-bold text-white sm:text-lg">
-                  4. Your Pitch &amp; Verification Proof
+                  4. Your Background &amp; Verification Proof
                 </h2>
                 <p className="text-xs text-purple-200/70">
                   Show us how you verify player stats, org moves, and official tournament results.
@@ -799,7 +802,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label className="block text-xs font-bold uppercase tracking-wider text-purple-200/80">
-                  Pitch: Why Should We Grant You Access? *
+                  Why Do You Want to Contribute? *
                 </label>
                 <span
                   className={`font-mono text-[11px] font-semibold ${
@@ -853,7 +856,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
 
             <div className="flex flex-col items-stretch justify-between gap-4 border-t border-purple-500/15 pt-4 sm:flex-row sm:items-center">
               <p className="text-xs text-purple-200/70">
-                Ready to submit? Leads review pitches and reply directly on{' '}
+                Ready to submit? Leads review applications and reply directly on{' '}
                 <strong className="text-emerald-300">WhatsApp</strong>.
               </p>
               <button
@@ -863,7 +866,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
               >
                 <Send className="h-4 w-4" />
                 <span>
-                  {submitting ? 'Submitting Pitch...' : 'Submit Editorial Pitch'}
+                  {submitting ? 'Submitting Application...' : 'Become a Contributor'}
                 </span>
               </button>
             </div>
@@ -875,7 +878,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
           <div className="space-y-4 rounded-3xl border border-purple-500/25 bg-[#0D061B] p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-white">
-                Pitch Summary
+                Application Summary
               </h3>
               <span className="font-mono text-xs font-bold text-emerald-300">
                 {readinessPercent}% ready
@@ -965,7 +968,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 href="#pitch-details"
                 className="block rounded-lg border border-purple-500/20 bg-[#080312] px-3 py-2 font-semibold text-purple-200 hover:border-purple-400 hover:text-white"
               >
-                4. Pitch &amp; Verification Proof
+                4. Background &amp; Verification Proof
               </a>
             </div>
           </div>

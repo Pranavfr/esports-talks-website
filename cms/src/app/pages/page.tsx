@@ -8,6 +8,17 @@ export const dynamic = 'force-dynamic'
 export default async function CmsPagesManager() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
+
+  if (
+    !hasPermission(actor, 'manage_pages') &&
+    !hasPermission(actor, 'manage_site')
+  ) {
+    return (
+      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm font-semibold text-[#FCA5A5]">
+        Access denied: your role does not allow managing Dynamic Pages (/p/[slug]).
+      </div>
+    )
+  }
   const pages = await getDynamicPages()
 
   return (

@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react'
-import { getPublicPlayerProfile } from '@esportstalks/backend'
+import { getPublicEntityCredits, getPublicPlayerProfile } from '@esportstalks/backend'
 import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPills } from '@/components/social-pills'
+import { WikiCreditsBar } from '@/components/wiki-credits-bar'
 
 export const revalidate = 60
 
@@ -15,6 +16,7 @@ export default async function PlayerProfilePage({
   const { game, slug } = await params
   const player = await getPublicPlayerProfile(game, slug)
   if (!player) notFound()
+  const credits = await getPublicEntityCredits('player', player.id)
 
   const avgElims =
     player.matchesPlayed > 0
@@ -525,6 +527,8 @@ export default async function PlayerProfilePage({
         title={`${player.ign} Photo Gallery`}
         images={player.galleryUrls}
       />
+
+      <WikiCreditsBar credits={credits} entityLabel="player profile" />
     </div>
   )
 }

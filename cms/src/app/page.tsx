@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import {
+  getEffectivePermissions,
   getPublishedArticles,
   getTeamActivitySummary,
   hasPermission,
@@ -99,6 +100,7 @@ export default async function CmsDashboardPage() {
         pendingReviews: activity.pendingReviews,
       }}
       canReview={canReview}
+      permissions={getEffectivePermissions(actor)}
       contributors={activity.contributors.map((c) => ({
         email: c.email,
         actions: c.actions,

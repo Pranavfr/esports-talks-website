@@ -92,7 +92,7 @@ export function RevampScreen() {
       />
 
       {/* Main Container */}
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-4 py-6 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1600px] flex-col justify-between px-4 py-6 sm:px-6 lg:px-10">
         {/* Top Bar */}
         <header className="flex items-center justify-between gap-4 rounded-2xl border border-purple-500/20 bg-[#0F0720]/70 px-4 py-3 backdrop-blur-xl">
           <div className="flex items-center gap-3">
@@ -122,8 +122,8 @@ export function RevampScreen() {
 
         {/* Hero Centerpiece */}
         <main className="my-auto py-12 sm:py-16">
-          <div className="mx-auto max-w-5xl text-center">
-            <h1 className="font-display text-3xl font-black uppercase leading-[1.02] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
+          <div className="mx-auto max-w-7xl text-center">
+            <h1 className="font-display text-4xl font-black uppercase leading-[1.01] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-[88px]">
               INDIA&apos;S ESPORTS FUTURE
               <br />
               DESERVES A HOME.
@@ -133,19 +133,18 @@ export function RevampScreen() {
               </span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-purple-100/75 sm:text-xl">
-              EsportsTalks is undergoing a full revamp — stay locked in with our
-              community while we build what&apos;s next.
+            <p className="mx-auto mt-7 max-w-3xl text-lg leading-relaxed text-purple-100/85 sm:text-2xl">
+              EsportsTalks is undergoing a full revamp — become part of building an esports wiki, live tournament desk, and stats hub designed to surpass Liquipedia.
             </p>
 
-            {/* Primary Social, Contributor Pitch & Contact Actions */}
+            {/* Primary Social, Contributor Application & Contact Actions */}
             <div className="mt-10 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 href="/contribute"
-                className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#9333EA] px-6 py-3.5 text-sm font-bold text-white shadow-[0_0_30px_rgba(124,58,237,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#7C3AED] hover:to-[#A855F7]"
+                className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#9333EA] px-7 py-4 text-base font-bold text-white shadow-[0_0_30px_rgba(124,58,237,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#7C3AED] hover:to-[#A855F7]"
               >
-                <Sparkles className="h-4 w-4" />
-                <span>Pitch to Contribute / Join Team</span>
+                <Sparkles className="h-5 w-5" />
+                <span>Become an EsportsTalks Contributor</span>
               </Link>
 
               {socials.map((item) => (

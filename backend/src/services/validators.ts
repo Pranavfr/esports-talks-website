@@ -668,7 +668,7 @@ export const submitContributorApplicationSchema = z.object({
   pitchSummary: z
     .string()
     .trim()
-    .min(20, 'Please write a short pitch (at least 20 characters)')
+    .min(20, 'Please tell us why you want to contribute (at least 20 characters)')
     .max(3000),
   experienceLevel: z
     .enum([
