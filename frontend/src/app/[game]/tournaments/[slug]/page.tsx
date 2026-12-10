@@ -5,6 +5,7 @@ import {
   getPublicTournamentDetail,
   isHeadToHeadEngine,
 } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 
 export const revalidate = 30
 
@@ -365,6 +366,11 @@ export default async function TournamentDetailPage({
           </div>
         </section>
       )}
+
+      <PhotoGallerySection
+        title={`${tournament.shortName || tournament.name} Gallery`}
+        images={tournament.galleryUrls}
+      />
     </div>
   )
 }

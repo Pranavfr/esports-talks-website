@@ -4,7 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Lock, Pencil, Plus, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import type { GalleryImageItem } from '@esportstalks/backend'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import {
@@ -25,6 +27,8 @@ interface GameItem {
   regionFocus: string
   accentColor: string
   logoUrl?: string | null
+  bannerUrl?: string | null
+  galleryUrls?: GalleryImageItem[]
   rolesSchema: string[]
   mapPool: string[]
   defaultScoringRules?: {
@@ -80,6 +84,8 @@ export function GamesManager({
   const [regionFocus, setRegionFocus] = useState<'IN' | 'GLOBAL' | 'BOTH'>('IN')
   const [accentColor, setAccentColor] = useState('#8B5CF6')
   const [logoUrl, setLogoUrl] = useState('')
+  const [bannerUrl, setBannerUrl] = useState('')
+  const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [rolesText, setRolesText] = useState(
     'IGL, Assaulter, Entry Fragger, Support, Sniper'
   )
@@ -110,6 +116,8 @@ export function GamesManager({
     setRegionFocus('IN')
     setAccentColor('#8B5CF6')
     setLogoUrl('')
+    setBannerUrl('')
+    setGalleryUrls([])
     setRolesText('IGL, Assaulter, Entry Fragger, Support, Sniper')
     setMapsText('Erangel, Miramar, Sanhok, Rondo')
     setElimPoints(1)
@@ -130,6 +138,8 @@ export function GamesManager({
     )
     setAccentColor(g.accentColor)
     setLogoUrl(g.logoUrl ?? '')
+    setBannerUrl(g.bannerUrl ?? '')
+    setGalleryUrls(g.galleryUrls ?? [])
     setRolesText((g.rolesSchema ?? []).join(', '))
     setMapsText((g.mapPool ?? []).join(', '))
     if (g.defaultScoringRules) {
@@ -184,6 +194,8 @@ export function GamesManager({
           regionFocus,
           accentColor,
           logoUrl: logoUrl || null,
+          bannerUrl: bannerUrl || null,
+          galleryUrls,
           rolesSchema,
           mapPool,
           elimPoints: Number(elimPoints) || 0,
@@ -740,10 +752,25 @@ export function GamesManager({
             </div>
           </div>
 
-          <ImageUploadField
-            label="Game Icon (R2)"
-            value={logoUrl}
-            onChange={setLogoUrl}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ImageUploadField
+              label="Game Icon (R2)"
+              value={logoUrl}
+              onChange={setLogoUrl}
+              folder="games"
+            />
+            <ImageUploadField
+              label="Game Banner / Poster (R2)"
+              value={bannerUrl}
+              onChange={setBannerUrl}
+              folder="banners"
+            />
+          </div>
+
+          <GalleryUploadField
+            label="Game Photo Gallery"
+            value={galleryUrls}
+            onChange={setGalleryUrls}
             folder="games"
           />
 

@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Archive, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import type { SocialProfiles } from '@esportstalks/backend'
+import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ArchivedEntitiesButton } from './archived-entities-button'
+import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -41,6 +42,7 @@ interface CreatorItem {
   category: string
   nationality: string
   photoUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   bio: string | null
   socials: SocialProfiles
   status: string
@@ -77,6 +79,7 @@ export function CreatorsManager({
   const [category, setCategory] = useState<string>('Content Creator')
   const [nationality, setNationality] = useState('India')
   const [photoUrl, setPhotoUrl] = useState('')
+  const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [bio, setBio] = useState('')
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [status, setStatus] = useState<'active' | 'former' | 'hiatus'>('active')
@@ -93,6 +96,7 @@ export function CreatorsManager({
     setCategory('Content Creator')
     setNationality('India')
     setPhotoUrl('')
+    setGalleryUrls([])
     setBio('')
     setSocials({})
     setStatus('active')
@@ -110,6 +114,7 @@ export function CreatorsManager({
     setCategory(c.category)
     setNationality(c.nationality || 'India')
     setPhotoUrl(c.photoUrl ?? '')
+    setGalleryUrls(c.galleryUrls ?? [])
     setBio(c.bio ?? '')
     setSocials(c.socials ?? {})
     setStatus((c.status as 'active' | 'former' | 'hiatus') ?? 'active')
@@ -135,6 +140,7 @@ export function CreatorsManager({
           category,
           nationality,
           photoUrl: photoUrl || null,
+          galleryUrls,
           bio: bio || null,
           socials,
           status,
@@ -486,6 +492,13 @@ export function CreatorsManager({
             value={photoUrl}
             onChange={setPhotoUrl}
             folder="players"
+          />
+
+          <GalleryUploadField
+            label="Creator Photo Gallery"
+            value={galleryUrls}
+            onChange={setGalleryUrls}
+            folder="creators"
           />
 
           <SocialLinksFields socials={socials} onChange={setSocials} />

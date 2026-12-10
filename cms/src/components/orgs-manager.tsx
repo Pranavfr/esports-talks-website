@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Globe2, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
-import type { SocialProfiles } from '@esportstalks/backend'
+import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ESPORTS_REGIONS } from '@/lib/regions'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
   SocialIconsRow,
@@ -93,6 +94,7 @@ export function OrgsManager({
   const [websiteUrl, setWebsiteUrl] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
+  const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [bio, setBio] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
@@ -198,6 +200,7 @@ export function OrgsManager({
           sponsors,
           logoUrl: logoUrl || null,
           bannerUrl: bannerUrl || null,
+          galleryUrls,
           websiteUrl,
           socials,
           bio,
@@ -268,6 +271,9 @@ export function OrgsManager({
       setHeadquarters('')
       setCeo('')
       setFoundersText('')
+      setLogoUrl('')
+      setBannerUrl('')
+      setGalleryUrls([])
       setSponsorsText('')
       setAliasesText('')
       setWebsiteUrl('')
@@ -913,6 +919,13 @@ export function OrgsManager({
               folder="banners"
             />
           </div>
+
+          <GalleryUploadField
+            label="Organization Photo Gallery"
+            value={galleryUrls}
+            onChange={setGalleryUrls}
+            folder="orgs"
+          />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

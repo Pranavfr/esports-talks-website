@@ -3,7 +3,7 @@ import type {
   FooterColumnConfig,
   SocialLinkConfig,
 } from '../db/schema/cms'
-import type { PlayerGearConfig } from '../db/schema/esports'
+import type { GalleryImageItem, PlayerGearConfig } from '../db/schema/esports'
 import type { BrStandingRow } from './points'
 
 export interface SiteSettingsData {
@@ -64,6 +64,7 @@ export interface GameData {
   accentColor: string
   logoUrl?: string | null
   bannerUrl?: string | null
+  galleryUrls?: GalleryImageItem[]
   rolesSchema?: string[]
   mapPool?: string[]
   sortOrder: number
@@ -79,6 +80,7 @@ export interface TeamData {
   tag: string
   region: string
   logoUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   status: string
   powerRating: number
   totalEarningsInr: number
@@ -99,6 +101,7 @@ export interface PlayerData {
   role: string
   status: string
   photoUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   totalElims: number
   matchesPlayed: number
   gearConfig: PlayerGearConfig
@@ -134,6 +137,7 @@ export interface TournamentData {
   prizePoolUsd: number
   logoUrl?: string | null
   bannerUrl?: string | null
+  galleryUrls?: GalleryImageItem[]
   formatSummary: string
   startsAt: string
   endsAt: string

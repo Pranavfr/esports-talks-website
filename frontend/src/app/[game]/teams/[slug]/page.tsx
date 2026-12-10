@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTeamsList, getPlayersList } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 
 export const revalidate = 60
 
@@ -112,6 +113,11 @@ export default async function TeamProfilePage({
           </div>
         )}
       </div>
+
+      <PhotoGallerySection
+        title={`${team.name} Photo Gallery`}
+        images={team.galleryUrls}
+      />
     </div>
   )
 }

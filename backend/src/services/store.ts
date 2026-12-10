@@ -141,6 +141,7 @@ export async function getPublicShellData(): Promise<PublicShellData> {
       accentColor: g.accentColor,
       logoUrl: g.logoUrl ?? null,
       bannerUrl: g.bannerUrl ?? null,
+      galleryUrls: g.galleryUrls ?? [],
       rolesSchema: g.rolesSchema ?? [],
       mapPool: g.mapPool ?? [],
       sortOrder: g.sortOrder,
@@ -300,6 +301,7 @@ export async function getTeamsList(gameSlug?: string): Promise<TeamData[]> {
     tag: t.tag,
     region: t.region,
     logoUrl: t.logoUrl,
+    galleryUrls: t.galleryUrls ?? [],
     status: t.status,
     powerRating: t.powerRating,
     totalEarningsInr: t.totalEarningsInr,
@@ -475,6 +477,23 @@ export async function listMediaAssets() {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
   return db.select().from(mediaAssets).orderBy(desc(mediaAssets.createdAt))
+}
+
+export async function renameMediaAsset(id: string, filename: string) {
+  if (!isDatabaseConfigured()) return { ok: false as const, error: 'Database not configured' }
+  const cleanName = filename.trim()
+  if (!cleanName) return { ok: false as const, error: 'Filename is required' }
+  if (cleanName.length > 180) {
+    return { ok: false as const, error: 'Filename must be 180 characters or fewer' }
+  }
+  const db = getDb()
+  const [updated] = await db
+    .update(mediaAssets)
+    .set({ filename: cleanName })
+    .where(eq(mediaAssets.id, id))
+    .returning()
+  if (!updated) return { ok: false as const, error: 'Asset not found' }
+  return { ok: true as const, asset: updated }
 }
 
 export async function deleteMediaAsset(id: string) {
@@ -830,6 +849,7 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     role: player.role,
     status: player.status,
     photoUrl: player.photoUrl,
+    galleryUrls: player.galleryUrls ?? [],
     bio: player.bio,
     socials: player.socials,
     statsMode: player.statsMode,
@@ -999,6 +1019,7 @@ export async function getPublicTournamentDetail(
     standings: computeBrStandings(brEntries, t.scoringRules),
     logoUrl: t.logoUrl ?? null,
     bannerUrl: t.bannerUrl,
+    galleryUrls: t.galleryUrls ?? [],
     sourceUrl: t.sourceUrl,
     verifiedLocked: t.verifiedLocked,
     isLan: t.isLan,

@@ -7,7 +7,7 @@ import {
   timestamp,
   boolean,
 } from 'drizzle-orm/pg-core'
-import { games, orgs, teams, players } from './esports'
+import { games, orgs, teams, players, type GalleryImageItem } from './esports'
 
 export interface BrScoringRules {
   elimPoints: number
@@ -35,6 +35,7 @@ export const tournaments = pgTable('tournaments', {
   prizePoolUsd: integer('prize_pool_usd').notNull().default(0),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
+  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
   formatSummary: text('format_summary'),
   sourceUrl: text('source_url'),
   verifiedLocked: boolean('verified_locked').notNull().default(false),

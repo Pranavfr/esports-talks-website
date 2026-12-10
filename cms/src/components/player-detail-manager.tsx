@@ -13,7 +13,8 @@ import {
   Trash2,
   Trophy,
 } from 'lucide-react'
-import type { SocialProfiles } from '@esportstalks/backend'
+import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
   SocialIconsRow,
@@ -31,6 +32,7 @@ interface PlayerDetail {
   nationality: string
   dateOfBirth: string | null
   photoUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   bio: string | null
   socials?: SocialProfiles
   gearConfig: {
@@ -175,6 +177,9 @@ export function PlayerDetailManager({
   const [editNationality, setEditNationality] = useState(player.nationality)
   const [editDob, setEditDob] = useState(player.dateOfBirth ?? '')
   const [editPhotoUrl, setEditPhotoUrl] = useState(player.photoUrl ?? '')
+  const [editGalleryUrls, setEditGalleryUrls] = useState<GalleryImageItem[]>(
+    player.galleryUrls ?? []
+  )
   const [editSocials, setEditSocials] = useState<SocialProfiles>(
     player.socials ?? {}
   )
@@ -215,6 +220,7 @@ export function PlayerDetailManager({
         nationality: editNationality,
         dateOfBirth: editDob || null,
         photoUrl: editPhotoUrl || null,
+        galleryUrls: editGalleryUrls,
         socials: editSocials,
         bio: editBio || null,
         role: player.role,
@@ -864,6 +870,13 @@ export function PlayerDetailManager({
             label="Player Profile Photo (R2)"
             value={editPhotoUrl}
             onChange={setEditPhotoUrl}
+            folder="players"
+          />
+
+          <GalleryUploadField
+            label="Player Photo Gallery"
+            value={editGalleryUrls}
+            onChange={setEditGalleryUrls}
             folder="players"
           />
 

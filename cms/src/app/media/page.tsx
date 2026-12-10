@@ -5,7 +5,7 @@ import {
   listMediaAssets,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { MediaAssetCard, MediaUploader } from '@/components/media-uploader'
+import { MediaLibraryBrowser } from '@/components/media-uploader'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,20 +60,7 @@ export default async function CmsMediaPage() {
           </span>
         </div>
 
-        <MediaUploader />
-
-        {assets.length === 0 ? (
-          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
-            No media assets uploaded yet. Select an image above to upload to
-            Cloudflare R2.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {assets.map((asset) => (
-              <MediaAssetCard key={asset.id} asset={asset} />
-            ))}
-          </div>
-        )}
+        <MediaLibraryBrowser initialAssets={assets} />
       </div>
     </>
   )

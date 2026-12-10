@@ -4,10 +4,11 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
-import type { SocialProfiles } from '@esportstalks/backend'
+import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import {
   SocialIconsRow,
@@ -104,6 +105,7 @@ export function PlayersManager({
   const [role, setRole] = useState(roles[0] ?? 'Assaulter')
   const [status, setStatus] = useState('active')
   const [photoUrl, setPhotoUrl] = useState('')
+  const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [baselineElims, setBaselineElims] = useState(0)
   const [baselineMatches, setBaselineMatches] = useState(0)
@@ -133,6 +135,7 @@ export function PlayersManager({
           role,
           status,
           photoUrl: photoUrl || null,
+          galleryUrls,
           socials,
           baselineElims,
           baselineMatches,
@@ -181,6 +184,7 @@ export function PlayersManager({
       setIgn('')
       setRealName('')
       setPhotoUrl('')
+      setGalleryUrls([])
       setSocials({})
       setBaselineElims(0)
       setBaselineMatches(0)
@@ -644,6 +648,13 @@ export function PlayersManager({
             label="Player Profile Photo (R2)"
             value={photoUrl}
             onChange={setPhotoUrl}
+            folder="players"
+          />
+
+          <GalleryUploadField
+            label="Player Photo Gallery"
+            value={galleryUrls}
+            onChange={setGalleryUrls}
             folder="players"
           />
 

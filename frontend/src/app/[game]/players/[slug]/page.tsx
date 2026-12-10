@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react'
 import { getPublicPlayerProfile } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPills } from '@/components/social-pills'
 
 export const revalidate = 60
@@ -519,6 +520,11 @@ export default async function PlayerProfilePage({
           </div>
         </aside>
       </div>
+
+      <PhotoGallerySection
+        title={`${player.ign} Photo Gallery`}
+        images={player.galleryUrls}
+      />
     </div>
   )
 }

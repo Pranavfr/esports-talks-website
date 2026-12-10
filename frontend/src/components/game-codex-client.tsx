@@ -15,7 +15,9 @@ import type {
   CodexFieldDef,
   CodexRequirementItem,
   CodexVariantRow,
+  GalleryImageItem,
 } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 
 interface PublicCodexCategory {
   id: string
@@ -42,6 +44,7 @@ interface PublicCodexEntry {
   summary: string | null
   descriptionMarkdown: string | null
   imageUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   tags: string[]
   attributes: Record<string, unknown>
   requirements: CodexRequirementItem[]
@@ -612,6 +615,11 @@ export function GameCodexClient({
                   </div>
                 </div>
               )}
+
+              <PhotoGallerySection
+                title={`${activeEntry.name} Gallery`}
+                images={activeEntry.galleryUrls}
+              />
 
               {activeEntry.sourceUrl && (
                 <div className="pt-1">

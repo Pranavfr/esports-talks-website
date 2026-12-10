@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { Plus, Search, Trophy, Award, Crosshair, Trash2 } from 'lucide-react'
 import { MatchEntryEditor } from './match-entry-editor'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
-import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
+import type { DemoTournament, DemoTeam, GalleryImageItem } from '@esportstalks/backend'
 
 interface GameOption {
   id: string
@@ -100,6 +101,7 @@ export function TournamentsManager({
   const [isOfficialCircuit, setIsOfficialCircuit] = useState(false)
   const [logoUrl, setLogoUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
+  const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [sourceUrl, setSourceUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -179,6 +181,7 @@ export function TournamentsManager({
           isOfficialCircuit,
           logoUrl: logoUrl || null,
           bannerUrl: bannerUrl || null,
+          galleryUrls,
           sourceUrl,
         }),
       })
@@ -216,6 +219,7 @@ export function TournamentsManager({
       setShortName('')
       setLogoUrl('')
       setBannerUrl('')
+      setGalleryUrls([])
       setSourceUrl('')
       setCreateModalOpen(false)
       router.refresh()
@@ -841,6 +845,13 @@ export function TournamentsManager({
               folder="tournaments"
             />
           </div>
+
+          <GalleryUploadField
+            label="Tournament Photo Gallery"
+            value={galleryUrls}
+            onChange={setGalleryUrls}
+            folder="tournaments"
+          />
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

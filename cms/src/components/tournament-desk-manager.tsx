@@ -4,7 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Pencil, Trash2 } from 'lucide-react'
+import type { GalleryImageItem } from '@esportstalks/backend'
 import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { TournamentMatchScorer } from './tournament-match-scorer'
 
@@ -60,6 +62,7 @@ interface DeskData {
     prizePoolUsd: number
     logoUrl?: string | null
     bannerUrl?: string | null
+    galleryUrls?: GalleryImageItem[]
     formatSummary?: string | null
     startsAt?: Date | string | null
     endsAt?: Date | string | null
@@ -205,6 +208,9 @@ export function TournamentDeskManager({
   const [logoUrlVal, setLogoUrlVal] = useState(desk.tournament.logoUrl ?? '')
   const [bannerUrlVal, setBannerUrlVal] = useState(
     desk.tournament.bannerUrl ?? ''
+  )
+  const [galleryUrlsVal, setGalleryUrlsVal] = useState<GalleryImageItem[]>(
+    desk.tournament.galleryUrls ?? []
   )
   const [formatSummaryVal, setFormatSummaryVal] = useState(
     desk.tournament.formatSummary ?? ''
@@ -501,6 +507,7 @@ export function TournamentDeskManager({
           prizePoolUsd: Number(prizeUsdVal) || 0,
           logoUrl: logoUrlVal.trim() || null,
           bannerUrl: bannerUrlVal.trim() || null,
+          galleryUrls: galleryUrlsVal,
           formatSummary: formatSummaryVal.trim() || null,
           startsAt: startsAtVal || null,
           endsAt: endsAtVal || null,
@@ -844,6 +851,13 @@ export function TournamentDeskManager({
               folder="tournaments"
             />
           </div>
+
+          <GalleryUploadField
+            label="Tournament Photo Gallery"
+            value={galleryUrlsVal}
+            onChange={setGalleryUrlsVal}
+            folder="tournaments"
+          />
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">

@@ -15,8 +15,9 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react'
-import type { SocialProfiles } from '@esportstalks/backend'
+import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ESPORTS_REGIONS } from '@/lib/regions'
+import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -72,6 +73,7 @@ interface OrgCreatorItem {
   category: string
   nationality: string
   photoUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   bio: string | null
   socials: SocialProfiles
   status: string
@@ -119,6 +121,7 @@ interface OrgDetail {
   sponsors?: string[]
   logoUrl: string | null
   bannerUrl?: string | null
+  galleryUrls?: GalleryImageItem[]
   websiteUrl: string | null
   bio: string | null
   socials: SocialProfiles
@@ -168,6 +171,9 @@ export function OrgDetailManager({
   const [orgStatus, setOrgStatus] = useState(org.status || 'active')
   const [orgLogoUrl, setOrgLogoUrl] = useState(org.logoUrl ?? '')
   const [orgBannerUrl, setOrgBannerUrl] = useState(org.bannerUrl ?? '')
+  const [orgGalleryUrls, setOrgGalleryUrls] = useState<GalleryImageItem[]>(
+    org.galleryUrls ?? []
+  )
   const [orgWebsiteUrl, setOrgWebsiteUrl] = useState(org.websiteUrl ?? '')
   const [orgBio, setOrgBio] = useState(org.bio ?? '')
   const [orgAliasesText, setOrgAliasesText] = useState(
@@ -210,6 +216,7 @@ export function OrgDetailManager({
   const [newPlayerNationality, setNewPlayerNationality] = useState(org.country || 'India')
   const [newPlayerStatus, setNewPlayerStatus] = useState<'active' | 'benched' | 'loaned'>('active')
   const [newPlayerPhotoUrl, setNewPlayerPhotoUrl] = useState('')
+  const [newPlayerGalleryUrls, setNewPlayerGalleryUrls] = useState<GalleryImageItem[]>([])
   const [newPlayerBaselineElims, setNewPlayerBaselineElims] = useState(0)
   const [newPlayerStatsNote, setNewPlayerStatsNote] = useState('')
   const [newPlayerSourceUrl, setNewPlayerSourceUrl] = useState('')
@@ -258,6 +265,7 @@ export function OrgDetailManager({
   const [creatorCategory, setCreatorCategory] = useState<string>('Content Creator')
   const [creatorGameId, setCreatorGameId] = useState<string>('')
   const [creatorPhotoUrl, setCreatorPhotoUrl] = useState('')
+  const [creatorGalleryUrls, setCreatorGalleryUrls] = useState<GalleryImageItem[]>([])
   const [creatorSourceUrl, setCreatorSourceUrl] = useState('')
   const [creatorSocials, setCreatorSocials] = useState<SocialProfiles>({})
   const [creatorMsg, setCreatorMsg] = useState<string | null>(null)
@@ -285,6 +293,7 @@ export function OrgDetailManager({
     setNewPlayerNationality(org.country || 'India')
     setNewPlayerStatus('active')
     setNewPlayerPhotoUrl('')
+    setNewPlayerGalleryUrls([])
     setNewPlayerBaselineElims(0)
     setNewPlayerStatsNote('')
     setNewPlayerSourceUrl('')
@@ -299,6 +308,7 @@ export function OrgDetailManager({
     setCreatorCategory('Content Creator')
     setCreatorGameId('')
     setCreatorPhotoUrl('')
+    setCreatorGalleryUrls([])
     setCreatorSourceUrl('')
     setCreatorSocials({})
     setCreatorMsg(null)
@@ -312,6 +322,7 @@ export function OrgDetailManager({
     setCreatorCategory(c.category)
     setCreatorGameId(c.primaryGameId ?? '')
     setCreatorPhotoUrl(c.photoUrl ?? '')
+    setCreatorGalleryUrls(c.galleryUrls ?? [])
     setCreatorSourceUrl(c.sourceUrl ?? '')
     setCreatorSocials(c.socials ?? {})
     setCreatorMsg(null)
@@ -373,6 +384,7 @@ export function OrgDetailManager({
         status: orgStatus,
         logoUrl: orgLogoUrl || null,
         bannerUrl: orgBannerUrl || null,
+        galleryUrls: orgGalleryUrls,
         websiteUrl: orgWebsiteUrl || null,
         bio: orgBio || null,
         aliases,
@@ -556,6 +568,7 @@ export function OrgDetailManager({
           role: newPlayerRole.trim() || 'Player',
           status: newPlayerStatus,
           photoUrl: newPlayerPhotoUrl.trim() || null,
+          galleryUrls: newPlayerGalleryUrls,
           baselineElims: Number(newPlayerBaselineElims) || 0,
           statsMode: newPlayerBaselineElims > 0 ? 'hybrid' : 'tracked_only',
           statsSourceNote: newPlayerStatsNote.trim() || null,
@@ -587,6 +600,7 @@ export function OrgDetailManager({
         setNewPlayerIgn('')
         setNewPlayerRealName('')
         setNewPlayerPhotoUrl('')
+        setNewPlayerGalleryUrls([])
         setNewPlayerBaselineElims(0)
         setNewPlayerStatsNote('')
         setNewPlayerSourceUrl('')
@@ -704,6 +718,7 @@ export function OrgDetailManager({
         realName: creatorRealName || null,
         category: creatorCategory,
         photoUrl: creatorPhotoUrl || null,
+        galleryUrls: creatorGalleryUrls,
         sourceUrl: creatorSourceUrl || null,
         socials: creatorSocials,
       }),
@@ -1038,6 +1053,12 @@ export function OrgDetailManager({
                   value={orgBannerUrl}
                   onChange={setOrgBannerUrl}
                   folder="banners"
+                />
+                <GalleryUploadField
+                  label="Organization Photo Gallery"
+                  value={orgGalleryUrls}
+                  onChange={setOrgGalleryUrls}
+                  folder="orgs"
                 />
                 <textarea
                   rows={3}
@@ -1868,6 +1889,13 @@ export function OrgDetailManager({
                 folder="players"
               />
 
+              <GalleryUploadField
+                label="Player Photo Gallery"
+                value={newPlayerGalleryUrls}
+                onChange={setNewPlayerGalleryUrls}
+                folder="players"
+              />
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -2084,6 +2112,12 @@ export function OrgDetailManager({
             label="Creator Avatar"
             value={creatorPhotoUrl}
             onChange={setCreatorPhotoUrl}
+            folder="creators"
+          />
+          <GalleryUploadField
+            label="Creator Photo Gallery"
+            value={creatorGalleryUrls}
+            onChange={setCreatorGalleryUrls}
             folder="creators"
           />
           <input

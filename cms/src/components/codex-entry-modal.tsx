@@ -7,7 +7,9 @@ import type {
   CodexFieldDef,
   CodexRequirementItem,
   CodexVariantRow,
+  GalleryImageItem,
 } from '@esportstalks/backend'
+import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import type { CodexCategoryItem, CodexEntryItem } from '@/lib/codex-types'
@@ -64,6 +66,9 @@ export function CodexEntryModal({
   const [patchVersion, setPatchVersion] = useState(src?.patchVersion ?? '')
   const [summary, setSummary] = useState(src?.summary ?? '')
   const [imageUrl, setImageUrl] = useState(src?.imageUrl ?? '')
+  const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>(() =>
+    src?.galleryUrls ? src.galleryUrls.map((g) => ({ ...g })) : []
+  )
   const [tagsText, setTagsText] = useState((src?.tags ?? []).join(', '))
   const [attributes, setAttributes] = useState<Record<string, unknown>>(() =>
     src ? { ...(src.attributes ?? {}) } : {}
@@ -189,6 +194,7 @@ export function CodexEntryModal({
           summary: summary.trim() || null,
           descriptionMarkdown: descriptionMarkdown.trim() || null,
           imageUrl: imageUrl.trim() || null,
+          galleryUrls,
           tags: tagsText
             .split(',')
             .map((s) => s.trim())
@@ -409,6 +415,13 @@ export function CodexEntryModal({
             label="Item / Weapon / Vehicle Image (R2)"
             value={imageUrl}
             onChange={setImageUrl}
+            folder="games"
+          />
+
+          <GalleryUploadField
+            label="Item Photo Gallery (Skins, Angles, In-Game Screenshots)"
+            value={galleryUrls}
+            onChange={setGalleryUrls}
             folder="games"
           />
         </div>

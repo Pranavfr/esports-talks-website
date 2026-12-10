@@ -33,6 +33,28 @@ const optionalSocialUrlSchema = z
     'Social URL must start with http:// or https://'
   )
 
+export const galleryImageSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .min(1, 'Gallery image URL is required')
+    .refine(
+      (v) =>
+        v.startsWith('http://') ||
+        v.startsWith('https://') ||
+        v.startsWith('/'),
+      'Gallery image URL must start with http://, https://, or /'
+    ),
+  caption: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+})
+
+export const galleryUrlsSchema = z.array(galleryImageSchema).max(40).default([])
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -58,6 +80,8 @@ export const createGameSchema = z.object({
   regionFocus: z.enum(['IN', 'GLOBAL', 'BOTH']),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Invalid hex color'),
   logoUrl: optionalUrlSchema,
+  bannerUrl: optionalUrlSchema,
+  galleryUrls: galleryUrlsSchema,
   rolesSchema: z
     .array(z.string().trim().min(1))
     .min(1, 'Provide at least 1 valid role for this game'),
@@ -114,6 +138,7 @@ export const createOrgSchema = z.object({
   sponsors: z.array(z.string().trim().min(1)).default([]),
   logoUrl: optionalUrlSchema,
   bannerUrl: optionalUrlSchema,
+  galleryUrls: galleryUrlsSchema,
   websiteUrl: optionalUrlSchema,
   bio: z.string().trim().max(2000).optional().nullable(),
   socials: socialProfilesSchema,
@@ -131,6 +156,7 @@ export const createTeamSchema = z.object({
   tag: z.string().trim().min(1, 'Team tag is required').max(16),
   region: z.string().trim().min(2).max(30).default('IN'),
   logoUrl: optionalUrlSchema,
+  galleryUrls: galleryUrlsSchema,
   status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
   powerRating: z.number().int().min(0).max(10000).default(1000),
   totalEarningsInr: z.number().int().min(0).default(0),
@@ -153,6 +179,7 @@ export const createPlayerSchema = z
       .enum(['active', 'benched', 'loaned', 'free_agent', 'retired'])
       .default('active'),
     photoUrl: optionalUrlSchema,
+    galleryUrls: galleryUrlsSchema,
     bio: z.string().trim().max(2000).optional().nullable(),
     socials: socialProfilesSchema,
     statsMode: z
@@ -258,6 +285,7 @@ export const createTournamentSchema = z
     prizePoolUsd: z.number().int().min(0).default(0),
     logoUrl: optionalUrlSchema,
     bannerUrl: optionalUrlSchema,
+    galleryUrls: galleryUrlsSchema,
     formatSummary: z.string().trim().max(1000).optional().nullable(),
     sourceUrl: optionalUrlSchema,
     scoringRules: z
@@ -405,6 +433,7 @@ export const createCreatorSchema = z.object({
     .default('Content Creator'),
   nationality: z.string().trim().min(2).max(60).default('India'),
   photoUrl: optionalUrlSchema,
+  galleryUrls: galleryUrlsSchema,
   bio: z.string().trim().max(2000).optional().nullable(),
   socials: socialProfilesSchema,
   status: z.enum(['active', 'former', 'hiatus']).default('active'),
@@ -770,6 +799,7 @@ export const upsertCodexEntrySchema = z.object({
   summary: z.string().trim().max(500).optional().nullable(),
   descriptionMarkdown: z.string().trim().max(15000).optional().nullable(),
   imageUrl: optionalUrlSchema,
+  galleryUrls: galleryUrlsSchema,
   tags: z.array(z.string().trim().min(1).max(60)).default([]),
   attributes: z.record(z.string(), z.unknown()).default({}),
   requirements: z.array(codexRequirementItemSchema).default([]),

@@ -82,7 +82,11 @@ import {
 } from '../../services/codex-ops'
 import { assertPermission, type AdminActor } from '../../services/rbac'
 import { triggerFrontendRevalidate } from '../../services/revalidation'
-import { deleteMediaAsset, listMediaAssets } from '../../services/store'
+import {
+  deleteMediaAsset,
+  listMediaAssets,
+  renameMediaAsset,
+} from '../../services/store'
 import { uploadMediaBuffer } from '../../storage/r2'
 import {
   CMS_COOKIE_NAME,
@@ -319,16 +323,26 @@ cmsApi.post('/media', async (c) => {
   const formData = await c.req.parseBody()
   const file = formData.file
   const folder = String(formData.folder ?? 'general')
+  const rawCustomName =
+    typeof formData.customName === 'string' ? formData.customName.trim() : ''
 
   if (!(file instanceof File)) {
     return c.json({ error: 'File is required' }, 400)
+  }
+
+  let resolvedFilename = file.name
+  if (rawCustomName) {
+    const extMatch = file.name.match(/(\.[a-zA-Z0-9]{1,8})$/)
+    const hasCustomExt = /\.[a-zA-Z0-9]{1,8}$/.test(rawCustomName)
+    resolvedFilename =
+      hasCustomExt || !extMatch ? rawCustomName : `${rawCustomName}${extMatch[1]}`
   }
 
   const buffer = Buffer.from(await file.arrayBuffer())
   try {
     const uploaded = await uploadMediaBuffer({
       buffer,
-      filename: file.name,
+      filename: resolvedFilename,
       mimeType: file.type || 'image/webp',
       folder,
     })
@@ -336,7 +350,7 @@ cmsApi.post('/media', async (c) => {
     if (isDatabaseConfigured()) {
       const db = getDb()
       await db.insert(mediaAssets).values({
-        filename: file.name,
+        filename: resolvedFilename,
         url: uploaded.url,
         key: uploaded.key,
         mimeType: uploaded.mimeType,
@@ -345,11 +359,41 @@ cmsApi.post('/media', async (c) => {
       })
     }
 
-    return c.json({ ok: true, asset: uploaded })
+    return c.json({
+      ok: true,
+      asset: { ...uploaded, filename: resolvedFilename },
+    })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Upload failed'
     return c.json({ error: message }, 500)
   }
+})
+
+cmsApi.patch('/media', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, 'manage_media')
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      403
+    )
+  }
+
+  const body = (await c.req.json().catch(() => null)) as {
+    id?: string
+    filename?: string
+  } | null
+  if (!body?.id || !body?.filename?.trim()) {
+    return c.json({ error: 'Asset id and filename are required' }, 400)
+  }
+
+  const result = await renameMediaAsset(body.id, body.filename)
+  if (!result.ok) {
+    return c.json({ error: result.error ?? 'Rename failed' }, 404)
+  }
+  return c.json(result)
 })
 
 cmsApi.delete('/media', async (c) => {

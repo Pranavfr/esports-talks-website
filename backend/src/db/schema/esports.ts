@@ -28,6 +28,11 @@ export interface SocialProfiles {
   liquipedia?: string
 }
 
+export interface GalleryImageItem {
+  url: string
+  caption?: string
+}
+
 export interface GameScoringDefaults {
   elimPoints: number
   placementPoints: Record<string, number>
@@ -48,6 +53,7 @@ export const games = pgTable('games', {
   accentColor: text('accent_color').notNull().default('#8B5CF6'),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
+  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
   rolesSchema: jsonb('roles_schema')
     .$type<string[]>()
     .notNull()
@@ -97,6 +103,7 @@ export const orgs = pgTable('orgs', {
   sponsors: jsonb('sponsors').$type<string[]>().notNull().default([]),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
+  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
   bio: text('bio'),
   websiteUrl: text('website_url'),
   socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
@@ -141,6 +148,7 @@ export const teams = pgTable('teams', {
   tag: text('tag').notNull(),
   region: text('region').notNull().default('IN'),
   logoUrl: text('logo_url'),
+  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
   status: text('status').notNull().default('active'), // active | inactive | disbanded
   powerRating: integer('power_rating').notNull().default(1000),
   totalEarningsInr: integer('total_earnings_inr').notNull().default(0),
@@ -175,6 +183,7 @@ export const players = pgTable('players', {
   role: text('role').notNull().default('Assaulter'),
   status: text('status').notNull().default('active'), // active | benched | loaned | free_agent | retired
   photoUrl: text('photo_url'),
+  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
   bio: text('bio'),
   gearConfig: jsonb('gear_config').$type<PlayerGearConfig>().notNull().default({}),
   socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
@@ -265,6 +274,7 @@ export const orgCreators = pgTable('org_creators', {
   category: text('category').notNull().default('Content Creator'), // Content Creator | Streamer | YouTuber | Coach / Analyst | Caster
   nationality: text('nationality').notNull().default('India'),
   photoUrl: text('photo_url'),
+  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
   bio: text('bio'),
   socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
   status: text('status').notNull().default('active'), // active | former | hiatus

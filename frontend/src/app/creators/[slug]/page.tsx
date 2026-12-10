@@ -12,6 +12,7 @@ import {
   User,
 } from 'lucide-react'
 import { getPublicCreatorBySlug, type SocialProfiles } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPlatformIcon } from '@/components/social-pills'
 
 export const revalidate = 60
@@ -413,6 +414,11 @@ export default async function CreatorProfilePage({
           )}
         </section>
       )}
+
+      <PhotoGallerySection
+        title={`${creator.name} Photo Gallery`}
+        images={creator.galleryUrls}
+      />
     </div>
   )
 }

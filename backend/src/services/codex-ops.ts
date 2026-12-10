@@ -407,6 +407,7 @@ export async function upsertCodexEntry(actor: AdminActor, rawInput: unknown) {
     summary: input.summary || null,
     descriptionMarkdown: input.descriptionMarkdown || null,
     imageUrl: input.imageUrl ?? null,
+    galleryUrls: input.galleryUrls,
     tags: input.tags,
     attributes: input.attributes,
     requirements: input.requirements as CodexRequirementItem[],

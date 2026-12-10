@@ -20,6 +20,7 @@ import {
   getTeamsList,
   getPlayersList,
 } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 
 export const revalidate = 60
 
@@ -395,6 +396,11 @@ export default async function GameOverviewPage({
           </div>
         </aside>
       </div>
+
+      <PhotoGallerySection
+        title={`${gameInfo.shortName} Gallery`}
+        images={gameInfo.galleryUrls}
+      />
     </div>
   )
 }

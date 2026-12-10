@@ -18,6 +18,7 @@ import type {
   CodexIconKey,
   CodexRequirementItem,
   CodexVariantRow,
+  GalleryImageItem,
 } from '@esportstalks/backend'
 
 export interface CodexGameItem {
@@ -61,6 +62,7 @@ export interface CodexEntryItem {
   summary: string | null
   descriptionMarkdown: string | null
   imageUrl: string | null
+  galleryUrls?: GalleryImageItem[]
   tags: string[]
   attributes: Record<string, unknown>
   requirements: CodexRequirementItem[]

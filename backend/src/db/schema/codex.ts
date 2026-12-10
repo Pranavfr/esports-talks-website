@@ -8,7 +8,7 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { games } from './esports'
+import { games, type GalleryImageItem } from './esports'
 
 export type CodexFieldType =
   | 'text'
@@ -112,6 +112,7 @@ export const gameCodexEntries = pgTable(
     summary: text('summary'),
     descriptionMarkdown: text('description_markdown'),
     imageUrl: text('image_url'),
+    galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     attributes: jsonb('attributes')
       .$type<Record<string, unknown>>()

@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import { getPublicOrgBySlug } from '@esportstalks/backend'
+import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPills } from '@/components/social-pills'
 
 export const revalidate = 60
@@ -481,6 +482,11 @@ export default async function OrgProfilePage({
           </div>
         )}
       </section>
+
+      <PhotoGallerySection
+        title={`${org.name} Photo Gallery`}
+        images={org.galleryUrls}
+      />
     </div>
   )
 }
