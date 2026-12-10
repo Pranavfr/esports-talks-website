@@ -33,6 +33,13 @@ const optionalSocialUrlSchema = z
     'Social URL must start with http:// or https://'
   )
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim())
+}
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

@@ -24,8 +24,10 @@ interface GameOption {
 
 interface OrgOption {
   id: string
+  slug?: string | null
   name: string
   shortCode: string
+  logoUrl?: string | null
 }
 
 interface PlayerSummary {
@@ -35,6 +37,9 @@ interface PlayerSummary {
   gameId: string
   gameName: string
   orgName: string | null
+  orgShortCode?: string | null
+  orgLogoUrl?: string | null
+  orgSlug?: string | null
   role: string
   status: string
   photoUrl?: string | null
@@ -165,6 +170,9 @@ export function PlayersManager({
           ...data.player!,
           gameName: g?.shortName ?? 'Game',
           orgName: o?.name ?? null,
+          orgShortCode: o?.shortCode ?? null,
+          orgLogoUrl: o?.logoUrl ?? null,
+          orgSlug: o?.slug ?? null,
           photoUrl: photoUrl || null,
           socials,
         },
@@ -324,30 +332,53 @@ export function PlayersManager({
                 </span>
               </div>
 
-              <Link
-                href={`/players/${p.id}`}
-                className="group mt-3 flex items-center gap-3"
-              >
-                {p.photoUrl ? (
-                  <img
-                    src={p.photoUrl}
-                    alt={p.ign}
-                    className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
-                    {p.ign.slice(0, 2).toUpperCase()}
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <Link
+                  href={`/players/${p.id}`}
+                  className="group flex min-w-0 flex-1 items-center gap-3"
+                >
+                  {p.photoUrl ? (
+                    <img
+                      src={p.photoUrl}
+                      alt={p.ign}
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                      {p.ign.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
+                      {p.ign}
+                    </h2>
+                    <p className="truncate text-xs text-[#A79EC2]">
+                      {p.realName ?? '—'} · {p.orgName ?? 'Free Agent'}
+                    </p>
                   </div>
+                </Link>
+
+                {p.orgName && (
+                  <Link
+                    href={p.orgSlug ? `/orgs/${p.orgSlug}` : '/orgs'}
+                    title={p.orgName}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2 py-1.5 transition hover:border-[#6B2CD9]"
+                  >
+                    {p.orgLogoUrl && (
+                      <img
+                        src={p.orgLogoUrl}
+                        alt={p.orgName}
+                        className="h-6 w-6 shrink-0 rounded object-cover"
+                      />
+                    )}
+                    {p.orgShortCode && (
+                      <span className="font-mono text-[10px] font-bold text-[#C4B5FD]">
+                        {p.orgShortCode}
+                      </span>
+                    )}
+                  </Link>
                 )}
-                <div className="min-w-0">
-                  <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
-                    {p.ign}
-                  </h2>
-                  <p className="truncate text-xs text-[#A79EC2]">
-                    {p.realName ?? '—'} · {p.orgName ?? 'Free Agent'}
-                  </p>
-                </div>
-              </Link>
+              </div>
             </div>
 
             <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
@@ -518,6 +549,20 @@ export function PlayersManager({
                   </option>
                 ))}
               </select>
+              {(() => {
+                const chosenOrg = orgs.find((x) => x.id === currentOrgId)
+                if (!chosenOrg?.logoUrl) return null
+                return (
+                  <div className="mt-1.5 flex items-center gap-2 text-xs text-[#C4B5FD]">
+                    <img
+                      src={chosenOrg.logoUrl}
+                      alt={chosenOrg.name}
+                      className="h-5 w-5 rounded border border-[#3B315E] bg-[#0B0816] object-cover"
+                    />
+                    <span className="truncate">{chosenOrg.name}</span>
+                  </div>
+                )
+              })()}
             </div>
           </div>
 

@@ -555,7 +555,11 @@ cmsApi.post('/orgs', async (c) => {
         message: 'Organization change submitted to Review Queue for Lead Approval.',
       })
     }
-    await triggerFrontendRevalidate(['/', '/orgs'])
+    const paths = ['/', '/orgs']
+    if (saved && 'slug' in saved && typeof saved.slug === 'string') {
+      paths.push(`/orgs/${saved.slug}`)
+    }
+    await triggerFrontendRevalidate(paths)
     return c.json({ ok: true, org: saved })
   } catch (err) {
     return c.json(

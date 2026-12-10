@@ -71,6 +71,7 @@ import {
   changeOwnPasswordSchema,
   bulkImportOrgsSchema,
   bulkImportPlayersSchema,
+  isUuid,
   slugify,
 } from './validators'
 
@@ -475,10 +476,24 @@ export async function listOrgsWithDetails() {
   })
 }
 
-export async function getOrgById(orgId: string) {
+export async function getOrgById(orgIdOrSlug: string) {
   if (!isDatabaseConfigured()) return null
   const db = getDb()
-  const [org] = await db.select().from(orgs).where(eq(orgs.id, orgId)).limit(1)
+  const key = orgIdOrSlug.trim()
+  if (!key) return null
+
+  const [org] = isUuid(key)
+    ? await db.select().from(orgs).where(eq(orgs.id, key)).limit(1)
+    : await db
+        .select()
+        .from(orgs)
+        .where(
+          or(
+            eq(orgs.slug, key.toLowerCase()),
+            ilike(orgs.shortCode, key)
+          )
+        )
+        .limit(1)
   if (!org) return null
 
   const [aliases, orgTeams, orgPlayers, creatorRows, gameRows] =
@@ -530,6 +545,9 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
   const input = createOrgSchema.parse(rawInput)
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
+  if (!cleanSlug) {
+    throw new Error('Organization slug is invalid')
+  }
 
   let existingVerified = false
   if (input.id) {
@@ -539,6 +557,15 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
       .where(eq(orgs.id, input.id))
       .limit(1)
     existingVerified = Boolean(existingRow?.isVerified)
+
+    const [slugOwner] = await db
+      .select({ id: orgs.id })
+      .from(orgs)
+      .where(eq(orgs.slug, cleanSlug))
+      .limit(1)
+    if (slugOwner && slugOwner.id !== input.id) {
+      throw new Error(`Slug "${cleanSlug}" is already used by another organization.`)
+    }
   }
 
   if (
@@ -793,6 +820,8 @@ export async function listPlayersFull() {
       gameSlug: g?.slug ?? '',
       orgName: o?.name ?? null,
       orgShortCode: o?.shortCode ?? null,
+      orgLogoUrl: o?.logoUrl ?? null,
+      orgSlug: o?.slug ?? null,
       teamName: t?.name ?? null,
       teamTag: t?.tag ?? null,
     }
@@ -1537,6 +1566,7 @@ export async function getTournamentDeskById(tournamentId: string) {
         participantId: part.id,
         teamId: team.id,
         orgId: team.orgId,
+        orgSlug: org?.slug ?? null,
         teamName: team.name,
         teamTag: team.tag,
         orgName: org?.name ?? null,
@@ -3662,7 +3692,12 @@ export async function globalCmsSearch(query: string) {
       )
       .limit(5),
     db
-      .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode })
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+      })
       .from(orgs)
       .where(
         and(
@@ -3721,7 +3756,7 @@ export async function globalCmsSearch(query: string) {
       kind: 'Organization' as const,
       title: `${o.name} (${o.shortCode})`,
       subtitle: 'Organization & Rosters',
-      href: `/orgs/${o.id}`,
+      href: `/orgs/${o.slug}`,
     })),
     ...tRows.map((t) => ({
       id: t.id,

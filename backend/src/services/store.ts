@@ -1,4 +1,5 @@
-import { eq, asc, desc, isNull, and, inArray } from 'drizzle-orm'
+import { eq, asc, desc, isNull, and, inArray, or, ilike } from 'drizzle-orm'
+import { isUuid } from './validators'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import { deleteMediaObject } from '../storage/r2'
 import {
@@ -568,14 +569,28 @@ export async function getPublicOrgsList() {
   }))
 }
 
-export async function getPublicOrgBySlug(slug: string) {
+export async function getPublicOrgBySlug(slugOrId: string) {
   if (!isDatabaseConfigured()) return null
   const db = getDb()
-  const [org] = await db
-    .select()
-    .from(orgs)
-    .where(and(eq(orgs.slug, slug), isNull(orgs.archivedAt)))
-    .limit(1)
+  const key = slugOrId.trim()
+  if (!key) return null
+
+  const [org] = isUuid(key)
+    ? await db
+        .select()
+        .from(orgs)
+        .where(and(eq(orgs.id, key), isNull(orgs.archivedAt)))
+        .limit(1)
+    : await db
+        .select()
+        .from(orgs)
+        .where(
+          and(
+            isNull(orgs.archivedAt),
+            or(eq(orgs.slug, key.toLowerCase()), ilike(orgs.shortCode, key))
+          )
+        )
+        .limit(1)
   if (!org) return null
 
   const [aliases, orgTeams, orgPlayers, creatorRows, gameRows] =

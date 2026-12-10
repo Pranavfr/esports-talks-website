@@ -25,6 +25,7 @@ interface ParticipatingTeamState {
   participantId: string
   teamId: string
   orgId: string | null
+  orgSlug?: string | null
   teamName: string
   teamTag: string
   orgName: string | null
@@ -951,7 +952,11 @@ export function TournamentDeskManager({
                       {desk.game?.shortName} yet. Add players in{' '}
                       <Link
                         href={
-                          team.orgId ? `/orgs/${team.orgId}` : `/players`
+                          team.orgSlug
+                            ? `/orgs/${team.orgSlug}`
+                            : team.orgId
+                              ? `/orgs/${team.orgId}`
+                              : `/players`
                         }
                         className="text-[#C4B5FD] underline"
                       >

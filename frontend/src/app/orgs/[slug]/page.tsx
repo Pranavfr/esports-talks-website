@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import {
   ArrowLeft,
   Building2,
@@ -14,6 +15,23 @@ import { SocialPills } from '@/components/social-pills'
 
 export const revalidate = 60
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const org = await getPublicOrgBySlug(slug)
+  if (!org) return { title: 'Organization Not Found · EsportsTalks' }
+  return {
+    title: `${org.name} [${org.shortCode}] · Organizations · EsportsTalks`,
+    description:
+      org.bio ||
+      `${org.name} (${org.shortCode}) rosters, players, creators, founders, and stats on EsportsTalks.`,
+    alternates: { canonical: `/orgs/${org.slug}` },
+  }
+}
+
 export default async function OrgProfilePage({
   params,
 }: {
@@ -22,6 +40,9 @@ export default async function OrgProfilePage({
   const { slug } = await params
   const org = await getPublicOrgBySlug(slug)
   if (!org) notFound()
+  if (slug !== org.slug) {
+    permanentRedirect(`/orgs/${org.slug}`)
+  }
 
   const teamGameIds = new Set(org.teams.map((t) => t.gameId))
   const teamIds = new Set(org.teams.map((t) => t.id))
@@ -86,6 +107,9 @@ export default async function OrgProfilePage({
               <span className="inline-flex items-center gap-1 text-purple-300/75">
                 <MapPin className="h-3 w-3 text-purple-400" />
                 {org.country} · {org.region}
+              </span>
+              <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] font-semibold lowercase text-purple-300/75">
+                /orgs/{org.slug}
               </span>
             </div>
 

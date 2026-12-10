@@ -101,6 +101,7 @@ interface OrgTeam {
 
 interface OrgDetail {
   id: string
+  slug: string
   name: string
   shortCode: string
   region: string
@@ -141,6 +142,7 @@ export function OrgDetailManager({
   // Edit Organization Profile
   const [showOrgEdit, setShowOrgEdit] = useState(false)
   const [orgName, setOrgName] = useState(org.name)
+  const [orgSlug, setOrgSlug] = useState(org.slug)
   const [orgShortCode, setOrgShortCode] = useState(org.shortCode)
   const [orgCountry, setOrgCountry] = useState(org.country)
   const [orgRegion, setOrgRegion] = useState(org.region)
@@ -324,6 +326,7 @@ export function OrgDetailManager({
       body: JSON.stringify({
         id: org.id,
         name: orgName,
+        slug: orgSlug.trim() || undefined,
         shortCode: orgShortCode,
         country: orgCountry,
         region: orgRegion,
@@ -346,6 +349,7 @@ export function OrgDetailManager({
       error?: string
       queued?: boolean
       message?: string
+      org?: { slug?: string }
     }
     if (!res.ok) {
       setOrgSaveMsg(data.error ?? 'Failed')
@@ -358,7 +362,13 @@ export function OrgDetailManager({
       return
     }
     setOrgSaveMsg('Organization updated! Reloading...')
-    window.location.reload()
+    const nextSlug = data.org?.slug
+    if (nextSlug && nextSlug !== org.slug) {
+      router.push(`/orgs/${nextSlug}`)
+      router.refresh()
+    } else {
+      window.location.reload()
+    }
   }
 
   async function onArchiveEntity(
@@ -629,6 +639,9 @@ export function OrgDetailManager({
                 <span className="rounded-full bg-[#231B3B] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#C4B5FD]">
                   {org.status}
                 </span>
+                <span className="rounded-md border border-[#3B315E] bg-[#0B0816] px-2 py-0.5 font-mono text-[11px] text-[#A79EC2]">
+                  /orgs/{org.slug}
+                </span>
               </div>
               <p className="text-xs text-[#A79EC2]">
                 {org.region} · {org.country}
@@ -754,6 +767,12 @@ export function OrgDetailManager({
                 onChange={(e) => setOrgName(e.target.value)}
                 placeholder="Organization Name"
                 className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+              <input
+                value={orgSlug}
+                onChange={(e) => setOrgSlug(e.target.value)}
+                placeholder="URL Slug (e.g. s8ul-esports)"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 font-mono text-xs text-[#F4F1FA]"
               />
               <input
                 required

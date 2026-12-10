@@ -64,6 +64,7 @@ export function OrgsManager({
   const [saving, setSaving] = useState(false)
 
   const [name, setName] = useState('')
+  const [slug, setSlug] = useState('')
   const [shortCode, setShortCode] = useState('')
   const [country, setCountry] = useState('India')
   const [region, setRegion] = useState('IN')
@@ -139,6 +140,7 @@ export function OrgsManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
+          slug: slug.trim() || undefined,
           shortCode,
           country,
           region,
@@ -202,6 +204,7 @@ export function OrgsManager({
         },
       ])
       setName('')
+      setSlug('')
       setShortCode('')
       setFoundedYear('')
       setDisbandedYear('')
@@ -321,7 +324,7 @@ export function OrgsManager({
                 </div>
 
                 <Link
-                  href={`/orgs/${o.id}`}
+                  href={`/orgs/${o.slug || o.id}`}
                   className="group mt-4 flex items-center gap-3.5"
                 >
                   {o.logoUrl ? (
@@ -373,16 +376,18 @@ export function OrgsManager({
 
                 <SocialIconsRow socials={o.socials} />
 
-                {(o.updatedByEmail || o.createdByEmail) && (
+                {(o.updatedByEmail || o.createdByEmail || o.slug) && (
                   <p className="truncate text-[10px] text-[#8B82A8]">
-                    Updated by {o.updatedByEmail || o.createdByEmail}
+                    <span className="font-mono text-[#A79EC2]">/{o.slug}</span>
+                    {(o.updatedByEmail || o.createdByEmail) &&
+                      ` · Updated by ${o.updatedByEmail || o.createdByEmail}`}
                   </p>
                 )}
 
                 <div className="flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
                   <div className="flex items-center gap-2">
                     <Link
-                      href={`/orgs/${o.id}`}
+                      href={`/orgs/${o.slug || o.id}`}
                       className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                     >
                       Manage Rosters →
@@ -494,17 +499,30 @@ export function OrgsManager({
         <form id="create-org-form" onSubmit={onSubmit} className="space-y-4">
           <DuplicateWarningBanner type="org" query={name || shortCode} />
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-              Organization Name
-            </label>
-            <input
-              required
-              placeholder="e.g. S8UL Esports"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Organization Name
+              </label>
+              <input
+                required
+                placeholder="e.g. S8UL Esports"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                URL Slug (optional)
+              </label>
+              <input
+                placeholder="e.g. s8ul-esports (auto from name)"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
