@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { GAME_ENGINE_VALUES } from './game-engines'
+import { ALL_CMS_PERMISSIONS, type CmsPermission } from './rbac'
 
 const httpUrlSchema = z
   .string()
@@ -355,29 +356,9 @@ export const massSaveTournamentDeskSchema = z.object({
   ),
 })
 
-const cmsPermissionEnum = z.enum([
-  'manage_games',
-  'manage_codex',
-  'manage_tiers',
-  'manage_orgs',
-  'manage_teams',
-  'manage_players',
-  'manage_creators',
-  'manage_tournaments',
-  'manage_player_stats',
-  'lock_verified',
-  'manage_rankings',
-  'manage_streams',
-  'manage_media',
-  'manage_articles',
-  'publish_articles',
-  'manage_site',
-  'manage_users',
-  'archive_entity',
-  'hard_delete',
-  'view_audit',
-  'review_queue',
-])
+const cmsPermissionEnum = z.enum(
+  ALL_CMS_PERMISSIONS as [CmsPermission, ...CmsPermission[]]
+)
 
 export const adminUserUpsertSchema = z.object({
   id: z.string().uuid().optional(),
