@@ -27,7 +27,7 @@ Every page includes a collapsible top **`How to use`** guide (`PageGuideBanner` 
 | `/login` | Sign In Gate | Email + password login (`CMS_SUPER_ADMIN_EMAIL` / `CMS_ADMIN_PASSWORD` or `admin_users` scrypt password hashes). |
 | `/` | Dashboard | Live entity counters across Games, Orgs, Players, Tournaments, News, Pending Reviews, and quick jump actions. |
 | `/news` | Newsroom | Create/edit esports articles, transfer reports, cover images, tags, Editor's Pick flags, status (`draft`/`pending_review`/`scheduled`/`published`). |
-| `/media` | Media Library | Upload images directly to **Cloudflare R2** (`cdn.esportstalks.in`) or inspect/delete stored assets. |
+| `/media` | Media Library | Upload images directly to **Cloudflare R2** (`cdn.esportstalks.in`) with custom filename support on upload/browse (`MediaLibraryModal`), rename (`PATCH /api/media`), or delete stored assets. Entity forms also support multi-photo **Galleries** (`GalleryUploadField`). |
 | `/tournaments` | Tournaments & Match Desk | Create Past, Live, or Upcoming tournaments with custom tiers, prize pools, dates, venues, and **Tournament Logo URLs**. Filter by Game, Tier, Status, and view/restore Archived items. |
 | `/tournaments/[id]` | Mass Tournament Desk | Full Edit Details bar (Logo URL, Tier, Status, Dates), add/remove competing Organizations (auto-loads players in that game), live BR Lobby / Series Match Scorer, auto-standings recalculation, and 1-click Mass Placement + Player Kills ledger. Lock/unlock verified tournaments. |
 | `/players` | Players & Career Lab Directory | Search by IGN, real name, or org; filter by Game; view Org Logo badges on player cards; create single players with verified baseline finishes + proof URL, or bulk-import via CSV/Sheets; manage Archived bin. |

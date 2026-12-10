@@ -35,10 +35,10 @@ Shared PostgreSQL schema (**Drizzle ORM**), **Cloudflare R2** media client, 6 ga
 ## Drizzle PostgreSQL Schema (`src/db/schema/`)
 
 1. **`cms.ts`** — `siteSettings`, `navigationItems`, `homeSections`, `customPages`, `mediaAssets`
-2. **`esports.ts`** — `games`, `organizations`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `creators`, `rosterTransfers`
-3. **`tournaments.ts`** — `tournamentTiers`, `tournaments`, `tournamentStages`, `tournamentParticipants`, `matches`, `matchParticipantResults`
+2. **`esports.ts`** — `games`, `orgs`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `orgCreators`, `rosterTransfers` (with `galleryUrls` photo galleries across entities)
+3. **`tournaments.ts`** — `tournamentTiers`, `tournaments` (with `galleryUrls`), `tournamentStages`, `tournamentParticipants`, `matches`, `matchParticipantResults`
 4. **`editorial.ts`** — `articles`, `rankingsSnapshots`, `rankingEntries`, `pickemContests`, `pickemPicks`, `liveStreams`, `adminUsers`, `reviewQueue`, `auditLogs`, `contributorApplications`
-5. **`codex.ts`** — `gameCodexCategories` (custom attribute schemas & variant columns) and `gameCodexEntries` (weapons, agents, heroes, vehicles, items, maps)
+5. **`codex.ts`** — `gameCodexCategories` (custom attribute schemas & variant columns) and `gameCodexEntries` (weapons, agents, heroes, vehicles, items, maps, with `galleryUrls`)
 
 ---
 
@@ -68,7 +68,7 @@ Cookie-authenticated (`cms_session`) and RBAC/Game-Scope enforced endpoints:
 - **Bulk Import:** `POST /api/bulk-import/orgs`, `POST /api/bulk-import/players`, `POST /api/codex/bulk-import`
 - **Tournaments & Scoring:** `/api/tournaments`, `/api/tournaments/stages`, `/api/tournaments/bulk-teams`, `/api/tournaments/remove-team`, `/api/tournaments/match`, `/api/tournaments/placement`, `/api/tournaments/mass-save`, `/api/tournaments/recalculate`, `/api/tournaments/lock`
 - **Codex:** `GET /api/codex`, `POST/DELETE /api/codex/categories`, `POST /api/codex/apply-preset`, `POST/DELETE /api/codex/entries`
-- **Editorial, Media & Site:** `/api/articles`, `/api/pages`, `/api/media`, `/api/rankings`, `/api/streams`, `/api/site`, `/api/site/nav`
+- **Editorial, Media & Site:** `/api/articles`, `/api/pages`, `/api/media` (`GET`/`POST` with `customName`/`PATCH` rename/`DELETE`), `/api/rankings`, `/api/streams`, `/api/site`, `/api/site/nav`
 - **Workflow, Pitches & Team RBAC:** `/api/reviews`, `/api/applications`, `POST /api/applications/decision`, `/api/team`
 
 ---
