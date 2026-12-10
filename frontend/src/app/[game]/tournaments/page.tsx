@@ -34,12 +34,23 @@ export default async function GameTournamentsPage({
                   {t.status}
                 </span>
               </div>
-              <h3 className="mt-2 font-display text-lg font-bold text-white">
-                {t.name}
-              </h3>
-              <p className="mt-1 text-xs text-purple-200/70">
-                {t.organizer} · {t.venue}
-              </p>
+              <div className="mt-3 flex items-center gap-3">
+                {t.logoUrl && (
+                  <img
+                    src={t.logoUrl}
+                    alt={t.shortName}
+                    className="h-11 w-11 shrink-0 rounded-xl border border-purple-500/25 bg-black/40 object-cover"
+                  />
+                )}
+                <div className="min-w-0">
+                  <h3 className="truncate font-display text-lg font-bold text-white">
+                    {t.name}
+                  </h3>
+                  <p className="mt-0.5 truncate text-xs text-purple-200/70">
+                    {t.organizer} · {t.venue}
+                  </p>
+                </div>
+              </div>
               <p className="mt-2 font-mono text-xs font-semibold text-purple-300">
                 ₹{t.prizePoolInr.toLocaleString('en-IN')} ≈ $
                 {t.prizePoolUsd.toLocaleString('en-US')}

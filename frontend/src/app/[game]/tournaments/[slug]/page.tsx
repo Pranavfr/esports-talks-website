@@ -57,9 +57,18 @@ export default async function TournamentDetailPage({
             </span>
           </div>
 
-          <h2 className="mt-2 font-display text-2xl font-black text-white sm:text-3xl">
-            {tournament.name}
-          </h2>
+          <div className="mt-3 flex items-center gap-4">
+            {tournament.logoUrl && (
+              <img
+                src={tournament.logoUrl}
+                alt={tournament.shortName}
+                className="h-16 w-16 shrink-0 rounded-2xl border border-purple-500/30 bg-[#090414] object-cover shadow-lg shadow-purple-950/40"
+              />
+            )}
+            <h2 className="font-display text-2xl font-black text-white sm:text-3xl">
+              {tournament.name}
+            </h2>
+          </div>
           {tournament.formatSummary && (
             <p className="mt-2 text-sm text-purple-100/75">
               {tournament.formatSummary}

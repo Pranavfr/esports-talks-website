@@ -132,6 +132,8 @@ export interface TournamentData {
   venue: string
   prizePoolInr: number
   prizePoolUsd: number
+  logoUrl?: string | null
+  bannerUrl?: string | null
   formatSummary: string
   startsAt: string
   endsAt: string

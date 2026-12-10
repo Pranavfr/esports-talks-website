@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
+import { ImageUploadField } from '@/components/image-upload-field'
 import { TournamentMatchScorer } from './tournament-match-scorer'
 
 interface PlayerRowState {
@@ -42,14 +43,24 @@ interface DeskData {
   tournament: {
     id: string
     gameId: string
+    slug?: string
+    seriesSlug?: string | null
+    editionYear?: number | null
     name: string
     shortName: string
     tier: string
     status: string
+    region?: string
     organizer: string | null
     venue: string | null
+    isLan?: boolean
+    isOfficialCircuit?: boolean
+    isFeatured?: boolean
     prizePoolInr: number
     prizePoolUsd: number
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    formatSummary?: string | null
     startsAt?: Date | string | null
     endsAt?: Date | string | null
     sourceUrl: string | null
@@ -129,10 +140,12 @@ interface DeskData {
 export function TournamentDeskManager({
   desk,
   tiers,
+  defaultEditOpen = false,
   canDelete = false,
 }: {
   desk: DeskData
   tiers: { id: string; name: string }[]
+  defaultEditOpen?: boolean
   canDelete?: boolean
 }) {
   const router = useRouter()
@@ -172,6 +185,38 @@ export function TournamentDeskManager({
   const [verifiedLocked, setVerifiedLocked] = useState(
     desk.tournament.verifiedLocked
   )
+  const [showDetailsEditor, setShowDetailsEditor] = useState(defaultEditOpen)
+  const [nameVal, setNameVal] = useState(desk.tournament.name)
+  const [shortNameVal, setShortNameVal] = useState(desk.tournament.shortName)
+  const [slugVal, setSlugVal] = useState(desk.tournament.slug ?? '')
+  const [seriesSlugVal, setSeriesSlugVal] = useState(
+    desk.tournament.seriesSlug ?? ''
+  )
+  const [editionYearVal, setEditionYearVal] = useState(
+    desk.tournament.editionYear ? String(desk.tournament.editionYear) : ''
+  )
+  const [regionVal, setRegionVal] = useState(desk.tournament.region ?? 'IN')
+  const [organizerVal, setOrganizerVal] = useState(
+    desk.tournament.organizer ?? ''
+  )
+  const [venueVal, setVenueVal] = useState(desk.tournament.venue ?? 'Online')
+  const [prizeInrVal, setPrizeInrVal] = useState(desk.tournament.prizePoolInr)
+  const [prizeUsdVal, setPrizeUsdVal] = useState(desk.tournament.prizePoolUsd)
+  const [logoUrlVal, setLogoUrlVal] = useState(desk.tournament.logoUrl ?? '')
+  const [bannerUrlVal, setBannerUrlVal] = useState(
+    desk.tournament.bannerUrl ?? ''
+  )
+  const [formatSummaryVal, setFormatSummaryVal] = useState(
+    desk.tournament.formatSummary ?? ''
+  )
+  const [isLanVal, setIsLanVal] = useState(Boolean(desk.tournament.isLan))
+  const [isOfficialCircuitVal, setIsOfficialCircuitVal] = useState(
+    Boolean(desk.tournament.isOfficialCircuit)
+  )
+  const [isFeaturedVal, setIsFeaturedVal] = useState(
+    Boolean(desk.tournament.isFeatured)
+  )
+  const [savingDetails, setSavingDetails] = useState(false)
   const [showScoringEditor, setShowScoringEditor] = useState(false)
   const [elimPts, setElimPts] = useState(
     desk.tournament.scoringRules?.elimPoints ?? 1
@@ -420,48 +465,77 @@ export function TournamentDeskManager({
     }
   }
 
-  async function handleSaveMeta() {
+  async function saveTournamentMetadata(successLabel: string) {
     setMetaMsg(null)
-    const placementPoints: Record<string, number> = {}
-    for (const pair of placementPtsText.split(',')) {
-      const [rankStr, ptsStr] = pair.split(':').map((x) => x.trim())
-      const r = Number(rankStr)
-      const pts = Number(ptsStr)
-      if (Number.isInteger(r) && r >= 1 && !Number.isNaN(pts) && pts >= 0) {
-        placementPoints[String(r)] = pts
+    setSavingDetails(true)
+    try {
+      const placementPoints: Record<string, number> = {}
+      for (const pair of placementPtsText.split(',')) {
+        const [rankStr, ptsStr] = pair.split(':').map((x) => x.trim())
+        const r = Number(rankStr)
+        const pts = Number(ptsStr)
+        if (Number.isInteger(r) && r >= 1 && !Number.isNaN(pts) && pts >= 0) {
+          placementPoints[String(r)] = pts
+        }
       }
+      const res = await fetch('/api/tournaments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: desk.tournament.id,
+          gameId: desk.tournament.gameId,
+          slug: slugVal.trim() || undefined,
+          seriesSlug: seriesSlugVal.trim() || null,
+          editionYear: editionYearVal ? Number(editionYearVal) : null,
+          name: nameVal.trim() || desk.tournament.name,
+          shortName: shortNameVal.trim() || desk.tournament.shortName,
+          tier: tierVal,
+          status: statusVal,
+          region: regionVal.trim() || 'IN',
+          organizer: organizerVal.trim() || 'EsportsTalks',
+          venue: venueVal.trim() || 'Online',
+          isLan: isLanVal,
+          isOfficialCircuit: isOfficialCircuitVal,
+          isFeatured: isFeaturedVal,
+          prizePoolInr: Number(prizeInrVal) || 0,
+          prizePoolUsd: Number(prizeUsdVal) || 0,
+          logoUrl: logoUrlVal.trim() || null,
+          bannerUrl: bannerUrlVal.trim() || null,
+          formatSummary: formatSummaryVal.trim() || null,
+          startsAt: startsAtVal || null,
+          endsAt: endsAtVal || null,
+          scoringRules: {
+            elimPoints: Number(elimPts) || 0,
+            placementPoints:
+              Object.keys(placementPoints).length > 0
+                ? placementPoints
+                : desk.tournament.scoringRules.placementPoints,
+          },
+          sourceUrl: proofUrl.trim() || desk.tournament.sourceUrl,
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
+      if (!res.ok) {
+        setMetaMsg(data.error ?? 'Failed')
+        return
+      }
+      if (data.queued) {
+        setMetaMsg(data.message ?? 'Update queued for Lead Approval.')
+        return
+      }
+      setMetaMsg(successLabel)
+      router.refresh()
+    } finally {
+      setSavingDetails(false)
     }
-    const res = await fetch('/api/tournaments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: desk.tournament.id,
-        gameId: desk.tournament.gameId,
-        name: desk.tournament.name,
-        shortName: desk.tournament.shortName,
-        tier: tierVal,
-        status: statusVal,
-        organizer: desk.tournament.organizer || 'EsportsTalks',
-        venue: desk.tournament.venue || 'Online',
-        prizePoolInr: desk.tournament.prizePoolInr,
-        prizePoolUsd: desk.tournament.prizePoolUsd,
-        startsAt: startsAtVal || null,
-        endsAt: endsAtVal || null,
-        scoringRules: {
-          elimPoints: Number(elimPts) || 0,
-          placementPoints:
-            Object.keys(placementPoints).length > 0
-              ? placementPoints
-              : desk.tournament.scoringRules.placementPoints,
-        },
-        sourceUrl: proofUrl || desk.tournament.sourceUrl,
-      }),
-    })
-    const data = (await res.json()) as { error?: string }
-    setMetaMsg(
-      res.ok ? 'Tournament schedule & settings saved!' : data.error ?? 'Failed'
-    )
-    if (res.ok) router.refresh()
+  }
+
+  async function handleSaveMeta() {
+    await saveTournamentMetadata('Tournament schedule & settings saved!')
   }
 
   async function handleToggleLock() {
@@ -549,6 +623,18 @@ export function TournamentDeskManager({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowDetailsEditor((v) => !v)}
+            className={`inline-flex h-11 items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition ${
+              showDetailsEditor
+                ? 'border-[#6B2CD9] bg-[#6B2CD9]/25 text-white'
+                : 'border-[#3B315E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+            }`}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            <span>{showDetailsEditor ? 'Hide Details' : 'Edit Details'}</span>
+          </button>
           {!isHeadToHeadEngine(desk.game?.engineType) && (
             <button
               type="button"
@@ -591,6 +677,218 @@ export function TournamentDeskManager({
           )}
         </div>
       </div>
+
+      {showDetailsEditor && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            await saveTournamentMetadata('Tournament details saved!')
+          }}
+          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+        >
+          <div className="flex items-center justify-between border-b border-[#3B315E] pb-3">
+            <div>
+              <h2 className="font-display text-base font-bold text-[#F4F1FA]">
+                Edit Tournament Details
+              </h2>
+              <p className="text-xs text-[#A79EC2]">
+                Update tournament name, slug, organizer, venue, prize pools, logos, banners, and proof URL.
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={savingDetails}
+              className="h-10 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD] disabled:opacity-60"
+            >
+              {savingDetails ? 'Saving...' : 'Save Tournament Details'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Tournament Full Name
+              </label>
+              <input
+                required
+                value={nameVal}
+                onChange={(e) => setNameVal(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Short Name
+              </label>
+              <input
+                required
+                value={shortNameVal}
+                onChange={(e) => setShortNameVal(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                URL Slug
+              </label>
+              <input
+                value={slugVal}
+                onChange={(e) => setSlugVal(e.target.value)}
+                placeholder="e.g. chennai-esports-global-championship"
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Series Slug
+              </label>
+              <input
+                value={seriesSlugVal}
+                onChange={(e) => setSeriesSlugVal(e.target.value)}
+                placeholder="e.g. bmps"
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Edition Year
+              </label>
+              <input
+                type="number"
+                value={editionYearVal}
+                onChange={(e) => setEditionYearVal(e.target.value)}
+                placeholder="2026"
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Organizer
+              </label>
+              <input
+                required
+                value={organizerVal}
+                onChange={(e) => setOrganizerVal(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Venue
+              </label>
+              <input
+                value={venueVal}
+                onChange={(e) => setVenueVal(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Region
+              </label>
+              <input
+                value={regionVal}
+                onChange={(e) => setRegionVal(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Prize Pool (INR)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={prizeInrVal}
+                onChange={(e) => setPrizeInrVal(Number(e.target.value))}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Prize Pool (USD)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={prizeUsdVal}
+                onChange={(e) => setPrizeUsdVal(Number(e.target.value))}
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                Official / Proof Source URL
+              </label>
+              <input
+                type="url"
+                value={proofUrl}
+                onChange={(e) => setProofUrl(e.target.value)}
+                placeholder="https://liquipedia.net/..."
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <ImageUploadField
+              label="Tournament Logo (R2)"
+              value={logoUrlVal}
+              onChange={setLogoUrlVal}
+              folder="tournaments"
+            />
+            <ImageUploadField
+              label="Tournament Banner / Poster (R2)"
+              value={bannerUrlVal}
+              onChange={setBannerUrlVal}
+              folder="tournaments"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+              Format Summary
+            </label>
+            <textarea
+              rows={2}
+              value={formatSummaryVal}
+              onChange={(e) => setFormatSummaryVal(e.target.value)}
+              placeholder="e.g. 16 Invited + 16 Qualified Teams across 3 LAN stages..."
+              className="w-full rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 text-xs text-[#F4F1FA]"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-6 text-xs text-[#F4F1FA]">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isLanVal}
+                onChange={(e) => setIsLanVal(e.target.checked)}
+                className="h-4 w-4 accent-[#6B2CD9]"
+              />
+              LAN Event
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isOfficialCircuitVal}
+                onChange={(e) => setIsOfficialCircuitVal(e.target.checked)}
+                className="h-4 w-4 accent-[#6B2CD9]"
+              />
+              Official Circuit
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isFeaturedVal}
+                onChange={(e) => setIsFeaturedVal(e.target.checked)}
+                className="h-4 w-4 accent-[#6B2CD9]"
+              />
+              Featured on Homepage
+            </label>
+          </div>
+        </form>
+      )}
 
       {showScoringEditor && (
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:grid-cols-3">

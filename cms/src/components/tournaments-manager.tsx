@@ -37,6 +37,7 @@ interface TournamentSummary {
   organizer: string | null
   venue: string | null
   prizePoolInr: number
+  logoUrl?: string | null
   bannerUrl?: string | null
   editionYear: number | null
   participantCount: number
@@ -97,6 +98,7 @@ export function TournamentsManager({
   const [prizePoolUsd, setPrizePoolUsd] = useState(0)
   const [isLan, setIsLan] = useState(false)
   const [isOfficialCircuit, setIsOfficialCircuit] = useState(false)
+  const [logoUrl, setLogoUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
   const [sourceUrl, setSourceUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
@@ -175,6 +177,7 @@ export function TournamentsManager({
           prizePoolUsd,
           isLan,
           isOfficialCircuit,
+          logoUrl: logoUrl || null,
           bannerUrl: bannerUrl || null,
           sourceUrl,
         }),
@@ -211,6 +214,7 @@ export function TournamentsManager({
       ])
       setName('')
       setShortName('')
+      setLogoUrl('')
       setBannerUrl('')
       setSourceUrl('')
       setCreateModalOpen(false)
@@ -445,12 +449,27 @@ export function TournamentsManager({
                       {t.status}
                     </span>
                   </div>
-                  <h2 className="mt-3 font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
-                    {t.name}
-                  </h2>
-                  <p className="mt-1 text-xs text-[#A79EC2]">
-                    {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
-                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    {t.logoUrl ? (
+                      <img
+                        src={t.logoUrl}
+                        alt={t.shortName}
+                        className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+                        <Trophy className="h-5 w-5" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
+                        {t.name}
+                      </h2>
+                      <p className="mt-0.5 truncate text-xs text-[#A79EC2]">
+                        {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
+                      </p>
+                    </div>
+                  </div>
                 </Link>
 
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E] pt-3.5 text-xs">
@@ -458,7 +477,13 @@ export function TournamentsManager({
                     ₹{t.prizePoolInr.toLocaleString('en-IN')} ·{' '}
                     {t.participantCount} teams
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      href={`/tournaments/${t.id}?edit=1`}
+                      className="font-semibold text-[#A79EC2] hover:text-white"
+                    >
+                      Edit
+                    </Link>
                     <Link
                       href={`/tournaments/${t.id}`}
                       className="font-bold text-[#F4F1FA] group-hover:text-[#C4B5FD]"
@@ -802,12 +827,20 @@ export function TournamentsManager({
             </div>
           </div>
 
-          <ImageUploadField
-            label="Tournament Poster (R2)"
-            value={bannerUrl}
-            onChange={setBannerUrl}
-            folder="tournaments"
-          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ImageUploadField
+              label="Tournament Logo (R2)"
+              value={logoUrl}
+              onChange={setLogoUrl}
+              folder="tournaments"
+            />
+            <ImageUploadField
+              label="Tournament Poster / Banner (R2)"
+              value={bannerUrl}
+              onChange={setBannerUrl}
+              folder="tournaments"
+            />
+          </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

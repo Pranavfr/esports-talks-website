@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
+import { Trophy } from 'lucide-react'
 import {
   canAccessGame,
   getTournamentDeskById,
@@ -13,8 +14,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function CmsTournamentDeskPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ edit?: string }>
 }) {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
@@ -30,7 +33,7 @@ export default async function CmsTournamentDeskPage({
     )
   }
 
-  const { id } = await params
+  const [{ id }, query] = await Promise.all([params, searchParams])
   const [desk, tiers] = await Promise.all([
     getTournamentDeskById(id),
     listTournamentTiers(),
@@ -47,18 +50,32 @@ export default async function CmsTournamentDeskPage({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-            Tournaments / {desk.game?.shortName ?? 'Game'} ·{' '}
-            {desk.tournament.tier} · {desk.tournament.status}
-          </p>
-          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
-            {desk.tournament.name} — Mass Tournament Desk
-          </h1>
-          <p className="mt-1 text-sm text-[#A79EC2]">
-            Add participating organizations/teams, auto-load their players, and
-            mass-update positions, prizes, and kills in one click.
-          </p>
+        <div className="flex items-start gap-4">
+          {desk.tournament.logoUrl ? (
+            <img
+              src={desk.tournament.logoUrl}
+              alt={desk.tournament.shortName}
+              className="h-16 w-16 shrink-0 rounded-xl border border-[#3B315E] bg-[#0B0816] object-cover"
+            />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+              <Trophy className="h-7 w-7" />
+            </div>
+          )}
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Tournaments / {desk.game?.shortName ?? 'Game'} ·{' '}
+              {desk.tournament.tier} · {desk.tournament.status}
+            </p>
+            <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
+              {desk.tournament.name} — Mass Tournament Desk
+            </h1>
+            <p className="mt-1 text-sm text-[#A79EC2]">
+              {desk.tournament.organizer || 'EsportsTalks'} ·{' '}
+              {desk.tournament.venue || 'Online'} · Add organizations/teams,
+              update details, and log placements &amp; kills.
+            </p>
+          </div>
         </div>
 
         <Link
@@ -72,6 +89,7 @@ export default async function CmsTournamentDeskPage({
       <TournamentDeskManager
         desk={desk}
         tiers={tiers}
+        defaultEditOpen={query.edit === '1'}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

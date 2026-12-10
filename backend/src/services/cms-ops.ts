@@ -1352,6 +1352,7 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
     isOfficialCircuit: input.isOfficialCircuit,
     prizePoolInr: input.prizePoolInr,
     prizePoolUsd: input.prizePoolUsd,
+    logoUrl: input.logoUrl ?? null,
     bannerUrl: input.bannerUrl ?? null,
     formatSummary: input.formatSummary ?? null,
     sourceUrl: input.sourceUrl ?? null,
