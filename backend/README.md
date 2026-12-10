@@ -35,7 +35,7 @@ Shared PostgreSQL schema (**Drizzle ORM**), **Cloudflare R2** media client, 6 ga
 ## Drizzle PostgreSQL Schema (`src/db/schema/`)
 
 1. **`cms.ts`** — `siteSettings`, `navigationItems`, `homeSections`, `customPages`, `mediaAssets`
-2. **`esports.ts`** — `games`, `orgs`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `orgCreators`, `rosterTransfers` (with `galleryUrls` photo galleries across entities)
+2. **`esports.ts`** — `games` (with `engineType`, `platformType`, `regionFocus`, `galleryUrls`), `orgs`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `orgCreators`, `rosterTransfers` (with `galleryUrls` photo galleries across entities)
 3. **`tournaments.ts`** — `tournamentTiers`, `tournaments` (with `galleryUrls`), `tournamentStages`, `tournamentParticipants`, `matches`, `matchParticipantResults`
 4. **`editorial.ts`** — `articles`, `rankingsSnapshots`, `rankingEntries`, `pickemContests`, `pickemPicks`, `liveStreams`, `adminUsers`, `reviewQueue`, `auditLogs`, `contributorApplications`
 5. **`codex.ts`** — `gameCodexCategories` (custom attribute schemas & variant columns) and `gameCodexEntries` (weapons, agents, heroes, vehicles, items, maps, with `galleryUrls`)
