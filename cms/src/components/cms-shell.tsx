@@ -29,6 +29,7 @@ import {
   Clock3,
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { PageGuideBanner } from '@/components/page-guide-banner'
 
 interface NavItemConfig {
   href: string
@@ -579,7 +580,14 @@ export function CmsShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-8">
-          <div className="mx-auto max-w-[1360px] space-y-6">{children}</div>
+          <div className="mx-auto max-w-[1360px] space-y-6">
+            <PageGuideBanner
+              key={pathname}
+              pathname={pathname}
+              requireApproval={requireApproval}
+            />
+            {children}
+          </div>
         </main>
       </div>
 
