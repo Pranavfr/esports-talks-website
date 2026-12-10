@@ -217,16 +217,17 @@ export function OrgDetailManager({
     const q = creatorSearch.trim().toLowerCase()
     return allCreators
       .filter((c) => {
-        if (c.orgId === org.id) return false
+        if (c.orgId) return false
         if (!q) return true
         return (
           c.name.toLowerCase().includes(q) ||
           c.category.toLowerCase().includes(q) ||
-          (c.orgName ?? 'independent').toLowerCase().includes(q)
+          c.gameName.toLowerCase().includes(q) ||
+          'independent'.includes(q)
         )
       })
       .slice(0, 6)
-  }, [allCreators, creatorSearch, org.id])
+  }, [allCreators, creatorSearch])
 
   // Add / Edit Creator Modal
   const [creatorModalOpen, setCreatorModalOpen] = useState(false)
@@ -1109,7 +1110,7 @@ export function OrgDetailManager({
                 type="search"
                 value={creatorSearch}
                 onChange={(e) => setCreatorSearch(e.target.value)}
-                placeholder="Search existing creators by name, category, or org to add..."
+                placeholder="Search independent creators by name, category, or game to add..."
                 className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] pl-10 pr-4 text-xs text-[#F4F1FA]"
               />
             </div>
