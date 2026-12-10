@@ -340,17 +340,17 @@ export function ApplicationsManager({
                       ? `${window.location.origin}/login`
                       : 'https://esports-talks-website-cms.vercel.app/login'
                   const text = [
-                    `Welcome to the EsportsTalks Editorial Team, ${issuedCreds.displayName}!`,
+                    `*Welcome to the EsportsTalks Editorial Team, ${issuedCreds.displayName}!*`,
                     `Your contributor pitch has been approved.`,
                     ``,
-                    `CMS Login URL: ${loginUrl}`,
-                    `User ID (Email): ${issuedCreds.email}`,
-                    `Password: ${issuedCreds.password}`,
-                    `Role: ${issuedCreds.role}`,
-                    `Games Scope: ${issuedCreds.gamesSummary}`,
+                    `*CMS Login URL:* ${loginUrl}`,
+                    `*User ID (Email):* ${issuedCreds.email}`,
+                    `*Password:* ${issuedCreds.password}`,
+                    `*Role:* ${issuedCreds.role}`,
+                    `*Games Scope:* ${issuedCreds.gamesSummary}`,
                     issuedCreds.requireApproval
-                      ? `Mode: Review Queue Mode (your edits go live after Lead approval)`
-                      : `Mode: Direct Publish Enabled`,
+                      ? `*Mode:* Review Queue Mode (your edits go live after Lead approval)`
+                      : `*Mode:* Direct Publish Enabled`,
                   ].join('\n')
                   await navigator.clipboard.writeText(text)
                   setCopiedInvite(true)
@@ -490,7 +490,7 @@ export function ApplicationsManager({
 
                     <p className="text-xs text-[#A79EC2]">
                       <span className="font-mono text-[#F4F1FA]">{app.email}</span>
-                      {app.discordHandle ? ` · Discord/WA: ${app.discordHandle}` : ''}
+                      {app.discordHandle ? ` · WhatsApp: ${app.discordHandle}` : ''}
                       {` · ${app.country}`}
                       {app.weeklyHours ? ` · ${app.weeklyHours}` : ''}
                       {` · ${EXPERIENCE_LABELS[app.experienceLevel] ?? app.experienceLevel}`}

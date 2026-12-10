@@ -14,6 +14,13 @@ const spaceGrotesk = Space_Grotesk({
 })
 
 export async function generateMetadata(): Promise<Metadata> {
+  if (process.env.REVAMP_ONLY_MODE === 'true') {
+    return {
+      title: 'EsportsTalks — Major Revamp Coming Soon',
+      description:
+        'India’s esports future deserves a home. Pitch to become an EsportsTalks editorial contributor.',
+    }
+  }
   const { settings } = await getPublicShellData()
   return {
     title: `${settings.siteName} — Esports News, Live Points Tables & Rankings`,
@@ -26,6 +33,20 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const isRevampOnly = process.env.REVAMP_ONLY_MODE === 'true'
+  if (isRevampOnly) {
+    return (
+      <html lang="en" className="dark" suppressHydrationWarning>
+        <body
+          className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen bg-[#06030D] font-sans text-white antialiased`}
+          suppressHydrationWarning
+        >
+          {children}
+        </body>
+      </html>
+    )
+  }
+
   const shell = await getPublicShellData()
 
   return (
