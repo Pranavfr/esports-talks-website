@@ -30,6 +30,8 @@ import {
   liveStreams,
   contributorApplications,
 } from '../db/schema/editorial'
+import { gameCodexEntries } from '../db/schema/codex'
+import { upsertCodexCategory, upsertCodexEntry } from './codex-ops'
 import {
   assertPermission,
   canAccessGame,
@@ -2313,6 +2315,7 @@ export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
     player: players,
     creator: orgCreators,
     tournament: tournaments,
+    codex_entry: gameCodexEntries,
   } as const
   const table = tableMap[input.entityType]
   const [updated] = await db
@@ -2334,14 +2337,14 @@ export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
 
 export async function listArchivedEntities(
   actor: AdminActor,
-  entityType?: 'org' | 'team' | 'player' | 'creator' | 'tournament'
+  entityType?: 'org' | 'team' | 'player' | 'creator' | 'tournament' | 'codex_entry'
 ) {
   assertPermission(actor, 'archive_entity')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
   const items: {
     id: string
-    entityType: 'org' | 'team' | 'player' | 'creator' | 'tournament'
+    entityType: 'org' | 'team' | 'player' | 'creator' | 'tournament' | 'codex_entry'
     name: string
     subtitle: string
     archivedAt: Date
@@ -2437,6 +2440,30 @@ export async function listArchivedEntities(
           entityType: 'tournament',
           name: r.name,
           subtitle: r.tier,
+          archivedAt: r.archivedAt,
+        })
+      }
+    }
+  }
+
+  if (!entityType || entityType === 'codex_entry') {
+    const rows = await db
+      .select({
+        id: gameCodexEntries.id,
+        name: gameCodexEntries.name,
+        subCategory: gameCodexEntries.subCategory,
+        archivedAt: gameCodexEntries.archivedAt,
+      })
+      .from(gameCodexEntries)
+      .where(isNotNull(gameCodexEntries.archivedAt))
+      .orderBy(desc(gameCodexEntries.archivedAt))
+    for (const r of rows) {
+      if (r.archivedAt) {
+        items.push({
+          id: r.id,
+          entityType: 'codex_entry',
+          name: r.name,
+          subtitle: r.subCategory ?? 'Game Codex Item',
           archivedAt: r.archivedAt,
         })
       }
@@ -3473,6 +3500,10 @@ export async function processReviewQueueItem(
       executionResult = await switchPlayerOrg(reviewerActor, item.payload)
     } else if (item.entityType === 'tournament') {
       executionResult = await upsertTournament(reviewerActor, item.payload)
+    } else if (item.entityType === 'codex_category') {
+      executionResult = await upsertCodexCategory(reviewerActor, item.payload)
+    } else if (item.entityType === 'codex_entry') {
+      executionResult = await upsertCodexEntry(reviewerActor, item.payload)
     }
   } else if (item.entityType === 'article' && item.entityId) {
     await db
@@ -3615,12 +3646,23 @@ export async function toggleEntityVerified(actor: AdminActor, rawInput: unknown)
         throw new Error('Permission denied: player belongs to a game outside your scope.')
       }
     }
+    if (input.entityType === 'codex_entry') {
+      const [ce] = await db
+        .select({ gameId: gameCodexEntries.gameId })
+        .from(gameCodexEntries)
+        .where(eq(gameCodexEntries.id, input.id))
+        .limit(1)
+      if (ce && !canAccessGame(actor, ce.gameId)) {
+        throw new Error('Permission denied: codex entry belongs to a game outside your scope.')
+      }
+    }
   }
 
   const tableMap = {
     game: games,
     org: orgs,
     player: players,
+    codex_entry: gameCodexEntries,
   } as const
   const table = tableMap[input.entityType]
 
@@ -3826,7 +3868,7 @@ export async function globalCmsSearch(query: string) {
   const db = getDb()
   const pattern = `%${clean}%`
 
-  const [pRows, oRows, gRows, tRows, cRows, aRows] = await Promise.all([
+  const [pRows, oRows, gRows, tRows, cRows, aRows, codexRows] = await Promise.all([
     db
       .select({ id: players.id, ign: players.ign, realName: players.realName })
       .from(players)
@@ -3887,6 +3929,24 @@ export async function globalCmsSearch(query: string) {
       .from(articles)
       .where(or(ilike(articles.title, pattern), ilike(articles.excerpt, pattern)))
       .limit(4),
+    db
+      .select({
+        id: gameCodexEntries.id,
+        gameId: gameCodexEntries.gameId,
+        name: gameCodexEntries.name,
+        subCategory: gameCodexEntries.subCategory,
+      })
+      .from(gameCodexEntries)
+      .where(
+        and(
+          isNull(gameCodexEntries.archivedAt),
+          or(
+            ilike(gameCodexEntries.name, pattern),
+            ilike(gameCodexEntries.subCategory, pattern)
+          )
+        )
+      )
+      .limit(5),
   ])
 
   return [
@@ -3931,6 +3991,13 @@ export async function globalCmsSearch(query: string) {
       title: a.title,
       subtitle: a.category,
       href: '/news',
+    })),
+    ...codexRows.map((ce) => ({
+      id: ce.id,
+      kind: 'Codex' as const,
+      title: ce.name,
+      subtitle: ce.subCategory ?? 'Game Codex Item',
+      href: `/codex?gameId=${ce.gameId}&entryId=${ce.id}`,
     })),
   ]
 }

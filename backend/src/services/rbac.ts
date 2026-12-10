@@ -42,6 +42,7 @@ export function isGameScopedRole(role: string): boolean {
 
 export type CmsPermission =
   | 'manage_games'
+  | 'manage_codex'
   | 'manage_tiers'
   | 'manage_orgs'
   | 'manage_teams'
@@ -64,6 +65,7 @@ export type CmsPermission =
 
 export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'manage_games',
+  'manage_codex',
   'manage_tiers',
   'manage_orgs',
   'manage_teams',
@@ -97,6 +99,11 @@ export const PERMISSION_METADATA: Record<
     label: 'Games & Points Engines',
     group: 'Esports',
     description: 'Create and edit game titles, roles schemas, maps, and scoring rules.',
+  },
+  manage_codex: {
+    label: 'Game Codex & Wiki Encyclopedia',
+    group: 'Esports',
+    description: 'Manage weapons, vehicles, throwables, agents, items, maps, and custom game schemas.',
   },
   manage_tiers: {
     label: 'Tournament Tiers',
@@ -213,6 +220,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
   team_coordinator: ['manage_users', 'view_audit'],
   managing_editor: [
     'manage_games',
+    'manage_codex',
     'manage_tiers',
     'manage_orgs',
     'manage_teams',
@@ -231,6 +239,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'review_queue',
   ],
   stats_lead: [
+    'manage_codex',
     'manage_tiers',
     'manage_orgs',
     'manage_teams',
@@ -247,6 +256,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'review_queue',
   ],
   game_reviewer: [
+    'manage_codex',
     'manage_orgs',
     'manage_teams',
     'manage_players',
@@ -261,6 +271,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'view_audit',
   ],
   game_editor: [
+    'manage_codex',
     'manage_orgs',
     'manage_teams',
     'manage_players',
@@ -285,6 +296,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
   ],
   media_curator: ['manage_media'],
   contributor: [
+    'manage_codex',
     'manage_orgs',
     'manage_teams',
     'manage_players',

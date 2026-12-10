@@ -227,6 +227,25 @@ const PAGE_GUIDES: { match: (path: string) => boolean; guide: PageGuide }[] = [
     },
   },
   {
+    match: (p) => p.startsWith('/codex'),
+    guide: {
+      title: 'Centralized Game Codex & Encyclopedia',
+      summary: 'Manage Liquipedia-style game items across every game: weapons, ammo, vehicles, throwables, attachments, agents, heroes, items & maps.',
+      overview:
+        'Schema-driven encyclopedia supporting every esports title from one workspace. Each game defines custom Categories (Weapons, Vehicles, Throwables, Agents, Items, etc.) and each Category defines its own custom spec fields.',
+      steps: [
+        'Select any Game at the top (BGMI, VALORANT, CODM, Free Fire, PUBGM, or any newly added game).',
+        'For a new game, click "Apply Template Pack" to auto-create Liquipedia-grade categories & fields in 1 click, or click "+ New Category" to build your own custom schema.',
+        'Click "+ Add <Item>" to add guns, vehicles, grenades, smokes, agents, or items — fill dynamic specs, ammo/attachment requirements, multi-level/damage tables, and source URLs.',
+        'Use "Bulk Import" to paste CSV or JSON rows for fast mass data entry, or toggle "Spec Table" view to audit stats side-by-side.',
+      ],
+      tips: [
+        'Need a new stat column on Weapons or Vehicles? Click "Edit Schema" on that category to add text, number, dropdown, boolean, or tag fields anytime.',
+        'Use the "Duplicate" icon on any item card to quickly clone an existing gun or vehicle and tweak only the differing stats.',
+      ],
+    },
+  },
+  {
     match: (p) => p === '/games',
     guide: {
       title: 'Games, Scoring Engines & Tournament Tiers',

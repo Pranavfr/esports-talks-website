@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   LayoutDashboard,
   Gamepad2,
+  BookOpen,
   Building2,
   UserCheck,
   Trophy,
@@ -86,6 +87,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         icon: BarChart3,
         anyOf: ['manage_rankings', 'manage_streams'],
       },
+      {
+        href: '/codex',
+        label: 'Game Codex',
+        icon: BookOpen,
+        anyOf: ['manage_codex', 'manage_games'],
+      },
     ],
   },
   {
@@ -150,7 +157,7 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
 
 interface GlobalSearchResult {
   id: string
-  kind: 'Player' | 'Organization' | 'Tournament' | 'Game' | 'Creator' | 'Article'
+  kind: 'Player' | 'Organization' | 'Tournament' | 'Game' | 'Creator' | 'Article' | 'Codex'
   title: string
   subtitle: string
   href: string

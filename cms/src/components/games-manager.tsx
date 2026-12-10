@@ -518,6 +518,12 @@ export function GamesManager({
                 >
                   + Tournament
                 </Link>
+                <Link
+                  href={`/codex?gameId=${g.id}`}
+                  className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                >
+                  Codex
+                </Link>
                 {canDelete && (
                   <button
                     type="button"

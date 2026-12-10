@@ -10,6 +10,7 @@ import {
   getLiveStreamsList,
 } from '../../services/store'
 import { submitContributorApplication } from '../../services/cms-ops'
+import { getPublicCodexByGame } from '../../services/codex-ops'
 
 export const publicRoutes = new Hono()
 
@@ -58,4 +59,10 @@ publicRoutes.post('/contribute', async (c) => {
       400
     )
   }
+})
+
+publicRoutes.get('/codex', async (c) => {
+  const game = c.req.query('game') ?? 'bgmi'
+  const category = c.req.query('category') ?? undefined
+  return c.json(await getPublicCodexByGame(game, category))
 })

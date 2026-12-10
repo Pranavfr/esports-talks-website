@@ -329,6 +329,7 @@ export const massSaveTournamentDeskSchema = z.object({
 
 const cmsPermissionEnum = z.enum([
   'manage_games',
+  'manage_codex',
   'manage_tiers',
   'manage_orgs',
   'manage_teams',
@@ -411,7 +412,7 @@ export const createCreatorSchema = z.object({
 })
 
 export const archiveEntitySchema = z.object({
-  entityType: z.enum(['org', 'team', 'player', 'creator', 'tournament']),
+  entityType: z.enum(['org', 'team', 'player', 'creator', 'tournament', 'codex_entry']),
   id: z.string().uuid(),
   restore: z.boolean().default(false),
 })
@@ -546,7 +547,7 @@ export const reviewActionSchema = z.object({
 })
 
 export const verifyEntitySchema = z.object({
-  entityType: z.enum(['game', 'org', 'player']),
+  entityType: z.enum(['game', 'org', 'player', 'codex_entry']),
   id: z.string().uuid(),
   verified: z.boolean(),
 })
@@ -683,4 +684,121 @@ export const processContributorApplicationSchema = z.object({
   allGamesAccess: z.boolean().default(false),
   requireApproval: z.boolean().optional(),
   canPublishDirectly: z.boolean().optional(),
+})
+
+export const codexFieldDefSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, 'Field key is required')
+    .max(60)
+    .regex(/^[a-zA-Z0-9_]+$/, 'Field key must be alphanumeric/underscore'),
+  label: z.string().trim().min(1, 'Field label is required').max(80),
+  type: z.enum(['text', 'number', 'select', 'boolean', 'tags', 'textarea']),
+  unit: z.string().trim().max(24).optional(),
+  options: z.array(z.string().trim().min(1)).optional(),
+  placeholder: z.string().trim().max(120).optional(),
+  required: z.boolean().optional(),
+  showInTable: z.boolean().optional(),
+  group: z.string().trim().max(40).optional(),
+})
+
+export const upsertCodexCategorySchema = z.object({
+  id: z.string().uuid().optional(),
+  gameId: z.string().uuid('Select a valid game'),
+  slug: z.string().trim().min(2).max(60).optional(),
+  name: z.string().trim().min(2, 'Category name is required').max(80),
+  singularName: z.string().trim().min(1).max(40).default('Item'),
+  description: z.string().trim().max(500).optional().nullable(),
+  iconKey: z
+    .enum([
+      'crosshair',
+      'car',
+      'flame',
+      'wrench',
+      'shield',
+      'heart',
+      'map',
+      'users',
+      'sparkles',
+      'cpu',
+      'box',
+    ])
+    .default('box'),
+  accentColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Invalid hex color')
+    .default('#8B5CF6'),
+  subCategories: z.array(z.string().trim().min(1).max(60)).default([]),
+  attributeSchema: z.array(codexFieldDefSchema).default([]),
+  variantColumns: z.array(z.string().trim().min(1).max(60)).default([]),
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+})
+
+export const applyCodexTemplateSchema = z.object({
+  gameId: z.string().uuid('Select a valid game'),
+  packId: z.string().trim().min(2).max(60),
+  overwriteExisting: z.boolean().default(false),
+})
+
+export const codexRequirementItemSchema = z.object({
+  relation: z.string().trim().min(1, 'Relation label is required').max(60),
+  item: z.string().trim().min(1, 'Required item is required').max(120),
+  detail: z.string().trim().max(240).optional(),
+})
+
+export const codexVariantRowSchema = z.object({
+  label: z.string().trim().min(1, 'Row label is required').max(80),
+  values: z.record(z.string(), z.string()).default({}),
+})
+
+export const codexExtraSpecSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  value: z.string().trim().min(1).max(240),
+})
+
+export const upsertCodexEntrySchema = z.object({
+  id: z.string().uuid().optional(),
+  gameId: z.string().uuid('Select a valid game'),
+  categoryId: z.string().uuid('Select a valid category'),
+  slug: z.string().trim().min(2).max(80).optional(),
+  name: z.string().trim().min(1, 'Entry name is required').max(120),
+  subCategory: z.string().trim().max(80).optional().nullable(),
+  rarityOrTier: z.string().trim().max(80).optional().nullable(),
+  patchVersion: z.string().trim().max(60).optional().nullable(),
+  summary: z.string().trim().max(500).optional().nullable(),
+  descriptionMarkdown: z.string().trim().max(15000).optional().nullable(),
+  imageUrl: optionalUrlSchema,
+  tags: z.array(z.string().trim().min(1).max(60)).default([]),
+  attributes: z.record(z.string(), z.unknown()).default({}),
+  requirements: z.array(codexRequirementItemSchema).default([]),
+  variants: z.array(codexVariantRowSchema).default([]),
+  extraSpecs: z.array(codexExtraSpecSchema).default([]),
+  sourceUrl: optionalUrlSchema,
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+})
+
+export const bulkImportCodexEntriesSchema = z.object({
+  gameId: z.string().uuid('Select a valid game'),
+  categoryId: z.string().uuid('Select a valid category'),
+  skipDuplicates: z.boolean().default(true),
+  sourceUrl: optionalUrlSchema,
+  rows: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        subCategory: z.string().trim().max(80).optional().nullable(),
+        rarityOrTier: z.string().trim().max(80).optional().nullable(),
+        patchVersion: z.string().trim().max(60).optional().nullable(),
+        summary: z.string().trim().max(500).optional().nullable(),
+        tags: z.array(z.string().trim().min(1)).default([]),
+        attributes: z.record(z.string(), z.unknown()).default({}),
+        requirements: z.array(codexRequirementItemSchema).default([]),
+        sourceUrl: optionalUrlSchema,
+      })
+    )
+    .min(1, 'Provide at least 1 codex entry row')
+    .max(200),
 })

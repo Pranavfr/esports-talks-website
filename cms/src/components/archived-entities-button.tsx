@@ -7,7 +7,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface ArchivedRow {
   id: string
-  entityType: 'org' | 'team' | 'player' | 'creator' | 'tournament'
+  entityType: 'org' | 'team' | 'player' | 'creator' | 'tournament' | 'codex_entry'
   name: string
   subtitle: string
   archivedAt: string | Date
@@ -17,7 +17,7 @@ export function ArchivedEntitiesButton({
   entityType,
   label = 'Archived',
 }: {
-  entityType: 'org' | 'player' | 'creator' | 'tournament'
+  entityType: 'org' | 'player' | 'creator' | 'tournament' | 'codex_entry'
   label?: string
 }) {
   const router = useRouter()

@@ -70,6 +70,16 @@ import {
   upsertTournamentStage,
   upsertTournamentTier,
 } from '../../services/cms-ops'
+import {
+  applyCodexTemplatePack,
+  bulkImportCodexEntries,
+  deleteCodexCategory,
+  deleteCodexEntry,
+  listCodexDataForGame,
+  listCodexOverviewForCms,
+  upsertCodexCategory,
+  upsertCodexEntry,
+} from '../../services/codex-ops'
 import { assertPermission, type AdminActor } from '../../services/rbac'
 import { triggerFrontendRevalidate } from '../../services/revalidation'
 import { deleteMediaAsset, listMediaAssets } from '../../services/store'
@@ -195,7 +205,8 @@ cmsApi.get('/archive', async (c) => {
       typeParam === 'team' ||
       typeParam === 'player' ||
       typeParam === 'creator' ||
-      typeParam === 'tournament'
+      typeParam === 'tournament' ||
+      typeParam === 'codex_entry'
         ? typeParam
         : undefined
     const items = await listArchivedEntities(actor, validType)
@@ -1289,3 +1300,108 @@ registerHardDeleteRoute('/rankings', deleteRankingSnapshot, () => ['/', '/bgmi']
 registerHardDeleteRoute('/roster/transfer', deleteTransfer, () => ['/', '/bgmi'])
 registerHardDeleteRoute('/reviews', deleteReviewQueueItem, () => [])
 registerHardDeleteRoute('/applications', deleteContributorApplication, () => [])
+
+// ---------- Game Codex (Centralized Multi-Game Encyclopedia) ----------
+cmsApi.get('/codex', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const gameId = c.req.query('gameId')
+  const categoryId = c.req.query('categoryId') ?? undefined
+  if (gameId) {
+    const data = await listCodexDataForGame(gameId, categoryId)
+    return c.json(data)
+  }
+  const overview = await listCodexOverviewForCms()
+  return c.json(overview)
+})
+
+cmsApi.post('/codex/categories', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertCodexCategory(actor, body)
+    if (isQueuedResult(saved)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: saved.reviewItem,
+        message: 'Codex category change submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, category: saved })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save category'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.delete('/codex/categories', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Category id required' }, 400)
+  try {
+    const deleted = await deleteCodexCategory(actor, id)
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, deleted })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to delete category'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/codex/apply-preset', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const res = await applyCodexTemplatePack(actor, body)
+    await triggerFrontendRevalidate(['/'])
+    return c.json(res)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to apply preset'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/codex/entries', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const saved = await upsertCodexEntry(actor, body)
+    if (isQueuedResult(saved)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: saved.reviewItem,
+        message: 'Codex entry submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/'])
+    return c.json({ ok: true, entry: saved })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save codex entry'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/codex/bulk-import', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await bulkImportCodexEntries(actor, body)
+    if (result.created > 0) {
+      await triggerFrontendRevalidate(['/'])
+    }
+    return c.json(result)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Bulk import failed'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+registerHardDeleteRoute('/codex/entries', deleteCodexEntry, () => ['/'])

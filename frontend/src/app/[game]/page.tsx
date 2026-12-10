@@ -49,6 +49,7 @@ export default async function GameOverviewPage({
     { label: 'Teams', href: `/${game}/teams` },
     { label: 'Players', href: `/${game}/players` },
     { label: 'Transfers', href: `/${game}/transfers` },
+    { label: 'Codex / Wiki', href: `/${game}/codex` },
     { label: 'Compare', href: `/${game}/compare` },
   ]
 
