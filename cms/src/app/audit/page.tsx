@@ -1,5 +1,9 @@
 import { redirect } from 'next/navigation'
-import { listAuditLogs, hasPermission } from '@esportstalks/backend'
+import {
+  hasPermission,
+  listAuditLogs,
+  listReviewQueue,
+} from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { AuditLogsClient } from '@/components/audit-logs-client'
 
@@ -17,7 +21,31 @@ export default async function CmsAuditPage() {
     )
   }
 
-  const logs = await listAuditLogs(actor, 500)
+  const [logs, reviews] = await Promise.all([
+    listAuditLogs(actor, 500),
+    hasPermission(actor, 'review_queue')
+      ? listReviewQueue(actor).catch(() => [])
+      : Promise.resolve([]),
+  ])
+
+  const reviewMap = new Map(reviews.map((r) => [r.id, r]))
+
+  const enrichedLogs = logs.map((log) => {
+    if (log.entityType !== 'review_queue' || !log.entityId) return log
+    const rev = reviewMap.get(log.entityId)
+    if (!rev) return log
+    const existingAfter =
+      (log.afterData as Record<string, unknown> | null) ?? {}
+    return {
+      ...log,
+      afterData: {
+        ...existingAfter,
+        reviewStatus: rev.status,
+        sourceUrl: rev.sourceUrl,
+        payload: existingAfter.payload ?? rev.payload,
+      },
+    }
+  })
 
   return (
     <div className="space-y-6">
@@ -31,7 +59,7 @@ export default async function CmsAuditPage() {
         </p>
       </div>
 
-      <AuditLogsClient logs={logs} />
+      <AuditLogsClient logs={enrichedLogs} />
     </div>
   )
 }

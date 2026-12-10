@@ -337,9 +337,9 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {/* Mobile Compact Scrollable Section Jump Bar */}
-      <div className="sticky top-2 z-20 rounded-2xl border border-purple-500/30 bg-[#0B0419]/95 p-3 backdrop-blur-xl shadow-lg shadow-purple-950/40 lg:hidden">
+      <div className="sticky top-2 z-20 rounded-2xl border border-[#2A3142] bg-[#0B0419]/95 p-3 backdrop-blur-xl shadow-lg shadow-purple-950/40 lg:hidden">
         <div className="flex items-center justify-between gap-2 pb-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#E8ECF4]">
             Application Progress
           </span>
           <span className="font-mono text-xs font-bold text-emerald-300">
@@ -355,25 +355,25 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
         <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto pb-0.5 text-xs">
           <a
             href="#pitch-identity"
-            className="shrink-0 rounded-lg border border-purple-500/25 bg-[#14092B] px-3 py-1.5 font-semibold text-purple-200"
+            className="shrink-0 rounded-lg border border-[#232B3D] bg-[#14092B] px-3 py-1.5 font-semibold text-[#E8ECF4]"
           >
             1. WhatsApp
           </a>
           <a
             href="#pitch-scope"
-            className="shrink-0 rounded-lg border border-purple-500/25 bg-[#14092B] px-3 py-1.5 font-semibold text-purple-200"
+            className="shrink-0 rounded-lg border border-[#232B3D] bg-[#14092B] px-3 py-1.5 font-semibold text-[#E8ECF4]"
           >
             2. Scope ({contributionFocus.length})
           </a>
           <a
             href="#pitch-access"
-            className="shrink-0 rounded-lg border border-purple-500/25 bg-[#14092B] px-3 py-1.5 font-semibold text-purple-200"
+            className="shrink-0 rounded-lg border border-[#232B3D] bg-[#14092B] px-3 py-1.5 font-semibold text-[#E8ECF4]"
           >
             3. Access
           </a>
           <a
             href="#pitch-details"
-            className="shrink-0 rounded-lg border border-purple-500/25 bg-[#14092B] px-3 py-1.5 font-semibold text-purple-200"
+            className="shrink-0 rounded-lg border border-[#232B3D] bg-[#14092B] px-3 py-1.5 font-semibold text-[#E8ECF4]"
           >
             4. Background
           </a>
@@ -386,18 +386,18 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
           {/* Section 1: Identity & WhatsApp Contact */}
           <section
             id="pitch-identity"
-            className="space-y-5 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 sm:rounded-3xl sm:p-7"
+            className="space-y-5 rounded-2xl border border-[#232B3D] bg-[#141925] p-4 sm:rounded-3xl sm:p-7"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-purple-500/15 pb-4">
+            <div className="flex items-center justify-between gap-4 border-b border-[#232B3D] pb-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600/20 text-purple-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C2333] text-[#C6F135]">
                   <UserCheck className="h-5 w-5" />
                 </span>
                 <div>
                   <h2 className="font-display text-base font-bold text-white sm:text-lg">
                     1. Your Details &amp; WhatsApp Contact
                   </h2>
-                  <p className="text-xs text-purple-200/70">
+                  <p className="text-xs text-[#9AA6BF]">
                     Your email becomes your CMS User ID; credentials are shared on WhatsApp.
                   </p>
                 </div>
@@ -409,7 +409,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Full Name / Known Handle *
                 </label>
                 <input
@@ -417,12 +417,12 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Aarav Sharma"
-                  className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   <span>Email (CMS User ID) *</span>
                   {email.includes('@') && (
                     <span className="font-mono text-[10px] lowercase text-emerald-300">
@@ -436,7 +436,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@domain.com"
-                  className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
                 />
               </div>
 
@@ -453,13 +453,13 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                   placeholder="+91 98765 43210"
                   className="h-11 w-full rounded-xl border border-emerald-500/35 bg-[#06130F] px-3.5 font-mono text-sm text-white placeholder-emerald-200/35 focus:border-emerald-400 focus:outline-none"
                 />
-                <p className="mt-1 text-[11px] text-purple-300/65">
+                <p className="mt-1 text-[11px] text-[#C6F135]/65">
                   Used strictly by editorial leads to share your login ID &amp; password.
                 </p>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Country *
                 </label>
                 <input
@@ -467,7 +467,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   placeholder="India"
-                  className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
                 />
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {COUNTRY_QUICK_PICKS.map((c) => (
@@ -477,8 +477,8 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                       onClick={() => setCountry(c)}
                       className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${
                         country === c
-                          ? 'bg-purple-600 text-white'
-                          : 'border border-purple-500/20 bg-[#080312] text-purple-300/80 hover:text-white'
+                          ? 'bg-[#C6F135] text-[#0B0E14] text-white'
+                          : 'border border-[#232B3D] bg-[#0B0E14] text-[#9AA6BF] hover:text-white'
                       }`}
                     >
                       {c}
@@ -488,7 +488,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Public X / Instagram / Liquipedia / Portfolio URL
                 </label>
                 <input
@@ -496,9 +496,9 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                   value={socialOrPortfolioUrl}
                   onChange={(e) => setSocialOrPortfolioUrl(e.target.value)}
                   placeholder="https://x.com/yourhandle or https://instagram.com/..."
-                  className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
                 />
-                <p className="mt-1 text-[11px] text-purple-300/65">
+                <p className="mt-1 text-[11px] text-[#C6F135]/65">
                   Shown on your public contributor portfolio and tagged when we give social desk credits on X &amp; Instagram.
                 </p>
               </div>
@@ -508,18 +508,18 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
           {/* Section 2: What They Want to Edit */}
           <section
             id="pitch-scope"
-            className="space-y-5 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 sm:rounded-3xl sm:p-7"
+            className="space-y-5 rounded-2xl border border-[#232B3D] bg-[#141925] p-4 sm:rounded-3xl sm:p-7"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-purple-500/15 pb-4">
+            <div className="flex items-center justify-between gap-4 border-b border-[#232B3D] pb-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600/20 text-purple-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C2333] text-[#C6F135]">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <div>
                   <h2 className="font-display text-base font-bold text-white sm:text-lg">
                     2. What You Want to Contribute &amp; Edit
                   </h2>
-                  <p className="text-xs text-purple-200/70">
+                  <p className="text-xs text-[#9AA6BF]">
                     Pick exact CMS areas, games, and orgs/tournaments you want to maintain.
                   </p>
                 </div>
@@ -531,7 +531,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
 
             <div>
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Data Areas You Want to Edit *
                 </label>
                 <button
@@ -543,7 +543,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                         : CONTRIBUTION_AREAS.map((a) => a.id)
                     )
                   }
-                  className="text-[11px] font-bold text-purple-300 hover:text-white"
+                  className="text-[11px] font-bold text-[#C6F135] hover:text-white"
                 >
                   {contributionFocus.length === CONTRIBUTION_AREAS.length
                     ? 'Reset to Core Only'
@@ -560,8 +560,8 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                       onClick={() => toggleFocus(area.id)}
                       className={`rounded-xl border p-3.5 text-left transition ${
                         active
-                          ? 'border-purple-400 bg-purple-900/35 text-white shadow-sm shadow-purple-950/50'
-                          : 'border-purple-500/20 bg-[#080312] text-purple-200/80 hover:border-purple-400/50'
+                          ? 'border-[#C6F135] bg-purple-900/35 text-white shadow-sm shadow-black/40'
+                          : 'border-[#232B3D] bg-[#0B0E14] text-[#9AA6BF] hover:border-[#3A4763]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -569,23 +569,23 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                         <span
                           className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                             active
-                              ? 'bg-purple-500/40 text-purple-100'
-                              : 'bg-white/5 text-purple-300/60'
+                              ? 'bg-purple-500/40 text-[#E8ECF4]'
+                              : 'bg-white/5 text-[#C6F135]/60'
                           }`}
                         >
                           {area.tag}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-purple-200/65">{area.desc}</p>
+                      <p className="mt-1 text-xs text-[#E8ECF4]/65">{area.desc}</p>
                     </button>
                   )
                 })}
               </div>
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-purple-500/15 bg-[#080312] p-3.5 sm:p-4">
+            <div className="space-y-3 rounded-2xl border border-[#232B3D] bg-[#0B0E14] p-3.5 sm:p-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Games Coverage (
                   {allGamesRequested
                     ? 'All Games'
@@ -595,13 +595,13 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   {games.length > 6 && (
                     <div className="relative w-full sm:w-44">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-purple-300/60" />
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#C6F135]/60" />
                       <input
                         type="search"
                         value={gameSearch}
                         onChange={(e) => setGameSearch(e.target.value)}
                         placeholder="Filter games..."
-                        className="h-9 w-full rounded-lg border border-purple-500/25 bg-[#0D061B] pl-8 pr-2.5 text-xs text-white placeholder-purple-300/40"
+                        className="h-9 w-full rounded-lg border border-[#232B3D] bg-[#141925] pl-8 pr-2.5 text-xs text-white placeholder-purple-300/40"
                       />
                     </div>
                   )}
@@ -613,8 +613,8 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                     }}
                     className={`h-9 w-full rounded-lg border px-3 text-xs font-bold transition sm:w-auto ${
                       allGamesRequested
-                        ? 'border-purple-400 bg-purple-600 text-white'
-                        : 'border-purple-500/25 bg-[#0D061B] text-purple-200 hover:border-purple-400'
+                        ? 'border-[#C6F135] bg-[#C6F135] text-[#0B0E14] text-white'
+                        : 'border-[#232B3D] bg-[#141925] text-[#E8ECF4] hover:border-[#C6F135]'
                     }`}
                   >
                     {allGamesRequested ? '✓ All Games Selected' : 'Cover All Games'}
@@ -633,8 +633,8 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                       onClick={() => toggleGame(g.id)}
                       className={`flex min-h-[40px] items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
                         selected
-                          ? 'border-purple-400 bg-purple-900/45 text-white'
-                          : 'border-purple-500/20 bg-[#0D061B] text-purple-200/80 hover:border-purple-400/50'
+                          ? 'border-[#C6F135] bg-purple-900/45 text-white'
+                          : 'border-[#232B3D] bg-[#141925] text-[#9AA6BF] hover:border-[#3A4763]'
                       }`}
                     >
                       {g.logoUrl && (
@@ -652,17 +652,17 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                 Specific Orgs / Teams / Tournaments You Want to Handle
               </label>
               <input
                 value={targetOrgsNote}
                 onChange={(e) => setTargetOrgsNote(e.target.value)}
                 placeholder="e.g. S8UL, GodLike, Team Liquid APAC, BMPS 2026 & Challengers South Asia"
-                className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
               />
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase text-purple-300/60">
+                <span className="text-[10px] font-bold uppercase text-[#C6F135]/60">
                   Quick Add:
                 </span>
                 {ORG_TARGET_EXAMPLES.map((ex) => (
@@ -670,7 +670,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                     key={ex}
                     type="button"
                     onClick={() => appendOrgExample(ex)}
-                    className="rounded-md border border-purple-500/20 bg-[#080312] px-2 py-1 text-[11px] font-medium text-purple-200/80 hover:border-purple-400 hover:text-white"
+                    className="rounded-md border border-[#232B3D] bg-[#0B0E14] px-2 py-1 text-[11px] font-medium text-[#9AA6BF] hover:border-[#C6F135] hover:text-white"
                   >
                     + {ex}
                   </button>
@@ -682,18 +682,18 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
           {/* Section 3: Requested Editorial Access */}
           <section
             id="pitch-access"
-            className="space-y-5 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 sm:rounded-3xl sm:p-7"
+            className="space-y-5 rounded-2xl border border-[#232B3D] bg-[#141925] p-4 sm:rounded-3xl sm:p-7"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-purple-500/15 pb-4">
+            <div className="flex items-center justify-between gap-4 border-b border-[#232B3D] pb-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600/20 text-purple-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C2333] text-[#C6F135]">
                   <ShieldCheck className="h-5 w-5" />
                 </span>
                 <div>
                   <h2 className="font-display text-base font-bold text-white sm:text-lg">
                     3. Editorial Access Level Requested
                   </h2>
-                  <p className="text-xs text-purple-200/70">
+                  <p className="text-xs text-[#9AA6BF]">
                     New members start in Review Queue verification unless granted coordinator/scorer access.
                   </p>
                 </div>
@@ -713,13 +713,13 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                     onClick={() => setRequestedRole(roleOpt.value)}
                     className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
                       active
-                        ? 'border-purple-400 bg-purple-900/35 text-white shadow-sm shadow-purple-950/50'
-                        : 'border-purple-500/20 bg-[#080312] text-purple-200/80 hover:border-purple-400/50'
+                        ? 'border-[#C6F135] bg-purple-900/35 text-white shadow-sm shadow-black/40'
+                        : 'border-[#232B3D] bg-[#0B0E14] text-[#9AA6BF] hover:border-[#3A4763]'
                     }`}
                   >
                     <div>
                       <p className="text-sm font-bold">{roleOpt.label}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-purple-200/65">
+                      <p className="mt-1 text-xs leading-relaxed text-[#E8ECF4]/65">
                         {roleOpt.summary}
                       </p>
                     </div>
@@ -729,8 +729,8 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                           key={b}
                           className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
                             active
-                              ? 'bg-purple-500/35 text-purple-100'
-                              : 'bg-white/5 text-purple-300/70'
+                              ? 'bg-purple-500/35 text-[#E8ECF4]'
+                              : 'bg-white/5 text-[#9AA6BF]'
                           }`}
                         >
                           {b}
@@ -746,14 +746,14 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
           {/* Section 4: Background & Proof */}
           <section
             id="pitch-details"
-            className="space-y-5 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 sm:rounded-3xl sm:p-7"
+            className="space-y-5 rounded-2xl border border-[#232B3D] bg-[#141925] p-4 sm:rounded-3xl sm:p-7"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-purple-500/15 pb-4">
+            <div className="flex items-center justify-between gap-4 border-b border-[#232B3D] pb-4">
               <div>
                 <h2 className="font-display text-base font-bold text-white sm:text-lg">
                   4. Your Background &amp; Verification Proof
                 </h2>
-                <p className="text-xs text-purple-200/70">
+                <p className="text-xs text-[#9AA6BF]">
                   Show us how you verify player stats, org moves, and official tournament results.
                 </p>
               </div>
@@ -764,13 +764,13 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Experience Level
                 </label>
                 <select
                   value={experienceLevel}
                   onChange={(e) => setExperienceLevel(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white focus:border-purple-400 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white focus:border-[#C6F135] focus:outline-none"
                 >
                   <option value="beginner">
                     New to Esports Wiki Editing (Willing to learn)
@@ -787,28 +787,28 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Weekly Availability
                 </label>
                 <input
                   value={weeklyHours}
                   onChange={(e) => setWeeklyHours(e.target.value)}
                   placeholder="e.g. 5-10 hrs/week"
-                  className="h-11 w-full rounded-xl border border-purple-500/25 bg-[#080312] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] px-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                   Why Do You Want to Contribute? *
                 </label>
                 <span
                   className={`font-mono text-[11px] font-semibold ${
                     pitchSummary.trim().length >= 20
                       ? 'text-emerald-400'
-                      : 'text-purple-300/60'
+                      : 'text-[#C6F135]/60'
                   }`}
                 >
                   {pitchSummary.trim().length} / 20+ chars
@@ -821,13 +821,13 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 value={pitchSummary}
                 onChange={(e) => setPitchSummary(e.target.value)}
                 placeholder="Tell us what scenes/games you follow closely, which orgs or tournaments you can keep up to date, and what official sources you use for verification..."
-                className="w-full rounded-xl border border-purple-500/25 bg-[#080312] p-3.5 text-sm text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                className="w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] p-3.5 text-sm text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
               />
-              <ul className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] text-purple-200/70 sm:grid-cols-3">
+              <ul className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] text-[#9AA6BF] sm:grid-cols-3">
                 {PITCH_PROMPT_TIPS.map((tip) => (
                   <li
                     key={tip}
-                    className="rounded-lg border border-purple-500/15 bg-[#080312] px-2.5 py-1.5"
+                    className="rounded-lg border border-[#232B3D] bg-[#0B0E14] px-2.5 py-1.5"
                   >
                     • {tip}
                   </li>
@@ -836,7 +836,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-purple-200/80">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#9AA6BF]">
                 Sample Proof / Past Work URLs (optional, one per line)
               </label>
               <textarea
@@ -844,7 +844,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 value={sampleProofLinksText}
                 onChange={(e) => setSampleProofLinksText(e.target.value)}
                 placeholder={'https://liquipedia.net/...\nhttps://x.com/...'}
-                className="w-full rounded-xl border border-purple-500/25 bg-[#080312] p-3.5 font-mono text-xs text-white placeholder-purple-300/40 focus:border-purple-400 focus:outline-none"
+                className="w-full rounded-xl border border-[#232B3D] bg-[#0B0E14] p-3.5 font-mono text-xs text-white placeholder-purple-300/40 focus:border-[#C6F135] focus:outline-none"
               />
             </div>
 
@@ -854,15 +854,15 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
               </p>
             )}
 
-            <div className="flex flex-col items-stretch justify-between gap-4 border-t border-purple-500/15 pt-4 sm:flex-row sm:items-center">
-              <p className="text-xs text-purple-200/70">
+            <div className="flex flex-col items-stretch justify-between gap-4 border-t border-[#232B3D] pt-4 sm:flex-row sm:items-center">
+              <p className="text-xs text-[#9AA6BF]">
                 Ready to submit? Leads review applications and reply directly on{' '}
                 <strong className="text-emerald-300">WhatsApp</strong>.
               </p>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-6 text-sm font-bold text-white shadow-lg shadow-purple-950/50 transition hover:from-purple-500 hover:to-violet-500 disabled:opacity-50 sm:w-auto"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-6 text-sm font-bold text-white shadow-lg shadow-black/40 transition hover:from-purple-500 hover:to-violet-500 disabled:opacity-50 sm:w-auto"
               >
                 <Send className="h-4 w-4" />
                 <span>
@@ -875,7 +875,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
 
         {/* Desktop Right Sticky Summary & Quick Jump Sidebar (Uses Full Width Cleanly) */}
         <aside className="hidden space-y-4 lg:sticky lg:top-6 lg:col-span-4 lg:block">
-          <div className="space-y-4 rounded-3xl border border-purple-500/25 bg-[#0D061B] p-6">
+          <div className="space-y-4 rounded-3xl border border-[#232B3D] bg-[#141925] p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-white">
                 Application Summary
@@ -892,9 +892,9 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
               />
             </div>
 
-            <div className="space-y-3 border-t border-purple-500/15 pt-4 text-xs">
+            <div className="space-y-3 border-t border-[#232B3D] pt-4 text-xs">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/65">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#C6F135]/65">
                   CMS Login User ID
                 </p>
                 <p className="mt-0.5 truncate font-mono font-semibold text-white">
@@ -902,7 +902,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/65">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#C6F135]/65">
                   WhatsApp Delivery
                 </p>
                 <p className="mt-0.5 truncate font-mono font-semibold text-emerald-300">
@@ -910,7 +910,7 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/65">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#C6F135]/65">
                   Requested Role
                 </p>
                 <p className="mt-0.5 font-semibold text-white">
@@ -918,22 +918,22 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/65">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#C6F135]/65">
                   Games Coverage
                 </p>
-                <p className="mt-0.5 font-semibold text-purple-200">
+                <p className="mt-0.5 font-semibold text-[#E8ECF4]">
                   {selectedGameNames}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/65">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#C6F135]/65">
                   Edit Areas ({contributionFocus.length})
                 </p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {contributionFocus.map((f) => (
                     <span
                       key={f}
-                      className="rounded bg-purple-900/50 px-2 py-0.5 text-[10px] font-semibold capitalize text-purple-200"
+                      className="rounded bg-purple-900/50 px-2 py-0.5 text-[10px] font-semibold capitalize text-[#E8ECF4]"
                     >
                       {f}
                     </span>
@@ -942,31 +942,31 @@ export function ContributorPitchForm({ games }: { games: GameOption[] }) {
               </div>
             </div>
 
-            <div className="space-y-1.5 border-t border-purple-500/15 pt-4 text-xs">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/65">
+            <div className="space-y-1.5 border-t border-[#232B3D] pt-4 text-xs">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#C6F135]/65">
                 Jump to Section
               </p>
               <a
                 href="#pitch-identity"
-                className="block rounded-lg border border-purple-500/20 bg-[#080312] px-3 py-2 font-semibold text-purple-200 hover:border-purple-400 hover:text-white"
+                className="block rounded-lg border border-[#232B3D] bg-[#0B0E14] px-3 py-2 font-semibold text-[#E8ECF4] hover:border-[#C6F135] hover:text-white"
               >
                 1. Details &amp; WhatsApp
               </a>
               <a
                 href="#pitch-scope"
-                className="block rounded-lg border border-purple-500/20 bg-[#080312] px-3 py-2 font-semibold text-purple-200 hover:border-purple-400 hover:text-white"
+                className="block rounded-lg border border-[#232B3D] bg-[#0B0E14] px-3 py-2 font-semibold text-[#E8ECF4] hover:border-[#C6F135] hover:text-white"
               >
                 2. Scope &amp; Games
               </a>
               <a
                 href="#pitch-access"
-                className="block rounded-lg border border-purple-500/20 bg-[#080312] px-3 py-2 font-semibold text-purple-200 hover:border-purple-400 hover:text-white"
+                className="block rounded-lg border border-[#232B3D] bg-[#0B0E14] px-3 py-2 font-semibold text-[#E8ECF4] hover:border-[#C6F135] hover:text-white"
               >
                 3. Editorial Access Level
               </a>
               <a
                 href="#pitch-details"
-                className="block rounded-lg border border-purple-500/20 bg-[#080312] px-3 py-2 font-semibold text-purple-200 hover:border-purple-400 hover:text-white"
+                className="block rounded-lg border border-[#232B3D] bg-[#0B0E14] px-3 py-2 font-semibold text-[#E8ECF4] hover:border-[#C6F135] hover:text-white"
               >
                 4. Background &amp; Verification Proof
               </a>

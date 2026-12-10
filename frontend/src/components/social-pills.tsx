@@ -99,9 +99,10 @@ export function SocialPills({
           rel="noopener noreferrer"
           aria-label={label}
           title={label}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-950/40 transition hover:border-purple-400/60 hover:bg-purple-900/50"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#232B3D] bg-[#1C2333] px-3.5 py-1.5 text-xs font-medium text-[#E8ECF4] transition hover:border-[var(--game-accent,#C6F135)] hover:text-[var(--game-accent,#C6F135)]"
         >
-          <SocialPlatformIcon platform={key} className="h-4 w-4 shrink-0" />
+          <SocialPlatformIcon platform={key} className="h-3.5 w-3.5 shrink-0" />
+          <span>{label}</span>
         </a>
       ))}
     </div>

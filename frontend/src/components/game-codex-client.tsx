@@ -74,19 +74,39 @@ export function GameCodexClient({
   gameShortName,
   categories,
   entries,
+  initialEntrySlug,
 }: {
   gameName: string
   gameShortName: string
   categories: PublicCodexCategory[]
   entries: PublicCodexEntry[]
+  initialEntrySlug?: string
 }) {
+  const initialEntry = initialEntrySlug
+    ? entries.find((e) => e.slug === initialEntrySlug) ?? null
+    : null
   const [selectedCatId, setSelectedCatId] = useState<string>(
-    categories[0]?.id ?? 'all'
+    initialEntry?.categoryId ?? categories[0]?.id ?? 'all'
   )
   const [search, setSearch] = useState('')
   const [subCategory, setSubCategory] = useState('all')
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
-  const [activeEntry, setActiveEntry] = useState<PublicCodexEntry | null>(null)
+  const [activeEntry, setActiveEntryState] = useState<PublicCodexEntry | null>(
+    initialEntry
+  )
+
+  function setActiveEntry(entry: PublicCodexEntry | null) {
+    setActiveEntryState(entry)
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href)
+      if (entry) {
+        url.searchParams.set('entry', entry.slug)
+      } else {
+        url.searchParams.delete('entry')
+      }
+      window.history.replaceState(null, '', url.toString())
+    }
+  }
 
   const categoryMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
@@ -147,12 +167,12 @@ export function GameCodexClient({
 
   if (categories.length === 0) {
     return (
-      <div className="rounded-2xl border border-purple-500/20 bg-[#0D061B] p-10 text-center">
-        <BookOpen className="mx-auto h-8 w-8 text-purple-400" />
+      <div className="rounded-2xl border border-[#232B3D] bg-[#141925] p-10 text-center">
+        <BookOpen className="mx-auto h-8 w-8 text-[var(--game-accent,#C6F135)]" />
         <h2 className="mt-3 font-display text-lg font-bold text-white">
           {gameShortName} Codex Coming Soon
         </h2>
-        <p className="mt-1 text-sm text-purple-200/70">
+        <p className="mt-1 text-sm text-[#9AA6BF]">
           Weapons, vehicles, utilities, and game encyclopedia data for {gameName} have not been published yet.
         </p>
       </div>
@@ -171,8 +191,8 @@ export function GameCodexClient({
           }}
           className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
             selectedCatId === 'all'
-              ? 'border-purple-400 bg-purple-600 text-white'
-              : 'border-purple-500/25 bg-[#0D061B] text-purple-200 hover:border-purple-400/50'
+              ? 'border-[var(--game-accent,#C6F135)] bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+              : 'border-[#232B3D] bg-[#141925] text-[#E8ECF4] hover:border-[#3A4763]'
           }`}
         >
           <span>All</span>
@@ -193,8 +213,8 @@ export function GameCodexClient({
               }}
               className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
                 active
-                  ? 'border-purple-400 bg-purple-600 text-white'
-                  : 'border-purple-500/25 bg-[#0D061B] text-purple-200 hover:border-purple-400/50'
+                  ? 'border-[var(--game-accent,#C6F135)] bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+                  : 'border-[#232B3D] bg-[#141925] text-[#E8ECF4] hover:border-[#3A4763]'
               }`}
             >
               <span
@@ -214,13 +234,13 @@ export function GameCodexClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-purple-300/60" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9AA6BF]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${gameShortName} ${activeCategory?.name.toLowerCase() ?? 'codex'}...`}
-              className="h-10 w-full rounded-xl border border-purple-500/25 bg-[#0D061B] pl-10 pr-3 text-xs text-white placeholder-purple-300/50"
+              className="h-10 w-full rounded-xl border border-[#232B3D] bg-[#141925] pl-10 pr-3 text-xs text-white placeholder-[#9AA6BF]"
             />
           </div>
 
@@ -228,7 +248,7 @@ export function GameCodexClient({
             <select
               value={subCategory}
               onChange={(e) => setSubCategory(e.target.value)}
-              className="h-10 rounded-xl border border-purple-500/25 bg-[#0D061B] px-3 text-xs text-purple-100"
+              className="h-10 rounded-xl border border-[#232B3D] bg-[#141925] px-3 text-xs text-[#E8ECF4]"
             >
               <option value="all">All Classes</option>
               {subCategories.map((sc) => (
@@ -240,14 +260,14 @@ export function GameCodexClient({
           )}
         </div>
 
-        <div className="inline-flex rounded-xl border border-purple-500/25 bg-[#0D061B] p-1">
+        <div className="inline-flex rounded-xl border border-[#232B3D] bg-[#141925] p-1">
           <button
             type="button"
             onClick={() => setViewMode('cards')}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               viewMode === 'cards'
-                ? 'bg-purple-600 text-white'
-                : 'text-purple-200/70 hover:text-white'
+                ? 'bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+                : 'text-[#9AA6BF] hover:text-white'
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -258,8 +278,8 @@ export function GameCodexClient({
             onClick={() => setViewMode('table')}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               viewMode === 'table'
-                ? 'bg-purple-600 text-white'
-                : 'text-purple-200/70 hover:text-white'
+                ? 'bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+                : 'text-[#9AA6BF] hover:text-white'
             }`}
           >
             <Table2 className="h-3.5 w-3.5" />
@@ -270,14 +290,14 @@ export function GameCodexClient({
 
       {/* Entries */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-purple-500/20 bg-[#0D061B] p-8 text-center text-sm text-purple-200/70">
+        <div className="rounded-2xl border border-[#232B3D] bg-[#141925] p-8 text-center text-sm text-[#9AA6BF]">
           No matching entries found in {gameShortName} Codex.
         </div>
       ) : viewMode === 'table' ? (
-        <div className="overflow-hidden rounded-2xl border border-purple-500/25 bg-[#0D061B]">
+        <div className="overflow-hidden rounded-2xl border border-[#232B3D] bg-[#141925]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-purple-500/20 bg-[#150B2B] text-[11px] font-bold uppercase tracking-wider text-purple-300">
+              <thead className="border-b border-[#232B3D] bg-[#1C2333] text-[11px] font-bold uppercase tracking-wider text-[var(--game-accent,#C6F135)]">
                 <tr>
                   <th className="px-4 py-3">Item</th>
                   <th className="px-3 py-3">Class</th>
@@ -293,36 +313,36 @@ export function GameCodexClient({
                   <th className="px-3 py-3">Tier / Spawn</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-purple-500/15">
+              <tbody className="divide-y divide-[#232B3D]">
                 {filtered.map((entry) => {
                   const cat = categoryMap.get(entry.categoryId)
                   return (
                     <tr
                       key={entry.id}
                       onClick={() => setActiveEntry(entry)}
-                      className="cursor-pointer transition hover:bg-[#150B2B]"
+                      className="cursor-pointer transition hover:bg-[#1C2333]"
                     >
                       <td className="px-4 py-3 font-semibold text-white">
                         {entry.name}
                       </td>
-                      <td className="px-3 py-3 text-purple-200/80">
+                      <td className="px-3 py-3 text-[#9AA6BF]">
                         {entry.subCategory || '—'}
                       </td>
                       {activeCategory ? (
                         tableFields.map((f) => (
                           <td
                             key={f.key}
-                            className="px-3 py-3 font-mono text-[11px] text-purple-100"
+                            className="px-3 py-3 font-mono text-[11px] text-[#E8ECF4]"
                           >
                             {formatAttr(entry.attributes?.[f.key], f)}
                           </td>
                         ))
                       ) : (
-                        <td className="px-3 py-3 text-purple-300">
+                        <td className="px-3 py-3 text-[var(--game-accent,#C6F135)]">
                           {cat?.name ?? '—'}
                         </td>
                       )}
-                      <td className="px-3 py-3 text-purple-200/80">
+                      <td className="px-3 py-3 text-[#9AA6BF]">
                         {entry.rarityOrTier || '—'}
                       </td>
                     </tr>
@@ -348,7 +368,7 @@ export function GameCodexClient({
                 key={entry.id}
                 type="button"
                 onClick={() => setActiveEntry(entry)}
-                className="flex flex-col justify-between rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5 text-left transition hover:border-purple-400/60 hover:bg-[#120826]"
+                className="flex flex-col justify-between rounded-2xl border border-[#232B3D] bg-[#141925] p-5 text-left transition hover:border-[#3A4763] hover:bg-[#120826]"
               >
                 <div className="w-full">
                   <div className="flex items-start justify-between gap-3">
@@ -357,7 +377,7 @@ export function GameCodexClient({
                         <img
                           src={entry.imageUrl}
                           alt={entry.name}
-                          className="h-12 w-12 shrink-0 rounded-xl border border-purple-500/25 bg-[#090414] object-cover"
+                          className="h-12 w-12 shrink-0 rounded-xl border border-[#232B3D] bg-[#090414] object-cover"
                         />
                       )}
                       <div>
@@ -366,12 +386,12 @@ export function GameCodexClient({
                         </h3>
                         <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase">
                           {entry.subCategory && (
-                            <span className="rounded bg-purple-600/25 px-2 py-0.5 text-purple-200">
+                            <span className="rounded bg-[#1C2333] px-2 py-0.5 text-[#E8ECF4]">
                               {entry.subCategory}
                             </span>
                           )}
                           {entry.rarityOrTier && (
-                            <span className="rounded bg-white/5 px-2 py-0.5 text-purple-200/80">
+                            <span className="rounded bg-white/5 px-2 py-0.5 text-[#9AA6BF]">
                               {entry.rarityOrTier}
                             </span>
                           )}
@@ -384,16 +404,16 @@ export function GameCodexClient({
                   </div>
 
                   {entry.summary && (
-                    <p className="mt-2.5 line-clamp-2 text-xs text-purple-200/75">
+                    <p className="mt-2.5 line-clamp-2 text-xs text-[#E8ECF4]/75">
                       {entry.summary}
                     </p>
                   )}
 
                   {topFields.length > 0 && (
-                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-purple-500/15 bg-[#090414] p-3">
+                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-[#232B3D] bg-[#090414] p-3">
                       {topFields.map((f) => (
                         <div key={f.key}>
-                          <p className="text-[10px] font-bold uppercase text-purple-300/60">
+                          <p className="text-[10px] font-bold uppercase text-[#9AA6BF]">
                             {f.label}
                           </p>
                           <p className="truncate font-mono text-xs font-bold text-white">
@@ -410,7 +430,7 @@ export function GameCodexClient({
                     {entry.requirements.slice(0, 3).map((r, i) => (
                       <span
                         key={i}
-                        className="rounded border border-purple-500/20 bg-[#150B2B] px-2 py-0.5 text-[10px] text-purple-200"
+                        className="rounded border border-[#232B3D] bg-[#1C2333] px-2 py-0.5 text-[10px] text-[#E8ECF4]"
                       >
                         {r.relation}: <strong>{r.item}</strong>
                       </span>
@@ -433,17 +453,17 @@ export function GameCodexClient({
             className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-purple-500/35 bg-[#0E071D] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-purple-500/20 pb-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[#232B3D] pb-4">
               <div className="flex items-center gap-4">
                 {activeEntry.imageUrl && (
                   <img
                     src={activeEntry.imageUrl}
                     alt={activeEntry.name}
-                    className="h-16 w-16 rounded-xl border border-purple-500/30 bg-[#090414] object-cover"
+                    className="h-16 w-16 rounded-xl border border-[#2A3142] bg-[#090414] object-cover"
                   />
                 )}
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase text-purple-300">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase text-[var(--game-accent,#C6F135)]">
                     <span>
                       {categoryMap.get(activeEntry.categoryId)?.name ?? 'Item'}
                     </span>
@@ -451,7 +471,7 @@ export function GameCodexClient({
                       <span>· {activeEntry.subCategory}</span>
                     )}
                     {activeEntry.patchVersion && (
-                      <span className="rounded bg-purple-600/30 px-2 py-0.5 text-[10px] text-purple-100">
+                      <span className="rounded bg-[#1C2333] px-2 py-0.5 text-[10px] text-[#E8ECF4]">
                         {activeEntry.patchVersion}
                       </span>
                     )}
@@ -460,7 +480,7 @@ export function GameCodexClient({
                     {activeEntry.name}
                   </h2>
                   {activeEntry.summary && (
-                    <p className="mt-1 text-xs text-purple-200/80">
+                    <p className="mt-1 text-xs text-[#9AA6BF]">
                       {activeEntry.summary}
                     </p>
                   )}
@@ -469,7 +489,7 @@ export function GameCodexClient({
               <button
                 type="button"
                 onClick={() => setActiveEntry(null)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-purple-500/30 bg-[#150B2B] text-purple-200 hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#2A3142] bg-[#1C2333] text-[#E8ECF4] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -494,16 +514,16 @@ export function GameCodexClient({
                 }
                 return (
                   <div>
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--game-accent,#C6F135)]">
                       Specifications
                     </h3>
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                       {populated.map((f) => (
                         <div
                           key={f.key}
-                          className="rounded-xl border border-purple-500/20 bg-[#090414] p-3"
+                          className="rounded-xl border border-[#232B3D] bg-[#090414] p-3"
                         >
-                          <p className="text-[10px] font-bold uppercase text-purple-300/65">
+                          <p className="text-[10px] font-bold uppercase text-[var(--game-accent,#C6F135)]/65">
                             {f.label}
                           </p>
                           <p className="mt-0.5 font-mono text-xs font-bold text-white">
@@ -514,9 +534,9 @@ export function GameCodexClient({
                       {activeEntry.extraSpecs.map((spec, idx) => (
                         <div
                           key={idx}
-                          className="rounded-xl border border-purple-500/20 bg-[#090414] p-3"
+                          className="rounded-xl border border-[#232B3D] bg-[#090414] p-3"
                         >
-                          <p className="text-[10px] font-bold uppercase text-purple-300/65">
+                          <p className="text-[10px] font-bold uppercase text-[var(--game-accent,#C6F135)]/65">
                             {spec.label}
                           </p>
                           <p className="mt-0.5 font-mono text-xs font-bold text-white">
@@ -532,21 +552,21 @@ export function GameCodexClient({
               {/* Requirements */}
               {activeEntry.requirements.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--game-accent,#C6F135)]">
                     Requirements &amp; Compatibility
                   </h3>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {activeEntry.requirements.map((req, i) => (
                       <div
                         key={i}
-                        className="rounded-xl border border-purple-500/20 bg-[#090414] px-3.5 py-2.5 text-xs"
+                        className="rounded-xl border border-[#232B3D] bg-[#090414] px-3.5 py-2.5 text-xs"
                       >
-                        <p className="text-[10px] font-bold uppercase text-purple-300/70">
+                        <p className="text-[10px] font-bold uppercase text-[var(--game-accent,#C6F135)]/70">
                           {req.relation}
                         </p>
                         <p className="font-semibold text-white">{req.item}</p>
                         {req.detail && (
-                          <p className="mt-0.5 text-[11px] text-purple-200/70">
+                          <p className="mt-0.5 text-[11px] text-[#9AA6BF]">
                             {req.detail}
                           </p>
                         )}
@@ -566,12 +586,12 @@ export function GameCodexClient({
                 const firstHeader = cat?.variantColumns?.[0] || 'Variant'
                 return (
                   <div>
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--game-accent,#C6F135)]">
                       Breakdown
                     </h3>
-                    <div className="overflow-x-auto rounded-xl border border-purple-500/20">
+                    <div className="overflow-x-auto rounded-xl border border-[#232B3D]">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-purple-500/20 bg-[#150B2B] text-[10px] font-bold uppercase text-purple-300">
+                        <thead className="border-b border-[#232B3D] bg-[#1C2333] text-[10px] font-bold uppercase text-[var(--game-accent,#C6F135)]">
                           <tr>
                             <th className="px-3 py-2">{firstHeader}</th>
                             {cols.map((col) => (
@@ -581,7 +601,7 @@ export function GameCodexClient({
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-purple-500/15 bg-[#090414]">
+                        <tbody className="divide-y divide-[#232B3D] bg-[#090414]">
                           {activeEntry.variants.map((row, idx) => (
                             <tr key={idx}>
                               <td className="px-3 py-2 font-semibold text-white">
@@ -590,7 +610,7 @@ export function GameCodexClient({
                               {cols.map((col) => (
                                 <td
                                   key={col}
-                                  className="px-3 py-2 font-mono text-purple-100"
+                                  className="px-3 py-2 font-mono text-[#E8ECF4]"
                                 >
                                   {row.values?.[col] || '—'}
                                 </td>
@@ -607,10 +627,10 @@ export function GameCodexClient({
               {/* Notes */}
               {activeEntry.descriptionMarkdown && (
                 <div>
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--game-accent,#C6F135)]">
                     Mechanics &amp; Notes
                   </h3>
-                  <div className="whitespace-pre-wrap rounded-xl border border-purple-500/20 bg-[#090414] p-4 text-xs leading-relaxed text-purple-100/90">
+                  <div className="whitespace-pre-wrap rounded-xl border border-[#232B3D] bg-[#090414] p-4 text-xs leading-relaxed text-[#E8ECF4]/90">
                     {activeEntry.descriptionMarkdown}
                   </div>
                 </div>
@@ -627,7 +647,7 @@ export function GameCodexClient({
                     href={activeEntry.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300 hover:text-white"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--game-accent,#C6F135)] hover:text-white"
                   >
                     <span>View Reference Source</span>
                     <ExternalLink className="h-3.5 w-3.5" />

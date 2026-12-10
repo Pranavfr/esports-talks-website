@@ -89,74 +89,84 @@ export async function getPublicShellData(): Promise<PublicShellData> {
     }
   }
 
-  const db = getDb()
-  const [settingsRows, navRows, gameRows] = await Promise.all([
-    db.select().from(siteSettings).where(eq(siteSettings.id, 'default')).limit(1),
-    db
-      .select()
-      .from(navigationItems)
-      .where(eq(navigationItems.isVisible, true))
-      .orderBy(asc(navigationItems.sortOrder)),
-    db
-      .select()
-      .from(games)
-      .where(eq(games.isActive, true))
-      .orderBy(asc(games.sortOrder)),
-  ])
+  try {
+    const db = getDb()
+    const [settingsRows, navRows, gameRows] = await Promise.all([
+      db.select().from(siteSettings).where(eq(siteSettings.id, 'default')).limit(1),
+      db
+        .select()
+        .from(navigationItems)
+        .where(eq(navigationItems.isVisible, true))
+        .orderBy(asc(navigationItems.sortOrder)),
+      db
+        .select()
+        .from(games)
+        .where(eq(games.isActive, true))
+        .orderBy(asc(games.sortOrder)),
+    ])
 
-  const s = settingsRows[0]
-  return {
-    settings: s
-      ? {
-          id: s.id,
-          siteName: s.siteName,
-          tagline: s.tagline,
-          announcementText: s.announcementText,
-          announcementUrl: s.announcementUrl,
-          announcementActive: s.announcementActive,
-          logoUrl: s.logoUrl,
-          heroHeadline: s.heroHeadline,
-          heroSubheadline: s.heroSubheadline,
-          heroBannerUrl: s.heroBannerUrl,
-          defaultRegion: s.defaultRegion,
-          primaryColor: s.primaryColor,
-          socials: s.socials,
-          footerColumns: s.footerColumns,
-        }
-      : EMPTY_SITE_SETTINGS,
-    navItems: navRows.map((n) => ({
-      id: n.id,
-      label: n.label,
-      href: n.href,
-      location: (n.location === 'footer' ? 'footer' : 'header') as
-        | 'header'
-        | 'footer',
-      badgeText: n.badgeText,
-      sortOrder: n.sortOrder,
-      isVisible: n.isVisible,
-      openInNewTab: n.openInNewTab,
-    })),
-    games: gameRows.map((g) => ({
-      id: g.id,
-      slug: g.slug,
-      name: g.name,
-      shortName: g.shortName,
-      description: g.description ?? null,
-      engineType: normalizeGameEngine(g.engineType),
-      regionFocus:
-        g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
-          ? g.regionFocus
-          : 'IN',
-      accentColor: g.accentColor,
-      logoUrl: g.logoUrl ?? null,
-      bannerUrl: g.bannerUrl ?? null,
-      galleryUrls: g.galleryUrls ?? [],
-      rolesSchema: g.rolesSchema ?? [],
-      mapPool: g.mapPool ?? [],
-      sortOrder: g.sortOrder,
-      isActive: g.isActive,
-    })),
-    storageMode: 'postgres',
+    const s = settingsRows[0]
+    return {
+      settings: s
+        ? {
+            id: s.id,
+            siteName: s.siteName,
+            tagline: s.tagline,
+            announcementText: s.announcementText,
+            announcementUrl: s.announcementUrl,
+            announcementActive: s.announcementActive,
+            logoUrl: s.logoUrl,
+            heroHeadline: s.heroHeadline,
+            heroSubheadline: s.heroSubheadline,
+            heroBannerUrl: s.heroBannerUrl,
+            defaultRegion: s.defaultRegion,
+            primaryColor: s.primaryColor,
+            socials: s.socials,
+            footerColumns: s.footerColumns,
+          }
+        : EMPTY_SITE_SETTINGS,
+      navItems: navRows.map((n) => ({
+        id: n.id,
+        label: n.label,
+        href: n.href,
+        location: (n.location === 'footer' ? 'footer' : 'header') as
+          | 'header'
+          | 'footer',
+        badgeText: n.badgeText,
+        sortOrder: n.sortOrder,
+        isVisible: n.isVisible,
+        openInNewTab: n.openInNewTab,
+      })),
+      games: gameRows.map((g) => ({
+        id: g.id,
+        slug: g.slug,
+        name: g.name,
+        shortName: g.shortName,
+        description: g.description ?? null,
+        engineType: normalizeGameEngine(g.engineType),
+        regionFocus:
+          g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
+            ? g.regionFocus
+            : 'IN',
+        accentColor: g.accentColor,
+        logoUrl: g.logoUrl ?? null,
+        bannerUrl: g.bannerUrl ?? null,
+        galleryUrls: g.galleryUrls ?? [],
+        rolesSchema: g.rolesSchema ?? [],
+        mapPool: g.mapPool ?? [],
+        sortOrder: g.sortOrder,
+        isActive: g.isActive,
+      })),
+      storageMode: 'postgres',
+    }
+  } catch (err) {
+    console.error('[getPublicShellData] database query failed:', err)
+    return {
+      settings: EMPTY_SITE_SETTINGS,
+      navItems: [],
+      games: [],
+      storageMode: 'unconfigured',
+    }
   }
 }
 
@@ -322,19 +332,35 @@ export async function getTeamsList(gameSlug?: string): Promise<TeamData[]> {
 export async function getPlayersList(gameSlug?: string): Promise<PlayerData[]> {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const [pRows, gRows, tRows] = await Promise.all([
+  const gRows = await db.select().from(games)
+  const targetGame = gameSlug
+    ? gRows.find((g) => g.slug === gameSlug)
+    : undefined
+  if (gameSlug && !targetGame) return []
+
+  const [pRows, tRows] = await Promise.all([
     db
       .select()
       .from(players)
-      .where(isNull(players.archivedAt))
+      .where(
+        targetGame
+          ? and(isNull(players.archivedAt), eq(players.gameId, targetGame.id))
+          : isNull(players.archivedAt)
+      )
       .orderBy(desc(players.totalElims)),
-    db.select().from(games),
-    db.select().from(teams).where(isNull(teams.archivedAt)),
+    db
+      .select()
+      .from(teams)
+      .where(
+        targetGame
+          ? and(isNull(teams.archivedAt), eq(teams.gameId, targetGame.id))
+          : isNull(teams.archivedAt)
+      ),
   ])
   if (pRows.length === 0) return []
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const teamMap = new Map(tRows.map((t) => [t.id, t]))
-  const mapped = pRows.map((p) => {
+  return pRows.map((p) => {
     const team = p.currentTeamId ? teamMap.get(p.currentTeamId) : undefined
     return {
       id: p.id,
@@ -355,7 +381,6 @@ export async function getPlayersList(gameSlug?: string): Promise<PlayerData[]> {
       gearConfig: p.gearConfig,
     }
   })
-  return gameSlug ? mapped.filter((p) => p.gameSlug === gameSlug) : mapped
 }
 
 export async function getTransfersList(
@@ -1083,6 +1108,7 @@ export async function getPublicTournamentDetail(
         teamName: tm?.name ?? 'Team',
         teamTag: tm?.tag ?? 'TM',
         teamSlug: tm?.slug ?? '',
+        teamLogoUrl: tm?.logoUrl ?? o?.logoUrl ?? null,
         orgSlug: o?.slug ?? null,
         seedType: p.seedType,
         finalPlacement: p.finalPlacement,
@@ -1098,6 +1124,7 @@ export async function getPublicTournamentDetail(
         playerId: s.playerId,
         playerIgn: pl?.ign ?? 'Player',
         playerSlug: pl?.slug ?? '',
+        playerPhotoUrl: pl?.photoUrl ?? null,
         teamTag: tm?.tag ?? null,
         matchesPlayed: s.matchesPlayed,
         elims: s.elims,

@@ -1,9 +1,38 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Calendar, Clock, Sparkles, Tag, User } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { ArrowLeft, Calendar, Tag, User } from 'lucide-react'
 import { getArticleBySlug, getPublishedArticles } from '@esportstalks/backend'
+import { Media } from '@/components/ui/media'
+import { Breadcrumbs, Card, Chip, SectionHeader } from '@/components/ui/primitives'
+import { formatDate } from '@/lib/format'
 
 export const revalidate = 60
+export const dynamicParams = true
+
+export async function generateStaticParams() {
+  const articles = await getPublishedArticles()
+  return articles.slice(0, 20).map((a) => ({ slug: a.slug }))
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const article = await getArticleBySlug(slug)
+  if (!article) return { title: 'Article Not Found' }
+  return {
+    title: article.title,
+    description: article.excerpt || article.title,
+    openGraph: article.coverImageUrl
+      ? { images: [{ url: article.coverImageUrl }] }
+      : undefined,
+  }
+}
 
 export default async function ArticleDetailPage({
   params,
@@ -17,138 +46,124 @@ export default async function ArticleDetailPage({
   ])
   if (!article) notFound()
 
-  const wordCount = article.contentMarkdown.trim().split(/\s+/).filter(Boolean).length
-  const readMinutes = Math.max(1, Math.ceil(wordCount / 200))
   const related = allArticles
-    .filter((a) => a.slug !== article.slug)
+    .filter(
+      (a) =>
+        a.id !== article.id &&
+        (a.gameSlug === article.gameSlug || a.category === article.category)
+    )
     .slice(0, 3)
 
   return (
-    <article className="mx-auto max-w-4xl space-y-6">
-      <div>
+    <article className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Newsroom', href: '/news' },
+            { label: article.title },
+          ]}
+        />
         <Link
           href="/news"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300/80 transition hover:text-white"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#C6F135] hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>All news &amp; analysis</span>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Back to Newsroom</span>
         </Link>
       </div>
 
-      {/* Article Header Card */}
-      <header className="space-y-5 rounded-2xl border border-purple-500/25 bg-[#0E071D] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
-          <span className="rounded bg-purple-600/30 px-2.5 py-0.5 text-purple-200">
-            {article.category}
-          </span>
+      {/* Article Header */}
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone="accent">{article.category}</Chip>
           {article.gameSlug && (
-            <Link
-              href={`/${article.gameSlug}`}
-              className="rounded bg-white/5 px-2.5 py-0.5 font-mono text-purple-200 transition hover:bg-white/10 hover:text-white"
-            >
+            <Chip href={`/${article.gameSlug}`}>
               {article.gameSlug.toUpperCase()}
-            </Link>
-          )}
-          {article.isEditorsPick && (
-            <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2.5 py-0.5 text-amber-300">
-              <Sparkles className="h-3 w-3" />
-              Editor&apos;s Pick
-            </span>
+            </Chip>
           )}
         </div>
 
-        <h1 className="font-display text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+        <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-[#E8ECF4] sm:text-4xl lg:text-5xl">
           {article.title}
         </h1>
 
         {article.excerpt && (
-          <p className="text-base leading-relaxed text-purple-100/80">
+          <p className="max-w-3xl text-base leading-relaxed text-[#9AA6BF]">
             {article.excerpt}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-purple-500/20 pt-4 text-xs text-purple-200/75">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-[#9AA6BF]">
           <span className="inline-flex items-center gap-1.5">
-            <User className="h-3.5 w-3.5 text-purple-400" />
-            By <strong className="text-white">{article.authorName}</strong>
+            <User className="h-3.5 w-3.5 text-[#C6F135]" aria-hidden="true" />
+            <span>{article.authorName || 'Esports Talks Editorial'}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 font-mono">
-            <Calendar className="h-3.5 w-3.5 text-purple-400" />
-            {new Date(article.publishedAt).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })}
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-mono">
-            <Clock className="h-3.5 w-3.5 text-purple-400" />
-            {readMinutes} min read
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 text-[#C6F135]" aria-hidden="true" />
+            <span>{formatDate(article.publishedAt)}</span>
           </span>
         </div>
       </header>
 
       {/* Cover Image */}
       {article.coverImageUrl && (
-        <div className="overflow-hidden rounded-2xl border border-purple-500/25 bg-[#090414]">
-          <img
-            src={article.coverImageUrl}
-            alt={article.title}
-            className="max-h-[480px] w-full object-cover"
-          />
-        </div>
+        <Media
+          src={article.coverImageUrl}
+          alt={article.title}
+          slug={article.slug}
+          variant="cover"
+          className="aspect-[16/9] w-full max-h-[520px]"
+          sizes="(max-width: 1280px) 100vw, 1280px"
+          priority
+        />
       )}
 
-      {/* Article Body */}
-      <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-6 text-sm leading-7 text-purple-100/90 whitespace-pre-line sm:p-8 sm:text-base sm:leading-8">
-        {article.contentMarkdown}
-      </div>
-
-      {/* Tags */}
-      {article.tags && article.tags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-purple-300/70">
-            <Tag className="h-3 w-3 text-purple-400" />
-            Tags:
-          </span>
-          {article.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full border border-purple-500/25 bg-[#150B2B] px-3 py-1 text-xs font-semibold text-purple-200"
-            >
-              #{tag}
-            </span>
-          ))}
+      {/* Markdown Body */}
+      <Card className="p-6 sm:p-10">
+        <div className="prose prose-invert max-w-none space-y-4 text-[15px] leading-relaxed text-[#E8ECF4] [&_a]:text-[#C6F135] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[#C6F135] [&_blockquote]:pl-4 [&_blockquote]:text-[#9AA6BF] [&_code]:rounded [&_code]:bg-[#1C2333] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-xs [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-5 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-[#232B3D] [&_td]:p-2.5 [&_th]:border [&_th]:border-[#232B3D] [&_th]:bg-[#1C2333] [&_th]:p-2.5 [&_ul]:list-disc">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            {article.contentMarkdown || article.excerpt || ''}
+          </ReactMarkdown>
         </div>
-      )}
 
-      {/* More Stories */}
+        {/* Tags */}
+        {article.tags && article.tags.length > 0 && (
+          <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-[#232B3D] pt-5">
+            <Tag className="h-4 w-4 text-[#9AA6BF]" aria-hidden="true" />
+            {article.tags.map((tag) => (
+              <Chip key={tag}>#{tag}</Chip>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Related Articles */}
       {related.length > 0 && (
-        <section className="space-y-4 border-t border-purple-500/20 pt-6">
-          <h2 className="font-display text-lg font-bold text-white">
-            More Stories
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {related.map((r) => (
-              <Link
-                key={r.id}
-                href={`/news/${r.slug}`}
-                className="group overflow-hidden rounded-2xl border border-purple-500/20 bg-[#0D061B] transition hover:border-purple-400/60"
-              >
-                {r.coverImageUrl && (
-                  <img
-                    src={r.coverImageUrl}
-                    alt={r.title}
-                    className="h-28 w-full border-b border-purple-500/15 object-cover"
+        <section className="space-y-4">
+          <SectionHeader title="Related Stories" href="/news" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {related.map((item) => (
+              <Link key={item.id} href={`/news/${item.slug}`} className="group">
+                <Card hover className="flex h-full flex-col overflow-hidden">
+                  <Media
+                    src={item.coverImageUrl}
+                    alt={item.title}
+                    slug={item.slug}
+                    fallbackText={item.category}
+                    variant="cover"
+                    className="aspect-[16/9] w-full rounded-none"
+                    sizes="(max-width: 768px) 100vw, 33vw"
                   />
-                )}
-                <div className="p-4">
-                  <span className="text-[10px] font-bold uppercase text-purple-400">
-                    {r.category}
-                  </span>
-                  <h3 className="mt-1 line-clamp-2 font-display text-sm font-bold text-white group-hover:text-purple-300">
-                    {r.title}
-                  </h3>
-                </div>
+                  <div className="p-4">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#C6F135]">
+                      {item.category}
+                    </span>
+                    <h3 className="mt-1 line-clamp-2 font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
+                      {item.title}
+                    </h3>
+                  </div>
+                </Card>
               </Link>
             ))}
           </div>

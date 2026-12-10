@@ -319,30 +319,100 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
           </button>
         }
       >
-        {inspectLog && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <p className="mb-1.5 text-[11px] font-bold uppercase text-[#FCA5A5]">
-                Before Change
-              </p>
-              <pre className="max-h-80 overflow-auto rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 font-mono text-[11px] text-[#F4F1FA]">
-                {inspectLog.beforeData
-                  ? JSON.stringify(inspectLog.beforeData, null, 2)
-                  : 'null (New Record)'}
-              </pre>
+        {inspectLog && (() => {
+          const beforeObj =
+            (inspectLog.beforeData as Record<string, unknown> | null) ?? {}
+          const rawAfter =
+            (inspectLog.afterData as Record<string, unknown> | null) ?? {}
+          const afterObj =
+            rawAfter.payload &&
+            typeof rawAfter.payload === 'object' &&
+            !Array.isArray(rawAfter.payload)
+              ? {
+                  ...rawAfter,
+                  ...(rawAfter.payload as Record<string, unknown>),
+                }
+              : rawAfter
+
+          const allKeys = Array.from(
+            new Set([...Object.keys(beforeObj), ...Object.keys(afterObj)])
+          ).filter((k) => k !== 'payload')
+
+          const fmt = (v: unknown) => {
+            if (v === undefined || v === null || v === '') return '—'
+            if (typeof v === 'object') return JSON.stringify(v)
+            return String(v)
+          }
+
+          return (
+            <div className="space-y-4">
+              {allKeys.length > 0 && (
+                <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#0B0816]">
+                  <div className="border-b border-[#3B315E] bg-[#1A142D] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+                    Field Changes Summary
+                  </div>
+                  <div className="max-h-60 divide-y divide-[#3B315E]/60 overflow-y-auto text-xs">
+                    {allKeys.map((key) => {
+                      const bVal = fmt(beforeObj[key])
+                      const aVal = fmt(afterObj[key])
+                      const changed = bVal !== aVal
+                      return (
+                        <div
+                          key={key}
+                          className="grid grid-cols-1 gap-2 px-4 py-2 sm:grid-cols-12"
+                        >
+                          <span className="font-semibold text-[#C4B5FD] sm:col-span-3">
+                            {key}
+                          </span>
+                          <span className="break-all text-[#FCA5A5]/80 sm:col-span-4">
+                            {bVal}
+                          </span>
+                          <span
+                            className={`break-all sm:col-span-5 ${
+                              changed
+                                ? 'font-semibold text-[#6EE7B7]'
+                                : 'text-[#A79EC2]'
+                            }`}
+                          >
+                            {aVal}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <details className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-3">
+                <summary className="cursor-pointer text-[11px] font-semibold text-[#A79EC2] hover:text-[#F4F1FA]">
+                  View Raw Before / After JSON
+                </summary>
+                <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-bold uppercase text-[#FCA5A5]">
+                      Before Change
+                    </p>
+                    <pre className="max-h-64 overflow-auto rounded-lg border border-[#3B315E] bg-[#130F21] p-3 font-mono text-[11px] text-[#F4F1FA]">
+                      {inspectLog.beforeData
+                        ? JSON.stringify(inspectLog.beforeData, null, 2)
+                        : 'null (New Record)'}
+                    </pre>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-bold uppercase text-[#6EE7B7]">
+                      After Change
+                    </p>
+                    <pre className="max-h-64 overflow-auto rounded-lg border border-[#3B315E] bg-[#130F21] p-3 font-mono text-[11px] text-[#F4F1FA]">
+                      {inspectLog.afterData
+                        ? JSON.stringify(inspectLog.afterData, null, 2)
+                        : 'null (Deleted)'}
+                    </pre>
+                  </div>
+                </div>
+              </details>
             </div>
-            <div>
-              <p className="mb-1.5 text-[11px] font-bold uppercase text-[#6EE7B7]">
-                After Change
-              </p>
-              <pre className="max-h-80 overflow-auto rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 font-mono text-[11px] text-[#F4F1FA]">
-                {inspectLog.afterData
-                  ? JSON.stringify(inspectLog.afterData, null, 2)
-                  : 'null (Deleted)'}
-              </pre>
-            </div>
-          </div>
-        )}
+          )
+        })()}
       </ModalDialog>
     </div>
   )

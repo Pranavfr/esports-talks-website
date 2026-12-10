@@ -132,6 +132,8 @@ async function queueReviewSubmission(params: {
       entityType: params.entityType,
       entityId: params.entityId ?? null,
       action: params.action,
+      sourceUrl: params.sourceUrl ?? null,
+      payload: params.payload,
     },
   })
 

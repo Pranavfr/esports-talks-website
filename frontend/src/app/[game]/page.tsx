@@ -1,26 +1,16 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { ArrowRight } from 'lucide-react'
 import {
-  ArrowLeftRight,
-  ChevronRight,
-  Gamepad2,
-  Map as MapIcon,
-  Newspaper,
-  Shield,
-  Trophy,
-  Users,
-} from 'lucide-react'
-import {
-  getGameEngineMeta,
-  getPublicShellData,
-  getTournamentsList,
-  getTeamRankings,
-  getTransfersList,
-  getPublishedArticles,
-  getTeamsList,
   getPlayersList,
+  getPublishedArticles,
+  getTeamRankings,
+  getTeamsList,
+  getTournamentsList,
+  getTransfersList,
 } from '@esportstalks/backend'
-import { PhotoGallerySection } from '@/components/photo-gallery-section'
+import { Media } from '@/components/ui/media'
+import { Card, EmptyState, SectionHeader } from '@/components/ui/primitives'
+import { formatDate, formatNumber, formatPrizePool } from '@/lib/format'
 
 export const revalidate = 60
 
@@ -29,378 +19,295 @@ export default async function GameOverviewPage({
 }: {
   params: Promise<{ game: string }>
 }) {
-  const { game } = await params
-  const [shell, tournaments, rankings, transfers, articles, teams, players] =
+  const { game: gameSlug } = await params
+
+  const [tournaments, rankings, articles, transfers, teams, players] =
     await Promise.all([
-      getPublicShellData(),
-      getTournamentsList(game),
-      getTeamRankings(game),
-      getTransfersList(game),
-      getPublishedArticles(game),
-      getTeamsList(game),
-      getPlayersList(game),
+      getTournamentsList(gameSlug),
+      getTeamRankings(gameSlug),
+      getPublishedArticles(gameSlug),
+      getTransfersList(gameSlug),
+      getTeamsList(gameSlug),
+      getPlayersList(gameSlug),
     ])
 
-  const gameInfo = shell.games.find((g) => g.slug === game)
-  if (!gameInfo) notFound()
+  const teamLogoMap = new Map(teams.map((t) => [t.id, t.logoUrl]))
+  const playerPhotoMap = new Map(players.map((p) => [p.slug, p.photoUrl]))
 
-  const subLinks = [
-    { label: 'Tournaments', href: `/${game}/tournaments` },
-    { label: 'Rankings', href: `/${game}/rankings` },
-    { label: 'Teams', href: `/${game}/teams` },
-    { label: 'Players', href: `/${game}/players` },
-    { label: 'Transfers', href: `/${game}/transfers` },
-    { label: 'Codex / Wiki', href: `/${game}/codex` },
-    { label: 'Compare', href: `/${game}/compare` },
+  const quickTiles = [
+    { label: 'Tournaments', href: `/${gameSlug}/tournaments` },
+    { label: 'Power rankings', href: `/${gameSlug}/rankings` },
+    { label: 'Codex', href: `/${gameSlug}/codex` },
+    { label: 'Compare players', href: `/${gameSlug}/compare` },
   ]
 
-  const roles = gameInfo.rolesSchema ?? []
-  const maps = gameInfo.mapPool ?? []
+  const featuredTournaments = tournaments.slice(0, 3)
+  const topRankings = rankings.slice(0, 5)
+  const latestNews = articles.slice(0, 3)
+  const recentTransfers = transfers.slice(0, 5)
 
   return (
-    <div className="space-y-6">
-      {/* Game Hero Poster & Info Banner */}
-      <section
-        className="relative overflow-hidden rounded-2xl border border-purple-500/25 bg-[#0E071D]"
-        style={{
-          backgroundImage: gameInfo.bannerUrl
-            ? undefined
-            : 'repeating-linear-gradient(-45deg, rgba(168,85,247,0.035) 0px, rgba(168,85,247,0.035) 1px, transparent 1px, transparent 10px)',
-        }}
-      >
-        {gameInfo.bannerUrl && (
-          <div className="relative h-44 w-full overflow-hidden border-b border-purple-500/20 sm:h-56">
-            <img
-              src={gameInfo.bannerUrl}
-              alt={`${gameInfo.name} poster`}
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0E071D] via-[#0E071D]/45 to-transparent" />
-          </div>
-        )}
-
-        <div className="relative p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            {gameInfo.logoUrl ? (
-              <img
-                src={gameInfo.logoUrl}
-                alt={gameInfo.name}
-                className="h-20 w-20 shrink-0 rounded-2xl border border-purple-400/35 bg-[#090414] object-cover shadow-lg shadow-purple-950/60 sm:h-24 sm:w-24"
+    <div className="space-y-8">
+      {/* 4 Quick-link Row Buttons */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {quickTiles.map((tile) => (
+          <Link key={tile.href} href={tile.href} className="group block">
+            <Card
+              hover
+              className="flex min-h-[52px] items-center justify-between px-4 py-3"
+            >
+              <span className="font-display text-sm font-semibold text-[#E8ECF4] group-hover:text-[var(--game-accent,#C6F135)]">
+                {tile.label}
+              </span>
+              <ArrowRight
+                className="h-4 w-4 text-[#9AA6BF] transition group-hover:translate-x-0.5 group-hover:text-[var(--game-accent,#C6F135)]"
+                aria-hidden="true"
               />
-            ) : (
-              <div
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 bg-[#150B2B] font-display text-xl font-black text-white shadow-lg sm:h-24 sm:w-24"
-                style={{ borderColor: gameInfo.accentColor }}
-              >
-                {gameInfo.shortName}
-              </div>
-            )}
-
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest">
-                <span className="inline-flex items-center gap-1.5 rounded bg-purple-600/30 px-2.5 py-0.5 text-purple-200">
-                  <Gamepad2 className="h-3 w-3" />
-                  {gameInfo.shortName}
-                </span>
-                <span className="text-purple-300/80">
-                  {getGameEngineMeta(gameInfo.engineType).shortLabel}
-                </span>
-                <span className="rounded bg-white/5 px-2 py-0.5 text-purple-200/80">
-                  {gameInfo.regionFocus === 'IN'
-                    ? 'India Focus'
-                    : gameInfo.regionFocus === 'GLOBAL'
-                      ? 'Global'
-                      : 'India & Global'}
-                </span>
-              </div>
-
-              <h1 className="font-display text-3xl font-black tracking-tight text-white sm:text-5xl">
-                {gameInfo.name}
-              </h1>
-
-              {gameInfo.description && (
-                <p className="max-w-3xl text-sm leading-relaxed text-purple-100/80">
-                  {gameInfo.description}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                {subLinks.map((tab) => (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className="inline-flex items-center gap-1 rounded-full border border-purple-500/25 bg-[#150B2B] px-3.5 py-1.5 text-xs font-semibold text-purple-100 transition hover:border-purple-400/60 hover:bg-purple-600 hover:text-white"
-                  >
-                    <span>{tab.label}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Stats + Roles + Maps Strip */}
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-purple-500/20 pt-5 sm:grid-cols-4">
-            <div className="rounded-xl border border-purple-500/20 bg-[#090414] px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                Tournaments
-              </p>
-              <p className="mt-1 font-mono text-xl font-black text-white">
-                {tournaments.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-purple-500/20 bg-[#090414] px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                Tracked Teams
-              </p>
-              <p className="mt-1 font-mono text-xl font-black text-white">
-                {teams.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-purple-500/20 bg-[#090414] px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                Pro Players
-              </p>
-              <p className="mt-1 font-mono text-xl font-black text-white">
-                {players.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-purple-500/20 bg-[#090414] px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                News &amp; Stories
-              </p>
-              <p className="mt-1 font-mono text-xl font-black text-white">
-                {articles.length}
-              </p>
-            </div>
-          </div>
-
-          {(roles.length > 0 || maps.length > 0) && (
-            <div className="mt-4 grid grid-cols-1 gap-4 border-t border-purple-500/15 pt-4 sm:grid-cols-2">
-              {roles.length > 0 && (
-                <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-purple-300/70">
-                    <Users className="h-3 w-3 text-purple-400" />
-                    Competitive Roles
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {roles.map((r) => (
-                      <span
-                        key={r}
-                        className="rounded-lg border border-purple-500/20 bg-[#090414] px-2.5 py-1 text-[11px] font-semibold text-purple-200"
-                      >
-                        {r}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {maps.length > 0 && (
-                <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-purple-300/70">
-                    <MapIcon className="h-3 w-3 text-purple-400" />
-                    Competitive Map Pool
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {maps.map((m) => (
-                      <span
-                        key={m}
-                        className="rounded-lg border border-purple-500/20 bg-[#090414] px-2.5 py-1 text-[11px] font-semibold text-purple-200"
-                      >
-                        {m}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+            </Card>
+          </Link>
+        ))}
       </section>
 
-      {/* Main 2-Column Content */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Tournaments + Stories (8 cols) */}
-        <div className="space-y-6 lg:col-span-8">
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <Trophy className="h-4 w-4 text-purple-400" />
-                Tournaments
-              </h2>
-              <Link
-                href={`/${game}/tournaments`}
-                className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-300 hover:text-white"
-              >
-                All tournaments <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            {tournaments.length === 0 ? (
-              <div className="rounded-2xl border border-purple-500/20 bg-[#0D061B] p-6 text-sm text-purple-200/70">
-                No tournaments published for {gameInfo.shortName} yet.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {tournaments.map((t) => (
-                  <Link
-                    key={t.id}
-                    href={`/${game}/tournaments/${t.slug}`}
-                    className="block rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5 transition hover:border-purple-400/60 hover:bg-[#120826]"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold uppercase text-purple-300">
-                        {t.tier} · {t.organizer}
-                      </span>
-                      <span className="rounded-full bg-purple-600/30 px-2.5 py-0.5 text-[10px] font-bold uppercase text-purple-100">
-                        {t.status}
-                      </span>
-                    </div>
-                    <h3 className="mt-1.5 font-display text-lg font-bold text-white">
-                      {t.name}
-                    </h3>
-                    <p className="mt-1 font-mono text-xs text-purple-200/75">
-                      Prize Pool: ₹{t.prizePoolInr.toLocaleString('en-IN')} (≈ $
-                      {t.prizePoolUsd.toLocaleString('en-US')})
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <Newspaper className="h-4 w-4 text-purple-400" />
-                Latest Stories
-              </h2>
-              <Link
-                href="/news"
-                className="inline-flex items-center gap-0.5 text-xs font-semibold text-purple-300 hover:text-white"
-              >
-                Newsroom <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            {articles.length === 0 ? (
-              <div className="rounded-2xl border border-purple-500/20 bg-[#0D061B] p-6 text-sm text-purple-200/70">
-                No {gameInfo.shortName} articles published yet.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {articles.map((a) => (
-                  <Link
-                    key={a.id}
-                    href={`/news/${a.slug}`}
-                    className="flex flex-col justify-between rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 transition hover:border-purple-400/50 hover:bg-[#120826]"
-                  >
-                    <div>
-                      {a.coverImageUrl && (
-                        <img
-                          src={a.coverImageUrl}
-                          alt={a.title}
-                          className="mb-3 h-32 w-full rounded-xl border border-purple-500/20 object-cover"
-                        />
-                      )}
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">
-                        {a.category}
-                      </span>
-                      <h3 className="mt-1 font-display text-sm font-bold text-white">
-                        {a.title}
+      {/* Featured Tournaments */}
+      <section className="space-y-4">
+        <SectionHeader
+          title="Featured tournaments"
+          href={`/${gameSlug}/tournaments`}
+          linkLabel="All"
+        />
+        {featuredTournaments.length === 0 ? (
+          <EmptyState
+            title="No tournaments tracked yet"
+            description="Tournaments for this title will appear here once scheduled."
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {featuredTournaments.map((t) => {
+              const prize =
+                t.prizePoolInr > 0
+                  ? formatPrizePool(t.prizePoolInr, 'INR')
+                  : t.prizePoolUsd > 0
+                    ? formatPrizePool(t.prizePoolUsd, 'USD')
+                    : 'TBA'
+              return (
+                <Link
+                  key={t.id}
+                  href={`/${gameSlug}/tournaments/${t.slug}`}
+                  className="group block"
+                >
+                  <Card hover className="flex h-full flex-col overflow-hidden">
+                    <Media
+                      src={t.bannerUrl || t.logoUrl}
+                      alt={t.name}
+                      slug={t.slug}
+                      fallbackText={t.shortName}
+                      variant="banner"
+                      className="aspect-[16/9] w-full rounded-none"
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                    />
+                    <div className="space-y-1 p-4">
+                      <h3 className="line-clamp-1 font-display text-base font-bold text-[#E8ECF4] group-hover:text-[var(--game-accent,#C6F135)]">
+                        {t.name}
                       </h3>
+                      <p className="text-xs text-[#9AA6BF]">
+                        {t.tier} · {prize} · {t.status}
+                      </p>
                     </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
-        {/* Right: Top Teams + Recent Transfers (4 cols) */}
-        <aside className="space-y-6 lg:col-span-4">
-          <div className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
-                <Shield className="h-4 w-4 text-purple-400" />
-                Top Teams
-              </h2>
-              <Link
-                href={`/${game}/rankings`}
-                className="text-xs font-semibold text-purple-300 hover:text-white"
-              >
-                Rankings →
-              </Link>
-            </div>
+      {/* 2-Col Split: Team Rankings + Latest News */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Team Rankings */}
+        <Card className="flex flex-col overflow-hidden lg:col-span-6">
+          <div className="flex items-center justify-between gap-2 border-b border-[#232B3D] px-5 py-3.5">
+            <h2 className="font-display text-base font-bold text-[#E8ECF4]">
+              Team rankings
+            </h2>
+            <Link
+              href={`/${gameSlug}/rankings`}
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[var(--game-accent,#C6F135)] hover:underline"
+            >
+              <span>Full table</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
 
-            {rankings.length === 0 ? (
-              <p className="text-xs text-purple-200/70">
+          <div className="flex-1 px-5 py-2">
+            {topRankings.length === 0 ? (
+              <p className="py-10 text-center text-sm text-[#9AA6BF]">
                 No rankings published yet.
               </p>
             ) : (
-              <div className="divide-y divide-purple-500/15">
-                {rankings.slice(0, 6).map((r) => (
-                  <Link
-                    key={r.teamId}
-                    href={`/${game}/teams/${r.teamSlug}`}
-                    className="flex items-center justify-between py-2.5 text-sm transition hover:text-purple-300"
-                  >
-                    <span className="truncate font-semibold text-white">
-                      <span className="mr-2 font-mono text-xs text-purple-400">
-                        #{r.rank}
+              <div className="divide-y divide-[#232B3D]">
+                {topRankings.map((r) => {
+                  const delta =
+                    r.previousRank !== null ? r.previousRank - r.rank : 0
+                  return (
+                    <Link
+                      key={r.teamId}
+                      href={`/${gameSlug}/teams/${r.teamSlug}`}
+                      className="group grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-6 font-mono text-xs font-bold tabular-nums text-[var(--game-accent,#C6F135)]">
+                          #{r.rank}
+                        </span>
+                        <Media
+                          src={teamLogoMap.get(r.teamId) ?? null}
+                          alt={r.teamName}
+                          slug={r.teamSlug}
+                          fallbackText={r.teamTag}
+                          variant="logo"
+                          className="h-7 w-7 shrink-0"
+                          sizes="28px"
+                        />
+                        <span className="rounded bg-[#1C2333] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#9AA6BF]">
+                          {r.teamTag}
+                        </span>
+                      </div>
+
+                      <span className="truncate font-semibold text-[#E8ECF4] transition group-hover:text-[var(--game-accent,#C6F135)]">
+                        {r.teamName}
                       </span>
-                      {r.teamName}
-                    </span>
-                    <span className="shrink-0 font-mono text-xs text-purple-300">
-                      {r.points} pts
+
+                      <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                        <span className="font-semibold text-[#E8ECF4]">
+                          {formatNumber(r.points)} pts
+                        </span>
+                        <span
+                          className={`min-w-[28px] rounded px-1.5 py-0.5 text-center text-[11px] font-semibold ${
+                            delta > 0
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : delta < 0
+                                ? 'bg-[#FF5A36]/15 text-[#FF876C]'
+                                : 'bg-[#1C2333] text-[#9AA6BF]'
+                          }`}
+                        >
+                          {delta > 0 ? `+${delta}` : delta < 0 ? delta : '—'}
+                        </span>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* Latest News */}
+        <Card className="flex flex-col overflow-hidden lg:col-span-6">
+          <div className="flex items-center justify-between gap-2 border-b border-[#232B3D] px-5 py-3.5">
+            <h2 className="font-display text-base font-bold text-[#E8ECF4]">
+              Latest news
+            </h2>
+            <Link
+              href={`/news?game=${encodeURIComponent(gameSlug)}`}
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[var(--game-accent,#C6F135)] hover:underline"
+            >
+              <span>All</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="flex flex-1 flex-col justify-center px-5 py-2">
+            {latestNews.length === 0 ? (
+              <p className="py-10 text-center text-sm text-[#9AA6BF]">
+                No articles published for this title yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#232B3D]">
+                {latestNews.map((a) => (
+                  <Link
+                    key={a.id}
+                    href={`/news/${a.slug}`}
+                    className="group grid min-h-[52px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Media
+                        src={a.coverImageUrl}
+                        alt={a.title}
+                        slug={a.slug}
+                        fallbackText={a.category}
+                        variant="cover"
+                        className="h-9 w-12 shrink-0 rounded-[8px]"
+                        sizes="48px"
+                      />
+                      <span className="shrink-0 rounded bg-[#1C2333] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--game-accent,#C6F135)]">
+                        {a.category}
+                      </span>
+                      <span className="truncate font-medium text-[#E8ECF4] transition group-hover:text-[var(--game-accent,#C6F135)]">
+                        {a.title}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs text-[#9AA6BF]">
+                      {formatDate(a.publishedAt)}
                     </span>
                   </Link>
                 ))}
               </div>
             )}
           </div>
+        </Card>
+      </section>
 
-          <div className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
-                <ArrowLeftRight className="h-4 w-4 text-purple-400" />
-                Recent Transfers
-              </h2>
-              <Link
-                href={`/${game}/transfers`}
-                className="text-xs font-semibold text-purple-300 hover:text-white"
+      {/* Rostermania · recent moves */}
+      <Card className="p-5">
+        <div className="flex items-center justify-between gap-2 pb-3">
+          <h2 className="font-display text-base font-bold text-[#E8ECF4]">
+            Rostermania · recent moves
+          </h2>
+          <Link
+            href={`/${gameSlug}/transfers`}
+            className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[var(--game-accent,#C6F135)] hover:underline"
+          >
+            <span>Wire</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {recentTransfers.length === 0 ? (
+          <EmptyState title="No transfers recorded yet" />
+        ) : (
+          <div className="divide-y divide-[#232B3D]">
+            {recentTransfers.map((tr) => (
+              <div
+                key={tr.id}
+                className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 py-2.5 text-sm"
               >
-                View all →
-              </Link>
-            </div>
-
-            {transfers.length === 0 ? (
-              <p className="text-xs text-purple-200/70">
-                No transfers recorded for {gameInfo.shortName} yet.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {transfers.slice(0, 5).map((tr) => (
-                  <div
-                    key={tr.id}
-                    className="rounded-xl border border-purple-500/15 bg-[#090414] p-3 text-xs"
-                  >
-                    <p className="font-bold text-white">{tr.playerIgn}</p>
-                    <p className="mt-0.5 text-purple-300">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Media
+                    src={playerPhotoMap.get(tr.playerSlug) ?? null}
+                    alt={tr.playerIgn}
+                    slug={tr.playerSlug || tr.id}
+                    fallbackText={tr.playerIgn}
+                    variant="photo"
+                    className="h-8 w-8 shrink-0"
+                    sizes="32px"
+                  />
+                  <div className="min-w-0">
+                    <span className="font-semibold text-[#E8ECF4]">
+                      {tr.playerIgn}
+                    </span>
+                    <span className="ml-2 text-xs text-[#9AA6BF]">
                       {tr.fromTeamName ?? 'Free Agent'} →{' '}
                       {tr.toTeamName ?? 'Free Agent'}
-                    </p>
+                    </span>
                   </div>
-                ))}
+                </div>
+                <span className="shrink-0 text-xs font-semibold capitalize text-[var(--game-accent,#C6F135)]">
+                  {tr.transferType}
+                </span>
               </div>
-            )}
+            ))}
           </div>
-        </aside>
-      </div>
-
-      <PhotoGallerySection
-        title={`${gameInfo.shortName} Gallery`}
-        images={gameInfo.galleryUrls}
-      />
+        )}
+      </Card>
     </div>
   )
 }

@@ -12,10 +12,12 @@ export function middleware(request: NextRequest) {
     pathname === '/contribute' ||
     pathname.startsWith('/contribute/') ||
     pathname === '/api/contribute' ||
+    pathname === '/api/revalidate' ||
     pathname.startsWith('/_next') ||
     pathname === '/favicon.ico' ||
     pathname === '/esportstalks-mark.jpg' ||
-    pathname === '/robots.txt'
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml'
   ) {
     return NextResponse.next()
   }

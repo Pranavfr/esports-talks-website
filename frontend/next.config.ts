@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   ...(process.env.VERCEL ? {} : { output: 'standalone' }),
   transpilePackages: ['@esportstalks/backend'],
   serverExternalPackages: ['pg', '@aws-sdk/client-s3'],
+  experimental: {
+    cpus: 1,
+    staticGenerationMaxConcurrency: 2,
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

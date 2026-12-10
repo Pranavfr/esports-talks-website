@@ -21,6 +21,256 @@ interface ReviewItem {
 
 type FilterTab = 'all' | 'pending' | 'approved' | 'rejected'
 
+const IMAGE_KEYS = new Set([
+  'photoUrl',
+  'logoUrl',
+  'bannerUrl',
+  'coverImageUrl',
+  'imageUrl',
+])
+
+function formatFieldLabel(key: string): string {
+  return key
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+function renderFieldValue(val: unknown): string {
+  if (val === null || val === undefined || val === '') return '—'
+  if (typeof val === 'boolean') return val ? 'Yes' : 'No'
+  if (Array.isArray(val)) {
+    if (val.length === 0) return '—'
+    return val
+      .map((v) =>
+        typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)
+      )
+      .join(', ')
+  }
+  if (typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>).filter(
+      ([, v]) => v !== null && v !== undefined && v !== ''
+    )
+    if (entries.length === 0) return '—'
+    return entries.map(([k, v]) => `${k}: ${String(v)}`).join(' · ')
+  }
+  return String(val)
+}
+
+function ReviewPreviewContent({
+  item,
+  note,
+  onNoteChange,
+}: {
+  item: ReviewItem
+  note: string
+  onNoteChange: (val: string) => void
+}) {
+  const p = item.payload ?? {}
+  const headline =
+    (typeof p.title === 'string' && p.title) ||
+    (typeof p.ign === 'string' && p.ign) ||
+    (typeof p.name === 'string' && p.name) ||
+    (typeof p.shortName === 'string' && p.shortName) ||
+    item.entityType
+
+  const subtitle = [
+    typeof p.realName === 'string' ? p.realName : null,
+    typeof p.role === 'string' ? p.role : null,
+    typeof p.category === 'string' ? p.category : null,
+    typeof p.shortCode === 'string' ? `[${p.shortCode}]` : null,
+    typeof p.tag === 'string' ? `[${p.tag}]` : null,
+    typeof p.tier === 'string' ? p.tier : null,
+    typeof p.nationality === 'string' ? p.nationality : null,
+    typeof p.country === 'string' ? p.country : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const bodyText =
+    (typeof p.contentMarkdown === 'string' && p.contentMarkdown) ||
+    (typeof p.descriptionMarkdown === 'string' && p.descriptionMarkdown) ||
+    (typeof p.bio === 'string' && p.bio) ||
+    (typeof p.excerpt === 'string' && p.excerpt) ||
+    (typeof p.summary === 'string' && p.summary) ||
+    (typeof p.description === 'string' && p.description) ||
+    null
+
+  const imagePreviews = Object.entries(p)
+    .filter(
+      ([k, v]) =>
+        IMAGE_KEYS.has(k) && typeof v === 'string' && v.trim().length > 0
+    )
+    .map(([k, v]) => ({ key: k, url: (v as string).trim() }))
+
+  const galleryPreviews = Array.isArray(p.galleryUrls)
+    ? (p.galleryUrls as Array<{ url?: string; caption?: string }>)
+        .filter((g) => Boolean(g?.url))
+        .map((g, idx) => ({
+          key: `Gallery #${idx + 1}`,
+          url: g.url!,
+          caption: g.caption,
+        }))
+    : []
+
+  const hiddenKeys = new Set([
+    ...IMAGE_KEYS,
+    'galleryUrls',
+    'contentMarkdown',
+    'descriptionMarkdown',
+    'bio',
+  ])
+
+  const fieldEntries = Object.entries(p).filter(
+    ([k, v]) =>
+      !hiddenKeys.has(k) && v !== null && v !== undefined && v !== ''
+  )
+
+  return (
+    <div className="space-y-4">
+      {/* Summary Header */}
+      <div className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md bg-[#1A142D] px-2 py-0.5 text-[11px] font-bold uppercase text-[#C4B5FD]">
+            {item.entityType}
+          </span>
+          <span className="rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+            {item.action}
+          </span>
+          <span className="text-[11px] text-[#A79EC2]">
+            {new Date(item.createdAt).toLocaleString('en-IN')}
+          </span>
+        </div>
+        <h3 className="mt-2 font-display text-lg font-bold text-[#F4F1FA]">
+          {headline}
+        </h3>
+        {subtitle && (
+          <p className="mt-0.5 text-xs text-[#A79EC2]">{subtitle}</p>
+        )}
+      </div>
+
+      {/* Image Previews */}
+      {(imagePreviews.length > 0 || galleryPreviews.length > 0) && (
+        <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            Media Preview
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {imagePreviews.map((img) => (
+              <div
+                key={img.key}
+                className="overflow-hidden rounded-lg border border-[#3B315E] bg-[#130F21] p-2"
+              >
+                <p className="mb-1.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
+                  {formatFieldLabel(img.key)}
+                </p>
+                <img
+                  src={img.url}
+                  alt={img.key}
+                  className="max-h-40 w-full rounded object-contain bg-[#090710]"
+                />
+              </div>
+            ))}
+            {galleryPreviews.map((img) => (
+              <div
+                key={img.key}
+                className="overflow-hidden rounded-lg border border-[#3B315E] bg-[#130F21] p-2"
+              >
+                <p className="mb-1.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
+                  {img.caption || img.key}
+                </p>
+                <img
+                  src={img.url}
+                  alt={img.caption || img.key}
+                  className="max-h-40 w-full rounded object-cover bg-[#090710]"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Body / Bio / Content Preview */}
+      {bodyText && (
+        <div className="space-y-1.5 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            Content / Bio Preview
+          </p>
+          <p className="max-h-48 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-[#F4F1FA]">
+            {bodyText}
+          </p>
+        </div>
+      )}
+
+      {/* Source URL */}
+      {item.sourceUrl && (
+        <div className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-3.5 text-xs">
+          <span className="font-semibold text-[#A79EC2]">Source / Proof: </span>
+          <a
+            href={item.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="break-all font-mono text-[#C4B5FD] underline"
+          >
+            {item.sourceUrl}
+          </a>
+        </div>
+      )}
+
+      {/* Structured Fields Table */}
+      <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#0B0816]">
+        <div className="border-b border-[#3B315E] bg-[#1A142D] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+          Submitted Fields ({fieldEntries.length})
+        </div>
+        <div className="max-h-60 divide-y divide-[#3B315E]/60 overflow-y-auto">
+          {fieldEntries.length === 0 ? (
+            <p className="p-4 text-xs text-[#A79EC2]">No additional fields.</p>
+          ) : (
+            fieldEntries.map(([k, v]) => (
+              <div
+                key={k}
+                className="grid grid-cols-3 gap-3 px-4 py-2 text-xs"
+              >
+                <span className="font-semibold text-[#A79EC2]">
+                  {formatFieldLabel(k)}
+                </span>
+                <span className="col-span-2 break-words text-[#F4F1FA]">
+                  {renderFieldValue(v)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Reviewer Note Input for Pending Items */}
+      {item.status === 'pending' && (
+        <div>
+          <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#A79EC2]">
+            Review Note (Optional)
+          </label>
+          <input
+            value={note}
+            onChange={(e) => onNoteChange(e.target.value)}
+            placeholder="Add approval or return feedback..."
+            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+          />
+        </div>
+      )}
+
+      {/* Collapsible Raw JSON */}
+      <details className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-3">
+        <summary className="cursor-pointer text-[11px] font-semibold text-[#A79EC2] hover:text-[#F4F1FA]">
+          View Raw JSON Payload
+        </summary>
+        <pre className="mt-2 max-h-56 overflow-auto font-mono text-[11px] text-[#C4B5FD]">
+          {JSON.stringify(item.payload, null, 2)}
+        </pre>
+      </details>
+    </div>
+  )
+}
+
 export function ReviewsManager({
   initialItems,
   canDelete = false,
@@ -354,7 +604,7 @@ export function ReviewsManager({
             ? `Submitted by ${inspectItem.submittedByEmail}`
             : undefined
         }
-        maxWidth="max-w-2xl"
+        maxWidth="max-w-3xl"
         footer={
           inspectItem?.status === 'pending' ? (
             <>
@@ -387,24 +637,16 @@ export function ReviewsManager({
         }
       >
         {inspectItem && (
-          <div className="space-y-4">
-            {inspectItem.sourceUrl && (
-              <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 text-xs">
-                <span className="font-semibold text-[#A79EC2]">Source: </span>
-                <a
-                  href={inspectItem.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-mono text-[#C4B5FD] underline"
-                >
-                  {inspectItem.sourceUrl}
-                </a>
-              </div>
-            )}
-            <pre className="max-h-80 overflow-auto rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 font-mono text-xs text-[#F4F1FA]">
-              {JSON.stringify(inspectItem.payload, null, 2)}
-            </pre>
-          </div>
+          <ReviewPreviewContent
+            item={inspectItem}
+            note={noteById[inspectItem.id] ?? ''}
+            onNoteChange={(val) =>
+              setNoteById((prev) => ({
+                ...prev,
+                [inspectItem.id]: val,
+              }))
+            }
+          />
         )}
       </ModalDialog>
     </div>

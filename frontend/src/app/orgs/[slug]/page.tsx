@@ -1,21 +1,22 @@
-import Link from 'next/link'
-import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { ArrowLeft, Building2, MapPin, Sparkles, Trophy, Users } from 'lucide-react'
+import { getPublicOrgBySlug } from '@esportstalks/backend'
+import { Media } from '@/components/ui/media'
 import {
-  ArrowLeft,
-  Building2,
-  ChevronRight,
-  ExternalLink,
-  MapPin,
-  Sparkles,
-  Users,
-} from 'lucide-react'
-import { getPublicEntityCredits, getPublicOrgBySlug } from '@esportstalks/backend'
+  Breadcrumbs,
+  Card,
+  Chip,
+  EmptyState,
+  StatCard,
+} from '@/components/ui/primitives'
+import { CreditsBar } from '@/components/credits-bar'
 import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPills } from '@/components/social-pills'
-import { WikiCreditsBar } from '@/components/wiki-credits-bar'
 
 export const revalidate = 60
+export const dynamicParams = true
 
 export async function generateMetadata({
   params,
@@ -24,13 +25,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   const org = await getPublicOrgBySlug(slug)
-  if (!org) return { title: 'Organization Not Found · EsportsTalks' }
+  if (!org) return { title: 'Organization Not Found' }
   return {
-    title: `${org.name} [${org.shortCode}] · Organizations · EsportsTalks`,
+    title: `${org.name} [${org.shortCode}]`,
     description:
       org.bio ||
-      `${org.name} (${org.shortCode}) rosters, players, creators, founders, and stats on EsportsTalks.`,
-    alternates: { canonical: `/orgs/${org.slug}` },
+      `${org.name} esports divisions, active rosters, creators, and club profile.`,
+    openGraph: org.bannerUrl
+      ? { images: [{ url: org.bannerUrl }] }
+      : org.logoUrl
+        ? { images: [{ url: org.logoUrl }] }
+        : undefined,
   }
 }
 
@@ -42,455 +47,299 @@ export default async function OrgProfilePage({
   const { slug } = await params
   const org = await getPublicOrgBySlug(slug)
   if (!org) notFound()
-  if (slug !== org.slug) {
-    permanentRedirect(`/orgs/${org.slug}`)
-  }
-  const credits = await getPublicEntityCredits('org', org.id)
 
-  const teamGameIds = new Set(org.teams.map((t) => t.gameId))
-  const teamIds = new Set(org.teams.map((t) => t.id))
-  const unassignedPlayers = org.players.filter(
-    (p) => !teamIds.has(p.currentTeamId ?? '') && !teamGameIds.has(p.gameId)
-  )
+  const orgMeta = org as typeof org & {
+    founders?: string | null
+    ceo?: string | null
+    headquarters?: string | null
+    sponsors?: string[] | null
+    disbandedYear?: number | null
+  }
 
   return (
     <div className="space-y-6">
-      {/* Top Back Link */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Organizations', href: '/orgs' },
+            { label: org.name },
+          ]}
+        />
         <Link
           href="/orgs"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300/80 transition hover:text-white"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#C6F135] hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>All organizations</span>
         </Link>
       </div>
 
-      {/* Hero Bento Card */}
-      <section
-        className="relative overflow-hidden rounded-2xl border border-purple-500/25 bg-[#0E071D]"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(-45deg, rgba(168,85,247,0.035) 0px, rgba(168,85,247,0.035) 1px, transparent 1px, transparent 10px)',
-        }}
-      >
+      {/* Hero Card */}
+      <Card className="overflow-hidden">
         {org.bannerUrl && (
-          <div className="relative h-36 w-full overflow-hidden border-b border-purple-500/20 sm:h-48">
-            <img
+          <div className="relative h-40 w-full sm:h-52">
+            <Media
               src={org.bannerUrl}
               alt={`${org.name} banner`}
-              className="h-full w-full object-cover"
+              slug={`${org.slug}-banner`}
+              variant="banner"
+              className="h-full w-full rounded-none"
+              priority
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0E071D] via-[#0E071D]/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#141925] via-[#141925]/60 to-transparent" />
           </div>
         )}
-        <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-          {org.logoUrl ? (
-            <img
-              src={org.logoUrl}
-              alt={org.name}
-              className="h-24 w-24 shrink-0 rounded-2xl border border-purple-500/30 bg-[#090414] object-cover shadow-lg shadow-purple-950/50"
-            />
-          ) : (
-            <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl border border-dashed border-purple-500/35 bg-[#090414] text-purple-300/60">
-              <Building2 className="h-6 w-6" />
-              <span className="mt-1 text-[10px] font-semibold">Team logo</span>
-            </div>
-          )}
 
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest">
-              <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+          <Media
+            src={org.logoUrl}
+            alt={org.name}
+            slug={org.slug}
+            fallbackText={org.shortCode}
+            variant="logo"
+            className="h-24 w-24 shrink-0"
+            sizes="96px"
+            priority
+          />
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip tone="accent">{org.shortCode}</Chip>
+              <Chip tone={org.status === 'active' ? 'success' : 'default'}>
                 {org.status}
-              </span>
-              <span className="rounded bg-purple-600/30 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-200">
-                {org.shortCode}
-              </span>
-              <span className="inline-flex items-center gap-1 text-purple-300/75">
-                <MapPin className="h-3 w-3 text-purple-400" />
+              </Chip>
+              <span className="inline-flex items-center gap-1 text-xs text-[#9AA6BF]">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 {org.country} · {org.region}
               </span>
-              <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] font-semibold lowercase text-purple-300/75">
-                /orgs/{org.slug}
-              </span>
             </div>
 
-            <h1 className="font-display text-3xl font-black uppercase tracking-tight text-white sm:text-5xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
               {org.name}
             </h1>
 
-            {(org.bio || org.aliases.length > 0) && (
-              <div className="space-y-1">
-                {org.bio && (
-                  <p className="max-w-3xl text-xs leading-relaxed text-purple-100/80">
-                    {org.bio}
-                  </p>
-                )}
-                {org.aliases.length > 0 && (
-                  <p className="text-[11px] text-purple-300/65">
-                    Also known as: {org.aliases.join(', ')}
-                  </p>
-                )}
-              </div>
+            {org.bio && (
+              <p className="max-w-3xl text-sm leading-relaxed text-[#9AA6BF]">
+                {org.bio}
+              </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              {org.websiteUrl && (
-                <a
-                  href={org.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-purple-600 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-purple-500"
-                >
-                  <span>Official website</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-              <SocialPills socials={org.socials} />
+            {org.aliases.length > 0 && (
+              <p className="text-xs text-[#9AA6BF]">
+                Also known as: {org.aliases.join(', ')}
+              </p>
+            )}
+
+            <SocialPills socials={org.socials} />
+          </div>
+        </div>
+      </Card>
+
+      {/* Dossier Stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label="Divisions" value={org.teams.length} highlight />
+        <StatCard label="Active Players" value={org.players.length} />
+        <StatCard label="Creators & Staff" value={org.creators.length} />
+        <StatCard
+          label="Headquarters"
+          value={orgMeta.headquarters || org.country}
+        />
+      </div>
+
+      {/* Club Facts */}
+      {(orgMeta.founders ||
+        orgMeta.ceo ||
+        orgMeta.disbandedYear ||
+        (orgMeta.sponsors && orgMeta.sponsors.length > 0)) && (
+        <Card className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+          {orgMeta.founders && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA6BF]">
+                Founders
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#E8ECF4]">
+                {orgMeta.founders}
+              </p>
             </div>
-          </div>
-        </div>
-      </section>
+          )}
+          {orgMeta.ceo && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA6BF]">
+                CEO / Leadership
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#E8ECF4]">
+                {orgMeta.ceo}
+              </p>
+            </div>
+          )}
+          {orgMeta.disbandedYear && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA6BF]">
+                Disbanded
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#E8ECF4]">
+                {orgMeta.disbandedYear}
+              </p>
+            </div>
+          )}
+          {orgMeta.sponsors && orgMeta.sponsors.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA6BF]">
+                Sponsors
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#E8ECF4]">
+                {orgMeta.sponsors.join(', ')}
+              </p>
+            </div>
+          )}
+        </Card>
+      )}
 
-      {/* Organization Dossier KPI Strip */}
-      <section className="space-y-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-purple-300/70">
-          Organization Dossier
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-              Short Tag
-            </p>
-            <p className="mt-1 font-mono text-lg font-black text-white">
-              {org.shortCode}
-            </p>
-          </div>
-          <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-              Region
-            </p>
-            <p className="mt-1 font-mono text-lg font-bold text-white">
-              {org.country} ({org.region})
-            </p>
-          </div>
-          <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-              Divisions
-            </p>
-            <p className="mt-1 font-mono text-lg font-black text-white">
-              {org.teams.length}
-            </p>
-          </div>
-          <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-              Active Players
-            </p>
-            <p className="mt-1 font-mono text-lg font-black text-white">
-              {org.players.length}
-            </p>
-          </div>
-          <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-              Creators &amp; Staff
-            </p>
-            <p className="mt-1 font-mono text-lg font-black text-white">
-              {org.creators.length}
-            </p>
-          </div>
-        </div>
-
-        {(Boolean(org.founders?.length) ||
-          Boolean(org.ceo) ||
-          Boolean(org.headquarters) ||
-          Boolean(org.foundedYear) ||
-          Boolean(org.disbandedYear) ||
-          Boolean(org.sponsors?.length)) && (
-          <div className="grid grid-cols-1 gap-3 border-t border-purple-500/15 pt-3 sm:grid-cols-2 lg:grid-cols-3">
-            {org.founders && org.founders.length > 0 && (
-              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                  Founders
-                </p>
-                <p className="mt-1 text-sm font-semibold text-white">
-                  {org.founders.join(', ')}
-                </p>
-              </div>
-            )}
-            {org.ceo && (
-              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                  CEO / Management
-                </p>
-                <p className="mt-1 text-sm font-semibold text-white">
-                  {org.ceo}
-                </p>
-              </div>
-            )}
-            {org.headquarters && (
-              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                  Headquarters
-                </p>
-                <p className="mt-1 text-sm font-semibold text-white">
-                  {org.headquarters}
-                </p>
-              </div>
-            )}
-            {(org.foundedYear || org.disbandedYear) && (
-              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                  Timeline
-                </p>
-                <p className="mt-1 font-mono text-sm font-bold text-white">
-                  {org.foundedYear ? `Founded ${org.foundedYear}` : ''}
-                  {org.foundedYear && org.disbandedYear ? ' · ' : ''}
-                  {org.disbandedYear ? `Disbanded ${org.disbandedYear}` : ''}
-                </p>
-              </div>
-            )}
-            {org.sponsors && org.sponsors.length > 0 && (
-              <div className="rounded-xl border border-purple-500/20 bg-[#130826] px-4 py-3 sm:col-span-2 lg:col-span-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300/70">
-                  Sponsors &amp; Partners
-                </p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {org.sponsors.map((sponsor) => (
-                    <span
-                      key={sponsor}
-                      className="rounded-full border border-purple-500/30 bg-purple-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-purple-200"
-                    >
-                      {sponsor}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* Active Divisions & Lineups 3-Col Bento Grid */}
+      {/* Divisions by Game */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-white">
-            Active divisions &amp; lineups
+        <div className="flex items-center gap-2">
+          <Trophy className="h-5 w-5 text-[#C6F135]" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-[#E8ECF4]">
+            Active Divisions &amp; Lineups ({org.teams.length})
           </h2>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-purple-300/70">
-            {org.teams.length} {org.teams.length === 1 ? 'DIVISION' : 'DIVISIONS'} · PR = POWER RATING
-          </span>
         </div>
 
         {org.teams.length === 0 ? (
-          <div className="rounded-2xl border border-purple-500/20 bg-[#0D061B] p-8 text-center text-sm text-purple-200/70">
-            No active game divisions registered under {org.name} yet.
-          </div>
+          <EmptyState title="No game divisions registered yet" />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {org.teams.map((t) => {
-              const hasMultipleSameGame =
-                org.teams.filter((other) => other.gameId === t.gameId).length > 1
-              const roster = org.players.filter((p) =>
-                hasMultipleSameGame
-                  ? p.currentTeamId === t.id
-                  : p.currentTeamId === t.id ||
-                    (!p.currentTeamId && p.gameId === t.gameId)
-              )
-              const hasRoster = roster.length > 0
-              return (
-                <div
-                  key={t.id}
-                  className={`flex h-full flex-col justify-between gap-4 rounded-2xl border p-5 transition ${
-                    hasRoster
-                      ? 'border-purple-400/60 bg-gradient-to-br from-[#1C0D3A] to-[#0D061B] shadow-md shadow-purple-950/40'
-                      : 'border-purple-500/20 bg-[#0D061B] hover:border-purple-400/40'
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-purple-600/30 px-2.5 py-0.5 text-[11px] font-bold text-purple-200">
-                        {t.gameLogoUrl && (
-                          <img
-                            src={t.gameLogoUrl}
-                            alt={t.gameName}
-                            className="h-3.5 w-3.5 rounded object-cover"
-                          />
-                        )}
-                        {t.gameName}
-                      </span>
-                      <span className="font-mono text-[11px] font-semibold text-purple-300/75">
-                        {t.region} · PR {t.powerRating}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {org.teams.map((t) => (
+              <Link
+                key={t.id}
+                href={`/${t.gameSlug}/teams/${t.slug}`}
+                className="group block"
+              >
+                <Card hover className="flex h-full flex-col justify-between gap-3 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <Media
+                        src={t.gameLogoUrl}
+                        alt={t.gameName}
+                        slug={t.gameSlug}
+                        fallbackText={t.gameName}
+                        variant="logo"
+                        className="h-7 w-7"
+                        sizes="28px"
+                      />
+                      <span className="font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
+                        {t.gameFullName}
                       </span>
                     </div>
-
-                    <h3 className="font-display text-base font-bold text-white">
-                      {hasMultipleSameGame ? `${t.gameFullName} (${t.region})` : t.gameFullName}
-                    </h3>
-
-                    {hasRoster && (
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {roster.map((p) => (
-                          <Link
-                            key={p.id}
-                            href={`/${p.gameSlug}/players/${p.slug}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-400/30 bg-[#090414]/80 px-2 py-1 text-[11px] font-semibold text-purple-100 transition hover:border-purple-300 hover:text-white"
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                            <span>{p.ign}</span>
-                            <span className="text-purple-300/70">· {p.role}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
+                    <Chip>{t.region}</Chip>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 border-t border-purple-500/15 pt-3 text-xs">
-                    <span className="truncate text-[11px] text-purple-200/65">
-                      {hasRoster
-                        ? `${roster.length} active ${roster.length === 1 ? 'player' : 'players'}`
-                        : 'Lineup not announced'}
+                  <div className="flex items-center justify-between border-t border-[#232B3D] pt-3 text-xs text-[#9AA6BF]">
+                    <span>{t.name}</span>
+                    <span className="font-mono text-[#E8ECF4]">
+                      PR {t.powerRating}
                     </span>
-                    <Link
-                      href={`/${t.gameSlug}/teams/${t.slug}`}
-                      className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-purple-300 transition hover:text-white"
-                    >
-                      <span>Division page</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Link>
                   </div>
-                </div>
-              )
-            })}
+                </Card>
+              </Link>
+            ))}
           </div>
         )}
       </section>
 
-      {/* Unassigned Players if any */}
-      {unassignedPlayers.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-            <Users className="h-4 w-4 text-purple-400" />
-            Additional Roster Players ({unassignedPlayers.length})
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {unassignedPlayers.map((p) => (
+      {/* Signed Players */}
+      {org.players.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-[#C6F135]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-[#E8ECF4]">
+              Signed Players ({org.players.length})
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {org.players.map((p) => (
               <Link
                 key={p.id}
                 href={`/${p.gameSlug}/players/${p.slug}`}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-4 transition hover:border-purple-400/50"
+                className="group block"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  {p.photoUrl ? (
-                    <img
-                      src={p.photoUrl}
-                      alt={p.ign}
-                      className="h-10 w-10 shrink-0 rounded-xl border border-purple-500/30 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-950/70 font-display text-xs font-black text-purple-200">
-                      {p.ign.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-white">
+                <Card hover className="flex items-center gap-3 p-4">
+                  <Media
+                    src={p.photoUrl}
+                    alt={p.ign}
+                    slug={p.slug}
+                    fallbackText={p.ign}
+                    variant="photo"
+                    className="h-12 w-12 shrink-0"
+                    sizes="48px"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
                       {p.ign}
                     </p>
-                    <p className="truncate text-[11px] text-purple-200/70">
+                    <p className="truncate text-xs text-[#9AA6BF]">
                       {p.gameName} · {p.role}
                     </p>
                   </div>
-                </div>
-                <span className="font-mono text-xs text-purple-300">
-                  {p.totalElims} elims
-                </span>
+                </Card>
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      {/* Creators, Streamers & Talent */}
+      {/* Signed Creators */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-            <Sparkles className="h-4 w-4 text-purple-400" />
-            Creators, streamers &amp; talent
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-[#C6F135]" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-[#E8ECF4]">
+            Creators, Streamers &amp; Talent ({org.creators.length})
           </h2>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-purple-300/70">
-            {org.creators.length} SIGNED
-          </span>
         </div>
 
         {org.creators.length === 0 ? (
-          <div className="rounded-2xl border border-purple-500/20 bg-[#0D061B] p-6 text-xs text-purple-200/70">
-            No creators or streamers signed to {org.name} yet.
-          </div>
+          <EmptyState title="No creators signed to this organization yet" />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {org.creators.map((c) => (
-              <div
+              <Link
                 key={c.id}
-                className="flex h-full flex-col justify-between gap-3 rounded-2xl border border-purple-500/20 bg-[#0D061B] p-5"
+                href={`/creators/${c.slug}`}
+                className="group block"
               >
-                <div className="flex items-start gap-3">
-                  <Link
-                    href={`/creators/${c.slug}`}
-                    className="shrink-0 transition hover:opacity-90"
-                  >
-                    {c.photoUrl ? (
-                      <img
-                        src={c.photoUrl}
-                        alt={c.name}
-                        className="h-11 w-11 rounded-xl border border-purple-500/30 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-950/70 font-display text-xs font-black text-purple-200">
-                        {c.name.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                  </Link>
+                <Card hover className="flex h-full items-center gap-3.5 p-4">
+                  <Media
+                    src={c.photoUrl}
+                    alt={c.name}
+                    slug={c.slug}
+                    fallbackText={c.name}
+                    variant="photo"
+                    className="h-12 w-12 shrink-0"
+                    sizes="48px"
+                  />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-purple-600/25 px-2 py-0.5 text-[10px] font-bold uppercase text-purple-200">
-                        {c.category}
-                      </span>
-                      <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-purple-300/80">
-                        {c.gameName}
-                      </span>
+                    <div className="flex items-center gap-1.5">
+                      <Chip tone="accent">{c.category}</Chip>
+                      <Chip>{c.gameName}</Chip>
                     </div>
-                    <Link
-                      href={`/creators/${c.slug}`}
-                      className="mt-1 block truncate font-display text-base font-bold text-white transition hover:text-purple-300"
-                    >
+                    <p className="mt-1.5 truncate font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
                       {c.name}
-                    </Link>
-                    <p className="truncate text-xs text-purple-200/65">
+                    </p>
+                    <p className="truncate text-xs text-[#9AA6BF]">
                       {c.realName ? `${c.realName} · ` : ''}
                       {c.nationality}
                     </p>
                   </div>
-                </div>
-
-                {c.bio && (
-                  <p className="line-clamp-2 text-xs leading-relaxed text-purple-100/75">
-                    {c.bio}
-                  </p>
-                )}
-
-                <SocialPills socials={c.socials} />
-              </div>
+                </Card>
+              </Link>
             ))}
           </div>
         )}
       </section>
 
-      <PhotoGallerySection
-        title={`${org.name} Photo Gallery`}
-        images={org.galleryUrls}
-      />
+      {org.galleryUrls && org.galleryUrls.length > 0 && (
+        <PhotoGallerySection title="Organization Gallery" images={org.galleryUrls} />
+      )}
 
-      <WikiCreditsBar credits={credits} entityLabel="organization" />
+      <CreditsBar entityType="org" entityId={org.id} entityLabel="organization" />
     </div>
   )
 }

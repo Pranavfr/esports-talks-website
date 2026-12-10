@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
@@ -12,19 +12,25 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       paths?: string[]
+      tags?: string[]
     }
-    const paths = Array.isArray(body.paths) && body.paths.length > 0
-      ? body.paths
-      : ['/']
+
+    const paths =
+      Array.isArray(body.paths) && body.paths.length > 0 ? body.paths : ['/']
+    const tags = Array.isArray(body.tags) ? body.tags : []
 
     for (const p of paths) {
       revalidatePath(p)
+    }
+    for (const tag of tags) {
+      revalidateTag(tag, 'max')
     }
     revalidatePath('/', 'layout')
 
     return NextResponse.json({
       revalidated: true,
       paths,
+      tags,
       timestamp: new Date().toISOString(),
     })
   } catch (error) {

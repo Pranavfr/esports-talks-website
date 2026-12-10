@@ -28,10 +28,13 @@ export function getDb() {
 
     globalForDb.__etPgPool = new Pool({
       connectionString: cleanUrl,
-      max: 5,
+      max: 10,
       idleTimeoutMillis: 20000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: 15000,
       ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
+    })
+    globalForDb.__etPgPool.on('error', (err) => {
+      console.error('[pg-pool] idle client error:', err.message)
     })
   }
 
