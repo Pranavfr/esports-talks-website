@@ -61,12 +61,20 @@ export function SiteFooter({ shell }: { shell: PublicShellData }) {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-purple-500/15 pt-6 text-xs text-purple-300/60 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-purple-500/15 pt-6 text-xs text-purple-300/60 sm:flex-row">
           <p>
             © {new Date().getFullYear()} {settings.siteName}. All rights
             reserved.
           </p>
-          <p>Powered by {settings.siteName} CMS</p>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/contribute"
+              className="font-semibold text-purple-300 transition hover:text-white"
+            >
+              Become a Contributor / Editor →
+            </Link>
+            <p>Powered by {settings.siteName} CMS</p>
+          </div>
         </div>
       </div>
     </footer>

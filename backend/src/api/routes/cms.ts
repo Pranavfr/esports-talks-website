@@ -19,6 +19,7 @@ import {
   changeOwnPassword,
   deleteAdminUser,
   deleteArticle,
+  deleteContributorApplication,
   deleteCreator,
   deleteGame,
   deleteLiveStream,
@@ -37,11 +38,13 @@ import {
   findDuplicateCandidates,
   globalCmsSearch,
   listArchivedEntities,
+  listContributorApplications,
   listCreatorsAll,
   listLiveStreamsAdmin,
   listRankingsAdmin,
   listReviewQueue,
   massSaveTournamentDesk,
+  processContributorApplication,
   processReviewQueueItem,
   recalculateTournamentStandingsFromMatches,
   recordOrUpdateBrMatch,
@@ -1209,6 +1212,31 @@ cmsApi.post('/tournaments/stages', async (c) => {
   }
 })
 
+cmsApi.get('/applications', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const applications = await listContributorApplications(actor)
+    return c.json({ applications })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Forbidden'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/applications/decision', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await processContributorApplication(actor, body)
+    return c.json(result)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to process application'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
 cmsApi.delete('/tournaments/stages', async (c) => {
   const actor = await requireActor(c)
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
@@ -1260,3 +1288,4 @@ registerHardDeleteRoute('/tournaments', deleteTournament, () => ['/', '/bgmi', '
 registerHardDeleteRoute('/rankings', deleteRankingSnapshot, () => ['/', '/bgmi'])
 registerHardDeleteRoute('/roster/transfer', deleteTransfer, () => ['/', '/bgmi'])
 registerHardDeleteRoute('/reviews', deleteReviewQueueItem, () => [])
+registerHardDeleteRoute('/applications', deleteContributorApplication, () => [])

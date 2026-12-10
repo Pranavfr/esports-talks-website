@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import {
   listAdminUsers,
   listGamesAll,
@@ -30,17 +31,26 @@ export default async function CmsTeamPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-          Audience / Access Control
-        </p>
-        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
-          Team &amp; Role-Based Access Control (RBAC)
-        </h1>
-        <p className="mt-1 text-sm text-[#A79EC2]">
-          Invite editors &amp; writers, assign roles, and scope Game Editors to
-          specific titles.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            Audience / Access Control
+          </p>
+          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
+            Team &amp; Role-Based Access Control (RBAC)
+          </h1>
+          <p className="mt-1 text-sm text-[#A79EC2]">
+            Invite editors &amp; writers, assign roles, and scope Game Editors to
+            specific titles.
+          </p>
+        </div>
+
+        <Link
+          href="/applications"
+          className="inline-flex h-11 items-center rounded-lg border border-[#4C4075] bg-[#1A142D] px-4 text-sm font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+        >
+          Pitch Inbox →
+        </Link>
       </div>
       <TeamManager
         initialMembers={members}

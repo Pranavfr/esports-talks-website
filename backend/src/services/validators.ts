@@ -610,3 +610,77 @@ export const bulkImportPlayersSchema = z.object({
     .min(1, 'Provide at least 1 player row')
     .max(200),
 })
+
+export const submitContributorApplicationSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(120),
+  email: z.string().trim().email('Valid email address is required').max(180),
+  discordHandle: z.string().trim().max(100).optional().nullable(),
+  socialOrPortfolioUrl: optionalUrlSchema,
+  country: z.string().trim().min(2).max(60).default('India'),
+  requestedRole: z
+    .enum([
+      'contributor',
+      'team_coordinator',
+      'game_editor',
+      'tournament_scorer',
+      'rostermania_editor',
+      'media_curator',
+      'writer',
+    ])
+    .default('contributor'),
+  contributionFocus: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Select at least one area you want to contribute to')
+    .max(12),
+  targetGameIds: z.array(z.string().uuid()).default([]),
+  allGamesRequested: z.boolean().default(false),
+  targetOrgsNote: z.string().trim().max(500).optional().nullable(),
+  pitchSummary: z
+    .string()
+    .trim()
+    .min(20, 'Please write a short pitch (at least 20 characters)')
+    .max(3000),
+  experienceLevel: z
+    .enum([
+      'beginner',
+      'community',
+      'experienced_liquipedia',
+      'tournament_admin',
+    ])
+    .default('community'),
+  weeklyHours: z.string().trim().max(60).optional().nullable(),
+  sampleProofLinks: z.array(httpUrlSchema).max(10).default([]),
+})
+
+export const processContributorApplicationSchema = z.object({
+  id: z.string().uuid(),
+  decision: z.enum(['shortlisted', 'rejected', 'approved']),
+  reviewNote: z.string().trim().max(500).optional().nullable(),
+  email: z.string().trim().email().optional(),
+  displayName: z.string().trim().min(2).max(100).optional(),
+  password: z
+    .string()
+    .trim()
+    .min(6, 'Password must be at least 6 characters')
+    .max(128)
+    .optional(),
+  role: z
+    .enum([
+      'super_admin',
+      'team_coordinator',
+      'managing_editor',
+      'stats_lead',
+      'game_reviewer',
+      'game_editor',
+      'tournament_scorer',
+      'rostermania_editor',
+      'media_curator',
+      'contributor',
+      'writer',
+    ])
+    .optional(),
+  assignedGameIds: z.array(z.string().uuid()).default([]),
+  allGamesAccess: z.boolean().default(false),
+  requireApproval: z.boolean().optional(),
+  canPublishDirectly: z.boolean().optional(),
+})

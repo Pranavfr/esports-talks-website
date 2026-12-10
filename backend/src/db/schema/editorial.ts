@@ -178,3 +178,40 @@ export const auditLogs = pgTable('audit_logs', {
     .notNull()
     .defaultNow(),
 })
+
+export const contributorApplications = pgTable('contributor_applications', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  fullName: text('full_name').notNull(),
+  email: text('email').notNull(),
+  discordHandle: text('discord_handle'),
+  socialOrPortfolioUrl: text('social_or_portfolio_url'),
+  country: text('country').notNull().default('India'),
+  requestedRole: text('requested_role').notNull().default('contributor'),
+  contributionFocus: jsonb('contribution_focus')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  targetGameIds: jsonb('target_game_ids')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  allGamesRequested: boolean('all_games_requested').notNull().default(false),
+  targetOrgsNote: text('target_orgs_note'),
+  pitchSummary: text('pitch_summary').notNull(),
+  experienceLevel: text('experience_level').notNull().default('community'),
+  weeklyHours: text('weekly_hours'),
+  sampleProofLinks: jsonb('sample_proof_links')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  status: text('status').notNull().default('pending'), // pending | shortlisted | approved | rejected
+  reviewedByEmail: text('reviewed_by_email'),
+  reviewNote: text('review_note'),
+  provisionedAdminId: uuid('provisioned_admin_id').references(() => adminUsers.id, {
+    onDelete: 'set null',
+  }),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})

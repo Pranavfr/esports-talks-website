@@ -9,6 +9,7 @@ import {
   getTransfersList,
   getLiveStreamsList,
 } from '../../services/store'
+import { submitContributorApplication } from '../../services/cms-ops'
 
 export const publicRoutes = new Hono()
 
@@ -45,3 +46,16 @@ publicRoutes.get('/transfers', async (c) => {
 })
 
 publicRoutes.get('/live', async (c) => c.json(await getLiveStreamsList()))
+
+publicRoutes.post('/contribute', async (c) => {
+  try {
+    const body = await c.req.json()
+    const created = await submitContributorApplication(body)
+    return c.json({ ok: true, application: created }, 201)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Invalid application payload' },
+      400
+    )
+  }
+})

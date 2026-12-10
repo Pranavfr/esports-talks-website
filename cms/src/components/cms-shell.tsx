@@ -27,6 +27,7 @@ import {
   CheckSquare,
   KeyRound,
   Clock3,
+  UserPlus,
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { PageGuideBanner } from '@/components/page-guide-banner'
@@ -101,6 +102,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         label: 'Review Queue',
         icon: CheckSquare,
         anyOf: ['review_queue'],
+      },
+      {
+        href: '/applications',
+        label: 'Pitch Inbox',
+        icon: UserPlus,
+        anyOf: ['manage_users'],
       },
       {
         href: '/team',

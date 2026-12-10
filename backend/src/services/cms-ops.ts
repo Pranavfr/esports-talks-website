@@ -28,6 +28,7 @@ import {
   rankingsSnapshots,
   rankingEntries,
   liveStreams,
+  contributorApplications,
 } from '../db/schema/editorial'
 import {
   assertPermission,
@@ -71,6 +72,8 @@ import {
   changeOwnPasswordSchema,
   bulkImportOrgsSchema,
   bulkImportPlayersSchema,
+  submitContributorApplicationSchema,
+  processContributorApplicationSchema,
   isUuid,
   slugify,
 } from './validators'
@@ -4129,4 +4132,215 @@ export async function getTeamActivitySummary(days = 7) {
     pendingReviews: pendingRows.length,
     contributors,
   }
+}
+
+export async function submitContributorApplication(rawInput: unknown) {
+  const input = submitContributorApplicationSchema.parse(rawInput)
+  if (!isDatabaseConfigured()) {
+    throw new Error('Database is not configured')
+  }
+  const db = getDb()
+  const cleanEmail = input.email.trim().toLowerCase()
+
+  const [existingPending] = await db
+    .select({ id: contributorApplications.id, status: contributorApplications.status })
+    .from(contributorApplications)
+    .where(
+      and(
+        eq(contributorApplications.email, cleanEmail),
+        inArray(contributorApplications.status, ['pending', 'shortlisted'])
+      )
+    )
+    .limit(1)
+
+  if (existingPending) {
+    throw new Error(
+      'An application with this email is already pending review. Our team will contact you after reviewing it.'
+    )
+  }
+
+  const [created] = await db
+    .insert(contributorApplications)
+    .values({
+      fullName: input.fullName,
+      email: cleanEmail,
+      discordHandle: input.discordHandle ?? null,
+      socialOrPortfolioUrl: input.socialOrPortfolioUrl ?? null,
+      country: input.country,
+      requestedRole: input.requestedRole,
+      contributionFocus: input.contributionFocus,
+      targetGameIds: input.allGamesRequested ? [] : input.targetGameIds,
+      allGamesRequested: input.allGamesRequested,
+      targetOrgsNote: input.targetOrgsNote ?? null,
+      pitchSummary: input.pitchSummary,
+      experienceLevel: input.experienceLevel,
+      weeklyHours: input.weeklyHours ?? null,
+      sampleProofLinks: input.sampleProofLinks,
+      status: 'pending',
+    })
+    .returning()
+
+  await db.insert(auditLogs).values({
+    actorId: null,
+    actorEmail: cleanEmail,
+    action: 'submit_contributor_application',
+    entityType: 'contributor_application',
+    entityId: created.id,
+    afterData: {
+      fullName: input.fullName,
+      requestedRole: input.requestedRole,
+      contributionFocus: input.contributionFocus,
+    },
+  })
+
+  return created
+}
+
+export async function listContributorApplications(actor: AdminActor) {
+  assertPermission(actor, 'manage_users')
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [appRows, gameRows, adminRows] = await Promise.all([
+    db
+      .select()
+      .from(contributorApplications)
+      .orderBy(desc(contributorApplications.createdAt))
+      .limit(200),
+    db.select().from(games),
+    db
+      .select({
+        id: adminUsers.id,
+        email: adminUsers.email,
+        role: adminUsers.role,
+        isActive: adminUsers.isActive,
+      })
+      .from(adminUsers),
+  ])
+
+  const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+  const adminMap = new Map(adminRows.map((a) => [a.id, a]))
+
+  return appRows.map((app) => ({
+    ...app,
+    targetGameNames: app.allGamesRequested
+      ? ['All Games']
+      : (app.targetGameIds ?? []).map(
+          (gid) => gameMap.get(gid)?.shortName ?? 'Game'
+        ),
+    provisionedAccount: app.provisionedAdminId
+      ? (adminMap.get(app.provisionedAdminId) ?? null)
+      : null,
+  }))
+}
+
+export async function processContributorApplication(
+  actor: AdminActor,
+  rawInput: unknown
+) {
+  assertPermission(actor, 'manage_users')
+  const input = processContributorApplicationSchema.parse(rawInput)
+  const db = getDb()
+
+  const [app] = await db
+    .select()
+    .from(contributorApplications)
+    .where(eq(contributorApplications.id, input.id))
+    .limit(1)
+  if (!app) throw new Error('Application not found')
+
+  if (input.decision === 'approved') {
+    if (!input.password) {
+      throw new Error(
+        'Provide an initial password (min 6 characters) when approving and creating a CMS account.'
+      )
+    }
+    const targetEmail = (input.email || app.email).trim().toLowerCase()
+    const targetDisplayName = (input.displayName || app.fullName).trim()
+    const targetRole = input.role || app.requestedRole || 'contributor'
+
+    const createdAccount = await upsertAdminUser(actor, {
+      email: targetEmail,
+      displayName: targetDisplayName,
+      password: input.password,
+      role: targetRole,
+      assignedGameIds:
+        input.assignedGameIds.length > 0
+          ? input.assignedGameIds
+          : app.targetGameIds,
+      allGamesAccess:
+        input.allGamesAccess ?? app.allGamesRequested ?? false,
+      customPermissions: [],
+      revokedPermissions: [],
+      canPublishDirectly:
+        input.canPublishDirectly ?? targetRole !== 'contributor',
+      requireApproval:
+        input.requireApproval ?? targetRole === 'contributor',
+      isActive: true,
+    })
+
+    const [updated] = await db
+      .update(contributorApplications)
+      .set({
+        status: 'approved',
+        reviewedByEmail: actor.email,
+        reviewNote: input.reviewNote ?? null,
+        provisionedAdminId: createdAccount.id,
+        reviewedAt: new Date(),
+      })
+      .where(eq(contributorApplications.id, app.id))
+      .returning()
+
+    await writeAudit({
+      actor,
+      action: 'approve_contributor_application',
+      entityType: 'contributor_application',
+      entityId: app.id,
+      afterData: {
+        email: targetEmail,
+        role: targetRole,
+        provisionedAdminId: createdAccount.id,
+      },
+    })
+
+    return { ok: true, application: updated, account: createdAccount }
+  }
+
+  const [updated] = await db
+    .update(contributorApplications)
+    .set({
+      status: input.decision,
+      reviewedByEmail: actor.email,
+      reviewNote: input.reviewNote ?? null,
+      reviewedAt: new Date(),
+    })
+    .where(eq(contributorApplications.id, app.id))
+    .returning()
+
+  await writeAudit({
+    actor,
+    action: `review_contributor_application_${input.decision}`,
+    entityType: 'contributor_application',
+    entityId: app.id,
+    afterData: { status: input.decision, reviewNote: input.reviewNote ?? null },
+  })
+
+  return { ok: true, application: updated, account: null }
+}
+
+export async function deleteContributorApplication(
+  actor: AdminActor,
+  applicationId: string
+) {
+  assertPermission(actor, 'hard_delete')
+  const db = getDb()
+  await db
+    .delete(contributorApplications)
+    .where(eq(contributorApplications.id, applicationId))
+  await writeAudit({
+    actor,
+    action: 'delete_contributor_application',
+    entityType: 'contributor_application',
+    entityId: applicationId,
+  })
+  return { ok: true, id: applicationId }
 }

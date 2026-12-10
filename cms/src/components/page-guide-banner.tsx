@@ -259,6 +259,23 @@ const PAGE_GUIDES: { match: (path: string) => boolean; guide: PageGuide }[] = [
     },
   },
   {
+    match: (p) => p === '/applications',
+    guide: {
+      title: 'Editorial Pitch Inbox',
+      summary: 'Review public contributor applications and provision CMS User IDs & passwords in one click.',
+      overview:
+        'Anyone applying on /contribute lands here with their requested access, target games, orgs, pitch, and sample proof links.',
+      steps: [
+        'Inspect Pending pitches to check which sections (Orgs, Players, Tournaments, Rostermania, News) and Games the applicant wants to handle.',
+        'Click Shortlist to bookmark promising candidates or Decline with a review note.',
+        'Click "Approve & Create Login", pick their exact CMS Role, Game Scope, Approval Mode, and generate/set a password, then copy and send their login card.',
+      ],
+      tips: [
+        'Start most new community contributors on "Verified Contributor" (Review Queue Mode) so their edits require Reviewer sign-off before going live.',
+      ],
+    },
+  },
+  {
     match: (p) => p === '/team',
     guide: {
       title: 'Team Members & Access Roles',
