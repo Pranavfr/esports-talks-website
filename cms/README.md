@@ -1,102 +1,110 @@
-# EsportsTalks CMS Studio
+# EsportsTalks CMS Studio (`@esportstalks/cms`)
 
-Editorial, Esports Data, Tournament Match Desk, Rostermania, Rankings, and RBAC Admin Portal for **EsportsTalks v2.0** (Next.js 16.5.1 App Router + React 19 + Tailwind CSS v4 + `@esportstalks/backend`).
+Dedicated Admin & Content Management Portal for EsportsTalks v2.0 built on **Next.js 16.5.1** + **React 19** + **Tailwind CSS v4** (`output: "standalone"`). Every game title, game codex item, organization, multi-region division, player career ledger, creator, transfer, tournament, match scorecard, power ranking, pitch application, site banner, and team member is managed here without touching code.
 
 ---
 
-## Links
+## Live Deployments & Related Docs
 
-### Live Deployments
-- **CMS Login:** https://esports-talks-website-cms.vercel.app/login
-- **CMS Dashboard:** https://esports-talks-website-cms.vercel.app/
+- **Live CMS Login:** https://esports-talks-website-cms.vercel.app/login
+- **Live CMS Dashboard:** https://esports-talks-website-cms.vercel.app/
 - **Backend API Root:** https://esports-talks-website-backend.vercel.app/
 - **Backend Health Check:** https://esports-talks-website-backend.vercel.app/health
-- **Public Site (Main):** https://www.esportstalks.in/
-
-### GitHub Repository (`dev` branch)
-- **Repository:** https://github.com/Pranavfr/esports-talks-website/tree/dev
-- **CMS Source:** https://github.com/Pranavfr/esports-talks-website/tree/dev/cms
-- **Backend Source:** https://github.com/Pranavfr/esports-talks-website/tree/dev/backend
-- **Root README:** [../README.md](../README.md)
-
-### Local Development URLs
-- **CMS Portal:** http://localhost:3001/login
-- **Frontend Site:** http://localhost:3000/
-- **Backend API:** http://localhost:4000/health
+- **Public Main Website:** https://www.esportstalks.in/
+- **Public Contributor Pitch Form:** https://www.esportstalks.in/contribute
+- **GitHub (`dev` branch):** https://github.com/Pranavfr/esports-talks-website/tree/dev
+- **Monorepo Root Docs:** [`../README.md`](../README.md)
+- **Backend Docs & API Reference:** [`../backend/README.md`](../backend/README.md)
 
 ---
 
-## Direct CMS Section Links
+## Complete CMS Sections & Routes
 
-| Section | Live URL | Local URL | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Login** | https://esports-talks-website-cms.vercel.app/login | http://localhost:3001/login | Email + per-admin password authentication |
-| **Dashboard** | https://esports-talks-website-cms.vercel.app/ | http://localhost:3001/ | Editorial overview & quick stats |
-| **Newsroom** | https://esports-talks-website-cms.vercel.app/news | http://localhost:3001/news | Publish articles or submit drafts to Review Queue |
-| **Review Queue** | https://esports-talks-website-cms.vercel.app/reviews | http://localhost:3001/reviews | Approve or reject writer/restricted submissions |
-| **Media Library** | https://esports-talks-website-cms.vercel.app/media | http://localhost:3001/media | Cloudflare R2 (`pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev`) image uploads & assets |
-| **Tournaments** | https://esports-talks-website-cms.vercel.app/tournaments | http://localhost:3001/tournaments | Create Past/Live/Upcoming tournaments & open Match Desk (`/tournaments/[id]`) |
-| **Players** | https://esports-talks-website-cms.vercel.app/players | http://localhost:3001/players | Create players, career tenures, baseline kills + proof (`/players/[id]`) |
-| **Organizations** | https://esports-talks-website-cms.vercel.app/orgs | http://localhost:3001/orgs | Manage orgs, branding, game rosters, players & creators (`/orgs/[id]`) |
-| **Content Creators** | https://esports-talks-website-cms.vercel.app/creators | http://localhost:3001/creators | Manage org-signed & independent YouTubers, streamers, coaches, and casters |
-| **Rankings & Streams** | https://esports-talks-website-cms.vercel.app/rankings | http://localhost:3001/rankings | Publish official/ET Power Rankings & live broadcast streams |
-| **Rostermania** | https://esports-talks-website-cms.vercel.app/transfers | http://localhost:3001/transfers | Execute verified transfers with searchable Org picker, proof post & comments |
-| **Quick Roster** | https://esports-talks-website-cms.vercel.app/roster | http://localhost:3001/roster | 1-click roster move with proof URL & summary |
-| **Team & Roles** | https://esports-talks-website-cms.vercel.app/team | http://localhost:3001/team | Super Admin console: individual passwords, roles, All-Games toggle & granular permissions |
-| **Site & Home** | https://esports-talks-website-cms.vercel.app/site | http://localhost:3001/site | Headlines, hero banner, socials, header/footer nav links & home sections |
-| **Dynamic Pages** | https://esports-talks-website-cms.vercel.app/pages | http://localhost:3001/pages | Manage `/p/[slug]` static & info pages |
-| **Games & Tiers** | https://esports-talks-website-cms.vercel.app/games | http://localhost:3001/games | Standalone games, role schemas, maps, BR scoring rules & tournament tiers |
-| **Audit Logs** | https://esports-talks-website-cms.vercel.app/audit | http://localhost:3001/audit | Complete mutation audit trail across all CMS admins |
+Every page includes a collapsible top **`How to use`** guide (`PageGuideBanner` in [`src/components/page-guide-banner.tsx`](./src/components/page-guide-banner.tsx)) explaining step-by-step usage, rules, and pro tips for editors.
 
----
-
-## Role-Based Access Control (RBAC)
-
-Manage team accounts in [`/team`](https://esports-talks-website-cms.vercel.app/team). Every admin account supports an **individual scrypt-hashed password** (`passwordHash`) and **per-admin granular permission overrides** (`customPermissions` / `revokedPermissions`).
-
-| Role | Scope & Permissions |
-| :--- | :--- |
-| **`super_admin`** | Full platform access: team passwords & RBAC, game schemas, verified tournament locks, hard delete, archive, and audit logs. |
-| **`managing_editor`** | Publishes articles/pages directly, approves Review Queue, manages games, tiers, orgs, teams, players, creators, tournaments, rankings, streams, and site settings. |
-| **`stats_lead`** | Manages tiers, orgs, teams, players, creators, tournaments, match/career stats, rankings, streams, review queue, and locks verified tournaments. |
-| **`game_editor`** | Manages orgs, teams, players, transfers, tournaments, match/career stats, rankings, streams, and **Org Content Creators**—either restricted to selected games or **All Games (Global Write Access)**. |
-| **`writer`** | Drafts & edits Newsroom articles (`in_review` -> approved in `/reviews` unless `publish_articles` or `canPublishDirectly` is granted). |
+| Route | Section | Purpose |
+| :--- | :--- | :--- |
+| `/login` | Sign In Gate | Email + password login (`CMS_SUPER_ADMIN_EMAIL` / `CMS_ADMIN_PASSWORD` or `admin_users` scrypt password hashes). |
+| `/` | Dashboard | Live entity counters across Games, Orgs, Players, Tournaments, News, Pending Reviews, and quick jump actions. |
+| `/news` | Newsroom | Create/edit esports articles, transfer reports, cover images, tags, Editor's Pick flags, status (`draft`/`pending_review`/`scheduled`/`published`). |
+| `/media` | Media Library | Upload images directly to **Cloudflare R2** (`cdn.esportstalks.in`) or inspect/delete stored assets. |
+| `/tournaments` | Tournaments & Match Desk | Create Past, Live, or Upcoming tournaments with custom tiers, prize pools, dates, venues, and **Tournament Logo URLs**. Filter by Game, Tier, Status, and view/restore Archived items. |
+| `/tournaments/[id]` | Mass Tournament Desk | Full Edit Details bar (Logo URL, Tier, Status, Dates), add/remove competing Organizations (auto-loads players in that game), live BR Lobby / Series Match Scorer, auto-standings recalculation, and 1-click Mass Placement + Player Kills ledger. Lock/unlock verified tournaments. |
+| `/players` | Players & Career Lab Directory | Search by IGN, real name, or org; filter by Game; view Org Logo badges on player cards; create single players with verified baseline finishes + proof URL, or bulk-import via CSV/Sheets; manage Archived bin. |
+| `/players/[id]` | Player Profile & Career Lab | Full player bio, socials, verification lock, **Execute Roster Move** modal with org search & proof URL, manual historical Team/Org Tenures, and per-tournament kill/placement career records + verified baseline lifetime finishes. |
+| `/orgs` | Organizations Directory | Manage esports organizations with duplicate warnings, **Region filter pills** & **Divide by Region** view, verification locks, CSV/Sheets **Bulk Import** (including pipe-separated founders/sponsors/aliases), and multi-game division creation on org setup. |
+| `/orgs/[id]` | Organization Detail & Roster Manager | Canonical `/orgs/<slug>` routing (redirects UUID/shortCode links), Edit Org Info (Name, URL Slug, Short Tag, Region, Founders, CEO, HQ, Sponsors, Disbanded Year, Logo, Banner, Socials), add multi-region same-game divisions, quick-add competing games & auto-sync divisions from assigned players, **Add / Create & Sign Player directly inside the Org** (with `"Save & Add Another"`), and link Content Creators. |
+| `/creators` | Creators & Streamers | Manage content creators and streamers with category/social handles, optional org attachment (supports independent creators outside orgs), and R2 avatar uploads. |
+| `/codex` | Game Codex Manager | Build schema-driven game knowledge bases per game (e.g., Weapons, Vehicles, Throwables, Agents, Heroes, Items, Maps): apply category presets, customize attribute schemas & variant columns, duplicate items, CSV/JSON bulk import, and Spec Table auditing. |
+| `/rankings` | Rankings & Streams | Publish ET Power Index snapshots (Teams & Players boards, rank deltas, points decay settings) and configure live YouTube/Twitch streams & viewer tracking. |
+| `/transfers` | Rostermania Tracker | Execute Transfers, Loans, Benched moves, Retirements, and Free Agent signings via the interactive dialog (with Org Search, Proof URL, and Transfer Notes). |
+| `/roster` | Roster Lookup | Cross-game roster overview displaying active lineups per game and organization. |
+| `/reviews` | Review & Approval Queue | Inspect pending submissions created in Approval Mode (`require_approval = true`), verify attached proof/source URLs, and **Approve** (applies DB write immediately) or **Reject** with notes. |
+| `/applications` | Editorial Pitch Inbox | Triage public applications submitted from `/contribute`, inspect requested access/games/orgs/proof links, **Shortlist / Decline**, or **Approve & Create Login** (1-click provisions the CMS user with chosen role, game scope, password, and copyable WhatsApp invite card). |
+| `/team` | Team & Roles (RBAC) | Create and manage staff & contributor accounts: set login passwords, assign 1 of 11 roles, grant All Games or per-game scope, toggle Approval Mode, and apply per-user custom grants/revocations. |
+| `/site` | Site & Home | Customize global branding, SEO metadata, announcement bar, navbar/footer links, and homepage section ordering. |
+| `/pages` | Dynamic Pages Builder | Author Markdown pages (`/p/[slug]`) for rules, FAQs, privacy policies, and guides. |
+| `/games` | Games, Engines & Tiers | Register supported esports titles with **6 Game Format Engines**, custom role schemas, colors/logos, and manage Tournament Tiers (`S-Tier`, `A-Tier`, etc.) with point multipliers. |
+| `/audit` | Audit Logs | Immutable audit trail recording actor email, action, entity type, and JSON before/after snapshots for every CMS change. |
 
 ---
 
-## Unified Tournament Results Desk (`/tournaments/[id]`)
+## Role-Based Access Control (11 Roles)
 
-Every tournament automatically adapts to its game's `engineType`:
-- **`battle_royale` (e.g. BGMI, Free Fire):** Stage tabs, pre-filled participating teams, game `mapPool` selector, custom per-tournament scoring rules (`elimPoints` + `placementPoints`), **Paste Sheet / CSV** bulk entry, optional per-match player kills, Edit/Delete match, and **1-click Recalculate Standings & Player Finishes**.
-- **`series_bracket` (e.g. Valorant, CS2, Dota 2, Pokémon Unite):** Stage/round selector, **Team A vs Team B** series score, per-map scores from `game.mapPool`, optional player match stats, Edit/Delete, and standings recalculation.
-- **Mass Placements Desk:** Bulk org -> auto-loaded game roster grid for backfilling past tournaments, plus **Sort by Rank**.
-- **Organizations HQ (`/orgs/[id]`):** Multi-select competing games picker, grouped game rosters/players/creators bento cards, and creator search & linking.
+Defined in [`../backend/src/services/rbac.ts`](../backend/src/services/rbac.ts):
+
+| Role | Label | Default Scope & Responsibilities |
+| :--- | :--- | :--- |
+| `super_admin` | Super Admin | Full unrestricted access across all games, RBAC management, team provisioning, audit logs, verification locks, and destructive actions. |
+| `team_coordinator` | Team Coordinator | Onboards and manages scoped staff (`contributor`, `tournament_scorer`, `rostermania_editor`, `media_curator`, `writer`), reviews pitches, handles games/orgs/players/tournaments; restricted from super-admin permissions (`manage_team` escalation, `view_audit`, `manage_site`). |
+| `managing_editor` | Managing Editor | Oversees newsroom, review queue approvals, pitch applications, articles, pages, orgs, players, creators, tournaments, and codex. |
+| `stats_lead` | Stats & Career Lead | Full command over Games, Orgs, Teams, Players, Career Tenures/Stats, Tournaments, Match Scoring, Rankings, Streams, Codex, and Reviews. |
+| `game_reviewer` | Game Reviewer (QA) | Game-scoped lead who verifies submissions in the Review Queue, locks verified entities, and oversees accuracy for assigned games. |
+| `game_editor` | Game Data Editor (Game-Scoped) | Creates/edits Games (if granted All Games), Codex entries, Organizations, Teams, Players, Creators, Transfers, and Tournaments within assigned game scope. |
+| `tournament_scorer` | Tournament Scorer | Game-scoped match operator focused on Tournament brackets, BR Lobby scoring, Mass Placements, rankings, and live stream links. |
+| `rostermania_editor` | Rostermania Editor | Game-scoped transfer desk manager maintaining player org switches, tenures, active statuses, and proof-backed Rostermania entries. |
+| `media_curator` | Media Curator | Manages Cloudflare R2 uploads, logos, player portraits, tournament graphics, and media metadata. |
+| `contributor` | Verified Contributor | Community editor operating in **Review Queue Mode (`require_approval`)** — edits go to `/reviews` with source URLs for Lead/Reviewer sign-off. |
+| `writer` | News Writer | Creates and edits editorial news & tournament recaps in `/news` and uploads media assets. |
+
+### Scoping & Protection Rules
+- **Game Scope (`GAME_SCOPED_ROLES`):** `game_reviewer`, `game_editor`, `tournament_scorer`, `rostermania_editor`, and `contributor` are restricted to `assigned_game_ids` unless `all_games_access` is enabled.
+- **Approval Mode (`require_approval`):** When active, writes are stored safely in `review_queue` until approved by an authorized Reviewer or Lead.
+- **Verification Locks (`is_verified` / `is_locked`):** Super Admins and Reviewers can lock verified organizations, players, tournaments, and codex items against unapproved edits.
+- **Archive & Restore:** Orgs, Players, Creators, Tournaments, and Codex items can be soft-archived and restored from the `Archived` drawer without data loss.
 
 ---
 
-## Vercel Deployment & Environment Variables
+## Supported Game Format Engines
 
-Deployment config lives in [`cms/vercel.json`](./vercel.json) (`framework: "nextjs"`, root workspace install `cd .. && npm install`, build `cd .. && npm --workspace=@esportstalks/cms run build`). Ensure **Include files outside the root directory in the Build Step** is enabled in Vercel Project Settings.
-
-Required environment variables (see [`../.env.example`](../.env.example)):
-- `DATABASE_URL` — Supabase PostgreSQL Transaction Pooler (`:6543`) URL
-- `BACKEND_URL` — Deployed Hono backend URL (`https://esports-talks-website-backend.vercel.app`) for `/api/*` proxy rewrites in [`next.config.ts`](./next.config.ts)
-- `CMS_SUPER_ADMIN_EMAIL` — Bootstrap Super Admin email (e.g. `admin@esportstalks.in`)
-- `CMS_ADMIN_PASSWORD` — Fallback master password for accounts without a per-user password
-- `CMS_SESSION_SECRET` — Long random HMAC secret (required in production)
-- `FRONTEND_URL` & `NEXT_PUBLIC_SITE_URL` — Public site URL for **"View site"** & On-Demand ISR revalidation
-- `REVALIDATE_SECRET` — Shared secret matching the frontend `/api/revalidate` endpoint
-- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` — Cloudflare R2 credentials
+Every game selects 1 of 6 scoring engines ([`../backend/src/services/game-engines.ts`](../backend/src/services/game-engines.ts)):
+1. **`battle_royale`** — Battle Royale (Lobby Points): match-by-match placement + finish totals (`BGMI`, `PUBG Mobile`, `Free Fire`, `Apex Legends`, etc.)
+2. **`series_bracket`** — 5v5 Tactical Shooter (`BO1`–`BO7`): map scores & round differential (`Valorant`, `CS2`, `R6`, `CODM`, etc.)
+3. **`moba_5v5`** — 5v5 MOBA Arena: series maps, draft/lanes (`MLBB`, `HoK`, `Dota 2`, `League of Legends`, `Pokemon Unite`, etc.)
+4. **`team_match`** — Team Arena / Multiplayer (3v3–6v6)
+5. **`solo_1v1`** — 1v1 Duel / Fighting / Sports (`Chess`, `EAFC`, `SF6`, `Tekken`, etc.)
+6. **`league_points`** — Point Circuit / Race / Autobattler (`Trackmania`, `TFT`, etc.)
 
 ---
 
-## Local Scripts
-
-Run from the repository root (`EsportsTalks/`):
+## Development & Environment
 
 ```bash
-npm run dev:cms                                 # Start CMS on http://localhost:3001
-npm --workspace=@esportstalks/cms run typecheck # Run TypeScript check
-npm --workspace=@esportstalks/cms run lint      # Run ESLint check
-npm --workspace=@esportstalks/cms run build     # Build CMS production bundle
+# Install dependencies from repository root
+npm install
+
+# Run CMS locally on http://localhost:3001
+npm run dev:cms
+
+# Typecheck & lint
+npm --workspace=cms run typecheck
+npm --workspace=cms run lint
+
+# Production build
+npm --workspace=cms run build
 ```
+
+### Vercel Monorepo Setup (`cms/`)
+- **Root Directory:** `cms`
+- **Framework Preset:** Next.js (`output: "standalone"`)
+- **Required Env Keys:** `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `FRONTEND_URL`, `REVALIDATE_SECRET`, `CMS_SUPER_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD`, `CMS_SESSION_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` (plus `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` if Supabase auth helpers are enabled). See [`../.env.example`](../.env.example).

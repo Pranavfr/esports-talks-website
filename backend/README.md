@@ -1,42 +1,98 @@
-# EsportsTalks Backend API & Data Layer
+# EsportsTalks Backend (`@esportstalks/backend`)
 
-Shared PostgreSQL (**Drizzle ORM** + Supabase), **Cloudflare R2** media client, RBAC & scrypt password authentication, Battle Royale / Series scoring engines, and the **Hono** serverless API (`backend/src/api/server.ts`).
+Shared PostgreSQL schema (**Drizzle ORM**), **Cloudflare R2** media client, 6 game-specific scoring & ranking engines, 11-role RBAC permission engine, and **Hono** REST API powering `frontend`, `cms`, and Vercel Serverless Functions.
 
 ---
 
-## Live Links
+## Live Deployments & Related Docs
 
-- **API Root:** https://esports-talks-website-backend.vercel.app/
+- **Backend API Root:** https://esports-talks-website-backend.vercel.app/
 - **Health Check:** https://esports-talks-website-backend.vercel.app/health
-- **Connected CMS:** https://esports-talks-website-cms.vercel.app/login
-- **GitHub Source (`dev`):** https://github.com/Pranavfr/esports-talks-website/tree/dev/backend
+- **CMS Portal:** https://esports-talks-website-cms.vercel.app/login ([`../cms/README.md`](../cms/README.md))
+- **Public Site:** https://www.esportstalks.in/
+- **Monorepo Root Docs:** [`../README.md`](../README.md)
 
 ---
 
-## API Routes
+## Package Exports & Folder Structure
 
-### Public Endpoints (`/api/v1/*`)
-- `GET /health` — Service, Postgres DB, and Cloudflare R2 status
-- `GET /api/v1/shell` — Site settings, navigation items, and active games
-- `GET /api/v1/articles` — Published newsroom articles (`?game=slug`)
-- `GET /api/v1/tournaments` — Active & past tournaments (`?game=slug`)
-- `GET /api/v1/teams` & `GET /api/v1/players` — Teams & players (`?game=slug`)
-- `GET /api/v1/rankings` — Latest team rankings (`?game=slug`)
-- `GET /api/v1/transfers` — Verified & rumored Rostermania moves (`?game=slug`)
-- `GET /api/v1/live` — Live broadcast streams
+[`package.json`](./package.json) exposes shared modules imported directly by `@esportstalks/frontend` and `@esportstalks/cms`:
 
-### CMS Endpoints (`/api/*`)
-Mounted via `cmsRoutes` (`src/api/routes/cms.ts`) and proxied cleanly from CMS `/api/:path*`.
+| Import Path | Target | Purpose |
+| :--- | :--- | :--- |
+| `@esportstalks/backend` | `src/index.ts` | Combined exports (`db`, `schema`, `services`, `api`) |
+| `@esportstalks/backend/db` | `src/db/client.ts` | Drizzle + `pg` connection pool (`DATABASE_URL`) |
+| `@esportstalks/backend/schema` | `src/db/schema/index.ts` | Re-exports all 5 schema modules |
+| `@esportstalks/backend/services` | `src/services/index.ts` | Public read queries, CMS ops, Codex ops, revalidation |
+| `@esportstalks/backend/points` | `src/services/points.ts` | Battle Royale & Bracket point calculators |
+| `@esportstalks/backend/engines` | `src/services/game-engines.ts` | 6 game scoring engines (`battle_royale`, `series_bracket`, `moba_5v5`, `team_match`, `solo_1v1`, `league_points`) |
+| `@esportstalks/backend/codex-presets` | `src/services/codex-presets.ts` | Starter Codex category schemas & templates per game |
+| `@esportstalks/backend/rbac` | `src/services/rbac.ts` | 11-role RBAC permissions, game scope checks, coordinator boundaries |
+| `@esportstalks/backend/storage` | `src/storage/r2.ts` | S3-compatible Cloudflare R2 upload & public URL builder |
 
 ---
 
-## Vercel & Local Scripts
+## Drizzle PostgreSQL Schema (`src/db/schema/`)
 
-Vercel builds via [`vercel.json`](./vercel.json) (`tsc && node scripts/build-vercel.mjs`), bundling the Node ESM entrypoint into `api/index.mjs` with `public/` static output.
+1. **`cms.ts`** — `siteSettings`, `navigationItems`, `homeSections`, `customPages`, `mediaAssets`
+2. **`esports.ts`** — `games`, `organizations`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `creators`, `rosterTransfers`
+3. **`tournaments.ts`** — `tournamentTiers`, `tournaments`, `tournamentStages`, `tournamentParticipants`, `matches`, `matchParticipantResults`
+4. **`editorial.ts`** — `articles`, `rankingsSnapshots`, `rankingEntries`, `pickemContests`, `pickemPicks`, `liveStreams`, `adminUsers`, `reviewQueue`, `auditLogs`, `contributorApplications`
+5. **`codex.ts`** — `gameCodexCategories` (custom attribute schemas & variant columns) and `gameCodexEntries` (weapons, agents, heroes, vehicles, items, maps)
+
+---
+
+## API Endpoints (`src/api/server.ts`)
+
+### System & Health
+- `GET /` — Service status & runtime metadata
+- `GET /health` — Health & PostgreSQL connectivity probe
+
+### Public API (`/api/v1/*` in `src/api/routes/public.ts`)
+- `GET /api/v1/shell` — Navigation, branding, and active games shell payload
+- `GET /api/v1/articles` — Published news articles (`?game=`, `?limit=`)
+- `GET /api/v1/tournaments` — Tournaments list (`?game=`)
+- `GET /api/v1/teams` — Active teams & rosters (`?game=`)
+- `GET /api/v1/players` — Players directory (`?game=`)
+- `GET /api/v1/rankings` — Rankings leaderboard (`?game=`, `?board=teams|players`)
+- `GET /api/v1/transfers` — Proof-verified Rostermania feed (`?game=`)
+- `GET /api/v1/live` — Active live streams & live match data
+- `GET /api/v1/codex` — Schema-driven game codex categories & entries (`?game=`, `?category=`)
+- `POST /api/v1/contribute` — Public editorial pitch application intake (validated with `zod`, stored in `contributor_applications`)
+
+### CMS API (`/api/*` in `src/api/routes/cms.ts`)
+Cookie-authenticated (`cms_session`) and RBAC/Game-Scope enforced endpoints:
+- **Auth:** `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/change-password`
+- **Search, Duplicates, Verification & Archive:** `GET /api/search`, `GET /api/duplicates`, `POST /api/verify-entity`, `GET/POST /api/archive`, `POST /api/revalidate`
+- **Core Entities:** `/api/games`, `/api/tiers`, `/api/orgs`, `POST /api/orgs/sync-divisions`, `/api/teams`, `/api/creators`, `/api/players`, `/api/players/stats`, `/api/players/switch-org`, `/api/players/tenure`, `/api/roster/transfer`
+- **Bulk Import:** `POST /api/bulk-import/orgs`, `POST /api/bulk-import/players`, `POST /api/codex/bulk-import`
+- **Tournaments & Scoring:** `/api/tournaments`, `/api/tournaments/stages`, `/api/tournaments/bulk-teams`, `/api/tournaments/remove-team`, `/api/tournaments/match`, `/api/tournaments/placement`, `/api/tournaments/mass-save`, `/api/tournaments/recalculate`, `/api/tournaments/lock`
+- **Codex:** `GET /api/codex`, `POST/DELETE /api/codex/categories`, `POST /api/codex/apply-preset`, `POST/DELETE /api/codex/entries`
+- **Editorial, Media & Site:** `/api/articles`, `/api/pages`, `/api/media`, `/api/rankings`, `/api/streams`, `/api/site`, `/api/site/nav`
+- **Workflow, Pitches & Team RBAC:** `/api/reviews`, `/api/applications`, `POST /api/applications/decision`, `/api/team`
+
+---
+
+## Local Development & Vercel Build
 
 ```bash
-npm run dev:backend                                 # Start Hono server on http://localhost:4000
-npm --workspace=@esportstalks/backend run typecheck # Run TypeScript check
-npm --workspace=@esportstalks/backend run build     # Build tsc + Vercel ESM bundle
-npm run db:push                                     # Push Drizzle schema to Supabase Postgres
+# Run Hono dev server on http://localhost:4000 (from repo root)
+npm run dev:backend
+
+# Push schema changes & seed PostgreSQL
+npm run db:push
+npm run db:seed
+
+# Typecheck
+npm run typecheck --workspace=@esportstalks/backend
+
+# Build for Vercel serverless deployment (compiles TS + emits .vercel/output via scripts/build-vercel.mjs)
+npm --workspace=backend run build
 ```
+
+### Vercel Monorepo Setup (`backend/`)
+- **Root Directory:** `backend`
+- **Framework Preset:** Other
+- **Build Command:** `cd .. && npm --workspace=@esportstalks/backend run build`
+- **Output Directory:** `dist` (and `scripts/build-vercel.mjs` prepares `.vercel/output` Build Output API routing)
+- **Recommended `DATABASE_URL`:** Use Supabase Transaction Pooler (`:6543`) for serverless connections.
