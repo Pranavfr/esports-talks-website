@@ -105,7 +105,9 @@ export function PlayerDetailManager({
   canDelete?: boolean
 }) {
   const router = useRouter()
-  const roles = player.game?.rolesSchema ?? ['Assaulter', 'IGL', 'Support']
+  const rawGameRoles = (player.game?.rolesSchema ?? []).filter(Boolean)
+  const roles = rawGameRoles.length > 0 ? rawGameRoles : ['Player']
+  const defaultGameRole = roles.includes(player.role) ? player.role : roles[0]
   const sameGameTournaments = tournaments.filter(
     (t) => t.gameId === player.gameId
   )
@@ -119,7 +121,7 @@ export function PlayerDetailManager({
 
   // 1. Switch Org state
   const [toOrgId, setToOrgId] = useState(player.currentOrgId ?? '')
-  const [switchRole, setSwitchRole] = useState(player.role)
+  const [switchRole, setSwitchRole] = useState(defaultGameRole)
   const [tenureType, setTenureType] = useState<
     'permanent' | 'loan' | 'stand_in' | 'trial'
   >('permanent')
@@ -132,7 +134,7 @@ export function PlayerDetailManager({
 
   // 2. Manual Past Stint state
   const [pastOrgName, setPastOrgName] = useState('')
-  const [pastRole, setPastRole] = useState(player.role)
+  const [pastRole, setPastRole] = useState(defaultGameRole)
   const [joinedAt, setJoinedAt] = useState('')
   const [leftAt, setLeftAt] = useState('')
   const [pastSourceUrl, setPastSourceUrl] = useState('')
@@ -174,6 +176,8 @@ export function PlayerDetailManager({
   // 5. Profile & Gear Config state
   const [editIgn, setEditIgn] = useState(player.ign)
   const [editRealName, setEditRealName] = useState(player.realName ?? '')
+  const [editRole, setEditRole] = useState(defaultGameRole)
+  const [editStatus, setEditStatus] = useState(player.status)
   const [editNationality, setEditNationality] = useState(player.nationality)
   const [editDob, setEditDob] = useState(player.dateOfBirth ?? '')
   const [editPhotoUrl, setEditPhotoUrl] = useState(player.photoUrl ?? '')
@@ -223,8 +227,8 @@ export function PlayerDetailManager({
         galleryUrls: editGalleryUrls,
         socials: editSocials,
         bio: editBio || null,
-        role: player.role,
-        status: player.status,
+        role: editRole,
+        status: editStatus,
         statsMode,
         baselineElims,
         baselineMatches,
@@ -845,6 +849,43 @@ export function PlayerDetailManager({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                In-Game Role ({player.game?.name ?? 'Game'})
+              </label>
+              <select
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {roles.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              {!roles.includes(player.role) && player.role && (
+                <p className="mt-1 text-[11px] text-[#FDE68A]">
+                  Current saved role &ldquo;{player.role}&rdquo; is not in {player.game?.name ?? 'this game'}&apos;s role schema. Saving updates it to the selected role.
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Player Status
+              </label>
+              <select
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="active">Active</option>
+                <option value="benched">Benched</option>
+                <option value="loaned">Loaned</option>
+                <option value="free_agent">Free Agent</option>
+                <option value="retired">Retired</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Nationality
               </label>
               <input
@@ -1098,13 +1139,18 @@ export function PlayerDetailManager({
               onChange={(e) => setPastOrgName(e.target.value)}
               className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
             />
-            <input
+            <select
               required
-              placeholder="Role"
               value={pastRole}
               onChange={(e) => setPastRole(e.target.value)}
               className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-            />
+            >
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
             <div>
               <label className="mb-1 block text-[11px] text-[#A79EC2]">
                 Joined Date

@@ -348,6 +348,7 @@ export async function upsertGame(actor: AdminActor, rawInput: unknown) {
     shortName: input.shortName,
     description: input.description ?? null,
     engineType: input.engineType,
+    platformType: input.platformType,
     regionFocus: input.regionFocus,
     accentColor: input.accentColor,
     logoUrl: input.logoUrl ?? null,

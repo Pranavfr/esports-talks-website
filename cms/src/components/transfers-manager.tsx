@@ -96,14 +96,8 @@ export function TransfersManager({
   const playerGame = selectedPlayer
     ? games.find((g) => g.id === selectedPlayer.gameId)
     : null
-  const gameRoles = playerGame?.rolesSchema ?? [
-    'IGL',
-    'Assaulter',
-    'Entry Fragger',
-    'Support',
-    'Duelist',
-    'Controller',
-  ]
+  const rawGameRoles = (playerGame?.rolesSchema ?? []).filter(Boolean)
+  const gameRoles = rawGameRoles.length > 0 ? rawGameRoles : ['Player']
 
   const filteredPlayers = players.filter((p) => {
     const q = playerSearch.trim().toLowerCase()
@@ -422,7 +416,14 @@ export function TransfersManager({
                     type="button"
                     onClick={() => {
                       setSelectedPlayerId(p.id)
-                      setRole(p.role)
+                      const pRoles = (
+                        games.find((g) => g.id === p.gameId)?.rolesSchema ?? []
+                      ).filter(Boolean)
+                      setRole(
+                        pRoles.length === 0 || pRoles.includes(p.role)
+                          ? p.role
+                          : pRoles[0]
+                      )
                     }}
                     className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                       active
@@ -513,20 +514,20 @@ export function TransfersManager({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-                Role in Organization
+                Role in Organization ({playerGame?.shortName ?? 'Game'})
               </label>
-              <input
+              <select
                 required
-                value={role}
+                value={gameRoles.includes(role) ? role : gameRoles[0]}
                 onChange={(e) => setRole(e.target.value)}
-                list="roster-role-suggestions"
                 className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
-              <datalist id="roster-role-suggestions">
+              >
                 {gameRoles.map((r) => (
-                  <option key={r} value={r} />
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </div>
 
             <div>

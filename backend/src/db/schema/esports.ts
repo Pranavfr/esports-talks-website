@@ -49,6 +49,7 @@ export const games = pgTable('games', {
   shortName: text('short_name').notNull(),
   description: text('description'),
   engineType: text('engine_type').notNull().default('battle_royale'), // battle_royale | series_bracket | moba_5v5 | team_match | solo_1v1 | league_points
+  platformType: text('platform_type').notNull().default('pc'), // mobile | pc | console | cross_platform
   regionFocus: text('region_focus').notNull().default('IN'), // IN | GLOBAL | BOTH
   accentColor: text('accent_color').notNull().default('#8B5CF6'),
   logoUrl: text('logo_url'),

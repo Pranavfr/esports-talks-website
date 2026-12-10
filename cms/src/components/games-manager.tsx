@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Lock, Pencil, Plus, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import { Lock, Pencil, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import type { GalleryImageItem } from '@esportstalks/backend'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
@@ -11,10 +11,14 @@ import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import {
   GAME_ENGINE_OPTIONS,
+  GAME_PLATFORM_OPTIONS,
   getGameEngineMeta,
+  getGamePlatformMeta,
   isLobbyPointsEngine,
   normalizeGameEngine,
+  normalizeGamePlatform,
   type GameEngineType,
+  type GamePlatformType,
 } from '@esportstalks/backend/engines'
 
 interface GameItem {
@@ -24,6 +28,7 @@ interface GameItem {
   shortName: string
   description: string | null
   engineType: string
+  platformType?: string
   regionFocus: string
   accentColor: string
   logoUrl?: string | null
@@ -81,7 +86,10 @@ export function GamesManager({
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
   const [engineType, setEngineType] = useState<GameEngineType>('battle_royale')
+  const [platformType, setPlatformType] = useState<GamePlatformType | ''>('')
   const [regionFocus, setRegionFocus] = useState<'IN' | 'GLOBAL' | 'BOTH'>('IN')
+  const [gameSearch, setGameSearch] = useState('')
+  const [platformFilter, setPlatformFilter] = useState<'all' | GamePlatformType>('all')
   const [accentColor, setAccentColor] = useState('#8B5CF6')
   const [logoUrl, setLogoUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
@@ -113,6 +121,7 @@ export function GamesManager({
     setName('')
     setShortName('')
     setEngineType('battle_royale')
+    setPlatformType('')
     setRegionFocus('IN')
     setAccentColor('#8B5CF6')
     setLogoUrl('')
@@ -131,6 +140,7 @@ export function GamesManager({
     setName(g.name)
     setShortName(g.shortName)
     setEngineType(normalizeGameEngine(g.engineType))
+    setPlatformType(normalizeGamePlatform(g.platformType))
     setRegionFocus(
       g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
         ? g.regionFocus
@@ -156,6 +166,10 @@ export function GamesManager({
 
   async function submitGame(e: React.FormEvent) {
     e.preventDefault()
+    if (!platformType) {
+      setGameMsg('Please select whether this game is Mobile, PC, Console, or Cross-Platform oriented.')
+      return
+    }
     setSavingGame(true)
     setGameMsg(null)
     try {
@@ -191,6 +205,7 @@ export function GamesManager({
           name,
           shortName,
           engineType,
+          platformType,
           regionFocus,
           accentColor,
           logoUrl: logoUrl || null,
@@ -278,6 +293,21 @@ export function GamesManager({
   }
 
   const sortedTiers = [...tiers].sort((a, b) => a.sortOrder - b.sortOrder)
+
+  const filteredGames = useMemo(() => {
+    const q = gameSearch.trim().toLowerCase()
+    return games.filter((g) => {
+      if (platformFilter !== 'all' && normalizeGamePlatform(g.platformType) !== platformFilter) {
+        return false
+      }
+      if (!q) return true
+      return (
+        g.name.toLowerCase().includes(q) ||
+        g.shortName.toLowerCase().includes(q) ||
+        g.slug.toLowerCase().includes(q)
+      )
+    })
+  }, [games, gameSearch, platformFilter])
 
   async function toggleVerifyGame(g: GameItem) {
     const next = !g.isVerified
@@ -396,8 +426,56 @@ export function GamesManager({
 
       {/* Games Registry Grid */}
       {activeTab === 'games' && (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {games.map((g) => (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPlatformFilter('all')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  platformFilter === 'all'
+                    ? 'bg-[#6B2CD9] text-white'
+                    : 'bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                }`}
+              >
+                All ({games.length})
+              </button>
+              {GAME_PLATFORM_OPTIONS.map((opt) => {
+                const count = games.filter(
+                  (g) => normalizeGamePlatform(g.platformType) === opt.value
+                ).length
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setPlatformFilter(opt.value)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      platformFilter === opt.value
+                        ? 'bg-[#6B2CD9] text-white'
+                        : 'bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                    }`}
+                  >
+                    {opt.shortLabel} ({count})
+                  </button>
+                )
+              })}
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+              <input
+                type="search"
+                value={gameSearch}
+                onChange={(e) => setGameSearch(e.target.value)}
+                placeholder="Search games or tags..."
+                className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#A79EC2]/60"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filteredGames.map((g) => {
+              const platformMeta = getGamePlatformMeta(g.platformType)
+              return (
             <div
               key={g.id}
               className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
@@ -427,6 +505,9 @@ export function GamesManager({
                             style={{ backgroundColor: g.accentColor }}
                           />
                           {g.shortName}
+                        </span>
+                        <span className="rounded bg-[#22193E] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#DDD6FE]">
+                          {platformMeta.shortLabel}
                         </span>
                         <span className="text-[11px] font-medium text-[#A79EC2]">
                           {g.regionFocus}
@@ -558,7 +639,14 @@ export function GamesManager({
                 )}
               </div>
             </div>
-          ))}
+              )
+            })}
+          </div>
+          {filteredGames.length === 0 && (
+            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] px-6 py-10 text-center text-sm text-[#A79EC2]">
+              No games match your current search or game type filter.
+            </div>
+          )}
         </div>
       )}
 
@@ -706,32 +794,30 @@ export function GamesManager({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Engine
+                Game Type (Platform)
               </label>
               <select
-                value={engineType}
-                onChange={(e) => {
-                  const nextEngine = normalizeGameEngine(e.target.value)
-                  setEngineType(nextEngine)
-                  if (!editingGameId) {
-                    const meta = getGameEngineMeta(nextEngine)
-                    setRolesText(meta.defaultRoles.join(', '))
-                    setMapsText(meta.defaultMaps.join(', '))
-                  }
-                }}
+                required
+                value={platformType}
+                onChange={(e) =>
+                  setPlatformType((e.target.value || '') as GamePlatformType | '')
+                }
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >
-                {GAME_ENGINE_OPTIONS.map((opt) => (
+                <option value="">Select game type (PC / Mobile)...</option>
+                {GAME_PLATFORM_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
                 ))}
               </select>
               <p className="mt-1 text-[11px] text-[#A79EC2]">
-                {getGameEngineMeta(engineType).description}
+                {platformType
+                  ? getGamePlatformMeta(platformType).description
+                  : 'Specify whether this esports title is Mobile-oriented, PC-oriented, Console, or Cross-Platform.'}
               </p>
             </div>
             <div>
@@ -750,6 +836,34 @@ export function GamesManager({
                 <option value="GLOBAL">Global</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Engine
+            </label>
+            <select
+              value={engineType}
+              onChange={(e) => {
+                const nextEngine = normalizeGameEngine(e.target.value)
+                setEngineType(nextEngine)
+                if (!editingGameId) {
+                  const meta = getGameEngineMeta(nextEngine)
+                  setRolesText(meta.defaultRoles.join(', '))
+                  setMapsText(meta.defaultMaps.join(', '))
+                }
+              }}
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            >
+              {GAME_ENGINE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-[#A79EC2]">
+              {getGameEngineMeta(engineType).description}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

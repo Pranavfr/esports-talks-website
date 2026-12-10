@@ -101,6 +101,68 @@ export function getGameEngineMeta(
   return ENGINE_MAP.get(normalizeGameEngine(value))!
 }
 
+export const GAME_PLATFORM_VALUES = [
+  'mobile',
+  'pc',
+  'console',
+  'cross_platform',
+] as const
+
+export type GamePlatformType = (typeof GAME_PLATFORM_VALUES)[number]
+
+export interface GamePlatformMeta {
+  value: GamePlatformType
+  label: string
+  shortLabel: string
+  description: string
+}
+
+export const GAME_PLATFORM_OPTIONS: GamePlatformMeta[] = [
+  {
+    value: 'pc',
+    label: 'PC Oriented',
+    shortLabel: 'PC',
+    description: 'Primary esports circuit played on PC (e.g. CS2, VALORANT, Dota 2, LoL).',
+  },
+  {
+    value: 'mobile',
+    label: 'Mobile Oriented',
+    shortLabel: 'Mobile',
+    description: 'Primary esports circuit played on Mobile devices (e.g. BGMI, MLBB, Free Fire, Brawl Stars).',
+  },
+  {
+    value: 'console',
+    label: 'Console Oriented',
+    shortLabel: 'Console',
+    description: 'Primary esports circuit played on Console (e.g. Gran Turismo 7, Smash Ultimate, Pokémon VGC).',
+  },
+  {
+    value: 'cross_platform',
+    label: 'Cross-Platform (PC / Console / Mobile)',
+    shortLabel: 'Cross-Platform',
+    description: 'Competitive play spans multiple platforms or input ecosystems (e.g. Fortnite, Rocket League, TEKKEN 8).',
+  },
+]
+
+const PLATFORM_MAP = new Map<GamePlatformType, GamePlatformMeta>(
+  GAME_PLATFORM_OPTIONS.map((opt) => [opt.value, opt])
+)
+
+export function normalizeGamePlatform(
+  value: string | null | undefined
+): GamePlatformType {
+  if (value && PLATFORM_MAP.has(value as GamePlatformType)) {
+    return value as GamePlatformType
+  }
+  return 'pc'
+}
+
+export function getGamePlatformMeta(
+  value: string | null | undefined
+): GamePlatformMeta {
+  return PLATFORM_MAP.get(normalizeGamePlatform(value))!
+}
+
 export function isHeadToHeadEngine(value: string | null | undefined): boolean {
   return getGameEngineMeta(value).scoringModel === 'head_to_head'
 }

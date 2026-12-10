@@ -1,4 +1,4 @@
-import type { GameEngineType } from './game-engines'
+import type { GameEngineType, GamePlatformType } from './game-engines'
 import type {
   FooterColumnConfig,
   SocialLinkConfig,
@@ -60,6 +60,7 @@ export interface GameData {
   shortName: string
   description?: string | null
   engineType: GameEngineType
+  platformType: GamePlatformType
   regionFocus: 'IN' | 'GLOBAL' | 'BOTH'
   accentColor: string
   logoUrl?: string | null

@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
-import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
+import { FileSpreadsheet, Lock, Pencil, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import type { GalleryImageItem, PlayerGearConfig, SocialProfiles } from '@esportstalks/backend'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
@@ -37,17 +37,28 @@ interface PlayerSummary {
   realName: string | null
   gameId: string
   gameName: string
+  currentOrgId?: string | null
+  currentTeamId?: string | null
   orgName: string | null
   orgShortCode?: string | null
   orgLogoUrl?: string | null
   orgSlug?: string | null
+  nationality?: string
+  dateOfBirth?: string | null
   role: string
   status: string
   photoUrl?: string | null
+  galleryUrls?: GalleryImageItem[]
+  bio?: string | null
   socials?: SocialProfiles
+  statsMode?: string
   totalElims: number
   matchesPlayed: number
   baselineElims: number
+  baselineMatches?: number
+  statsSourceNote?: string | null
+  statsSourceUrls?: string[]
+  gearConfig?: PlayerGearConfig
   isVerified?: boolean
   createdByEmail?: string | null
   updatedByEmail?: string | null
@@ -86,6 +97,7 @@ export function PlayersManager({
   const [page, setPage] = useState(1)
   const pageSize = 24
   const [modalOpen, setModalOpen] = useState(false)
+  const [editingPlayer, setEditingPlayer] = useState<PlayerSummary | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bannerMsg, setBannerMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -96,13 +108,14 @@ export function PlayersManager({
     games[0]
   const [gameId, setGameId] = useState(initialGame?.id ?? '')
   const selectedGame = games.find((g) => g.id === gameId)
-  const roles = selectedGame?.rolesSchema ?? ['Assaulter', 'IGL', 'Support']
+  const rawGameRoles = (selectedGame?.rolesSchema ?? []).filter(Boolean)
+  const roles = rawGameRoles.length > 0 ? rawGameRoles : ['Player']
 
   const [currentOrgId, setCurrentOrgId] = useState('')
   const [ign, setIgn] = useState('')
   const [realName, setRealName] = useState('')
   const [nationality, setNationality] = useState('India')
-  const [role, setRole] = useState(roles[0] ?? 'Assaulter')
+  const [role, setRole] = useState(roles[0] ?? 'Player')
   const [status, setStatus] = useState('active')
   const [photoUrl, setPhotoUrl] = useState('')
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
@@ -112,6 +125,55 @@ export function PlayersManager({
   const [statsSourceNote, setStatsSourceNote] = useState('')
   const [statsSourceUrl, setStatsSourceUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+
+  function openCreateModal() {
+    const g =
+      editableGames.find((x) => x.id === (filterGame !== 'all' ? filterGame : defaultGameId)) ??
+      editableGames[0] ??
+      games[0]
+    const gRoles = (g?.rolesSchema ?? []).filter(Boolean)
+    setEditingPlayer(null)
+    setGameId(g?.id ?? '')
+    setCurrentOrgId('')
+    setIgn('')
+    setRealName('')
+    setNationality('India')
+    setRole(gRoles[0] ?? 'Player')
+    setStatus('active')
+    setPhotoUrl('')
+    setGalleryUrls([])
+    setSocials({})
+    setBaselineElims(0)
+    setBaselineMatches(0)
+    setStatsSourceNote('')
+    setStatsSourceUrl('')
+    setMsg(null)
+    setModalOpen(true)
+  }
+
+  function openEditModal(p: PlayerSummary) {
+    const g = games.find((x) => x.id === p.gameId)
+    const gRoles = (g?.rolesSchema ?? []).filter(Boolean)
+    setEditingPlayer(p)
+    setGameId(p.gameId)
+    setCurrentOrgId(p.currentOrgId ?? '')
+    setIgn(p.ign)
+    setRealName(p.realName ?? '')
+    setNationality(p.nationality || 'India')
+    setRole(
+      gRoles.length === 0 || gRoles.includes(p.role) ? p.role : gRoles[0]
+    )
+    setStatus(p.status || 'active')
+    setPhotoUrl(p.photoUrl ?? '')
+    setGalleryUrls(p.galleryUrls ?? [])
+    setSocials(p.socials ?? {})
+    setBaselineElims(p.baselineElims ?? 0)
+    setBaselineMatches(p.baselineMatches ?? 0)
+    setStatsSourceNote(p.statsSourceNote ?? '')
+    setStatsSourceUrl((p.statsSourceUrls ?? []).join(', '))
+    setMsg(null)
+    setModalOpen(true)
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -127,20 +189,35 @@ export function PlayersManager({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...(editingPlayer ? { id: editingPlayer.id } : {}),
           gameId,
           currentOrgId: currentOrgId || null,
+          ...(editingPlayer &&
+          editingPlayer.gameId === gameId &&
+          (editingPlayer.currentOrgId ?? '') === currentOrgId
+            ? { currentTeamId: editingPlayer.currentTeamId ?? null }
+            : {}),
           ign,
           realName,
           nationality,
+          dateOfBirth: editingPlayer?.dateOfBirth ?? null,
           role,
           status,
           photoUrl: photoUrl || null,
           galleryUrls,
+          bio: editingPlayer?.bio ?? null,
           socials,
+          statsMode:
+            (editingPlayer?.statsMode as
+              | 'hybrid'
+              | 'tracked_only'
+              | 'manual_override'
+              | undefined) ?? 'hybrid',
           baselineElims,
           baselineMatches,
           statsSourceNote: statsSourceNote || null,
           statsSourceUrls: urls,
+          gearConfig: editingPlayer?.gearConfig ?? {},
         }),
       })
       const data = (await res.json()) as {
@@ -157,6 +234,7 @@ export function PlayersManager({
         setBannerMsg(
           data.message ?? 'Player submitted to Review Queue for Lead Approval!'
         )
+        setEditingPlayer(null)
         setIgn('')
         setRealName('')
         setModalOpen(false)
@@ -168,19 +246,25 @@ export function PlayersManager({
       }
       const g = games.find((x) => x.id === gameId)
       const o = orgs.find((x) => x.id === currentOrgId)
-      setPlayers((prev) => [
-        {
-          ...data.player!,
-          gameName: g?.shortName ?? 'Game',
-          orgName: o?.name ?? null,
-          orgShortCode: o?.shortCode ?? null,
-          orgLogoUrl: o?.logoUrl ?? null,
-          orgSlug: o?.slug ?? null,
-          photoUrl: photoUrl || null,
-          socials,
-        },
-        ...prev,
-      ])
+      const updatedRecord: PlayerSummary = {
+        ...data.player!,
+        gameName: g?.shortName ?? 'Game',
+        orgName: o?.name ?? null,
+        orgShortCode: o?.shortCode ?? null,
+        orgLogoUrl: o?.logoUrl ?? null,
+        orgSlug: o?.slug ?? null,
+        photoUrl: photoUrl || null,
+        galleryUrls,
+        socials,
+      }
+      setPlayers((prev) =>
+        editingPlayer
+          ? prev.map((item) =>
+              item.id === editingPlayer.id ? updatedRecord : item
+            )
+          : [updatedRecord, ...prev]
+      )
+      setEditingPlayer(null)
       setIgn('')
       setRealName('')
       setPhotoUrl('')
@@ -297,10 +381,7 @@ export function PlayersManager({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setMsg(null)
-                  setModalOpen(true)
-                }}
+                onClick={openCreateModal}
                 className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
               >
                 <Plus className="h-4 w-4" />
@@ -411,6 +492,16 @@ export function PlayersManager({
                       {p.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
                     </button>
                   )}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(p)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                    >
+                      <Pencil className="h-3 w-3 text-[#C4B5FD]" />
+                      <span>Edit</span>
+                    </button>
+                  )}
                   <Link
                     href={`/players/${p.id}`}
                     className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
@@ -481,18 +572,28 @@ export function PlayersManager({
         onImported={() => router.refresh()}
       />
 
-      {/* Create Player Modal */}
+      {/* Create / Edit Player Modal */}
       <ModalDialog
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Create Player Profile"
-        subtitle="Add player details, R2 profile photo, social channels, and optional baseline finishes."
+        onClose={() => {
+          setModalOpen(false)
+          setEditingPlayer(null)
+        }}
+        title={
+          editingPlayer
+            ? `Edit Player: ${editingPlayer.ign}`
+            : 'Create Player Profile'
+        }
+        subtitle="Update player details, game-specific role, R2 profile photo, gallery, and social channels."
         maxWidth="max-w-2xl"
         footer={
           <>
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                setModalOpen(false)
+                setEditingPlayer(null)
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -503,7 +604,11 @@ export function PlayersManager({
               disabled={saving}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
             >
-              {saving ? 'Creating...' : 'Create Player'}
+              {saving
+                ? 'Saving...'
+                : editingPlayer
+                  ? 'Save Changes'
+                  : 'Create Player'}
             </button>
           </>
         }
@@ -513,7 +618,11 @@ export function PlayersManager({
           onSubmit={onSubmit}
           className="space-y-4"
         >
-          <DuplicateWarningBanner type="player" query={ign || realName} />
+          <DuplicateWarningBanner
+            type="player"
+            query={ign || realName}
+            excludeId={editingPlayer?.id}
+          />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -526,7 +635,8 @@ export function PlayersManager({
                   const gid = e.target.value
                   setGameId(gid)
                   const g = games.find((x) => x.id === gid)
-                  if (g?.rolesSchema?.[0]) setRole(g.rolesSchema[0])
+                  const gRoles = (g?.rolesSchema ?? []).filter(Boolean)
+                  setRole(gRoles[0] ?? 'Player')
                 }}
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >
@@ -596,10 +706,10 @@ export function PlayersManager({
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Role
+                Role ({selectedGame?.shortName ?? 'Game'})
               </label>
               <select
-                value={role}
+                value={roles.includes(role) ? role : roles[0]}
                 onChange={(e) => setRole(e.target.value)}
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >

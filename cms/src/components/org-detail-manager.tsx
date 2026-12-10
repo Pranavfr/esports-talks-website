@@ -1832,9 +1832,6 @@ export function OrgDetailManager({
                         onChange={(e) => setNewPlayerRole(e.target.value)}
                         className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
                       >
-                        {!roleList.includes(newPlayerRole) && newPlayerRole && (
-                          <option value={newPlayerRole}>{newPlayerRole}</option>
-                        )}
                         {roleList.map((r) => (
                           <option key={r} value={r}>
                             {r}
@@ -1995,13 +1992,36 @@ export function OrgDetailManager({
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                     Role
                   </label>
-                  <input
-                    required
-                    value={assignRole}
-                    onChange={(e) => setAssignRole(e.target.value)}
-                    placeholder="Role in Roster"
-                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-                  />
+                  {(() => {
+                    const roleList =
+                      games.find((g) => g.id === addPlayerTeam?.gameId)
+                        ?.rolesSchema ?? []
+                    return roleList.length > 0 ? (
+                      <select
+                        value={
+                          roleList.includes(assignRole)
+                            ? assignRole
+                            : roleList[0]
+                        }
+                        onChange={(e) => setAssignRole(e.target.value)}
+                        className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                      >
+                        {roleList.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        required
+                        value={assignRole}
+                        onChange={(e) => setAssignRole(e.target.value)}
+                        placeholder="Role in Roster"
+                        className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                      />
+                    )
+                  })()}
                 </div>
               </div>
 

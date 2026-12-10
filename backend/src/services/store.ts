@@ -53,7 +53,7 @@ import {
   type LiveStreamData,
 } from './types'
 import { computeBrStandings, scoreBrEntry } from './points'
-import { normalizeGameEngine } from './game-engines'
+import { normalizeGameEngine, normalizeGamePlatform } from './game-engines'
 
 const EMPTY_SITE_SETTINGS: SiteSettingsData = {
   id: 'default',
@@ -144,6 +144,7 @@ export async function getPublicShellData(): Promise<PublicShellData> {
         shortName: g.shortName,
         description: g.description ?? null,
         engineType: normalizeGameEngine(g.engineType),
+        platformType: normalizeGamePlatform(g.platformType),
         regionFocus:
           g.regionFocus === 'GLOBAL' || g.regionFocus === 'BOTH'
             ? g.regionFocus

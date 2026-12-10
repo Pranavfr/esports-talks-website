@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { GAME_ENGINE_VALUES } from './game-engines'
+import { GAME_ENGINE_VALUES, GAME_PLATFORM_VALUES } from './game-engines'
 import { ALL_CMS_PERMISSIONS, type CmsPermission } from './rbac'
 
 const httpUrlSchema = z
@@ -78,6 +78,7 @@ export const createGameSchema = z.object({
   shortName: z.string().trim().min(2, 'Short name is required').max(30),
   description: z.string().trim().max(500).optional().nullable(),
   engineType: z.enum(GAME_ENGINE_VALUES),
+  platformType: z.enum(GAME_PLATFORM_VALUES).default('pc'),
   regionFocus: z.enum(['IN', 'GLOBAL', 'BOTH']),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Invalid hex color'),
   logoUrl: optionalUrlSchema,
