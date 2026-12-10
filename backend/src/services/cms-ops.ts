@@ -540,6 +540,122 @@ export async function getOrgById(orgIdOrSlug: string) {
   }
 }
 
+async function ensureOrgDivisionForGame(
+  db: ReturnType<typeof getDb>,
+  org: { id: string; slug: string; name: string; shortCode: string; region: string },
+  gameId: string,
+  regionOverride?: string | null
+) {
+  const cleanRegion = (regionOverride || org.region || 'IN').trim().toUpperCase()
+  const existingOrgGameTeams = await db
+    .select()
+    .from(teams)
+    .where(
+      and(
+        eq(teams.orgId, org.id),
+        eq(teams.gameId, gameId),
+        isNull(teams.archivedAt)
+      )
+    )
+
+  const exactRegionMatch = existingOrgGameTeams.find(
+    (t) => t.region.trim().toUpperCase() === cleanRegion
+  )
+  if (exactRegionMatch) {
+    return { team: exactRegionMatch, created: false }
+  }
+
+  const [gameRow] = await db
+    .select({ shortName: games.shortName })
+    .from(games)
+    .where(eq(games.id, gameId))
+    .limit(1)
+
+  const gameLabel = gameRow?.shortName ?? 'team'
+  const isAdditionalRegion = existingOrgGameTeams.length > 0
+  const baseSlug = slugify(
+    isAdditionalRegion
+      ? `${org.slug}-${gameLabel}-${cleanRegion}`
+      : `${org.slug}-${gameLabel}`
+  )
+  const [slugCollision] = await db
+    .select({ id: teams.id })
+    .from(teams)
+    .where(eq(teams.slug, baseSlug))
+    .limit(1)
+  const finalSlug = slugCollision
+    ? `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
+    : baseSlug
+
+  const [created] = await db
+    .insert(teams)
+    .values({
+      orgId: org.id,
+      gameId,
+      slug: finalSlug,
+      name: isAdditionalRegion ? `${org.name} ${cleanRegion}` : org.name,
+      tag: org.shortCode.toUpperCase(),
+      region: cleanRegion,
+      status: 'active',
+    })
+    .returning()
+
+  return { team: created, created: true }
+}
+
+export async function syncOrgDivisions(
+  actor: AdminActor,
+  rawInput: { orgId: string; gameIds?: string[]; region?: string | null }
+) {
+  assertPermission(actor, 'manage_teams')
+  const db = getDb()
+  const [org] = await db
+    .select()
+    .from(orgs)
+    .where(eq(orgs.id, rawInput.orgId))
+    .limit(1)
+  if (!org) throw new Error('Organization not found')
+
+  let targetGameIds = (rawInput.gameIds ?? []).filter(Boolean)
+  if (targetGameIds.length === 0) {
+    const orgPlayers = await db
+      .select({ id: players.id, gameId: players.gameId, currentTeamId: players.currentTeamId })
+      .from(players)
+      .where(and(eq(players.currentOrgId, org.id), isNull(players.archivedAt)))
+    targetGameIds = Array.from(new Set(orgPlayers.map((p) => p.gameId)))
+  }
+
+  let createdCount = 0
+  const syncedTeams: (typeof teams.$inferSelect)[] = []
+  for (const gId of targetGameIds) {
+    const res = await ensureOrgDivisionForGame(db, org, gId, rawInput.region)
+    if (res.created) createdCount++
+    if (res.team) {
+      syncedTeams.push(res.team)
+      await db
+        .update(players)
+        .set({ currentTeamId: res.team.id })
+        .where(
+          and(
+            eq(players.currentOrgId, org.id),
+            eq(players.gameId, gId),
+            isNull(players.currentTeamId)
+          )
+        )
+    }
+  }
+
+  await writeAudit({
+    actor,
+    action: 'sync_org_divisions',
+    entityType: 'org',
+    entityId: org.id,
+    afterData: { gameIds: targetGameIds, createdCount, region: rawInput.region ?? org.region },
+  })
+
+  return { ok: true, createdCount, teams: syncedTeams }
+}
+
 export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
   assertPermission(actor, 'manage_orgs')
   const input = createOrgSchema.parse(rawInput)
@@ -586,7 +702,7 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     slug: cleanSlug,
     name: input.name,
     shortCode: input.shortCode.toUpperCase(),
-    region: input.region,
+    region: input.region.trim().toUpperCase(),
     country: input.country,
     foundedYear: input.foundedYear ?? null,
     disbandedYear: input.disbandedYear ?? null,
@@ -619,6 +735,12 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
         aliasName,
       }))
     )
+  }
+
+  if (saved && input.gameIds.length > 0) {
+    for (const gId of input.gameIds) {
+      await ensureOrgDivisionForGame(db, saved, gId, values.region)
+    }
   }
 
   await writeAudit({
@@ -666,20 +788,41 @@ export async function upsertTeam(actor: AdminActor, rawInput: unknown) {
     })
   }
   const db = getDb()
-  const cleanSlug = slugify(input.slug || `${input.name}-${input.tag}`)
+  const cleanRegion = input.region.trim().toUpperCase()
+  const baseSlug = slugify(input.slug || `${input.name}-${input.tag}`)
 
   if (!input.id && input.orgId) {
-    const [existing] = await db
+    const existingOrgGameTeams = await db
       .select()
       .from(teams)
-      .where(and(eq(teams.orgId, input.orgId), eq(teams.gameId, input.gameId)))
-      .limit(1)
-    if (existing) {
+      .where(
+        and(
+          eq(teams.orgId, input.orgId),
+          eq(teams.gameId, input.gameId),
+          isNull(teams.archivedAt)
+        )
+      )
+    const sameRegion = existingOrgGameTeams.find(
+      (t) => t.region.trim().toUpperCase() === cleanRegion
+    )
+    if (sameRegion) {
       throw new Error(
-        'A roster for this game already exists under this organization.'
+        `A roster for this game in region "${cleanRegion}" already exists under this organization.`
       )
     }
   }
+
+  const regionalSlug =
+    input.id || !input.orgId
+      ? baseSlug
+      : slugify(input.slug || `${input.name}-${input.tag}-${cleanRegion}`)
+  const [slugExists] = !input.id
+    ? await db.select({ id: teams.id }).from(teams).where(eq(teams.slug, regionalSlug)).limit(1)
+    : [undefined]
+  const cleanSlug =
+    slugExists && !input.id
+      ? `${regionalSlug}-${Math.random().toString(36).slice(2, 6)}`
+      : regionalSlug
 
   const values = {
     orgId: input.orgId ?? null,
@@ -687,7 +830,7 @@ export async function upsertTeam(actor: AdminActor, rawInput: unknown) {
     slug: cleanSlug,
     name: input.name,
     tag: input.tag.toUpperCase(),
-    region: input.region,
+    region: cleanRegion,
     logoUrl: input.logoUrl ?? null,
     status: input.status,
     powerRating: input.powerRating,
@@ -947,13 +1090,16 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
       resolvedOrgId = teamRow.orgId
     }
   } else if (resolvedOrgId) {
-    // Auto-link team if that Org already has a team in this Game
-    const matchingTeams = await db
+    // Auto-link or create Org division for this Game so Org pages always stay in sync
+    const [orgRow] = await db
       .select()
-      .from(teams)
-      .where(eq(teams.orgId, resolvedOrgId))
-    const sameGameTeam = matchingTeams.find((t) => t.gameId === input.gameId)
-    if (sameGameTeam) resolvedTeamId = sameGameTeam.id
+      .from(orgs)
+      .where(eq(orgs.id, resolvedOrgId))
+      .limit(1)
+    if (orgRow) {
+      const ensured = await ensureOrgDivisionForGame(db, orgRow, input.gameId)
+      resolvedTeamId = ensured.team?.id ?? null
+    }
   }
 
   const values = {
@@ -1096,12 +1242,8 @@ export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
     if (o) {
       nextOrgName = o.name
       if (!nextTeamId) {
-        const orgTeams = await db
-          .select()
-          .from(teams)
-          .where(eq(teams.orgId, o.id))
-        const match = orgTeams.find((t) => t.gameId === player.gameId)
-        if (match) nextTeamId = match.id
+        const ensured = await ensureOrgDivisionForGame(db, o, player.gameId)
+        nextTeamId = ensured.team?.id ?? null
       }
     }
   }
@@ -3798,6 +3940,7 @@ export async function bulkImportOrgs(actor: AdminActor, rawInput: unknown) {
   const existing = await db
     .select({ id: orgs.id, slug: orgs.slug, name: orgs.name, shortCode: orgs.shortCode })
     .from(orgs)
+  const gameRows = await db.select().from(games)
   const existingSlugs = new Set(existing.map((o) => o.slug.toLowerCase()))
   const existingNames = new Set(existing.map((o) => o.name.toLowerCase()))
 
@@ -3818,6 +3961,18 @@ export async function bulkImportOrgs(actor: AdminActor, rawInput: unknown) {
     }
 
     try {
+      const matchedGameIds = (row.games ?? [])
+        .map((tok) => {
+          const low = tok.trim().toLowerCase()
+          return gameRows.find(
+            (g) =>
+              g.shortName.toLowerCase() === low ||
+              g.name.toLowerCase() === low ||
+              g.slug.toLowerCase() === low
+          )?.id
+        })
+        .filter((x): x is string => Boolean(x))
+
       const payload = {
         name: row.name,
         shortCode: row.shortCode,
@@ -3832,6 +3987,7 @@ export async function bulkImportOrgs(actor: AdminActor, rawInput: unknown) {
         websiteUrl: row.websiteUrl ?? input.sourceUrl ?? null,
         status: row.status,
         aliases: row.aliases,
+        gameIds: matchedGameIds,
       }
       const res = await upsertOrg(actor, payload)
       if (res && typeof res === 'object' && 'queued' in res && res.queued) {

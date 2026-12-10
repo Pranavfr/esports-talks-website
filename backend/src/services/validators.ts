@@ -119,6 +119,7 @@ export const createOrgSchema = z.object({
   socials: socialProfilesSchema,
   status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
   aliases: z.array(z.string().trim().min(1)).default([]),
+  gameIds: z.array(z.string().uuid()).default([]),
 })
 
 export const createTeamSchema = z.object({
@@ -578,6 +579,7 @@ export const bulkImportOrgsSchema = z.object({
         websiteUrl: optionalUrlSchema,
         status: z.enum(['active', 'inactive', 'disbanded']).default('active'),
         aliases: z.array(z.string().trim().min(1)).default([]),
+        games: z.array(z.string().trim().min(1)).default([]),
       })
     )
     .min(1, 'Provide at least 1 organization row')

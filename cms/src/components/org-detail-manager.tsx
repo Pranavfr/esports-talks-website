@@ -9,12 +9,14 @@ import {
   Gamepad2,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
   UserPlus,
 } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { ESPORTS_REGIONS } from '@/lib/regions'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -55,6 +57,8 @@ interface OrgPlayer {
   photoUrl?: string | null
   nationality?: string
   role: string
+  gameId: string
+  currentTeamId?: string | null
   gameName: string
   status: string
 }
@@ -95,6 +99,7 @@ interface OrgTeam {
   id: string
   name: string
   tag: string
+  region: string
   gameId: string
   gameName: string
 }
@@ -180,12 +185,16 @@ export function OrgDetailManager({
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
   const [teamName, setTeamName] = useState(org.name)
   const [teamTag, setTeamTag] = useState(org.shortCode)
+  const [teamRegion, setTeamRegion] = useState((org.region || 'IN').toUpperCase())
+  const [editTeamTarget, setEditTeamTarget] = useState<OrgTeam | null>(null)
   const [teamMsg, setTeamMsg] = useState<string | null>(null)
   const [addingTeam, setAddingTeam] = useState(false)
+  const [syncingDivisions, setSyncingDivisions] = useState(false)
   const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null)
 
-  // Per-Game "Add Player to Roster" Modal
+  // Per-Game "Add Player to Roster" Modal (Create New OR Sign Existing)
   const [addPlayerTeam, setAddPlayerTeam] = useState<OrgTeam | null>(null)
+  const [addPlayerMode, setAddPlayerMode] = useState<'create' | 'existing'>('create')
   const [playerSearch, setPlayerSearch] = useState('')
   const [assignPlayerId, setAssignPlayerId] = useState('')
   const [assignRole, setAssignRole] = useState('Assaulter')
@@ -193,6 +202,18 @@ export function OrgDetailManager({
   const [assignSummary, setAssignSummary] = useState('')
   const [assignMsg, setAssignMsg] = useState<string | null>(null)
   const [assigning, setAssigning] = useState(false)
+
+  // Direct Create Player under Org state
+  const [newPlayerIgn, setNewPlayerIgn] = useState('')
+  const [newPlayerRealName, setNewPlayerRealName] = useState('')
+  const [newPlayerRole, setNewPlayerRole] = useState('Player')
+  const [newPlayerNationality, setNewPlayerNationality] = useState(org.country || 'India')
+  const [newPlayerStatus, setNewPlayerStatus] = useState<'active' | 'benched' | 'loaned'>('active')
+  const [newPlayerPhotoUrl, setNewPlayerPhotoUrl] = useState('')
+  const [newPlayerBaselineElims, setNewPlayerBaselineElims] = useState(0)
+  const [newPlayerStatsNote, setNewPlayerStatsNote] = useState('')
+  const [newPlayerSourceUrl, setNewPlayerSourceUrl] = useState('')
+  const [createdBatchCount, setCreatedBatchCount] = useState(0)
 
   const assignablePlayersForTeam = useMemo(() => {
     if (!addPlayerTeam) return []
@@ -248,14 +269,26 @@ export function OrgDetailManager({
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
 
-  function openAddPlayerModal(team: OrgTeam) {
+  function openAddPlayerModal(team: OrgTeam, defaultMode: 'create' | 'existing' = 'create') {
     const game = games.find((g) => g.id === team.gameId)
+    const defaultRole = game?.rolesSchema?.[0] ?? 'Player'
     setAddPlayerTeam(team)
+    setAddPlayerMode(defaultMode)
     setPlayerSearch('')
     setAssignPlayerId('')
-    setAssignRole(game?.rolesSchema?.[0] ?? 'Player')
+    setAssignRole(defaultRole)
     setAssignSourceUrl('')
     setAssignSummary(`Signed by ${org.name}`)
+    setNewPlayerIgn('')
+    setNewPlayerRealName('')
+    setNewPlayerRole(defaultRole)
+    setNewPlayerNationality(org.country || 'India')
+    setNewPlayerStatus('active')
+    setNewPlayerPhotoUrl('')
+    setNewPlayerBaselineElims(0)
+    setNewPlayerStatsNote('')
+    setNewPlayerSourceUrl('')
+    setCreatedBatchCount(0)
     setAssignMsg(null)
   }
 
@@ -395,6 +428,45 @@ export function OrgDetailManager({
 
   async function onCreateTeam(e: React.FormEvent) {
     e.preventDefault()
+    const cleanRegion = teamRegion.trim().toUpperCase() || org.region || 'IN'
+    if (editTeamTarget) {
+      setTeamMsg(null)
+      setAddingTeam(true)
+      try {
+        const res = await fetch('/api/teams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editTeamTarget.id,
+            orgId: org.id,
+            gameId: editTeamTarget.gameId,
+            name: teamName,
+            tag: teamTag,
+            region: cleanRegion,
+          }),
+        })
+        const data = (await res.json()) as {
+          error?: string
+          queued?: boolean
+          message?: string
+        }
+        if (!res.ok) {
+          setTeamMsg(data.error ?? 'Failed to update division')
+          return
+        }
+        if (data.queued) {
+          setTeamMsg(
+            data.message ?? 'Division update submitted to Review Queue for Lead Approval!'
+          )
+          return
+        }
+        window.location.reload()
+      } finally {
+        setAddingTeam(false)
+      }
+      return
+    }
+
     if (selectedGameIds.length === 0) {
       setTeamMsg('Select at least one game.')
       return
@@ -412,6 +484,7 @@ export function OrgDetailManager({
             gameId,
             name: teamName,
             tag: teamTag,
+            region: cleanRegion,
           }),
         })
         const data = (await res.json()) as {
@@ -434,6 +507,95 @@ export function OrgDetailManager({
       window.location.reload()
     } finally {
       setAddingTeam(false)
+    }
+  }
+
+  async function onQuickSyncGames(targetGameIds?: string[]) {
+    setSyncingDivisions(true)
+    setTeamMsg(null)
+    try {
+      const res = await fetch('/api/orgs/sync-divisions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orgId: org.id,
+          gameIds: targetGameIds,
+          region: org.region,
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setTeamMsg(data.error ?? 'Failed to sync competing games')
+        return
+      }
+      window.location.reload()
+    } finally {
+      setSyncingDivisions(false)
+    }
+  }
+
+  async function onCreatePlayerUnderOrg(keepOpen: boolean) {
+    if (!addPlayerTeam) return
+    setAssignMsg(null)
+    if (!newPlayerIgn.trim()) {
+      setAssignMsg('Enter the player IGN.')
+      return
+    }
+    setAssigning(true)
+    try {
+      const res = await fetch('/api/players', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gameId: addPlayerTeam.gameId,
+          currentOrgId: org.id,
+          currentTeamId: addPlayerTeam.id,
+          ign: newPlayerIgn.trim(),
+          realName: newPlayerRealName.trim() || null,
+          nationality: newPlayerNationality.trim() || org.country || 'India',
+          role: newPlayerRole.trim() || 'Player',
+          status: newPlayerStatus,
+          photoUrl: newPlayerPhotoUrl.trim() || null,
+          baselineElims: Number(newPlayerBaselineElims) || 0,
+          statsMode: newPlayerBaselineElims > 0 ? 'hybrid' : 'tracked_only',
+          statsSourceNote: newPlayerStatsNote.trim() || null,
+          statsSourceUrls: newPlayerSourceUrl.trim()
+            ? [newPlayerSourceUrl.trim()]
+            : [],
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        queued?: boolean
+        message?: string
+      }
+      if (!res.ok) {
+        setAssignMsg(data.error ?? 'Failed to create player')
+        return
+      }
+      if (data.queued) {
+        setAssignMsg(
+          data.message ?? 'Player creation submitted to Review Queue for Lead Approval!'
+        )
+        return
+      }
+      if (keepOpen) {
+        setCreatedBatchCount((c) => c + 1)
+        setAssignMsg(
+          `Added "${newPlayerIgn.trim()}" to ${addPlayerTeam.name}! Enter next player below.`
+        )
+        setNewPlayerIgn('')
+        setNewPlayerRealName('')
+        setNewPlayerPhotoUrl('')
+        setNewPlayerBaselineElims(0)
+        setNewPlayerStatsNote('')
+        setNewPlayerSourceUrl('')
+        router.refresh()
+        return
+      }
+      window.location.reload()
+    } finally {
+      setAssigning(false)
     }
   }
 
@@ -797,12 +959,20 @@ export function OrgDetailManager({
                 placeholder="Country"
                 className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
-              <input
+              <select
                 value={orgRegion}
                 onChange={(e) => setOrgRegion(e.target.value)}
-                placeholder="Region (IN / GLOBAL)"
                 className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
+              >
+                {!ESPORTS_REGIONS.some((r) => r.code === orgRegion.toUpperCase()) && orgRegion && (
+                  <option value={orgRegion}>{orgRegion}</option>
+                )}
+                {ESPORTS_REGIONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
               <input
                 type="number"
                 value={orgFoundedYear}
@@ -911,21 +1081,59 @@ export function OrgDetailManager({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setTeamMsg(null)
-              setSelectedGameIds([])
-              setTeamName(org.name)
-              setTeamTag(org.shortCode)
-              setAddGameModalOpen(true)
-            }}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Game</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {org.players.some(
+              (p) => !org.teams.some((t) => t.gameId === p.gameId)
+            ) && (
+              <button
+                type="button"
+                disabled={syncingDivisions}
+                onClick={() => onQuickSyncGames()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-bold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingDivisions ? 'animate-spin' : ''}`} />
+                <span>Auto-Sync Games from Players</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setTeamMsg(null)
+                setEditTeamTarget(null)
+                setSelectedGameIds([])
+                setTeamName(org.name)
+                setTeamTag(org.shortCode)
+                setTeamRegion((org.region || 'IN').toUpperCase())
+                setAddGameModalOpen(true)
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-4 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Game / Region</span>
+            </button>
+          </div>
         </div>
+
+        {/* One-Click Quick Add Competing Games */}
+        {availableGames.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#3B315E]/80 bg-[#0B0816] px-3.5 py-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              Quick Add Game ({org.region}):
+            </span>
+            {availableGames.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                disabled={syncingDivisions}
+                onClick={() => onQuickSyncGames([g.id])}
+                className="inline-flex items-center gap-1 rounded-md border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:bg-[#1A142D] hover:text-white disabled:opacity-50"
+              >
+                <Plus className="h-3 w-3" />
+                <span>{g.shortName}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {teamMsg && <p className="text-xs text-[#FCA5A5]">{teamMsg}</p>}
 
@@ -937,8 +1145,13 @@ export function OrgDetailManager({
           <div className="space-y-5">
             {org.teams.map((t) => {
               const game = games.find((g) => g.id === t.gameId)
-              const gameRoster = org.players.filter(
-                (p) => p.gameName === t.gameName
+              const hasMultipleInGame =
+                org.teams.filter((other) => other.gameId === t.gameId).length > 1
+              const gameRoster = org.players.filter((p) =>
+                hasMultipleInGame
+                  ? p.currentTeamId === t.id
+                  : p.currentTeamId === t.id ||
+                    (!p.currentTeamId && p.gameId === t.gameId)
               )
               return (
                 <div
@@ -976,6 +1189,9 @@ export function OrgDetailManager({
                           <span className="rounded bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C4B5FD]">
                             {t.name} [{t.tag}]
                           </span>
+                          <span className="rounded border border-[#4C4075] bg-[#130F21] px-2 py-0.5 font-mono text-[10px] font-bold text-[#A79EC2]">
+                            {t.region || org.region}
+                          </span>
                         </div>
                         <p className="mt-0.5 text-xs text-[#A79EC2]">
                           {gameRoster.length}{' '}
@@ -987,7 +1203,7 @@ export function OrgDetailManager({
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => openAddPlayerModal(t)}
+                        onClick={() => openAddPlayerModal(t, 'create')}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-3.5 text-xs font-semibold text-white transition hover:bg-[#5A22BD]"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
@@ -995,11 +1211,26 @@ export function OrgDetailManager({
                       </button>
                       <button
                         type="button"
+                        onClick={() => {
+                          setTeamMsg(null)
+                          setEditTeamTarget(t)
+                          setTeamName(t.name)
+                          setTeamTag(t.tag)
+                          setTeamRegion((t.region || org.region || 'IN').toUpperCase())
+                          setAddGameModalOpen(true)
+                        }}
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
                         disabled={deletingTeamId === t.id}
                         onClick={() => onDeleteTeam(t.id)}
                         className="inline-flex h-9 items-center rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29] disabled:opacity-50"
                       >
-                        {deletingTeamId === t.id ? '...' : 'Delete Game'}
+                        {deletingTeamId === t.id ? '...' : 'Delete'}
                       </button>
                     </div>
                   </div>
@@ -1262,18 +1493,32 @@ export function OrgDetailManager({
         )}
       </div>
 
-      {/* Add Competing Game Modal (Multi-Select, Excludes Already Added Games) */}
+      {/* Add / Edit Competing Game & Regional Division Modal */}
       <ModalDialog
         open={addGameModalOpen}
-        onClose={() => setAddGameModalOpen(false)}
-        title={`Add Competing Game to ${org.name}`}
-        subtitle="Select one or more game titles to create rosters under this organization."
+        onClose={() => {
+          setAddGameModalOpen(false)
+          setEditTeamTarget(null)
+        }}
+        title={
+          editTeamTarget
+            ? `Edit ${editTeamTarget.gameName} Division (${editTeamTarget.region})`
+            : `Add Competing Game / Region to ${org.name}`
+        }
+        subtitle={
+          editTeamTarget
+            ? 'Update division name, tag, or region for this roster.'
+            : 'Select games and division region (you can add multiple regions for the same game).'
+        }
         maxWidth="max-w-xl"
         footer={
           <>
             <button
               type="button"
-              onClick={() => setAddGameModalOpen(false)}
+              onClick={() => {
+                setAddGameModalOpen(false)
+                setEditTeamTarget(null)
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -1281,51 +1526,50 @@ export function OrgDetailManager({
             <button
               type="submit"
               form="add-game-roster-form"
-              disabled={addingTeam || selectedGameIds.length === 0}
+              disabled={addingTeam || (!editTeamTarget && selectedGameIds.length === 0)}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
             >
               {addingTeam
-                ? 'Adding...'
-                : selectedGameIds.length > 1
-                  ? `Add ${selectedGameIds.length} Game Rosters`
-                  : 'Add Game Roster'}
+                ? 'Saving...'
+                : editTeamTarget
+                  ? 'Save Division'
+                  : selectedGameIds.length > 1
+                    ? `Add ${selectedGameIds.length} Divisions (${teamRegion})`
+                    : `Add Game Division (${teamRegion})`}
             </button>
           </>
         }
       >
         <form id="add-game-roster-form" onSubmit={onCreateTeam} className="space-y-4">
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Select Games ({selectedGameIds.length} selected)
-              </label>
-              {availableGames.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedGameIds((prev) =>
-                      prev.length === availableGames.length
-                        ? []
-                        : availableGames.map((g) => g.id)
-                    )
-                  }
-                  className="text-[11px] font-semibold text-[#C4B5FD] hover:text-white"
-                >
-                  {selectedGameIds.length === availableGames.length
-                    ? 'Clear all'
-                    : 'Select all'}
-                </button>
-              )}
-            </div>
-
-            {availableGames.length === 0 ? (
-              <div className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
-                All available games have already been added to {org.name}.
+          {!editTeamTarget && (
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                  Select Games ({selectedGameIds.length} selected)
+                </label>
+                {games.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedGameIds((prev) =>
+                        prev.length === games.length ? [] : games.map((g) => g.id)
+                      )
+                    }
+                    className="text-[11px] font-semibold text-[#C4B5FD] hover:text-white"
+                  >
+                    {selectedGameIds.length === games.length
+                      ? 'Clear all'
+                      : 'Select all'}
+                  </button>
+                )}
               </div>
-            ) : (
+
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {availableGames.map((g) => {
+                {games.map((g) => {
                   const selected = selectedGameIds.includes(g.id)
+                  const existingRegions = org.teams
+                    .filter((t) => t.gameId === g.id)
+                    .map((t) => t.region)
                   return (
                     <button
                       key={g.id}
@@ -1364,17 +1608,38 @@ export function OrgDetailManager({
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-bold">{g.shortName}</p>
                         <p className="truncate text-[10px] text-[#A79EC2]">
-                          {g.name}
+                          {existingRegions.length > 0
+                            ? `Active: ${existingRegions.join(', ')}`
+                            : g.name}
                         </p>
                       </div>
                     </button>
                   )
                 })}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Division Region
+              </label>
+              <select
+                value={teamRegion}
+                onChange={(e) => setTeamRegion(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {!ESPORTS_REGIONS.some((r) => r.code === teamRegion) && teamRegion && (
+                  <option value={teamRegion}>{teamRegion}</option>
+                )}
+                {ESPORTS_REGIONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Roster / Team Name
@@ -1383,7 +1648,7 @@ export function OrgDetailManager({
                 required
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Team Name"
+                placeholder="e.g. Team Liquid EMEA"
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
@@ -1409,119 +1674,343 @@ export function OrgDetailManager({
         </form>
       </ModalDialog>
 
-      {/* Add Player to Specific Game Roster Modal */}
+      {/* Add Player to Specific Game Roster Modal (Create Directly OR Sign Existing) */}
       <ModalDialog
         open={Boolean(addPlayerTeam)}
-        onClose={() => setAddPlayerTeam(null)}
-        title={`Add Player to ${addPlayerTeam?.gameName ?? ''} Roster`}
-        subtitle={`Search existing players in ${addPlayerTeam?.gameName ?? ''} and sign them to ${org.name}.`}
-        maxWidth="max-w-lg"
+        onClose={() => {
+          setAddPlayerTeam(null)
+          if (createdBatchCount > 0) window.location.reload()
+        }}
+        title={`Add Player to ${addPlayerTeam?.name ?? org.name} (${addPlayerTeam?.gameName ?? ''} · ${addPlayerTeam?.region ?? org.region})`}
+        subtitle="Create a new player directly under this org or sign an existing player."
+        maxWidth="max-w-xl"
         footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setAddPlayerTeam(null)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="add-player-to-game-form"
-              disabled={assigning || assignablePlayersForTeam.length === 0}
-              className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
-            >
-              {assigning ? 'Adding...' : 'Add to Roster'}
-            </button>
-          </>
+          addPlayerMode === 'create' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddPlayerTeam(null)
+                  if (createdBatchCount > 0) window.location.reload()
+                }}
+                className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              >
+                {createdBatchCount > 0 ? 'Done & Refresh' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={assigning}
+                onClick={() => onCreatePlayerUnderOrg(true)}
+                className="h-11 rounded-lg border border-[#6B2CD9] bg-[#1A142D] px-4 text-sm font-semibold text-[#C4B5FD] hover:bg-[#231048] hover:text-white disabled:opacity-50"
+              >
+                {assigning ? 'Saving...' : 'Save & Add Another'}
+              </button>
+              <button
+                type="button"
+                disabled={assigning}
+                onClick={() => onCreatePlayerUnderOrg(false)}
+                className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
+              >
+                {assigning ? 'Saving...' : 'Save & Close'}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setAddPlayerTeam(null)}
+                className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="add-player-to-game-form"
+                disabled={assigning || assignablePlayersForTeam.length === 0}
+                className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-50"
+              >
+                {assigning ? 'Adding...' : 'Sign Existing Player'}
+              </button>
+            </>
+          )
         }
       >
-        <form
-          id="add-player-to-game-form"
-          onSubmit={onAssignPlayerToGame}
-          className="space-y-4"
-        >
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
-            <input
-              type="search"
-              value={playerSearch}
-              onChange={(e) => {
-                setPlayerSearch(e.target.value)
-                setAssignPlayerId('')
+        <div className="space-y-4">
+          {/* Mode Switcher Tabs */}
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#3B315E] bg-[#0B0816] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setAddPlayerMode('create')
+                setAssignMsg(null)
               }}
-              placeholder="Search player IGN or current org..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-9 pr-3 text-sm text-[#F4F1FA]"
-            />
+              className={`h-9 rounded-lg text-xs font-bold transition ${
+                addPlayerMode === 'create'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'text-[#A79EC2] hover:text-white'
+              }`}
+            >
+              + Create &amp; Add New Player
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAddPlayerMode('existing')
+                setAssignMsg(null)
+              }}
+              className={`h-9 rounded-lg text-xs font-bold transition ${
+                addPlayerMode === 'existing'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'text-[#A79EC2] hover:text-white'
+              }`}
+            >
+              Sign Existing Player ({assignablePlayersForTeam.length})
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Player
-              </label>
-              <select
-                value={assignPlayerId || assignablePlayersForTeam[0]?.id || ''}
-                onChange={(e) => setAssignPlayerId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                {assignablePlayersForTeam.length === 0 ? (
-                  <option value="">No matching players</option>
-                ) : (
-                  assignablePlayersForTeam.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.ign} ({p.orgName ?? 'Free Agent'})
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Role
-              </label>
-              <input
-                required
-                value={assignRole}
-                onChange={(e) => setAssignRole(e.target.value)}
-                placeholder="Role in Roster"
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+          {addPlayerMode === 'create' ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Player IGN *
+                  </label>
+                  <input
+                    required
+                    value={newPlayerIgn}
+                    onChange={(e) => setNewPlayerIgn(e.target.value)}
+                    placeholder="e.g. Jonathan"
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Real Name (optional)
+                  </label>
+                  <input
+                    value={newPlayerRealName}
+                    onChange={(e) => setNewPlayerRealName(e.target.value)}
+                    placeholder="e.g. Jonathan Amaral"
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    In-Game Role
+                  </label>
+                  {(() => {
+                    const roleList =
+                      games.find((g) => g.id === addPlayerTeam?.gameId)
+                        ?.rolesSchema ?? []
+                    return roleList.length > 0 ? (
+                      <select
+                        value={newPlayerRole}
+                        onChange={(e) => setNewPlayerRole(e.target.value)}
+                        className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                      >
+                        {!roleList.includes(newPlayerRole) && newPlayerRole && (
+                          <option value={newPlayerRole}>{newPlayerRole}</option>
+                        )}
+                        {roleList.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        value={newPlayerRole}
+                        onChange={(e) => setNewPlayerRole(e.target.value)}
+                        placeholder="Role"
+                        className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                      />
+                    )
+                  })()}
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Status
+                  </label>
+                  <select
+                    value={newPlayerStatus}
+                    onChange={(e) =>
+                      setNewPlayerStatus(
+                        e.target.value as 'active' | 'benched' | 'loaned'
+                      )
+                    }
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  >
+                    <option value="active">Active</option>
+                    <option value="benched">Benched</option>
+                    <option value="loaned">Loaned</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Country / Nationality
+                  </label>
+                  <input
+                    value={newPlayerNationality}
+                    onChange={(e) => setNewPlayerNationality(e.target.value)}
+                    placeholder="India"
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  />
+                </div>
+              </div>
+
+              <ImageUploadField
+                label="Player Avatar (optional)"
+                value={newPlayerPhotoUrl}
+                onChange={setNewPlayerPhotoUrl}
+                folder="players"
               />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Baseline Kills / Finishes (optional)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={newPlayerBaselineElims}
+                    onChange={(e) =>
+                      setNewPlayerBaselineElims(Number(e.target.value))
+                    }
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Proof / Liquipedia URL (if baseline &gt; 0)
+                  </label>
+                  <input
+                    type="url"
+                    value={newPlayerSourceUrl}
+                    onChange={(e) => setNewPlayerSourceUrl(e.target.value)}
+                    placeholder="https://liquipedia.net/..."
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  />
+                </div>
+              </div>
+              {newPlayerBaselineElims > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Stats Source Note
+                  </label>
+                  <input
+                    value={newPlayerStatsNote}
+                    onChange={(e) => setNewPlayerStatsNote(e.target.value)}
+                    placeholder="e.g. Verified lifetime finishes from Liquipedia"
+                    className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                  />
+                </div>
+              )}
+
+              {assignMsg && (
+                <p
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                    assignMsg.startsWith('Added')
+                      ? 'bg-[#123828] text-[#6EE7B7]'
+                      : 'bg-[#3A121B] text-[#FCA5A5]'
+                  }`}
+                >
+                  {assignMsg}
+                </p>
+              )}
             </div>
-          </div>
+          ) : (
+            <form
+              id="add-player-to-game-form"
+              onSubmit={onAssignPlayerToGame}
+              className="space-y-4"
+            >
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+                <input
+                  type="search"
+                  value={playerSearch}
+                  onChange={(e) => {
+                    setPlayerSearch(e.target.value)
+                    setAssignPlayerId('')
+                  }}
+                  placeholder="Search player IGN or current org..."
+                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-9 pr-3 text-sm text-[#F4F1FA]"
+                />
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-              Proof / Announcement URL
-            </label>
-            <input
-              required
-              value={assignSourceUrl}
-              onChange={(e) => setAssignSourceUrl(e.target.value)}
-              placeholder="https://x.com/... or official post"
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-            />
-          </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Player
+                  </label>
+                  <select
+                    value={assignPlayerId || assignablePlayersForTeam[0]?.id || ''}
+                    onChange={(e) => setAssignPlayerId(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  >
+                    {assignablePlayersForTeam.length === 0 ? (
+                      <option value="">No matching players — use Create tab</option>
+                    ) : (
+                      assignablePlayersForTeam.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.ign} ({p.orgName ?? 'Free Agent'})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Role
+                  </label>
+                  <input
+                    required
+                    value={assignRole}
+                    onChange={(e) => setAssignRole(e.target.value)}
+                    placeholder="Role in Roster"
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-              Signing Note
-            </label>
-            <input
-              required
-              value={assignSummary}
-              onChange={(e) => setAssignSummary(e.target.value)}
-              placeholder="Signing summary"
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-            />
-          </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                  Proof / Announcement URL
+                </label>
+                <input
+                  required
+                  value={assignSourceUrl}
+                  onChange={(e) => setAssignSourceUrl(e.target.value)}
+                  placeholder="https://x.com/... or official post"
+                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                />
+              </div>
 
-          {assignMsg && (
-            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
-              {assignMsg}
-            </p>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                  Signing Note
+                </label>
+                <input
+                  required
+                  value={assignSummary}
+                  onChange={(e) => setAssignSummary(e.target.value)}
+                  placeholder="Signing summary"
+                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                />
+              </div>
+
+              {assignMsg && (
+                <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+                  {assignMsg}
+                </p>
+              )}
+            </form>
           )}
-        </form>
+        </div>
       </ModalDialog>
 
       {/* Add / Edit Creator Modal */}

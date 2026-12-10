@@ -50,6 +50,7 @@ import {
   saveArticleWithRbac,
   savePageWithRbac,
   saveRankingSnapshot,
+  syncOrgDivisions,
   switchPlayerOrg,
   toggleEntityVerified,
   toggleTournamentLock,
@@ -564,6 +565,31 @@ cmsApi.post('/orgs', async (c) => {
   } catch (err) {
     return c.json(
       { error: err instanceof Error ? err.message : 'Validation failed' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/orgs/sync-divisions', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as {
+      orgId?: string
+      gameIds?: string[]
+      region?: string | null
+    }
+    if (!body?.orgId) return c.json({ error: 'orgId is required' }, 400)
+    const result = await syncOrgDivisions(actor, {
+      orgId: body.orgId,
+      gameIds: body.gameIds,
+      region: body.region,
+    })
+    await triggerFrontendRevalidate(['/', '/orgs'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to sync divisions' },
       400
     )
   }

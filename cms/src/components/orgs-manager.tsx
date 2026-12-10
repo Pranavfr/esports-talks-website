@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { FileSpreadsheet, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import { FileSpreadsheet, Globe2, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import type { SocialProfiles } from '@esportstalks/backend'
+import { ESPORTS_REGIONS } from '@/lib/regions'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
@@ -14,6 +15,14 @@ import {
   SocialLinksFields,
 } from '@/components/social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+
+interface GameOption {
+  id: string
+  name: string
+  shortName: string
+  logoUrl?: string | null
+  accentColor?: string
+}
 
 interface OrgSummary {
   id: string
@@ -42,12 +51,14 @@ interface OrgSummary {
 
 export function OrgsManager({
   initialOrgs,
+  games = [],
   canEdit = true,
   canVerify = false,
   canArchive = false,
   canDelete = false,
 }: {
   initialOrgs: OrgSummary[]
+  games?: GameOption[]
   canEdit?: boolean
   canVerify?: boolean
   canArchive?: boolean
@@ -56,6 +67,8 @@ export function OrgsManager({
   const router = useRouter()
   const [orgs, setOrgs] = useState(initialOrgs)
   const [search, setSearch] = useState('')
+  const [regionFilter, setRegionFilter] = useState('all')
+  const [groupByRegion, setGroupByRegion] = useState(false)
   const [page, setPage] = useState(1)
   const pageSize = 24
   const [modalOpen, setModalOpen] = useState(false)
@@ -68,6 +81,8 @@ export function OrgsManager({
   const [shortCode, setShortCode] = useState('')
   const [country, setCountry] = useState('India')
   const [region, setRegion] = useState('IN')
+  const [customRegion, setCustomRegion] = useState('')
+  const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
   const [foundedYear, setFoundedYear] = useState('')
   const [disbandedYear, setDisbandedYear] = useState('')
   const [headquarters, setHeadquarters] = useState('')
@@ -82,16 +97,42 @@ export function OrgsManager({
   const [bio, setBio] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
+  const regionCounts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const o of orgs) {
+      const code = (o.region || 'IN').trim().toUpperCase()
+      map.set(code, (map.get(code) ?? 0) + 1)
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [orgs])
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return orgs
-    return orgs.filter(
-      (o) =>
+    return orgs.filter((o) => {
+      const orgRegion = (o.region || 'IN').trim().toUpperCase()
+      if (regionFilter !== 'all' && orgRegion !== regionFilter) return false
+      if (!q) return true
+      return (
         o.name.toLowerCase().includes(q) ||
         o.shortCode.toLowerCase().includes(q) ||
-        o.country.toLowerCase().includes(q)
+        o.country.toLowerCase().includes(q) ||
+        orgRegion.toLowerCase().includes(q)
+      )
+    })
+  }, [orgs, search, regionFilter])
+
+  const groupedByRegion = useMemo(() => {
+    const groups = new Map<string, OrgSummary[]>()
+    for (const o of filtered) {
+      const code = (o.region || 'IN').trim().toUpperCase()
+      const list = groups.get(code) ?? []
+      list.push(o)
+      groups.set(code, list)
+    }
+    return Array.from(groups.entries()).sort(
+      (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])
     )
-  }, [orgs, search])
+  }, [filtered])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const safePage = Math.min(page, totalPages)
@@ -135,6 +176,11 @@ export function OrgsManager({
         .map((s) => s.trim())
         .filter(Boolean)
 
+      const resolvedRegion =
+        region === '__CUSTOM__'
+          ? (customRegion.trim().toUpperCase() || 'GLOBAL')
+          : region
+
       const res = await fetch('/api/orgs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,7 +189,7 @@ export function OrgsManager({
           slug: slug.trim() || undefined,
           shortCode,
           country,
-          region,
+          region: resolvedRegion,
           foundedYear: foundedYear ? Number(foundedYear) : null,
           disbandedYear: disbandedYear ? Number(disbandedYear) : null,
           headquarters: headquarters || null,
@@ -156,6 +202,7 @@ export function OrgsManager({
           socials,
           bio,
           aliases,
+          gameIds: selectedGameIds,
         }),
       })
       const data = (await res.json()) as {
@@ -186,7 +233,7 @@ export function OrgsManager({
         ...prev.filter((o) => o.id !== data.org!.id),
         {
           ...data.org!,
-          region,
+          region: resolvedRegion,
           country,
           foundedYear: foundedYear ? Number(foundedYear) : null,
           disbandedYear: disbandedYear ? Number(disbandedYear) : null,
@@ -199,13 +246,23 @@ export function OrgsManager({
           socials,
           status: 'active',
           aliases: aliases.map((a, idx) => ({ id: String(idx), aliasName: a })),
-          teams: [],
+          teams: selectedGameIds.map((gid, idx) => {
+            const gm = games.find((g) => g.id === gid)
+            return {
+              id: `temp-${idx}`,
+              name,
+              tag: shortCode.toUpperCase(),
+              gameName: gm?.shortName ?? 'Game',
+            }
+          }),
           playerCount: 0,
         },
       ])
       setName('')
       setSlug('')
       setShortCode('')
+      setCustomRegion('')
+      setSelectedGameIds([])
       setFoundedYear('')
       setDisbandedYear('')
       setHeadquarters('')
@@ -239,64 +296,204 @@ export function OrgsManager({
         </div>
       )}
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
-        <div className="relative min-w-[240px] flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
-            }}
-            placeholder="Search organizations by name, tag, or country..."
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
-          />
+      {/* Toolbar & Region Filter Strip */}
+      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="relative min-w-[240px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Search organizations by name, tag, region, or country..."
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setGroupByRegion((v) => !v)}
+              className={`inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition ${
+                groupByRegion
+                  ? 'border-[#8B5CF6] bg-[#231048] text-white'
+                  : 'border-[#3B315E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              }`}
+            >
+              <Globe2 className="h-4 w-4" />
+              <span>{groupByRegion ? 'Grouped by Region' : 'Divide by Region'}</span>
+            </button>
+            <span className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 font-mono text-xs font-semibold text-[#A79EC2]">
+              {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
+            </span>
+            {canArchive && <ArchivedEntitiesButton entityType="org" />}
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setBulkOpen(true)}
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  <span>Bulk Import</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMsg(null)
+                    setModalOpen(true)
+                  }}
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Organization</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 font-mono text-xs font-semibold text-[#A79EC2]">
-            {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
+        {/* Region Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#3B315E]/70 pt-3">
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            Regions:
           </span>
-          {canArchive && <ArchivedEntitiesButton entityType="org" />}
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={() => setBulkOpen(true)}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-                <span>Bulk Import</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMsg(null)
-                  setModalOpen(true)
-                }}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#6B2CD9] px-4 text-sm font-semibold text-white transition hover:bg-[#5A22BD]"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Organization</span>
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setRegionFilter('all')
+              setPage(1)
+            }}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              regionFilter === 'all'
+                ? 'bg-[#6B2CD9] text-white'
+                : 'border border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:text-white'
+            }`}
+          >
+            All ({orgs.length})
+          </button>
+          {regionCounts.map(([code, count]) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => {
+                setRegionFilter(code)
+                setPage(1)
+              }}
+              className={`rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition ${
+                regionFilter === code
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'border border-[#3B315E] bg-[#0B0816] text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white'
+              }`}
+            >
+              {code} ({count})
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Full-width 3-col Organizations Grid */}
+      {/* Full-width 3-col Organizations Grid (Flat or Divided by Region) */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-12 text-center">
           <p className="font-display text-base font-bold text-[#F4F1FA]">
             No organizations found
           </p>
           <p className="mt-1 text-xs text-[#A79EC2]">
-            {search.trim()
-              ? 'Try clearing your search query.'
+            {search.trim() || regionFilter !== 'all'
+              ? 'Try clearing your search or region filter.'
               : 'Click "Add Organization" above to create your first organization.'}
           </p>
+        </div>
+      ) : groupByRegion && regionFilter === 'all' ? (
+        <div className="space-y-8">
+          {groupedByRegion.map(([regCode, regOrgs]) => (
+            <section key={regCode} className="space-y-3">
+              <div className="flex items-center justify-between border-b border-[#3B315E] pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-[#6B2CD9] px-2.5 py-0.5 font-mono text-xs font-bold text-white">
+                    {regCode}
+                  </span>
+                  <h2 className="font-display text-base font-bold text-[#F4F1FA]">
+                    Region: {regCode}
+                  </h2>
+                </div>
+                <span className="font-mono text-xs text-[#A79EC2]">
+                  {regOrgs.length} {regOrgs.length === 1 ? 'org' : 'orgs'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {regOrgs.map((o) => (
+                  <div
+                    key={o.id}
+                    className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
+                            [{o.shortCode}]
+                          </span>
+                          <span className="rounded bg-[#0B0816] px-2 py-0.5 font-mono text-[10px] font-bold text-[#A79EC2]">
+                            {o.region}
+                          </span>
+                          {o.isVerified && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
+                              <ShieldCheck className="h-3 w-3" />
+                              Verified
+                            </span>
+                          )}
+                        </div>
+                        <span className="truncate text-[11px] font-medium text-[#A79EC2]">
+                          {o.country} · {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
+                        </span>
+                      </div>
+
+                      <Link
+                        href={`/orgs/${o.slug || o.id}`}
+                        className="group mt-4 flex items-center gap-3.5"
+                      >
+                        {o.logoUrl ? (
+                          <img
+                            src={o.logoUrl}
+                            alt={o.name}
+                            className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                            {o.shortCode}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <h2 className="truncate font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
+                            {o.name}
+                          </h2>
+                          <p className="mt-0.5 truncate text-[11px] text-[#A79EC2]">
+                            {o.aliases.length > 0
+                              ? `Formerly: ${o.aliases.map((a) => a.aliasName).join(', ')}`
+                              : `${o.region} · ${o.teams.length} ${o.teams.length === 1 ? 'roster' : 'rosters'}`}
+                          </p>
+                        </div>
+                      </Link>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
+                      <Link
+                        href={`/orgs/${o.slug || o.id}`}
+                        className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                      >
+                        Manage Rosters →
+                      </Link>
+                      <span className="font-mono text-[10px] text-[#8B82A8]">
+                        /{o.slug}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -310,6 +507,9 @@ export function OrgsManager({
                   <div className="flex items-center gap-1.5">
                     <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
                       [{o.shortCode}]
+                    </span>
+                    <span className="rounded bg-[#0B0816] px-2 py-0.5 font-mono text-[10px] font-bold text-[#A79EC2]">
+                      {o.region}
                     </span>
                     {o.isVerified && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
@@ -443,7 +643,7 @@ export function OrgsManager({
         onImported={() => router.refresh()}
       />
 
-      {totalPages > 1 && (
+      {!groupByRegion && totalPages > 1 && (
         <div className="flex items-center justify-between rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
           <span>
             Page {safePage} of {totalPages} ({filtered.length} total)
@@ -568,14 +768,74 @@ export function OrgsManager({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Region
               </label>
-              <input
-                placeholder="IN / APAC"
+              <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
-              />
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                {ESPORTS_REGIONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+                <option value="__CUSTOM__">Other / Custom Code...</option>
+              </select>
+              {region === '__CUSTOM__' && (
+                <input
+                  required
+                  placeholder="Enter region code (e.g. OCE, CIS)"
+                  value={customRegion}
+                  onChange={(e) => setCustomRegion(e.target.value)}
+                  className="mt-2 h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+                />
+              )}
             </div>
           </div>
+
+          {games.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                  Competing Games (Auto-Create Divisions)
+                </label>
+                <span className="text-[11px] text-[#C4B5FD]">
+                  {selectedGameIds.length} selected
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {games.map((g) => {
+                  const checked = selectedGameIds.includes(g.id)
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedGameIds((prev) =>
+                          prev.includes(g.id)
+                            ? prev.filter((id) => id !== g.id)
+                            : [...prev, g.id]
+                        )
+                      }
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${
+                        checked
+                          ? 'border-[#8B5CF6] bg-[#231048] text-white'
+                          : 'border-[#3B315E] bg-[#0B0816] text-[#C9C1E0] hover:border-[#6B2CD9]'
+                      }`}
+                    >
+                      {g.logoUrl && (
+                        <img
+                          src={g.logoUrl}
+                          alt={g.shortName}
+                          className="h-5 w-5 shrink-0 rounded object-cover"
+                        />
+                      )}
+                      <span className="truncate">{g.shortName}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

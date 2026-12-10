@@ -1,5 +1,9 @@
 import { redirect } from 'next/navigation'
-import { listOrgsWithDetails, hasPermission } from '@esportstalks/backend'
+import {
+  listOrgsWithDetails,
+  listGamesAll,
+  hasPermission,
+} from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { OrgsManager } from '@/components/orgs-manager'
 
@@ -9,7 +13,10 @@ export default async function CmsOrgsPage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
-  const orgs = await listOrgsWithDetails()
+  const [orgs, games] = await Promise.all([
+    listOrgsWithDetails(),
+    listGamesAll(),
+  ])
 
   return (
     <div className="space-y-6">
@@ -21,12 +28,13 @@ export default async function CmsOrgsPage() {
           Organizations &amp; Multi-Game Rosters
         </h1>
         <p className="mt-1 text-sm text-[#A79EC2]">
-          Create organizations, manage rebrand aliases, and open an org to add
-          game teams and players directly under it.
+          Divide and filter organizations by region, add competing games directly
+          on creation, and manage multi-region rosters &amp; players under each org.
         </p>
       </div>
       <OrgsManager
         initialOrgs={orgs}
+        games={games}
         canEdit={hasPermission(actor, 'manage_orgs')}
         canVerify={hasPermission(actor, 'lock_verified')}
         canArchive={hasPermission(actor, 'archive_entity')}

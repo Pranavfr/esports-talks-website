@@ -286,8 +286,13 @@ export default async function OrgProfilePage({
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {org.teams.map((t) => {
-              const roster = org.players.filter(
-                (p) => p.currentTeamId === t.id || p.gameId === t.gameId
+              const hasMultipleSameGame =
+                org.teams.filter((other) => other.gameId === t.gameId).length > 1
+              const roster = org.players.filter((p) =>
+                hasMultipleSameGame
+                  ? p.currentTeamId === t.id
+                  : p.currentTeamId === t.id ||
+                    (!p.currentTeamId && p.gameId === t.gameId)
               )
               const hasRoster = roster.length > 0
               return (
@@ -312,12 +317,12 @@ export default async function OrgProfilePage({
                         {t.gameName}
                       </span>
                       <span className="font-mono text-[11px] font-semibold text-purple-300/75">
-                        PR {t.powerRating}
+                        {t.region} · PR {t.powerRating}
                       </span>
                     </div>
 
                     <h3 className="font-display text-base font-bold text-white">
-                      {t.gameFullName}
+                      {hasMultipleSameGame ? `${t.gameFullName} (${t.region})` : t.gameFullName}
                     </h3>
 
                     {hasRoster && (
