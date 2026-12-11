@@ -4,16 +4,24 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
+  AlertTriangle,
+  Bell,
+  CheckCheck,
+  CheckCircle2,
+  Info,
   LayoutDashboard,
   Gamepad2,
   BookOpen,
   Building2,
+  Megaphone,
   UserCheck,
   Trophy,
   SlidersHorizontal,
   FileText,
   Newspaper,
   Image as ImageIcon,
+  ShieldAlert,
   ShieldCheck,
   History,
   ArrowLeftRight,
@@ -38,6 +46,7 @@ interface NavItemConfig {
   label: string
   icon: typeof LayoutDashboard
   anyOf?: string[]
+  superAdminOnly?: boolean
 }
 
 const navGroups: { label: string; items: NavItemConfig[] }[] = [
@@ -45,6 +54,7 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
     label: 'Content',
     items: [
       { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/activity', label: 'My Activity', icon: Activity },
       {
         href: '/news',
         label: 'Newsroom',
@@ -122,6 +132,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         icon: ShieldCheck,
         anyOf: ['manage_users'],
       },
+      {
+        href: '/alerts',
+        label: 'Alerts & Rules',
+        icon: Megaphone,
+        superAdminOnly: true,
+      },
     ],
   },
   {
@@ -163,6 +179,28 @@ interface GlobalSearchResult {
   href: string
 }
 
+interface CmsNotificationItem {
+  id: string
+  title: string
+  message: string
+  category: string
+  severity: string
+  sourceType: string
+  senderEmail: string | null
+  actionUrl: string | null
+  actionLabel: string | null
+  isRead: boolean
+  createdAt: string
+}
+
+function formatRelativeTime(iso: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
+  if (diffSec < 60) return 'Just now'
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
+  return `${Math.floor(diffSec / 86400)}d ago`
+}
+
 export function CmsShell({
   email,
   role,
@@ -202,18 +240,64 @@ export function CmsShell({
   const [pwSaving, setPwSaving] = useState(false)
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
+  // Notifications state (available to every CMS user)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all')
+  const [notifications, setNotifications] = useState<CmsNotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [returnedCount, setReturnedCount] = useState(0)
+  const [notifLoading, setNotifLoading] = useState(false)
+  const notifBoxRef = useRef<HTMLDivElement>(null)
+
   const visibleNavGroups = useMemo(() => {
-    if (!permissions) return navGroups
-    const permSet = new Set(permissions)
+    const permSet = permissions ? new Set(permissions) : null
     return navGroups
       .map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) => !item.anyOf || item.anyOf.some((p) => permSet.has(p))
-        ),
+        items: group.items.filter((item) => {
+          if (item.superAdminOnly && role !== 'super_admin') return false
+          if (permSet && item.anyOf) {
+            return item.anyOf.some((p) => permSet.has(p))
+          }
+          return true
+        }),
       }))
       .filter((group) => group.items.length > 0)
-  }, [permissions])
+  }, [permissions, role])
+
+  useEffect(() => {
+    let active = true
+    async function loadNotifications() {
+      try {
+        const res = await fetch('/api/notifications', { cache: 'no-store' })
+        if (!res.ok) return
+        const data = (await res.json()) as {
+          notifications?: CmsNotificationItem[]
+          unreadCount?: number
+          returnedCount?: number
+        }
+        if (!active) return
+        setNotifications(data.notifications ?? [])
+        setUnreadCount(data.unreadCount ?? 0)
+        setReturnedCount(data.returnedCount ?? 0)
+      } catch {
+        // Ignore silent background polling failure
+      }
+    }
+    void loadNotifications()
+    const timer = window.setInterval(() => {
+      void loadNotifications()
+    }, 45_000)
+    const onRefreshEvent = () => {
+      void loadNotifications()
+    }
+    window.addEventListener('cms-notifications-refresh', onRefreshEvent)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('cms-notifications-refresh', onRefreshEvent)
+    }
+  }, [pathname])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -223,6 +307,7 @@ export function CmsShell({
         setSearchOpen(true)
       } else if (e.key === 'Escape') {
         setSearchOpen(false)
+        setNotifOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -236,6 +321,12 @@ export function CmsShell({
         !searchBoxRef.current.contains(e.target as Node)
       ) {
         setSearchOpen(false)
+      }
+      if (
+        notifBoxRef.current &&
+        !notifBoxRef.current.contains(e.target as Node)
+      ) {
+        setNotifOpen(false)
       }
     }
     document.addEventListener('mousedown', onClickOutside)
@@ -292,6 +383,52 @@ export function CmsShell({
     await fetch('/api/auth/logout', { method: 'POST' })
     router.push('/login')
     router.refresh()
+  }
+
+  async function refreshNotificationsNow() {
+    setNotifLoading(true)
+    try {
+      const res = await fetch('/api/notifications', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        notifications?: CmsNotificationItem[]
+        unreadCount?: number
+        returnedCount?: number
+      }
+      setNotifications(data.notifications ?? [])
+      setUnreadCount(data.unreadCount ?? 0)
+      setReturnedCount(data.returnedCount ?? 0)
+    } finally {
+      setNotifLoading(false)
+    }
+  }
+
+  async function markNotificationRead(item: CmsNotificationItem) {
+    if (!item.isRead) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
+      )
+      setUnreadCount((c) => Math.max(0, c - 1))
+      await fetch('/api/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [item.id] }),
+      }).catch(() => {})
+    }
+    if (item.actionUrl) {
+      setNotifOpen(false)
+      router.push(item.actionUrl)
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
+    setUnreadCount(0)
+    await fetch('/api/notifications/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ markAll: true }),
+    }).catch(() => {})
   }
 
   async function handleChangeOwnPassword(e: React.FormEvent) {
@@ -414,7 +551,12 @@ export function CmsShell({
                             active ? 'text-[#FFFFFF]' : 'text-[#C4B5FD]'
                           }`}
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {item.href === '/activity' && returnedCount > 0 && (
+                          <span className="rounded-full bg-[#D97706] px-1.5 py-0.5 text-[10px] font-black text-white">
+                            {returnedCount}
+                          </span>
+                        )}
                       </Link>
                     )
                   })}
@@ -425,11 +567,30 @@ export function CmsShell({
         </div>
 
         <div className="relative z-10 shrink-0 space-y-2 border-t border-[#34206B] pt-3">
-          {requireApproval && (
-            <div className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/40 bg-[#422006] px-3 py-1.5 text-[11px] font-semibold text-[#FDE68A]">
-              <Clock3 className="h-3.5 w-3.5 shrink-0" />
-              <span>Approval Mode Active</span>
-            </div>
+          {(requireApproval || returnedCount > 0) && (
+            <Link
+              href={returnedCount > 0 ? '/activity?tab=returned' : '/activity'}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition ${
+                returnedCount > 0
+                  ? 'border-[#F59E0B]/60 bg-[#422006] text-[#FEF3C7] hover:bg-[#5B2E08]'
+                  : 'border-[#F59E0B]/40 bg-[#422006] text-[#FDE68A] hover:bg-[#5B2E08]'
+              }`}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Clock3 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {returnedCount > 0
+                    ? `${returnedCount} Task${returnedCount > 1 ? 's' : ''} Returned`
+                    : 'Approval Mode Active'}
+                </span>
+              </span>
+              {returnedCount > 0 && (
+                <span className="rounded bg-[#D97706] px-1.5 py-0.5 text-[9px] font-black text-white">
+                  FIX
+                </span>
+              )}
+            </Link>
           )}
           <div className="rounded-xl border border-[#34206B] bg-[#1A0B38] px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -547,6 +708,164 @@ export function CmsShell({
                 {syncMsg}
               </span>
             )}
+
+            {/* Global Notifications Bell */}
+            <div ref={notifBoxRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !notifOpen
+                  setNotifOpen(next)
+                  if (next) void refreshNotificationsNow()
+                }}
+                aria-label="Notifications"
+                title="Notifications & Returned Tasks"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#231B3B]"
+              >
+                <Bell className="h-4 w-4 text-[#C4B5FD]" />
+                {unreadCount > 0 ? (
+                  <span className="absolute -right-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#D97706] px-1 py-0.5 text-[10px] font-black leading-none text-white ring-2 ring-[#130F21]">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                ) : returnedCount > 0 ? (
+                  <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+                ) : null}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-13 z-50 w-[340px] sm:w-[390px] overflow-hidden rounded-xl border border-[#4C4075] bg-[#130F21] shadow-2xl">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#3B315E] bg-[#1A142D] px-4 py-3">
+                    <div>
+                      <p className="text-xs font-bold text-[#F4F1FA]">
+                        Notifications{' '}
+                        {unreadCount > 0 && (
+                          <span className="ml-1 rounded bg-[#6B2CD9] px-1.5 py-0.5 text-[10px] text-white">
+                            {unreadCount} new
+                          </span>
+                        )}
+                      </p>
+                      {returnedCount > 0 && (
+                        <p className="mt-0.5 text-[10px] font-semibold text-[#FBBF24]">
+                          {returnedCount} returned task
+                          {returnedCount > 1 ? 's' : ''} waiting in My Activity
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNotifFilter((f) => (f === 'all' ? 'unread' : 'all'))
+                        }
+                        className="rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                      >
+                        {notifFilter === 'all' ? 'Unread Only' : 'Show All'}
+                      </button>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllNotificationsRead}
+                          title="Mark all as read"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-1 text-[10px] font-semibold text-[#6EE7B7] hover:border-[#166534]"
+                        >
+                          <CheckCheck className="h-3 w-3" />
+                          Read all
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="max-h-80 divide-y divide-[#251E3F] overflow-y-auto">
+                    {notifLoading && notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-[#A79EC2]">
+                        Loading notifications...
+                      </p>
+                    ) : (
+                      (() => {
+                        const shown =
+                          notifFilter === 'unread'
+                            ? notifications.filter((n) => !n.isRead)
+                            : notifications
+                        if (shown.length === 0) {
+                          return (
+                            <p className="px-4 py-8 text-center text-xs text-[#A79EC2]">
+                              {notifFilter === 'unread'
+                                ? 'You are all caught up!'
+                                : 'No notifications yet.'}
+                            </p>
+                          )
+                        }
+                        return shown.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => void markNotificationRead(n)}
+                            className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-[#1E1734] ${
+                              n.isRead ? 'opacity-75' : 'bg-[#19122B]'
+                            }`}
+                          >
+                            <span className="mt-0.5 shrink-0">
+                              {n.severity === 'critical' ? (
+                                <ShieldAlert className="h-4 w-4 text-[#FCA5A5]" />
+                              ) : n.severity === 'warning' ? (
+                                <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
+                              ) : n.severity === 'success' ? (
+                                <CheckCircle2 className="h-4 w-4 text-[#6EE7B7]" />
+                              ) : (
+                                <Info className="h-4 w-4 text-[#C4B5FD]" />
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold uppercase text-[#C4B5FD]">
+                                  {n.category.replace(/_/g, ' ')}
+                                </span>
+                                <span className="text-[10px] text-[#7E749E]">
+                                  {formatRelativeTime(n.createdAt)}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs font-bold text-[#F4F1FA]">
+                                {n.title}
+                              </p>
+                              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#A79EC2]">
+                                {n.message}
+                              </p>
+                              {n.actionUrl && (
+                                <p className="mt-1 text-[10px] font-bold text-[#C4B5FD]">
+                                  {n.actionLabel || 'Open'} →
+                                </p>
+                              )}
+                            </div>
+                            {!n.isRead && (
+                              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FFC93C]" />
+                            )}
+                          </button>
+                        ))
+                      })()
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-[#3B315E] bg-[#1A142D] px-4 py-2.5 text-[11px] font-semibold">
+                    <Link
+                      href="/activity"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-[#C4B5FD] hover:text-white"
+                    >
+                      Open My Activity →
+                    </Link>
+                    {role === 'super_admin' && (
+                      <Link
+                        href="/alerts"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[#FDE68A] hover:text-white"
+                      >
+                        Send Alert / Rules →
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <a
               href={siteUrl}
               target="_blank"

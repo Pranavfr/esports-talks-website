@@ -95,6 +95,18 @@ import {
   listMediaAssets,
   renameMediaAsset,
 } from '../../services/store'
+import {
+  deleteCmsAlertCampaign,
+  getAlertsAdminDashboard,
+  getMyActivityData,
+  listUserNotifications,
+  markUserNotificationsRead,
+  resubmitReturnedReviewItem,
+  sendCmsAlertCampaign,
+  triggerAlertRuleNow,
+  updateCmsAlertRule,
+  withdrawReturnedReviewItem,
+} from '../../services/activity-alerts'
 import { uploadMediaBuffer } from '../../storage/r2'
 import {
   CMS_COOKIE_NAME,
@@ -1522,3 +1534,132 @@ cmsApi.post('/codex/bulk-import', async (c) => {
 })
 
 registerHardDeleteRoute('/codex/entries', deleteCodexEntry, () => ['/'])
+
+// ---------- My Activity, Returned Tasks, Notifications & Alerts ----------
+cmsApi.get('/activity', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const data = await getMyActivityData(actor)
+    return c.json(data)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load activity'
+    return c.json({ error: msg }, 500)
+  }
+})
+
+cmsApi.post('/activity/resubmit', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const item = await resubmitReturnedReviewItem(actor, body)
+    return c.json({ ok: true, item })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Resubmit failed'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/activity/withdraw', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const item = await withdrawReturnedReviewItem(actor, body)
+    return c.json({ ok: true, item })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Withdraw failed'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.get('/notifications', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const data = await listUserNotifications(actor)
+    return c.json(data)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load notifications'
+    return c.json({ error: msg }, 500)
+  }
+})
+
+cmsApi.post('/notifications/read', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const res = await markUserNotificationsRead(actor, body)
+    return c.json(res)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to mark notifications'
+    return c.json({ error: msg }, 400)
+  }
+})
+
+cmsApi.get('/alerts', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const data = await getAlertsAdminDashboard(actor)
+    return c.json(data)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Forbidden'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/alerts', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const campaign = await sendCmsAlertCampaign(actor, body)
+    return c.json({ ok: true, campaign })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to send alert'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.delete('/alerts', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'Campaign id required' }, 400)
+  try {
+    const res = await deleteCmsAlertCampaign(actor, id)
+    return c.json(res)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to delete alert'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/alerts/rules', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const rule = await updateCmsAlertRule(actor, body)
+    return c.json({ ok: true, rule })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to update alert rule'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/alerts/trigger', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { ruleKey?: string }
+    const res = await triggerAlertRuleNow(actor, body.ruleKey ?? '')
+    return c.json(res)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to trigger rule'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})

@@ -32,6 +32,7 @@ import {
   contributorApplications,
 } from '../db/schema/editorial'
 import { gameCodexEntries } from '../db/schema/codex'
+import { dispatchReviewQueueLifecycleNotifications } from './activity-alerts'
 import { upsertCodexCategory, upsertCodexEntry } from './codex-ops'
 import {
   assertPermission,
@@ -140,6 +141,12 @@ async function queueReviewSubmission(params: {
       payload: params.payload,
     },
   })
+
+  await dispatchReviewQueueLifecycleNotifications({
+    event: 'submitted',
+    reviewItem,
+    actorEmail: params.actor.email,
+  }).catch(() => {})
 
   return { queued: true as const, reviewItem }
 }
@@ -4213,19 +4220,29 @@ export async function saveArticleWithRbac(
     .returning()
 
   if (finalStatus === 'in_review') {
-    await db.insert(reviewQueue).values({
-      submittedById: actor.id,
-      submittedByEmail: actor.email,
-      entityType: 'article',
-      entityId: saved.id,
-      action: 'publish_article',
-      payload: {
-        slug: cleanSlug,
-        title: body.title,
-        category: body.category || 'News',
-      },
-      status: 'pending',
-    })
+    const [reviewItem] = await db
+      .insert(reviewQueue)
+      .values({
+        submittedById: actor.id,
+        submittedByEmail: actor.email,
+        entityType: 'article',
+        entityId: saved.id,
+        action: 'publish_article',
+        payload: {
+          slug: cleanSlug,
+          title: body.title,
+          category: body.category || 'News',
+        },
+        status: 'pending',
+      })
+      .returning()
+
+    await dispatchReviewQueueLifecycleNotifications({
+      event: 'submitted',
+      reviewItem,
+      actorEmail: actor.email,
+      gameId,
+    }).catch(() => {})
   }
 
   await writeAudit({
@@ -4414,6 +4431,13 @@ export async function processReviewQueueItem(
       reviewNote: input.reviewNote ?? null,
     },
   })
+
+  await dispatchReviewQueueLifecycleNotifications({
+    event: 'reviewed',
+    reviewItem: updated,
+    actorEmail: actor.email,
+  }).catch(() => {})
+
   return { ...updated, executionResult }
 }
 

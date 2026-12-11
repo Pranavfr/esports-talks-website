@@ -11,6 +11,7 @@ import {
 import { games } from '../db/schema/esports'
 import { auditLogs, reviewQueue } from '../db/schema/editorial'
 import { getCodexTemplatePack } from './codex-presets'
+import { dispatchReviewQueueLifecycleNotifications } from './activity-alerts'
 import {
   canAccessGame,
   hasPermission,
@@ -95,6 +96,12 @@ async function queueCodexReview(params: {
       action: params.action,
     },
   })
+
+  await dispatchReviewQueueLifecycleNotifications({
+    event: 'submitted',
+    reviewItem,
+    actorEmail: params.actor.email,
+  }).catch(() => {})
 
   return { queued: true as const, reviewItem }
 }

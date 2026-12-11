@@ -626,8 +626,42 @@ export const seriesMatchSaveSchema = z.object({
 
 export const reviewActionSchema = z.object({
   id: z.string().uuid(),
-  decision: z.enum(['approved', 'rejected']),
+  decision: z.enum(['approved', 'returned', 'rejected']),
   reviewNote: z.string().trim().max(500).optional().nullable(),
+})
+
+export const resubmitReviewItemSchema = z.object({
+  id: z.string().uuid(),
+  payload: z.record(z.string(), z.unknown()).optional(),
+  sourceUrl: optionalUrlSchema,
+  resubmitNote: z.string().trim().max(500).optional().nullable(),
+})
+
+export const withdrawReviewItemSchema = z.object({
+  id: z.string().uuid(),
+})
+
+export const sendCmsAlertSchema = z.object({
+  audienceType: z.enum(['all', 'users', 'role']),
+  targetEmails: z.array(z.string().trim().email()).default([]),
+  targetRole: z.string().trim().max(50).optional().nullable(),
+  category: z.string().trim().min(2).max(50).default('announcement'),
+  severity: z.enum(['info', 'success', 'warning', 'critical']).default('info'),
+  title: z.string().trim().min(2, 'Title is required').max(140),
+  message: z.string().trim().min(2, 'Message is required').max(2000),
+  actionUrl: z.string().trim().max(240).optional().nullable(),
+  actionLabel: z.string().trim().max(60).optional().nullable(),
+})
+
+export const updateAlertRuleSchema = z.object({
+  ruleKey: z.string().trim().min(2).max(80),
+  isEnabled: z.boolean(),
+  config: z.record(z.string(), z.unknown()).optional(),
+})
+
+export const markNotificationsReadSchema = z.object({
+  ids: z.array(z.string().uuid()).optional(),
+  markAll: z.boolean().optional(),
 })
 
 export const verifyEntitySchema = z.object({

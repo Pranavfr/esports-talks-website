@@ -372,6 +372,41 @@ const PAGE_GUIDES: { match: (path: string) => boolean; guide: PageGuide }[] = [
       ],
       tips: [
         'Keep players linked to both a Game and an Organization so Tournament Mass Desk loads their rosters automatically.',
+        'Use the "How-to Guide" inside any page anytime you are unsure about required fields or approval workflows.',
+      ],
+    },
+  },
+  {
+    match: (p) => p === '/activity',
+    guide: {
+      title: 'My Activity & Returned Tasks',
+      summary: 'Inspect your detailed edit logs, approval submissions, and revise/resubmit tasks returned by reviewers.',
+      overview:
+        'Every CMS action you perform is recorded here. Approval-mode users can inspect reviewer notes on returned submissions, edit fields or proof URLs, and resubmit without re-entering everything from scratch.',
+      steps: [
+        'Open the Returned / Needs Attention tab whenever a reviewer sends an item back with feedback.',
+        'Click "Edit & Resubmit" to update fields or attach the missing Source/Proof URL, then send it right back to the Review Queue.',
+        'Use Detailed Activity Logs to inspect before/after diffs for every edit, transfer, or submission you have performed.',
+      ],
+      tips: [
+        'Returned task counts automatically appear beside My Activity in the sidebar and inside the header notification bell.',
+      ],
+    },
+  },
+  {
+    match: (p) => p === '/alerts',
+    guide: {
+      title: 'Alerts & Automated Notifications (Super Admin)',
+      summary: 'Broadcast system alerts to all users, role groups, or specific contributors and toggle predefined automated alert rules.',
+      overview:
+        'Central communication hub for Super Admins to keep the editorial & data team aligned without leaving the CMS.',
+      steps: [
+        'Use Send Custom Alert to message All CMS Users, pick Specific Users, or target a Role Group with clickable deep-links.',
+        'Switch to Predefined Automated Alerts to turn ON/OFF review feedback alerts, new-submission alerts, or scheduled pending-task reminders.',
+        'Inspect Sent Alert History to check read counts or revoke an active campaign.',
+      ],
+      tips: [
+        'Click "Run Reminder Now" on Pending & Unresolved Task Reminder to immediately nudge contributors with returned tasks or reviewers with stale items.',
       ],
     },
   },

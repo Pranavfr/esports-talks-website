@@ -153,13 +153,80 @@ export const reviewQueue = pgTable('review_queue', {
   action: text('action').notNull().default('create'),
   payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
   sourceUrl: text('source_url'),
-  status: text('status').notNull().default('pending'), // pending | approved | rejected
+  status: text('status').notNull().default('pending'), // pending | approved | returned | rejected | withdrawn
   reviewedByEmail: text('reviewed_by_email'),
   reviewNote: text('review_note'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+})
+
+/**
+ * Super Admin configurable automated CMS alert rules (toggleable presets & future triggers).
+ */
+export const cmsAlertRules = pgTable('cms_alert_rules', {
+  ruleKey: text('rule_key').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  category: text('category').notNull().default('automation'),
+  isEnabled: boolean('is_enabled').notNull().default(false),
+  config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
+  updatedByEmail: text('updated_by_email'),
+  lastTriggeredAt: timestamp('last_triggered_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+/**
+ * Super Admin broadcast / targeted alert campaigns (audit & revoke history).
+ */
+export const cmsAlertCampaigns = pgTable('cms_alert_campaigns', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  senderEmail: text('sender_email').notNull(),
+  audienceType: text('audience_type').notNull().default('all'), // all | users | role
+  targetEmails: jsonb('target_emails').$type<string[]>().notNull().default([]),
+  targetRole: text('target_role'),
+  category: text('category').notNull().default('announcement'),
+  severity: text('severity').notNull().default('info'), // info | success | warning | critical
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  actionUrl: text('action_url'),
+  actionLabel: text('action_label'),
+  recipientCount: integer('recipient_count').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+/**
+ * Per-user CMS inbox notifications (returned tasks, approvals, reminders, and admin alerts).
+ */
+export const cmsNotifications = pgTable('cms_notifications', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  campaignId: uuid('campaign_id').references(() => cmsAlertCampaigns.id, {
+    onDelete: 'cascade',
+  }),
+  recipientUserId: uuid('recipient_user_id').references(() => adminUsers.id, {
+    onDelete: 'cascade',
+  }),
+  recipientEmail: text('recipient_email').notNull(),
+  senderEmail: text('sender_email'),
+  sourceType: text('source_type').notNull().default('admin_alert'), // admin_alert | automation | review_feedback
+  ruleKey: text('rule_key'),
+  category: text('category').notNull().default('announcement'),
+  severity: text('severity').notNull().default('info'), // info | success | warning | critical
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  actionUrl: text('action_url'),
+  actionLabel: text('action_label'),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+  isRead: boolean('is_read').notNull().default(false),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 })
 
 export const auditLogs = pgTable('audit_logs', {

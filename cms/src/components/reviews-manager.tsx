@@ -288,7 +288,10 @@ export function ReviewsManager({
   const [busyId, setBusyId] = useState<string | null>(null)
   const [inspectItem, setInspectItem] = useState<ReviewItem | null>(null)
 
-  async function handleDecision(id: string, decision: 'approved' | 'rejected') {
+  async function handleDecision(
+    id: string,
+    decision: 'approved' | 'returned' | 'rejected'
+  ) {
     setBusyId(id)
     setStatusMsg(null)
     try {
@@ -314,8 +317,8 @@ export function ReviewsManager({
       )
       setStatusMsg(
         decision === 'approved'
-          ? 'Approved & published live!'
-          : 'Sent back to Drafts.'
+          ? 'Approved & published live! Submitter notified.'
+          : 'Returned to submitter in My Activity with your feedback.'
       )
       if (inspectItem?.id === id) setInspectItem(null)
       router.refresh()
@@ -339,7 +342,9 @@ export function ReviewsManager({
     {
       key: 'rejected',
       label: 'Returned',
-      count: items.filter((i) => i.status === 'rejected').length,
+      count: items.filter(
+        (i) => i.status === 'returned' || i.status === 'rejected'
+      ).length,
     },
   ]
 
@@ -351,7 +356,11 @@ export function ReviewsManager({
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return items.filter((i) => {
-      if (activeTab !== 'all' && i.status !== activeTab) return false
+      if (activeTab === 'rejected') {
+        if (i.status !== 'returned' && i.status !== 'rejected') return false
+      } else if (activeTab !== 'all' && i.status !== activeTab) {
+        return false
+      }
       if (entityFilter !== 'all' && i.entityType !== entityFilter) return false
       if (!q) return true
       const p = i.payload ?? {}
@@ -482,18 +491,24 @@ export function ReviewsManager({
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         item.status === 'approved'
                           ? 'bg-[#123828] text-[#6EE7B7]'
-                          : item.status === 'rejected'
+                          : item.status === 'returned' ||
+                              item.status === 'rejected'
                             ? 'bg-[#3A121B] text-[#FCA5A5]'
-                            : 'bg-[#FFC93C] text-[#231048]'
+                            : item.status === 'withdrawn'
+                              ? 'bg-[#231B3B] text-[#A79EC2]'
+                              : 'bg-[#FFC93C] text-[#231048]'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
                           item.status === 'approved'
                             ? 'bg-[#6EE7B7]'
-                            : item.status === 'rejected'
+                            : item.status === 'returned' ||
+                                item.status === 'rejected'
                               ? 'bg-[#FCA5A5]'
-                              : 'bg-[#231048]'
+                              : item.status === 'withdrawn'
+                                ? 'bg-[#A79EC2]'
+                                : 'bg-[#231048]'
                         }`}
                       />
                       {item.status}
@@ -558,7 +573,7 @@ export function ReviewsManager({
                       <button
                         type="button"
                         disabled={busyId === item.id}
-                        onClick={() => handleDecision(item.id, 'rejected')}
+                        onClick={() => handleDecision(item.id, 'returned')}
                         className="inline-flex h-10 items-center gap-1 rounded-lg bg-[#3A121B] px-3.5 text-xs font-bold text-[#FCA5A5] transition hover:bg-[#B3223A] hover:text-white disabled:opacity-60"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -611,10 +626,10 @@ export function ReviewsManager({
               <button
                 type="button"
                 disabled={busyId === inspectItem.id}
-                onClick={() => handleDecision(inspectItem.id, 'rejected')}
+                onClick={() => handleDecision(inspectItem.id, 'returned')}
                 className="h-11 rounded-lg bg-[#3A121B] px-4 text-sm font-semibold text-[#FCA5A5] hover:bg-[#B3223A] hover:text-white"
               >
-                Return to Drafts
+                Return to Submitter
               </button>
               <button
                 type="button"
