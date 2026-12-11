@@ -58,6 +58,10 @@ export const tournaments = pgTable('tournaments', {
   startsAt: timestamp('starts_at', { withTimezone: true }),
   endsAt: timestamp('ends_at', { withTimezone: true }),
   isFeatured: boolean('is_featured').notNull().default(false),
+  standingsMode: text('standings_mode').notNull().default('auto'), // auto | manual
+  pointsTableLayout: text('points_table_layout').notNull().default('broadcast'), // broadcast | compact
+  pointsTableStageLabel: text('points_table_stage_label'),
+  pointsTableLastMatchLabel: text('points_table_last_match_label'),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -138,9 +142,41 @@ export const matchResultsBr = pgTable('match_results_br', {
   placement: integer('placement').notNull(),
   placementPoints: integer('placement_points').notNull().default(0),
   elims: integer('elims').notNull().default(0),
+  bonusPoints: integer('bonus_points').notNull().default(0),
   totalPoints: integer('total_points').notNull().default(0),
   isWwcd: boolean('is_wwcd').notNull().default(false),
 })
+
+/**
+ * Published Overall Points Table overrides (per-stage or tournament-wide),
+ * used when an editor publishes final or partial standings without every match.
+ */
+export const tournamentStandingsOverrides = pgTable(
+  'tournament_standings_overrides',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    stageId: uuid('stage_id').references(() => tournamentStages.id, {
+      onDelete: 'cascade',
+    }),
+    teamId: uuid('team_id')
+      .notNull()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    rank: integer('rank').notNull().default(1),
+    matchesPlayed: integer('matches_played').notNull().default(0),
+    wwcd: integer('wwcd').notNull().default(0),
+    elims: integer('elims').notNull().default(0),
+    placementPoints: integer('placement_points').notNull().default(0),
+    bonusPoints: integer('bonus_points').notNull().default(0),
+    totalPoints: integer('total_points').notNull().default(0),
+    lastMatchPoints: integer('last_match_points'),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  }
+)
 
 export const playerMatchStats = pgTable('player_match_stats', {
   id: uuid('id').defaultRandom().primaryKey(),

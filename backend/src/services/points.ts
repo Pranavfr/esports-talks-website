@@ -7,6 +7,8 @@ export interface BrMatchEntryInput {
   teamLogoUrl?: string | null
   placement: number
   elims: number
+  bonusPoints?: number
+  matchNumber?: number
 }
 
 export interface BrStandingRow {
@@ -19,7 +21,11 @@ export interface BrStandingRow {
   wwcd: number
   placementPoints: number
   elimPoints: number
+  bonusPoints: number
   totalPoints: number
+  lastMatchPoints: number | null
+  lastMatchLabel: string | null
+  isTopLastMatch?: boolean
 }
 
 export const DEFAULT_BR_SCORING_RULES: BrScoringRules = {
@@ -39,14 +45,17 @@ export const DEFAULT_BR_SCORING_RULES: BrScoringRules = {
 export function scoreBrEntry(
   placement: number,
   elims: number,
-  rules: BrScoringRules = DEFAULT_BR_SCORING_RULES
+  rules: BrScoringRules = DEFAULT_BR_SCORING_RULES,
+  bonusPoints = 0
 ) {
   const placePts = rules.placementPoints[String(placement)] ?? 0
   const elimPts = Math.max(0, elims) * rules.elimPoints
+  const bonus = Number.isFinite(bonusPoints) ? bonusPoints : 0
   return {
     placementPoints: placePts,
     elimPoints: elimPts,
-    totalPoints: placePts + elimPts,
+    bonusPoints: bonus,
+    totalPoints: placePts + elimPts + bonus,
     isWwcd: placement === 1,
   }
 }
@@ -59,10 +68,34 @@ export function computeBrStandings(
   entries: BrMatchEntryInput[],
   rules: BrScoringRules = DEFAULT_BR_SCORING_RULES
 ): BrStandingRow[] {
-  const map = new Map<string, Omit<BrStandingRow, 'rank'>>()
+  const map = new Map<
+    string,
+    Omit<BrStandingRow, 'rank' | 'lastMatchPoints' | 'lastMatchLabel'>
+  >()
+  let latestMatchNumber = 0
+  for (const entry of entries) {
+    if ((entry.matchNumber ?? 0) > latestMatchNumber) {
+      latestMatchNumber = entry.matchNumber ?? 0
+    }
+  }
+  const lastMatchMap = new Map<string, number>()
 
   for (const entry of entries) {
-    const scored = scoreBrEntry(entry.placement, entry.elims, rules)
+    const scored = scoreBrEntry(
+      entry.placement,
+      entry.elims,
+      rules,
+      entry.bonusPoints ?? 0
+    )
+    if (
+      latestMatchNumber > 0 &&
+      (entry.matchNumber ?? 0) === latestMatchNumber
+    ) {
+      lastMatchMap.set(
+        entry.teamId,
+        (lastMatchMap.get(entry.teamId) ?? 0) + scored.totalPoints
+      )
+    }
     const existing = map.get(entry.teamId)
     if (!existing) {
       map.set(entry.teamId, {
@@ -74,6 +107,7 @@ export function computeBrStandings(
         wwcd: scored.isWwcd ? 1 : 0,
         placementPoints: scored.placementPoints,
         elimPoints: scored.elimPoints,
+        bonusPoints: scored.bonusPoints,
         totalPoints: scored.totalPoints,
       })
     } else {
@@ -81,9 +115,16 @@ export function computeBrStandings(
       existing.wwcd += scored.isWwcd ? 1 : 0
       existing.placementPoints += scored.placementPoints
       existing.elimPoints += scored.elimPoints
+      existing.bonusPoints += scored.bonusPoints
       existing.totalPoints += scored.totalPoints
     }
   }
+
+  let maxLastMatch = 0
+  for (const val of lastMatchMap.values()) {
+    if (val > maxLastMatch) maxLastMatch = val
+  }
+  const lastLabel = latestMatchNumber > 0 ? `M${latestMatchNumber}` : null
 
   const sorted = Array.from(map.values()).sort((a, b) => {
     if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
@@ -93,8 +134,14 @@ export function computeBrStandings(
     return b.elimPoints - a.elimPoints
   })
 
-  return sorted.map((row, index) => ({
-    ...row,
-    rank: index + 1,
-  }))
+  return sorted.map((row, index) => {
+    const lm = latestMatchNumber > 0 ? (lastMatchMap.get(row.teamId) ?? 0) : null
+    return {
+      ...row,
+      rank: index + 1,
+      lastMatchPoints: lm,
+      lastMatchLabel: lastLabel,
+      isTopLastMatch: Boolean(lm !== null && maxLastMatch > 0 && lm === maxLastMatch),
+    }
+  })
 }

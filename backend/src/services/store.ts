@@ -22,6 +22,7 @@ import {
 import {
   tournaments,
   tournamentStages,
+  tournamentStandingsOverrides,
   tournamentParticipants,
   matches,
   matchResultsBr,
@@ -52,7 +53,7 @@ import {
   type RankingRowData,
   type LiveStreamData,
 } from './types'
-import { computeBrStandings, scoreBrEntry } from './points'
+import { computeBrStandings, scoreBrEntry, type BrStandingRow } from './points'
 import { normalizeGameEngine, normalizeGamePlatform } from './game-engines'
 
 const EMPTY_SITE_SETTINGS: SiteSettingsData = {
@@ -234,7 +235,7 @@ export async function getTournamentsList(
   if (!isDatabaseConfigured()) return []
 
   const db = getDb()
-  const [tRows, gRows, teamRows, matchRows, brRows] = await Promise.all([
+  const [tRows, gRows, teamRows, matchRows, brRows, overrideRows] = await Promise.all([
     db
       .select()
       .from(tournaments)
@@ -244,19 +245,26 @@ export async function getTournamentsList(
     db.select().from(teams).where(isNull(teams.archivedAt)),
     db.select().from(matches),
     db.select().from(matchResultsBr),
+    db
+      .select()
+      .from(tournamentStandingsOverrides)
+      .orderBy(asc(tournamentStandingsOverrides.rank)),
   ])
 
   if (tRows.length === 0) return []
 
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const teamMap = new Map(teamRows.map((t) => [t.id, t]))
-  const matchToTournament = new Map(
-    matchRows.map((m) => [m.id, m.tournamentId])
+  const matchInfoMap = new Map(
+    matchRows.map((m) => [
+      m.id,
+      { tournamentId: m.tournamentId, matchNumber: m.matchNumber },
+    ])
   )
 
   const mapped: TournamentData[] = tRows.map((t) => {
     const entries = brRows
-      .filter((r) => matchToTournament.get(r.matchId) === t.id)
+      .filter((r) => matchInfoMap.get(r.matchId)?.tournamentId === t.id)
       .map((r) => {
         const team = teamMap.get(r.teamId)
         return {
@@ -266,8 +274,48 @@ export async function getTournamentsList(
           teamLogoUrl: team?.logoUrl ?? null,
           placement: r.placement,
           elims: r.elims,
+          bonusPoints: r.bonusPoints ?? 0,
+          matchNumber: matchInfoMap.get(r.matchId)?.matchNumber ?? 0,
         }
       })
+
+    const tOverrides = overrideRows.filter((o) => o.tournamentId === t.id)
+    const overallOverrides = tOverrides.filter((o) => o.stageId === null)
+    const pickedOverrides = overallOverrides.length > 0 ? overallOverrides : tOverrides
+
+    let standings: BrStandingRow[]
+    if (
+      (t.standingsMode === 'manual' && pickedOverrides.length > 0) ||
+      (entries.length === 0 && pickedOverrides.length > 0)
+    ) {
+      let maxLm = 0
+      for (const o of pickedOverrides) {
+        if ((o.lastMatchPoints ?? 0) > maxLm) maxLm = o.lastMatchPoints ?? 0
+      }
+      standings = pickedOverrides.map((o, idx) => {
+        const team = teamMap.get(o.teamId)
+        return {
+          rank: o.rank || idx + 1,
+          teamId: o.teamId,
+          teamName: team?.name ?? 'Unknown Team',
+          teamTag: team?.tag ?? 'TBD',
+          teamLogoUrl: team?.logoUrl ?? null,
+          matchesPlayed: o.matchesPlayed,
+          wwcd: o.wwcd,
+          placementPoints: o.placementPoints,
+          elimPoints: o.elims,
+          bonusPoints: o.bonusPoints,
+          totalPoints: o.totalPoints,
+          lastMatchPoints: o.lastMatchPoints ?? null,
+          lastMatchLabel: t.pointsTableLastMatchLabel ?? null,
+          isTopLastMatch: Boolean(
+            o.lastMatchPoints !== null && maxLm > 0 && o.lastMatchPoints === maxLm
+          ),
+        }
+      })
+    } else {
+      standings = computeBrStandings(entries, t.scoringRules)
+    }
 
     return {
       id: t.id,
@@ -292,7 +340,7 @@ export async function getTournamentsList(
       startsAt: t.startsAt?.toISOString() ?? new Date().toISOString(),
       endsAt: t.endsAt?.toISOString() ?? new Date().toISOString(),
       isFeatured: t.isFeatured,
-      standings: computeBrStandings(entries, t.scoringRules),
+      standings,
     }
   })
 
@@ -1060,30 +1108,91 @@ export async function getPublicTournamentDetail(
   ])
 
   const matchIds = matchRows.map((m) => m.id)
-  const brRows =
+  const [brRows, overrideRows] = await Promise.all([
     matchIds.length > 0
-      ? await db
+      ? db
           .select()
           .from(matchResultsBr)
           .where(inArray(matchResultsBr.matchId, matchIds))
-      : []
+      : Promise.resolve([]),
+    db
+      .select()
+      .from(tournamentStandingsOverrides)
+      .where(eq(tournamentStandingsOverrides.tournamentId, t.id))
+      .orderBy(asc(tournamentStandingsOverrides.rank)),
+  ])
 
   const stageMap = new Map(stageRows.map((s) => [s.id, s.name]))
   const teamMap = new Map(teamRows.map((tm) => [tm.id, tm]))
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
   const playerMap = new Map(playerRows.map((p) => [p.id, p]))
+  const matchMap = new Map(matchRows.map((m) => [m.id, m]))
 
-  const brEntries = brRows.map((r) => {
-    const tm = teamMap.get(r.teamId)
-    return {
-      teamId: r.teamId,
-      teamName: tm?.name ?? 'Unknown Team',
-      teamTag: tm?.tag ?? 'TBD',
-      teamLogoUrl: tm?.logoUrl ?? null,
-      placement: r.placement,
-      elims: r.elims,
+  const buildStandings = (targetStageId: string | null): BrStandingRow[] => {
+    const filteredBr = brRows.filter((r) => {
+      if (!targetStageId) return true
+      return matchMap.get(r.matchId)?.stageId === targetStageId
+    })
+    const stageOverrideRows = targetStageId
+      ? overrideRows.filter((o) => o.stageId === targetStageId)
+      : overrideRows.filter((o) => o.stageId === null)
+    const fallbackOverallOverrides =
+      !targetStageId && stageOverrideRows.length === 0 ? overrideRows : stageOverrideRows
+
+    if (
+      (t.standingsMode === 'manual' && fallbackOverallOverrides.length > 0) ||
+      (filteredBr.length === 0 && fallbackOverallOverrides.length > 0)
+    ) {
+      let maxLm = 0
+      for (const o of fallbackOverallOverrides) {
+        if ((o.lastMatchPoints ?? 0) > maxLm) maxLm = o.lastMatchPoints ?? 0
+      }
+      return fallbackOverallOverrides.map((o, idx) => {
+        const tm = teamMap.get(o.teamId)
+        return {
+          rank: o.rank || idx + 1,
+          teamId: o.teamId,
+          teamName: tm?.name ?? 'Unknown Team',
+          teamTag: tm?.tag ?? 'TBD',
+          teamLogoUrl: tm?.logoUrl ?? null,
+          matchesPlayed: o.matchesPlayed,
+          wwcd: o.wwcd,
+          placementPoints: o.placementPoints,
+          elimPoints: o.elims,
+          bonusPoints: o.bonusPoints,
+          totalPoints: o.totalPoints,
+          lastMatchPoints: o.lastMatchPoints ?? null,
+          lastMatchLabel: t.pointsTableLastMatchLabel ?? null,
+          isTopLastMatch: Boolean(
+            o.lastMatchPoints !== null && maxLm > 0 && o.lastMatchPoints === maxLm
+          ),
+        }
+      })
     }
-  })
+
+    return computeBrStandings(
+      filteredBr.map((r) => {
+        const tm = teamMap.get(r.teamId)
+        const m = matchMap.get(r.matchId)
+        return {
+          teamId: r.teamId,
+          teamName: tm?.name ?? 'Unknown Team',
+          teamTag: tm?.tag ?? 'TBD',
+          teamLogoUrl: tm?.logoUrl ?? null,
+          placement: r.placement,
+          elims: r.elims,
+          bonusPoints: r.bonusPoints ?? 0,
+          matchNumber: m?.matchNumber ?? 0,
+        }
+      }),
+      t.scoringRules
+    )
+  }
+
+  const stageStandings: Record<string, BrStandingRow[]> = {}
+  for (const st of stageRows) {
+    stageStandings[st.name] = buildStandings(st.id)
+  }
 
   return {
     id: t.id,
@@ -1106,12 +1215,19 @@ export async function getPublicTournamentDetail(
     startsAt: t.startsAt?.toISOString() ?? new Date().toISOString(),
     endsAt: t.endsAt?.toISOString() ?? new Date().toISOString(),
     isFeatured: t.isFeatured,
-    standings: computeBrStandings(brEntries, t.scoringRules),
+    standingsMode: t.standingsMode === 'manual' ? ('manual' as const) : ('auto' as const),
+    pointsTableLayout:
+      t.pointsTableLayout === 'compact' ? ('compact' as const) : ('broadcast' as const),
+    pointsTableStageLabel: t.pointsTableStageLabel ?? null,
+    pointsTableLastMatchLabel: t.pointsTableLastMatchLabel ?? null,
+    standings: buildStandings(null),
+    stageStandings,
     logoUrl: t.logoUrl ?? null,
     bannerUrl: t.bannerUrl,
     galleryUrls: t.galleryUrls ?? [],
     sourceUrl: t.sourceUrl,
     verifiedLocked: t.verifiedLocked,
+    scoringRules: t.scoringRules,
     isLan: t.isLan,
     isOfficialCircuit: t.isOfficialCircuit,
     editionYear: t.editionYear,

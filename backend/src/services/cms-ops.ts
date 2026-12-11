@@ -14,6 +14,7 @@ import {
 import {
   tournaments,
   tournamentStages,
+  tournamentStandingsOverrides,
   matches,
   matchResultsBr,
   tournamentParticipants,
@@ -70,6 +71,8 @@ import {
   tournamentStageUpsertSchema,
   brMatchSaveSchema,
   seriesMatchSaveSchema,
+  saveOverallStandingsSchema,
+  concludeTournamentSchema,
   reviewActionSchema,
   verifyEntitySchema,
   changeOwnPasswordSchema,
@@ -1987,6 +1990,14 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
     startsAt: input.startsAt ? new Date(input.startsAt) : null,
     endsAt: input.endsAt ? new Date(input.endsAt) : null,
     isFeatured: input.isFeatured,
+    ...(input.standingsMode ? { standingsMode: input.standingsMode } : {}),
+    ...(input.pointsTableLayout ? { pointsTableLayout: input.pointsTableLayout } : {}),
+    ...(input.pointsTableStageLabel !== undefined
+      ? { pointsTableStageLabel: input.pointsTableStageLabel || null }
+      : {}),
+    ...(input.pointsTableLastMatchLabel !== undefined
+      ? { pointsTableLastMatchLabel: input.pointsTableLastMatchLabel || null }
+      : {}),
   }
 
   const [saved] = input.id
@@ -2100,6 +2111,7 @@ export async function getTournamentDeskById(tournamentId: string) {
     stageRows,
     matchRows,
     openTenureRows,
+    overrideRows,
   ] = await Promise.all([
     db.select().from(games).where(eq(games.id, t.gameId)).limit(1),
     db
@@ -2140,6 +2152,11 @@ export async function getTournamentDeskById(tournamentId: string) {
       .select()
       .from(rosterTenures)
       .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
+    db
+      .select()
+      .from(tournamentStandingsOverrides)
+      .where(eq(tournamentStandingsOverrides.tournamentId, t.id))
+      .orderBy(asc(tournamentStandingsOverrides.rank)),
   ])
 
   const matchIds = matchRows.map((m) => m.id)
@@ -2223,6 +2240,7 @@ export async function getTournamentDeskById(tournamentId: string) {
     tournament: t,
     game,
     stages: stageRows,
+    standingsOverrides: overrideRows,
     matches: matchRows.map((m) => ({
       ...m,
       brResults: brRows.filter((b) => b.matchId === m.id),
@@ -3347,13 +3365,19 @@ export async function recordOrUpdateBrMatch(
 
   await db.delete(matchResultsBr).where(eq(matchResultsBr.matchId, savedMatch.id))
   const rows = input.entries.map((e) => {
-    const scored = scoreBrEntry(e.placement, e.elims, t.scoringRules)
+    const scored = scoreBrEntry(
+      e.placement,
+      e.elims,
+      t.scoringRules,
+      e.bonusPoints ?? 0
+    )
     return {
       matchId: savedMatch.id,
       teamId: e.teamId,
       placement: e.placement,
       placementPoints: scored.placementPoints,
       elims: e.elims,
+      bonusPoints: scored.bonusPoints,
       totalPoints: scored.totalPoints,
       isWwcd: scored.isWwcd,
     }
@@ -3644,6 +3668,7 @@ export async function recalculateTournamentStandingsFromMatches(
       .select()
       .from(matchResultsBr)
       .where(inArray(matchResultsBr.matchId, matchIds))
+    const matchNumMap = new Map(matchRows.map((m) => [m.id, m.matchNumber]))
     const entries = brRows.map((b) => {
       const tm = teamMap.get(b.teamId)
       return {
@@ -3653,6 +3678,8 @@ export async function recalculateTournamentStandingsFromMatches(
         teamLogoUrl: tm?.logoUrl ?? null,
         placement: b.placement,
         elims: b.elims,
+        bonusPoints: b.bonusPoints ?? 0,
+        matchNumber: matchNumMap.get(b.matchId) ?? 0,
       }
     })
     const standings = computeBrStandings(entries, t.scoringRules)
@@ -3752,6 +3779,364 @@ export async function recalculateTournamentStandingsFromMatches(
     entityId: t.id,
   })
   return { ok: true }
+}
+
+/**
+ * Publishes an Overall / Final Points Table loadout directly (e.g., when individual
+ * match lobbies were not all covered) for either the whole tournament or a specific stage.
+ */
+export async function saveTournamentOverallStandings(
+  actor: AdminActor,
+  rawInput: unknown
+) {
+  const input = saveOverallStandingsSchema.parse(rawInput)
+  const db = getDb()
+  const [t] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.id, input.tournamentId))
+    .limit(1)
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  assertPermission(actor, 'manage_player_stats', t.gameId)
+
+  const targetStageId = input.stageId ?? null
+  const elimWeight = t.scoringRules?.elimPoints ?? 1
+
+  const computed = input.rows.map((r) => {
+    const calcTotal =
+      r.totalPoints !== undefined
+        ? r.totalPoints
+        : r.elims * elimWeight + r.placementPoints + r.bonusPoints
+    return {
+      ...r,
+      totalPoints: calcTotal,
+    }
+  })
+
+  const sorted = [...computed].sort((a, b) => {
+    if (a.rank !== undefined && b.rank !== undefined && a.rank !== b.rank) {
+      return a.rank - b.rank
+    }
+    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
+    if (b.wwcd !== a.wwcd) return b.wwcd - a.wwcd
+    if (b.placementPoints !== a.placementPoints)
+      return b.placementPoints - a.placementPoints
+    return b.elims - a.elims
+  })
+
+  if (targetStageId) {
+    await db
+      .delete(tournamentStandingsOverrides)
+      .where(
+        and(
+          eq(tournamentStandingsOverrides.tournamentId, t.id),
+          eq(tournamentStandingsOverrides.stageId, targetStageId)
+        )
+      )
+  } else {
+    await db
+      .delete(tournamentStandingsOverrides)
+      .where(
+        and(
+          eq(tournamentStandingsOverrides.tournamentId, t.id),
+          isNull(tournamentStandingsOverrides.stageId)
+        )
+      )
+  }
+
+  const inserted = await db
+    .insert(tournamentStandingsOverrides)
+    .values(
+      sorted.map((r, idx) => ({
+        tournamentId: t.id,
+        stageId: targetStageId,
+        teamId: r.teamId,
+        rank: r.rank ?? idx + 1,
+        matchesPlayed: r.matchesPlayed,
+        wwcd: r.wwcd,
+        elims: r.elims,
+        placementPoints: r.placementPoints,
+        bonusPoints: r.bonusPoints,
+        totalPoints: r.totalPoints,
+        lastMatchPoints: r.lastMatchPoints ?? null,
+      }))
+    )
+    .returning()
+
+  await db
+    .update(tournaments)
+    .set({
+      ...(input.standingsMode ? { standingsMode: input.standingsMode } : {}),
+      ...(input.pointsTableLayout
+        ? { pointsTableLayout: input.pointsTableLayout }
+        : {}),
+      ...(input.pointsTableStageLabel !== undefined
+        ? { pointsTableStageLabel: input.pointsTableStageLabel || null }
+        : {}),
+      ...(input.pointsTableLastMatchLabel !== undefined
+        ? { pointsTableLastMatchLabel: input.pointsTableLastMatchLabel || null }
+        : {}),
+    })
+    .where(eq(tournaments.id, t.id))
+
+  if (!targetStageId) {
+    for (const row of inserted) {
+      await db
+        .update(tournamentParticipants)
+        .set({ finalPlacement: row.rank })
+        .where(
+          and(
+            eq(tournamentParticipants.tournamentId, t.id),
+            eq(tournamentParticipants.teamId, row.teamId)
+          )
+        )
+    }
+  }
+
+  await writeAudit({
+    actor,
+    action: 'save_overall_standings',
+    entityType: 'tournament',
+    entityId: t.id,
+    afterData: {
+      stageId: targetStageId,
+      rowCount: inserted.length,
+      standingsMode: input.standingsMode ?? t.standingsMode,
+    },
+  })
+
+  return { ok: true, rows: inserted }
+}
+
+/**
+ * Concludes a live/upcoming tournament once all matches (e.g. 16/16) or manual
+ * overall standings are complete: writes #1..#N finalPlacement ranks, syncs
+ * player stats, and sets tournament status to 'completed'.
+ */
+export async function concludeTournament(actor: AdminActor, rawInput: unknown) {
+  const input = concludeTournamentSchema.parse(rawInput)
+  const db = getDb()
+  const [t] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.id, input.tournamentId))
+    .limit(1)
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  assertPermission(actor, 'manage_player_stats', t.gameId)
+
+  const [gameRow, matchRows, overrideRows, participantRows, teamRows] =
+    await Promise.all([
+      db.select().from(games).where(eq(games.id, t.gameId)).limit(1),
+      db.select().from(matches).where(eq(matches.tournamentId, t.id)),
+      db
+        .select()
+        .from(tournamentStandingsOverrides)
+        .where(eq(tournamentStandingsOverrides.tournamentId, t.id))
+        .orderBy(asc(tournamentStandingsOverrides.rank)),
+      db
+        .select()
+        .from(tournamentParticipants)
+        .where(eq(tournamentParticipants.tournamentId, t.id)),
+      db.select().from(teams).where(eq(teams.gameId, t.gameId)),
+    ])
+
+  const teamMap = new Map(teamRows.map((tm) => [tm.id, tm]))
+  let rankedTeams: { teamId: string; rank: number }[] = []
+
+  const relevantOverrides = input.stageId
+    ? overrideRows.filter((o) => o.stageId === input.stageId)
+    : overrideRows.filter((o) => o.stageId === null)
+  const fallbackOverrides =
+    relevantOverrides.length > 0 ? relevantOverrides : overrideRows
+
+  const relevantMatches = input.stageId
+    ? matchRows.filter((m) => m.stageId === input.stageId)
+    : matchRows
+
+  if (
+    (t.standingsMode === 'manual' && fallbackOverrides.length > 0) ||
+    (relevantMatches.length === 0 && fallbackOverrides.length > 0)
+  ) {
+    rankedTeams = fallbackOverrides.map((o, idx) => ({
+      teamId: o.teamId,
+      rank: o.rank || idx + 1,
+    }))
+  } else if (relevantMatches.length > 0) {
+    if (isHeadToHeadEngine(gameRow[0]?.engineType)) {
+      const scoreByTeam = new Map<string, { wins: number; diff: number }>()
+      for (const p of participantRows) {
+        scoreByTeam.set(p.teamId, { wins: 0, diff: 0 })
+      }
+      for (const m of relevantMatches) {
+        if (m.status !== 'completed' || !m.teamAId || !m.teamBId) continue
+        const a = scoreByTeam.get(m.teamAId) ?? { wins: 0, diff: 0 }
+        const b = scoreByTeam.get(m.teamBId) ?? { wins: 0, diff: 0 }
+        if (m.teamAScore > m.teamBScore) a.wins += 1
+        else if (m.teamBScore > m.teamAScore) b.wins += 1
+        a.diff += m.teamAScore - m.teamBScore
+        b.diff += m.teamBScore - m.teamAScore
+        scoreByTeam.set(m.teamAId, a)
+        scoreByTeam.set(m.teamBId, b)
+      }
+      rankedTeams = Array.from(scoreByTeam.entries())
+        .sort((x, y) => y[1].wins - x[1].wins || y[1].diff - x[1].diff)
+        .map(([tid], idx) => ({ teamId: tid, rank: idx + 1 }))
+    } else {
+      const brRows = await db
+        .select()
+        .from(matchResultsBr)
+        .where(
+          inArray(
+            matchResultsBr.matchId,
+            relevantMatches.map((m) => m.id)
+          )
+        )
+      const matchNumMap = new Map(relevantMatches.map((m) => [m.id, m.matchNumber]))
+      const computed = computeBrStandings(
+        brRows.map((b) => {
+          const tm = teamMap.get(b.teamId)
+          return {
+            teamId: b.teamId,
+            teamName: tm?.name ?? 'Team',
+            teamTag: tm?.tag ?? 'TM',
+            teamLogoUrl: tm?.logoUrl ?? null,
+            placement: b.placement,
+            elims: b.elims,
+            bonusPoints: b.bonusPoints ?? 0,
+            matchNumber: matchNumMap.get(b.matchId) ?? 0,
+          }
+        }),
+        t.scoringRules
+      )
+      rankedTeams = computed.map((s) => ({ teamId: s.teamId, rank: s.rank }))
+    }
+  }
+
+  for (const r of rankedTeams) {
+    await db
+      .update(tournamentParticipants)
+      .set({ finalPlacement: r.rank })
+      .where(
+        and(
+          eq(tournamentParticipants.tournamentId, t.id),
+          eq(tournamentParticipants.teamId, r.teamId)
+        )
+      )
+  }
+
+  // Roll up per-match player stats if logged, and sync team placements
+  if (matchRows.length > 0) {
+    const pMatchRows = await db
+      .select()
+      .from(playerMatchStats)
+      .where(
+        inArray(
+          playerMatchStats.matchId,
+          matchRows.map((m) => m.id)
+        )
+      )
+    const placementByTeam = new Map(rankedTeams.map((r) => [r.teamId, r.rank]))
+    const byPlayer = new Map<
+      string,
+      {
+        teamId: string | null
+        matchesPlayed: number
+        elims: number
+        assists: number
+        damage: number
+        mvps: number
+      }
+    >()
+    for (const pm of pMatchRows) {
+      const cur = byPlayer.get(pm.playerId) ?? {
+        teamId: pm.teamId ?? null,
+        matchesPlayed: 0,
+        elims: 0,
+        assists: 0,
+        damage: 0,
+        mvps: 0,
+      }
+      cur.matchesPlayed += 1
+      cur.elims += pm.elims
+      cur.assists += pm.assists
+      cur.damage += pm.damage
+      cur.mvps += pm.isMvp ? 1 : 0
+      if (!cur.teamId && pm.teamId) cur.teamId = pm.teamId
+      byPlayer.set(pm.playerId, cur)
+    }
+    for (const [pid, agg] of byPlayer.entries()) {
+      const tm = agg.teamId ? teamMap.get(agg.teamId) : null
+      const derivedPlacement = agg.teamId
+        ? (placementByTeam.get(agg.teamId) ?? null)
+        : null
+      const [existing] = await db
+        .select()
+        .from(playerTournamentStats)
+        .where(
+          and(
+            eq(playerTournamentStats.tournamentId, t.id),
+            eq(playerTournamentStats.playerId, pid)
+          )
+        )
+        .limit(1)
+      if (existing) {
+        await db
+          .update(playerTournamentStats)
+          .set({
+            matchesPlayed: agg.matchesPlayed,
+            elims: agg.elims,
+            assists: agg.assists,
+            damage: agg.damage,
+            mvps: agg.mvps,
+            ...(derivedPlacement ? { teamPlacement: derivedPlacement } : {}),
+          })
+          .where(eq(playerTournamentStats.id, existing.id))
+      } else {
+        await db.insert(playerTournamentStats).values({
+          playerId: pid,
+          tournamentId: t.id,
+          teamId: agg.teamId,
+          orgId: tm?.orgId ?? null,
+          matchesPlayed: agg.matchesPlayed,
+          elims: agg.elims,
+          assists: agg.assists,
+          damage: agg.damage,
+          mvps: agg.mvps,
+          teamPlacement: derivedPlacement,
+          sourceUrl: input.sourceUrl ?? t.sourceUrl,
+          notes: 'Finalized upon tournament conclusion',
+        })
+      }
+      await recalculatePlayerStats(pid)
+    }
+  }
+
+  await db
+    .update(tournaments)
+    .set({
+      status: 'completed',
+      ...(input.sourceUrl ? { sourceUrl: input.sourceUrl } : {}),
+    })
+    .where(eq(tournaments.id, t.id))
+
+  await writeAudit({
+    actor,
+    action: 'conclude_tournament',
+    entityType: 'tournament',
+    entityId: t.id,
+    afterData: {
+      status: 'completed',
+      rankedTeams: rankedTeams.length,
+    },
+  })
+
+  return { ok: true, status: 'completed' as const, rankedTeams: rankedTeams.length }
 }
 
 export async function saveArticleWithRbac(

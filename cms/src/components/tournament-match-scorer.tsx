@@ -1,16 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  Award,
   Calculator,
+  CheckCircle2,
   ClipboardPaste,
+  LayoutGrid,
   Pencil,
   Plus,
   Swords,
+  Table2,
   Trash2,
 } from 'lucide-react'
-import { scoreBrEntry } from '@esportstalks/backend/points'
+import {
+  computeBrStandings,
+  scoreBrEntry,
+} from '@esportstalks/backend/points'
 import { getGameEngineMeta, isHeadToHeadEngine } from '@esportstalks/backend/engines'
 
 interface ScoringRules {
@@ -31,8 +38,24 @@ interface BrResultRow {
   placement: number
   placementPoints: number
   elims: number
+  bonusPoints?: number
   totalPoints: number
   isWwcd: boolean
+}
+
+export interface StandingsOverrideItem {
+  id: string
+  tournamentId: string
+  stageId: string | null
+  teamId: string
+  rank: number
+  matchesPlayed: number
+  wwcd: number
+  elims: number
+  placementPoints: number
+  bonusPoints: number
+  totalPoints: number
+  lastMatchPoints: number | null
 }
 
 interface PlayerMatchStatRow {
@@ -79,6 +102,13 @@ export function TournamentMatchScorer({
   initialStages,
   initialMatches,
   participatingTeams,
+  tournamentStatus = 'live',
+  tournamentSourceUrl = null,
+  initialStandingsMode = 'auto',
+  initialPointsTableLayout = 'broadcast',
+  initialPointsTableStageLabel = null,
+  initialPointsTableLastMatchLabel = null,
+  initialStandingsOverrides = [],
 }: {
   tournamentId: string
   gameEngineType: string
@@ -87,6 +117,13 @@ export function TournamentMatchScorer({
   initialStages: StageItem[]
   initialMatches: MatchItem[]
   participatingTeams: ParticipatingTeamSummary[]
+  tournamentStatus?: string
+  tournamentSourceUrl?: string | null
+  initialStandingsMode?: string
+  initialPointsTableLayout?: string
+  initialPointsTableStageLabel?: string | null
+  initialPointsTableLastMatchLabel?: string | null
+  initialStandingsOverrides?: StandingsOverrideItem[]
 }) {
   const router = useRouter()
   const isSeries = isHeadToHeadEngine(gameEngineType)
@@ -120,7 +157,14 @@ export function TournamentMatchScorer({
 
   // BR entries
   const [brRows, setBrRows] = useState<
-    { teamId: string; teamName: string; teamTag: string; placement: number; elims: number }[]
+    {
+      teamId: string
+      teamName: string
+      teamTag: string
+      placement: number
+      elims: number
+      bonusPoints: number
+    }[]
   >(() =>
     participatingTeams.map((pt, idx) => ({
       teamId: pt.teamId,
@@ -128,10 +172,78 @@ export function TournamentMatchScorer({
       teamTag: pt.teamTag,
       placement: idx + 1,
       elims: 0,
+      bonusPoints: 0,
     }))
   )
   const [showBrPaste, setShowBrPaste] = useState(false)
   const [brPasteText, setBrPasteText] = useState('')
+
+  // BR Scoring Mode + Overall Points Table Loadout state
+  const [brEditorMode, setBrEditorMode] = useState<'match' | 'overall'>(
+    initialStandingsMode === 'manual' ? 'overall' : 'match'
+  )
+  const [overallStageId, setOverallStageId] = useState<string>(
+    initialStages[0]?.id ?? ''
+  )
+  const [standingsMode, setStandingsMode] = useState<'auto' | 'manual'>(
+    initialStandingsMode === 'manual' ? 'manual' : 'auto'
+  )
+  const [pointsTableLayout, setPointsTableLayout] = useState<
+    'broadcast' | 'compact'
+  >(initialPointsTableLayout === 'compact' ? 'compact' : 'broadcast')
+  const [stageLabel, setStageLabel] = useState(
+    initialPointsTableStageLabel ?? ''
+  )
+  const [lastMatchLabel, setLastMatchLabel] = useState(
+    initialPointsTableLastMatchLabel ?? ''
+  )
+  const [standingsOverrides, setStandingsOverrides] = useState<
+    StandingsOverrideItem[]
+  >(initialStandingsOverrides)
+
+  function buildInitialOverallRows(targetStageId: string) {
+    const scopeOverrides = initialStandingsOverrides.filter(
+      (ov) => (ov.stageId ?? '') === targetStageId
+    )
+    const byTeam = new Map(scopeOverrides.map((ov) => [ov.teamId, ov]))
+    return participatingTeams.map((pt, idx) => {
+      const hit = byTeam.get(pt.teamId)
+      return {
+        teamId: pt.teamId,
+        teamName: pt.teamName,
+        teamTag: pt.teamTag,
+        rank: hit?.rank ?? idx + 1,
+        matchesPlayed: hit?.matchesPlayed ?? 0,
+        wwcd: hit?.wwcd ?? 0,
+        elims: hit?.elims ?? 0,
+        placementPoints: hit?.placementPoints ?? 0,
+        bonusPoints: hit?.bonusPoints ?? 0,
+        totalPoints: hit?.totalPoints ?? 0,
+        lastMatchPoints:
+          hit?.lastMatchPoints !== null && hit?.lastMatchPoints !== undefined
+            ? String(hit.lastMatchPoints)
+            : '',
+      }
+    })
+  }
+
+  const [overallRows, setOverallRows] = useState(() =>
+    buildInitialOverallRows(initialStages[0]?.id ?? '')
+  )
+  const [showOverallPaste, setShowOverallPaste] = useState(false)
+  const [overallPasteText, setOverallPasteText] = useState('')
+  const [savingOverall, setSavingOverall] = useState(false)
+  const [overallMsg, setOverallMsg] = useState<string | null>(null)
+  const [overallErr, setOverallErr] = useState<string | null>(null)
+
+  // Conclude Tournament state
+  const [currentStatus, setCurrentStatus] = useState(tournamentStatus)
+  const [concludeSourceUrl, setConcludeSourceUrl] = useState(
+    tournamentSourceUrl ?? ''
+  )
+  const [concluding, setConcluding] = useState(false)
+  const [concludeMsg, setConcludeMsg] = useState<string | null>(null)
+  const [concludeErr, setConcludeErr] = useState<string | null>(null)
 
   // Series fields
   const [teamAId, setTeamAId] = useState(participatingTeams[0]?.teamId ?? '')
@@ -209,6 +321,7 @@ export function TournamentMatchScorer({
       const query = cols[0].toLowerCase()
       const placement = Number(cols[1])
       const elims = Number(cols[2])
+      const bonusPoints = cols[3] !== undefined && cols[3] !== '' ? Number(cols[3]) : 0
       if (Number.isNaN(placement) || Number.isNaN(elims)) continue
       const idx = nextRows.findIndex(
         (r) =>
@@ -221,6 +334,7 @@ export function TournamentMatchScorer({
           ...nextRows[idx],
           placement: Math.max(1, placement),
           elims: Math.max(0, elims),
+          bonusPoints: Number.isNaN(bonusPoints) ? 0 : bonusPoints,
         }
       }
     }
@@ -259,9 +373,11 @@ export function TournamentMatchScorer({
             teamTag: pt.teamTag,
             placement: hit?.placement ?? idx + 1,
             elims: hit?.elims ?? 0,
+            bonusPoints: hit?.bonusPoints ?? 0,
           }
         })
       )
+      setBrEditorMode('match')
     }
     const pMap: typeof playerStatsMap = {}
     for (const ps of m.playerStats ?? []) {
@@ -293,6 +409,7 @@ export function TournamentMatchScorer({
         teamTag: pt.teamTag,
         placement: idx + 1,
         elims: 0,
+        bonusPoints: 0,
       }))
     )
     setPlayerStatsMap({})
@@ -336,6 +453,7 @@ export function TournamentMatchScorer({
               teamId: r.teamId,
               placement: Number(r.placement),
               elims: Number(r.elims),
+              bonusPoints: Number(r.bonusPoints) || 0,
             })),
             playerStats: pStatsArray,
           }
@@ -353,12 +471,18 @@ export function TournamentMatchScorer({
 
       const newBrResults: BrResultRow[] = !isSeries
         ? brRows.map((r) => {
-            const scored = scoreBrEntry(r.placement, r.elims, scoringRules)
+            const scored = scoreBrEntry(
+              r.placement,
+              r.elims,
+              scoringRules,
+              r.bonusPoints
+            )
             return {
               teamId: r.teamId,
               placement: r.placement,
               placementPoints: scored.placementPoints,
               elims: r.elims,
+              bonusPoints: scored.bonusPoints,
               totalPoints: scored.totalPoints,
               isWwcd: scored.isWwcd,
             }
@@ -428,6 +552,326 @@ export function TournamentMatchScorer({
     )
     if (res.ok) router.refresh()
   }
+
+  function switchOverallStage(nextStageId: string) {
+    setOverallStageId(nextStageId)
+    const scopeOverrides = standingsOverrides.filter(
+      (ov) => (ov.stageId ?? '') === nextStageId
+    )
+    const byTeam = new Map(scopeOverrides.map((ov) => [ov.teamId, ov]))
+    setOverallRows(
+      participatingTeams.map((pt, idx) => {
+        const hit = byTeam.get(pt.teamId)
+        return {
+          teamId: pt.teamId,
+          teamName: pt.teamName,
+          teamTag: pt.teamTag,
+          rank: hit?.rank ?? idx + 1,
+          matchesPlayed: hit?.matchesPlayed ?? 0,
+          wwcd: hit?.wwcd ?? 0,
+          elims: hit?.elims ?? 0,
+          placementPoints: hit?.placementPoints ?? 0,
+          bonusPoints: hit?.bonusPoints ?? 0,
+          totalPoints: hit?.totalPoints ?? 0,
+          lastMatchPoints:
+            hit?.lastMatchPoints !== null && hit?.lastMatchPoints !== undefined
+              ? String(hit.lastMatchPoints)
+              : '',
+        }
+      })
+    )
+    setOverallMsg(null)
+    setOverallErr(null)
+  }
+
+  function loadOverallFromLoggedMatches() {
+    const scopeMatches = overallStageId
+      ? matches.filter((m) => m.stageId === overallStageId)
+      : matches
+    const teamLookup = new Map(participatingTeams.map((t) => [t.teamId, t]))
+    const rawElims = new Map<string, number>()
+    const entries = scopeMatches.flatMap((m) =>
+      m.brResults.map((b) => {
+        rawElims.set(b.teamId, (rawElims.get(b.teamId) ?? 0) + b.elims)
+        const tm = teamLookup.get(b.teamId)
+        return {
+          teamId: b.teamId,
+          teamName: tm?.teamName ?? 'Unknown',
+          teamTag: tm?.teamTag ?? 'TBD',
+          placement: b.placement,
+          elims: b.elims,
+          bonusPoints: b.bonusPoints ?? 0,
+          matchNumber: m.matchNumber,
+        }
+      })
+    )
+    const computed = computeBrStandings(entries, scoringRules)
+    const byTeam = new Map(computed.map((c) => [c.teamId, c]))
+    setOverallRows((prev) =>
+      prev.map((r, idx) => {
+        const hit = byTeam.get(r.teamId)
+        if (!hit) return r
+        return {
+          ...r,
+          rank: idx + 1,
+          matchesPlayed: hit.matchesPlayed,
+          wwcd: hit.wwcd,
+          elims: rawElims.get(r.teamId) ?? hit.elimPoints,
+          placementPoints: hit.placementPoints,
+          bonusPoints: hit.bonusPoints,
+          totalPoints: hit.totalPoints,
+          lastMatchPoints:
+            hit.lastMatchPoints !== null ? String(hit.lastMatchPoints) : '',
+        }
+      })
+    )
+    setOverallMsg(
+      `Loaded ${scopeMatches.length} logged match(es) into the Overall editor. Review and click Save & Publish!`
+    )
+  }
+
+  function applyOverallPaste() {
+    const lines = overallPasteText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+    if (lines.length === 0) return
+
+    const nextRows = [...overallRows]
+    for (const line of lines) {
+      const cols = line.split(/\t|,|;/).map((c) => c.trim())
+      if (cols.length < 5) continue
+      const query = cols[0].toLowerCase()
+      const matchesPlayed = Number(cols[1]) || 0
+      const wwcd = Number(cols[2]) || 0
+      const elims = Number(cols[3]) || 0
+      const placementPoints = Number(cols[4]) || 0
+      const bonusPoints = cols[5] !== undefined && cols[5] !== '' ? Number(cols[5]) || 0 : 0
+      const explicitTotal =
+        cols[6] !== undefined && cols[6] !== ''
+          ? Number(cols[6])
+          : elims * scoringRules.elimPoints + placementPoints + bonusPoints
+      const lastMatchVal = cols[7] !== undefined ? cols[7].replace(/^\+/, '') : ''
+      const idx = nextRows.findIndex(
+        (r) =>
+          r.teamName.toLowerCase() === query ||
+          r.teamTag.toLowerCase() === query ||
+          r.teamName.toLowerCase().includes(query)
+      )
+      if (idx >= 0) {
+        nextRows[idx] = {
+          ...nextRows[idx],
+          matchesPlayed: Math.max(0, matchesPlayed),
+          wwcd: Math.max(0, wwcd),
+          elims: Math.max(0, elims),
+          placementPoints: Math.max(0, placementPoints),
+          bonusPoints,
+          totalPoints: Number.isNaN(explicitTotal)
+            ? elims * scoringRules.elimPoints + placementPoints + bonusPoints
+            : explicitTotal,
+          lastMatchPoints: lastMatchVal,
+        }
+      }
+    }
+    setOverallRows(nextRows)
+    setShowOverallPaste(false)
+    setOverallPasteText('')
+  }
+
+  async function onSaveOverallStandings(e: React.FormEvent) {
+    e.preventDefault()
+    setSavingOverall(true)
+    setOverallMsg(null)
+    setOverallErr(null)
+    try {
+      const sorted = [...overallRows].sort(
+        (a, b) =>
+          b.totalPoints - a.totalPoints ||
+          b.wwcd - a.wwcd ||
+          b.placementPoints - a.placementPoints ||
+          b.elims - a.elims
+      )
+      const payloadRows = sorted.map((r, idx) => ({
+        teamId: r.teamId,
+        rank: idx + 1,
+        matchesPlayed: Number(r.matchesPlayed) || 0,
+        wwcd: Number(r.wwcd) || 0,
+        elims: Number(r.elims) || 0,
+        placementPoints: Number(r.placementPoints) || 0,
+        bonusPoints: Number(r.bonusPoints) || 0,
+        totalPoints: Number(r.totalPoints) || 0,
+        lastMatchPoints:
+          r.lastMatchPoints.trim() === ''
+            ? null
+            : Number(r.lastMatchPoints.trim()),
+      }))
+
+      const res = await fetch('/api/tournaments/overall-standings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId,
+          stageId: overallStageId || null,
+          standingsMode,
+          pointsTableLayout,
+          pointsTableStageLabel: stageLabel.trim() || null,
+          pointsTableLastMatchLabel: lastMatchLabel.trim() || null,
+          rows: payloadRows,
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setOverallErr(data.error ?? 'Failed to publish overall standings')
+        return
+      }
+      setStandingsOverrides((prev) => {
+        const rest = prev.filter((ov) => (ov.stageId ?? '') !== overallStageId)
+        const updated = payloadRows.map((row) => ({
+          id: `${overallStageId || 'all'}-${row.teamId}`,
+          tournamentId,
+          stageId: overallStageId || null,
+          teamId: row.teamId,
+          rank: row.rank,
+          matchesPlayed: row.matchesPlayed,
+          wwcd: row.wwcd,
+          elims: row.elims,
+          placementPoints: row.placementPoints,
+          bonusPoints: row.bonusPoints,
+          totalPoints: row.totalPoints,
+          lastMatchPoints: row.lastMatchPoints,
+        }))
+        return [...rest, ...updated]
+      })
+      setOverallMsg(
+        `Saved & published Overall Points Table (${payloadRows.length} squads, mode: ${standingsMode === 'manual' ? 'Published Overall' : 'Auto from Matches'}).`
+      )
+      router.refresh()
+    } finally {
+      setSavingOverall(false)
+    }
+  }
+
+  async function onConcludeTournament() {
+    if (
+      !confirm(
+        'Conclude this tournament? Final #1..#N placements will be locked onto Participating Teams, player match finishes will sync into career stats, and tournament status will become Completed.'
+      )
+    ) {
+      return
+    }
+    setConcluding(true)
+    setConcludeMsg(null)
+    setConcludeErr(null)
+    try {
+      const res = await fetch('/api/tournaments/conclude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId,
+          stageId: overallStageId || null,
+          sourceUrl: concludeSourceUrl.trim() || null,
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        championTeamId?: string | null
+        rankedCount?: number
+      }
+      if (!res.ok) {
+        setConcludeErr(data.error ?? 'Failed to conclude tournament')
+        return
+      }
+      const champ = participatingTeams.find(
+        (t) => t.teamId === data.championTeamId
+      )
+      setCurrentStatus('completed')
+      setConcludeMsg(
+        `Tournament concluded! ${data.rankedCount ?? participatingTeams.length} squad placements finalized${champ ? ` (#1: ${champ.teamName} [${champ.teamTag}])` : ''} and player career finishes synced.`
+      )
+      router.refresh()
+    } finally {
+      setConcluding(false)
+    }
+  }
+
+  const liveBrStandingsPreview = useMemo(() => {
+    if (isSeries) return []
+    const teamLookup = new Map(participatingTeams.map((t) => [t.teamId, t]))
+    if (standingsMode === 'manual') {
+      const activeOverrides = standingsOverrides.filter(
+        (ov) => (ov.stageId ?? '') === overallStageId
+      )
+      if (activeOverrides.length > 0) {
+        const sorted = [...activeOverrides].sort(
+          (a, b) => a.rank - b.rank || b.totalPoints - a.totalPoints
+        )
+        const maxLast = sorted.reduce(
+          (max, r) =>
+            r.lastMatchPoints !== null && r.lastMatchPoints > max
+              ? r.lastMatchPoints
+              : max,
+          0
+        )
+        return sorted.map((ov, i) => {
+          const team = teamLookup.get(ov.teamId)
+          return {
+            rank: ov.rank || i + 1,
+            teamId: ov.teamId,
+            teamTag: team?.teamTag ?? 'TBD',
+            teamName: team?.teamName ?? 'Unknown',
+            matchesPlayed: ov.matchesPlayed,
+            wwcd: ov.wwcd,
+            elims: ov.elims,
+            placementPoints: ov.placementPoints,
+            bonusPoints: ov.bonusPoints,
+            totalPoints: ov.totalPoints,
+            lastMatchPoints: ov.lastMatchPoints,
+            isTopLastMatch:
+              maxLast > 0 && ov.lastMatchPoints === maxLast,
+          }
+        })
+      }
+    }
+    const entries = matches.flatMap((m) =>
+      m.brResults.map((b) => {
+        const team = teamLookup.get(b.teamId)
+        return {
+          teamId: b.teamId,
+          teamName: team?.teamName ?? 'Unknown',
+          teamTag: team?.teamTag ?? 'TBD',
+          placement: b.placement,
+          elims: b.elims,
+          bonusPoints: b.bonusPoints ?? 0,
+          matchNumber: m.matchNumber,
+        }
+      })
+    )
+    return computeBrStandings(entries, scoringRules).map((row, idx) => {
+      const team = teamLookup.get(row.teamId)
+      return {
+        rank: idx + 1,
+        teamId: row.teamId,
+        teamTag: team?.teamTag ?? 'TBD',
+        teamName: team?.teamName ?? 'Unknown',
+        matchesPlayed: row.matchesPlayed,
+        wwcd: row.wwcd,
+        elims: row.elimPoints,
+        placementPoints: row.placementPoints,
+        bonusPoints: row.bonusPoints,
+        totalPoints: row.totalPoints,
+        lastMatchPoints: row.lastMatchPoints,
+        isTopLastMatch: row.isTopLastMatch,
+      }
+    })
+  }, [
+    isSeries,
+    standingsMode,
+    standingsOverrides,
+    overallStageId,
+    participatingTeams,
+    matches,
+    scoringRules,
+  ])
 
   const relevantTeamsForStats = isSeries
     ? participatingTeams.filter(
@@ -511,13 +955,407 @@ export function TournamentMatchScorer({
         {stageMsg && <p className="text-xs text-[#6EE7B7]">{stageMsg}</p>}
       </div>
 
-      {/* Match Entry Form */}
+      {/* Match Entry or Overall Points Table Loadout */}
+      {!isSeries && participatingTeams.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBrEditorMode('match')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                brEditorMode === 'match'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              }`}
+            >
+              <Swords className="h-3.5 w-3.5" />
+              Match-by-Match Scorer ({matches.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setBrEditorMode('overall')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                brEditorMode === 'overall'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              Overall Points Table Loadout
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A79EC2]">
+            <span>
+              Public Table:{' '}
+              <strong className="text-[#F4F1FA]">
+                {standingsMode === 'manual'
+                  ? 'Published Overall Summary'
+                  : 'Auto from Logged Matches'}
+              </strong>
+            </span>
+            <span>·</span>
+            <span>
+              Layout:{' '}
+              <strong className="text-[#F4F1FA]">
+                {pointsTableLayout === 'broadcast'
+                  ? 'Broadcast Sheet'
+                  : 'Dark Compact'}
+              </strong>
+            </span>
+          </div>
+        </div>
+      )}
+
       {participatingTeams.length === 0 ? (
         <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
           Add participating organizations or teams in Step 1 first — then all
           teams &amp; rosters automatically appear here for 1-click match
           scoring.
         </div>
+      ) : !isSeries && brEditorMode === 'overall' ? (
+        <form
+          onSubmit={onSaveOverallStandings}
+          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-bold text-[#F4F1FA]">
+                <LayoutGrid className="h-4 w-4 text-[#C4B5FD]" />
+                Overall Points Table Loadout (BGMI / PUBG Broadcast Sheet)
+              </h3>
+              <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+                Publish total matches played, WWCD, elims, placement, bonus, and
+                total score directly when individual matches were not all
+                covered, or customize the broadcast layout.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {matches.length > 0 && (
+                <button
+                  type="button"
+                  onClick={loadOverallFromLoggedMatches}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                >
+                  <Calculator className="h-3.5 w-3.5" />
+                  Load From Logged Matches
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowOverallPaste((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+              >
+                <ClipboardPaste className="h-3.5 w-3.5" />
+                Paste Overall CSV
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                Stage Scope
+              </label>
+              <select
+                value={overallStageId}
+                onChange={(e) => switchOverallStage(e.target.value)}
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              >
+                <option value="">Overall Tournament</option>
+                {stages.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                Public Standings Source
+              </label>
+              <select
+                value={standingsMode}
+                onChange={(e) =>
+                  setStandingsMode(e.target.value as 'auto' | 'manual')
+                }
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              >
+                <option value="manual">Published Overall Summary</option>
+                <option value="auto">Auto from Logged Matches</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                Table Loadout Style
+              </label>
+              <select
+                value={pointsTableLayout}
+                onChange={(e) =>
+                  setPointsTableLayout(e.target.value as 'broadcast' | 'compact')
+                }
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              >
+                <option value="broadcast">Broadcast Sheet (White Card)</option>
+                <option value="compact">Dark Compact Table</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                Stage Heading (e.g. GRAND FINALS 2)
+              </label>
+              <input
+                value={stageLabel}
+                onChange={(e) => setStageLabel(e.target.value)}
+                placeholder="GRAND FINALS"
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                Last Match Col (e.g. M5 / M16)
+              </label>
+              <input
+                value={lastMatchLabel}
+                onChange={(e) => setLastMatchLabel(e.target.value)}
+                placeholder="M5"
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          {showOverallPaste && (
+            <div className="space-y-2 rounded-lg border border-[#6B2CD9] bg-[#1A142D] p-3">
+              <p className="text-[11px] font-semibold text-[#C4B5FD]">
+                Paste lines as:{' '}
+                <code>
+                  Team Name or Tag, MP, WWCD, ELIMS, PLACE, BONUS, TOTAL, LAST_MATCH
+                </code>{' '}
+                (comma or tab separated; TOTAL optional)
+              </p>
+              <textarea
+                rows={4}
+                value={overallPasteText}
+                onChange={(e) => setOverallPasteText(e.target.value)}
+                placeholder={'GODL, 5, 2, 40, 28, 5, 73, +7\nRNTX, 5, 1, 35, 13, 3, 51, +8'}
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] p-2 font-mono text-xs text-[#F4F1FA]"
+              />
+              <button
+                type="button"
+                onClick={applyOverallPaste}
+                className="rounded-lg bg-[#6B2CD9] px-3 py-1.5 text-xs font-bold text-white"
+              >
+                Apply Pasted Overall Standings
+              </button>
+            </div>
+          )}
+
+          <div className="overflow-x-auto rounded-xl border border-[#3B315E]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[10px] font-bold uppercase text-[#C4B5FD]">
+                <tr>
+                  <th className="px-3 py-2.5">#</th>
+                  <th className="px-3 py-2.5">Squad</th>
+                  <th className="px-3 py-2.5">MP</th>
+                  <th className="px-3 py-2.5">WWCD</th>
+                  <th className="px-3 py-2.5">ELIMS</th>
+                  <th className="px-3 py-2.5">PLACE</th>
+                  <th className="px-3 py-2.5">BONUS</th>
+                  <th className="px-3 py-2.5">TOTAL</th>
+                  <th className="px-3 py-2.5">
+                    {lastMatchLabel.trim() || 'Last M'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#2A2244]">
+                {overallRows.map((r, i) => (
+                  <tr key={r.teamId}>
+                    <td className="px-3 py-2 font-mono text-[#A79EC2]">
+                      {i + 1}
+                    </td>
+                    <td className="px-3 py-2 font-bold text-[#F4F1FA]">
+                      {r.teamName} [{r.teamTag}]
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={500}
+                        value={r.matchesPlayed}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i ? { ...row, matchesPlayed: v } : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        value={r.wwcd}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i ? { ...row, wwcd: v } : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={2000}
+                        value={r.elims}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i
+                                ? {
+                                    ...row,
+                                    elims: v,
+                                    totalPoints:
+                                      v * scoringRules.elimPoints +
+                                      row.placementPoints +
+                                      row.bonusPoints,
+                                  }
+                                : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={2000}
+                        value={r.placementPoints}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i
+                                ? {
+                                    ...row,
+                                    placementPoints: v,
+                                    totalPoints:
+                                      row.elims * scoringRules.elimPoints +
+                                      v +
+                                      row.bonusPoints,
+                                  }
+                                : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={-200}
+                        max={1000}
+                        value={r.bonusPoints}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i
+                                ? {
+                                    ...row,
+                                    bonusPoints: v,
+                                    totalPoints:
+                                      row.elims * scoringRules.elimPoints +
+                                      row.placementPoints +
+                                      v,
+                                  }
+                                : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={-200}
+                        max={5000}
+                        value={r.totalPoints}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i ? { ...row, totalPoints: v } : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono font-bold text-[#C4B5FD]"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        type="number"
+                        min={-50}
+                        max={200}
+                        value={r.lastMatchPoints}
+                        placeholder="—"
+                        onChange={(e) => {
+                          const v = e.target.value
+                          setOverallRows((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i
+                                ? { ...row, lastMatchPoints: v }
+                                : row
+                            )
+                          )
+                        }}
+                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {overallMsg && (
+            <p className="rounded-lg bg-[#123828] px-3 py-2 text-xs font-semibold text-[#6EE7B7]">
+              {overallMsg}
+            </p>
+          )}
+          {overallErr && (
+            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+              {overallErr}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-[#A79EC2]">
+              Sorted automatically by Total → WWCD → Place Pts → Elims on save.
+            </span>
+            <button
+              type="submit"
+              disabled={savingOverall}
+              className="rounded-xl bg-[#6B2CD9] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7A3CE8] disabled:opacity-60"
+            >
+              {savingOverall
+                ? 'Publishing Standings...'
+                : 'Save & Publish Overall Standings'}
+            </button>
+          </div>
+        </form>
       ) : (
         <form
           onSubmit={onSaveMatch}
@@ -623,14 +1461,14 @@ export function TournamentMatchScorer({
           {!isSeries && showBrPaste && (
             <div className="space-y-2 rounded-lg border border-[#6B2CD9] bg-[#1A142D] p-3">
               <p className="text-[11px] font-semibold text-[#C4B5FD]">
-                Paste lines as: <code>Team Name or Tag, Placement, Elims</code>{' '}
+                Paste lines as: <code>Team Name or Tag, Placement, Elims[, Bonus]</code>{' '}
                 (comma or tab separated from Google Sheets)
               </p>
               <textarea
                 rows={4}
                 value={brPasteText}
                 onChange={(e) => setBrPasteText(e.target.value)}
-                placeholder={'SOUL, 1, 14\nGE, 2, 9\nXSPARK, 3, 6'}
+                placeholder={'SOUL, 1, 14, 0\nGE, 2, 9, 2\nXSPARK, 3, 6, 0'}
                 className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] p-2 font-mono text-xs text-[#F4F1FA]"
               />
               <button
@@ -777,6 +1615,7 @@ export function TournamentMatchScorer({
                     <th className="px-3 py-2.5">Team</th>
                     <th className="px-3 py-2.5">Placement (#)</th>
                     <th className="px-3 py-2.5">Elims ({scoringRules.elimPoints} pt/kill)</th>
+                    <th className="px-3 py-2.5">Bonus</th>
                     <th className="px-3 py-2.5 text-right">Place Pts</th>
                     <th className="px-3 py-2.5 text-right">Total Pts</th>
                   </tr>
@@ -786,7 +1625,8 @@ export function TournamentMatchScorer({
                     const preview = scoreBrEntry(
                       r.placement,
                       r.elims,
-                      scoringRules
+                      scoringRules,
+                      r.bonusPoints
                     )
                     return (
                       <tr key={r.teamId}>
@@ -819,6 +1659,23 @@ export function TournamentMatchScorer({
                             onChange={(e) => {
                               const next = [...brRows]
                               next[i] = { ...r, elims: Number(e.target.value) }
+                              setBrRows(next)
+                            }}
+                            className="w-20 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 font-mono text-[#F4F1FA]"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={-50}
+                            max={200}
+                            value={r.bonusPoints}
+                            onChange={(e) => {
+                              const next = [...brRows]
+                              next[i] = {
+                                ...r,
+                                bonusPoints: Number(e.target.value) || 0,
+                              }
                               setBrRows(next)
                             }}
                             className="w-20 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 font-mono text-[#F4F1FA]"
@@ -1043,6 +1900,167 @@ export function TournamentMatchScorer({
               )
             })}
           </div>
+        )}
+      </div>
+
+      {/* Live Public Points Table Preview (BR) */}
+      {!isSeries && liveBrStandingsPreview.length > 0 && (
+        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#F4F1FA]">
+                Live Public Points Table Preview
+              </h3>
+              <p className="text-[11px] text-[#A79EC2]">
+                {standingsMode === 'manual'
+                  ? 'Showing Published Overall Standings'
+                  : `Auto-computed across ${matches.length} logged match(es)`}
+                {stageLabel.trim() ? ` · ${stageLabel.trim()}` : ''}
+              </p>
+            </div>
+            <span className="rounded bg-[#231B3B] px-2.5 py-1 text-[10px] font-bold uppercase text-[#C4B5FD]">
+              {pointsTableLayout === 'broadcast'
+                ? 'Broadcast Sheet'
+                : 'Compact Dark'}
+            </span>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-[#2A2244] bg-[#0D0A18]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#2A2244] text-[10px] font-bold uppercase text-[#A79EC2]">
+                <tr>
+                  <th className="px-3 py-2">#</th>
+                  <th className="px-3 py-2">SQUAD</th>
+                  <th className="px-2 py-2 text-center">MP</th>
+                  <th className="px-2 py-2 text-center">WWCD</th>
+                  <th className="px-2 py-2 text-center">ELIMS</th>
+                  <th className="px-2 py-2 text-center">PLACE</th>
+                  <th className="px-2 py-2 text-center">BONUS</th>
+                  <th className="px-3 py-2 text-center text-[#60A5FA]">TOTAL</th>
+                  <th className="px-3 py-2 text-center">
+                    {lastMatchLabel.trim() || `M${Math.max(matches.length, 1)}`}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1D1732]">
+                {liveBrStandingsPreview.map((row) => (
+                  <tr key={row.teamId}>
+                    <td className="px-3 py-2 font-mono font-bold text-[#F4F1FA]">
+                      {row.rank}
+                    </td>
+                    <td className="px-3 py-2 font-bold text-[#F4F1FA]">
+                      {row.teamTag}{' '}
+                      <span className="font-normal text-[#A79EC2]">
+                        ({row.teamName})
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 text-center font-mono text-[#E2DCF2]">
+                      {row.matchesPlayed}
+                    </td>
+                    <td className="px-2 py-2 text-center font-mono text-[#E2DCF2]">
+                      {row.wwcd}
+                    </td>
+                    <td className="px-2 py-2 text-center font-mono text-[#E2DCF2]">
+                      {row.elims}
+                    </td>
+                    <td className="px-2 py-2 text-center font-mono text-[#E2DCF2]">
+                      {row.placementPoints}
+                    </td>
+                    <td className="px-2 py-2 text-center font-mono text-[#E2DCF2]">
+                      {row.bonusPoints}
+                    </td>
+                    <td className="px-3 py-2 text-center font-mono font-black text-[#60A5FA]">
+                      {row.totalPoints}
+                    </td>
+                    <td className="px-3 py-2 text-center font-mono">
+                      {row.lastMatchPoints === null ? (
+                        <span className="text-[#6E678C]">—</span>
+                      ) : (
+                        <span
+                          className={
+                            row.isTopLastMatch
+                              ? 'rounded bg-[#F5C542] px-1.5 py-0.5 font-black text-[#1B1406]'
+                              : 'text-[#E2DCF2]'
+                          }
+                        >
+                          {row.lastMatchPoints > 0
+                            ? `+${row.lastMatchPoints}`
+                            : row.lastMatchPoints}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Conclude Tournament & Lock Final Rankings */}
+      <div className="space-y-3 rounded-xl border border-[#5B4522] bg-[#16111F] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Award className="h-4 w-4 text-[#FBBF24]" />
+              <h3 className="text-sm font-bold text-[#F4F1FA]">
+                Conclude Tournament &amp; Finalize Rankings
+              </h3>
+              <span
+                className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  currentStatus === 'completed'
+                    ? 'bg-[#123828] text-[#6EE7B7]'
+                    : 'bg-[#2E2248] text-[#C4B5FD]'
+                }`}
+              >
+                {currentStatus}
+              </span>
+            </div>
+            <p className="mt-1 max-w-2xl text-xs text-[#A79EC2]">
+              After finishing all matches (e.g. 16 matches) or publishing your
+              final Overall Points Table, conclude this tournament in 1 click to
+              lock `#1..#N` team placements, sync player career stats, and mark
+              status as <strong className="text-[#F4F1FA]">completed</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[240px] flex-1">
+            <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+              Official Source / Proof URL (Optional if already set)
+            </label>
+            <input
+              type="url"
+              value={concludeSourceUrl}
+              onChange={(e) => setConcludeSourceUrl(e.target.value)}
+              placeholder="https://liquipedia.net/..."
+              className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={concluding || participatingTeams.length === 0}
+            onClick={onConcludeTournament}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#D97706] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#B45309] disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {concluding
+              ? 'Concluding Tournament...'
+              : currentStatus === 'completed'
+                ? 'Re-Conclude & Sync Final Placements'
+                : 'Conclude Tournament (Mark Completed)'}
+          </button>
+        </div>
+
+        {concludeMsg && (
+          <p className="rounded-lg bg-[#123828] px-3 py-2 text-xs font-semibold text-[#6EE7B7]">
+            {concludeMsg}
+          </p>
+        )}
+        {concludeErr && (
+          <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+            {concludeErr}
+          </p>
         )}
       </div>
     </div>

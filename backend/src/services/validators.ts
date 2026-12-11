@@ -337,6 +337,10 @@ export const createTournamentSchema = z
     startsAt: z.string().trim().optional().nullable(),
     endsAt: z.string().trim().optional().nullable(),
     isFeatured: z.boolean().default(false),
+    standingsMode: z.enum(['auto', 'manual']).optional(),
+    pointsTableLayout: z.enum(['broadcast', 'compact']).optional(),
+    pointsTableStageLabel: z.string().trim().max(80).optional().nullable(),
+    pointsTableLastMatchLabel: z.string().trim().max(24).optional().nullable(),
   })
   .superRefine((data, ctx) => {
     if (data.status === 'completed' && !data.sourceUrl) {
@@ -555,10 +559,41 @@ export const brMatchSaveSchema = z.object({
         teamId: z.string().uuid(),
         placement: z.number().int().min(1).max(64),
         elims: z.number().int().min(0).max(100),
+        bonusPoints: z.number().int().min(-50).max(200).default(0),
       })
     )
     .min(1, 'Add at least 1 team entry'),
   playerStats: z.array(matchPlayerStatInputSchema).default([]),
+})
+
+export const saveOverallStandingsSchema = z.object({
+  tournamentId: z.string().uuid(),
+  stageId: z.string().uuid().nullable().optional(),
+  standingsMode: z.enum(['auto', 'manual']).optional(),
+  pointsTableLayout: z.enum(['broadcast', 'compact']).optional(),
+  pointsTableStageLabel: z.string().trim().max(80).nullable().optional(),
+  pointsTableLastMatchLabel: z.string().trim().max(24).nullable().optional(),
+  rows: z
+    .array(
+      z.object({
+        teamId: z.string().uuid(),
+        rank: z.number().int().min(1).max(200).optional(),
+        matchesPlayed: z.number().int().min(0).max(500).default(0),
+        wwcd: z.number().int().min(0).max(200).default(0),
+        elims: z.number().int().min(0).max(2000).default(0),
+        placementPoints: z.number().int().min(0).max(2000).default(0),
+        bonusPoints: z.number().int().min(-200).max(1000).default(0),
+        totalPoints: z.number().int().min(-200).max(5000).optional(),
+        lastMatchPoints: z.number().int().min(-50).max(200).nullable().optional(),
+      })
+    )
+    .min(1, 'Provide at least 1 squad row'),
+})
+
+export const concludeTournamentSchema = z.object({
+  tournamentId: z.string().uuid(),
+  stageId: z.string().uuid().nullable().optional(),
+  sourceUrl: optionalUrlSchema,
 })
 
 export const seriesMatchSaveSchema = z.object({

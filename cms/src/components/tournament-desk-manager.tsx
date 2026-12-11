@@ -8,7 +8,10 @@ import type { GalleryImageItem } from '@esportstalks/backend'
 import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
-import { TournamentMatchScorer } from './tournament-match-scorer'
+import {
+  TournamentMatchScorer,
+  type StandingsOverrideItem,
+} from './tournament-match-scorer'
 
 interface PlayerRowState {
   playerId: string
@@ -68,6 +71,10 @@ interface DeskData {
     endsAt?: Date | string | null
     sourceUrl: string | null
     verifiedLocked: boolean
+    standingsMode?: string
+    pointsTableLayout?: string
+    pointsTableStageLabel?: string | null
+    pointsTableLastMatchLabel?: string | null
     scoringRules: {
       elimPoints: number
       placementPoints: Record<string, number>
@@ -87,6 +94,7 @@ interface DeskData {
     qualifyCount: number | null
     sortOrder: number
   }[]
+  standingsOverrides?: StandingsOverrideItem[]
   matches: {
     id: string
     stageId: string | null
@@ -108,6 +116,7 @@ interface DeskData {
       placement: number
       placementPoints: number
       elims: number
+      bonusPoints?: number
       totalPoints: number
       isWwcd: boolean
     }[]
@@ -222,6 +231,19 @@ export function TournamentDeskManager({
   const [isFeaturedVal, setIsFeaturedVal] = useState(
     Boolean(desk.tournament.isFeatured)
   )
+  const [standingsModeVal, setStandingsModeVal] = useState<'auto' | 'manual'>(
+    desk.tournament.standingsMode === 'manual' ? 'manual' : 'auto'
+  )
+  const [pointsTableLayoutVal, setPointsTableLayoutVal] = useState<
+    'broadcast' | 'compact'
+  >(
+    desk.tournament.pointsTableLayout === 'compact' ? 'compact' : 'broadcast'
+  )
+  const [pointsTableStageLabelVal, setPointsTableStageLabelVal] = useState(
+    desk.tournament.pointsTableStageLabel ?? ''
+  )
+  const [pointsTableLastMatchLabelVal, setPointsTableLastMatchLabelVal] =
+    useState(desk.tournament.pointsTableLastMatchLabel ?? '')
   const [savingDetails, setSavingDetails] = useState(false)
   const [showScoringEditor, setShowScoringEditor] = useState(false)
   const [elimPts, setElimPts] = useState(
@@ -518,6 +540,11 @@ export function TournamentDeskManager({
                 ? placementPoints
                 : desk.tournament.scoringRules.placementPoints,
           },
+          standingsMode: standingsModeVal,
+          pointsTableLayout: pointsTableLayoutVal,
+          pointsTableStageLabel: pointsTableStageLabelVal.trim() || null,
+          pointsTableLastMatchLabel:
+            pointsTableLastMatchLabelVal.trim() || null,
           sourceUrl: proofUrl.trim() || desk.tournament.sourceUrl,
         }),
       })
@@ -872,6 +899,65 @@ export function TournamentDeskManager({
             />
           </div>
 
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#2C244A] bg-[#0B0816]/60 p-3 md:grid-cols-4">
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                Points Table Source
+              </label>
+              <select
+                value={standingsModeVal}
+                onChange={(e) =>
+                  setStandingsModeVal(e.target.value as 'auto' | 'manual')
+                }
+                className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+              >
+                <option value="auto">Auto from Matches</option>
+                <option value="manual">Published Overall Summary</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                Points Table Loadout
+              </label>
+              <select
+                value={pointsTableLayoutVal}
+                onChange={(e) =>
+                  setPointsTableLayoutVal(
+                    e.target.value as 'broadcast' | 'compact'
+                  )
+                }
+                className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+              >
+                <option value="broadcast">Broadcast Sheet (White Card)</option>
+                <option value="compact">Dark Compact Table</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                Broadcast Stage Heading
+              </label>
+              <input
+                value={pointsTableStageLabelVal}
+                onChange={(e) => setPointsTableStageLabelVal(e.target.value)}
+                placeholder="e.g. GRAND FINALS 2"
+                className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                Last Match Col Label
+              </label>
+              <input
+                value={pointsTableLastMatchLabelVal}
+                onChange={(e) =>
+                  setPointsTableLastMatchLabelVal(e.target.value)
+                }
+                placeholder="e.g. M5 or M16"
+                className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-6 text-xs text-[#F4F1FA]">
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -986,6 +1072,19 @@ export function TournamentDeskManager({
           scoringRules={desk.tournament.scoringRules}
           initialStages={desk.stages}
           initialMatches={desk.matches}
+          tournamentStatus={desk.tournament.status}
+          tournamentSourceUrl={desk.tournament.sourceUrl}
+          initialStandingsMode={desk.tournament.standingsMode ?? 'auto'}
+          initialPointsTableLayout={
+            desk.tournament.pointsTableLayout ?? 'broadcast'
+          }
+          initialPointsTableStageLabel={
+            desk.tournament.pointsTableStageLabel ?? null
+          }
+          initialPointsTableLastMatchLabel={
+            desk.tournament.pointsTableLastMatchLabel ?? null
+          }
+          initialStandingsOverrides={desk.standingsOverrides ?? []}
           participatingTeams={teamsState.map((t) => ({
             teamId: t.teamId,
             teamName: t.teamName,

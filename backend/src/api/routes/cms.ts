@@ -17,6 +17,7 @@ import {
   bulkImportOrgs,
   bulkImportPlayers,
   changeOwnPassword,
+  concludeTournament,
   deleteAdminUser,
   deleteArticle,
   deleteContributorApplication,
@@ -54,6 +55,7 @@ import {
   saveArticleWithRbac,
   savePageWithRbac,
   saveRankingSnapshot,
+  saveTournamentOverallStandings,
   syncOrgDivisions,
   switchPlayerOrg,
   toggleEntityVerified,
@@ -1250,6 +1252,36 @@ cmsApi.post('/tournaments/recalculate', async (c) => {
   } catch (err) {
     const msg =
       err instanceof Error ? err.message : 'Failed to recalculate standings'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/tournaments/overall-standings', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const res = await saveTournamentOverallStandings(actor, body)
+    await triggerFrontendRevalidate(['/', '/tournaments'])
+    return c.json(res)
+  } catch (err) {
+    const msg =
+      err instanceof Error ? err.message : 'Failed to publish overall standings'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/tournaments/conclude', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const res = await concludeTournament(actor, body)
+    await triggerFrontendRevalidate(['/', '/tournaments', '/players'])
+    return c.json(res)
+  } catch (err) {
+    const msg =
+      err instanceof Error ? err.message : 'Failed to conclude tournament'
     return c.json({ error: msg }, errStatus(msg))
   }
 })
