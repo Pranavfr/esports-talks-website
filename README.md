@@ -101,4 +101,4 @@ npm run dev:backend    # http://localhost:4000
 
 [`.github/workflows/deploy-vercel.yml`](./.github/workflows/deploy-vercel.yml) runs on every push to `dev` (or manual `workflow_dispatch`):
 - Detects changed workspaces (`frontend/`, `cms/`, `backend/`, `package.json`, `package-lock.json`) and triggers targeted production deployments via Vercel CLI using repository secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_FRONTEND_PROJECT_ID`, `VERCEL_CMS_PROJECT_ID`, `VERCEL_BACKEND_PROJECT_ID`).
-- Required baseline env keys are documented in [`.env.example`](./.env.example).
+- Required baseline env keys are documented in [`.env.example`](./.env.example). vvvv
