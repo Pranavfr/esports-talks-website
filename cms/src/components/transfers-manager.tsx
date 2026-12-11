@@ -78,6 +78,9 @@ export function TransfersManager({
   const [tenureType, setTenureType] = useState<
     'permanent' | 'loan' | 'stand_in' | 'trial'
   >('permanent')
+  const [moveMode, setMoveMode] = useState<
+    'replace' | 'loan_out' | 'benched_secondary' | 'return_to_parent'
+  >('replace')
   const [credibility, setCredibility] = useState<
     'official' | 'confirmed' | 'rumor'
   >('official')
@@ -177,10 +180,11 @@ export function TransfersManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           playerId: selectedPlayer.id,
-          toOrgId: selectedOrgId || null,
-          toTeamId: matchingOrgTeam?.id ?? null,
+          toOrgId: moveMode === 'return_to_parent' ? null : selectedOrgId || null,
+          toTeamId: moveMode === 'return_to_parent' ? null : matchingOrgTeam?.id ?? null,
           role: role.trim() || selectedPlayer.role,
           tenureType,
+          moveMode,
           credibility,
           effectiveDate,
           summary: summary.trim(),
@@ -527,6 +531,42 @@ export function TransfersManager({
                     {r}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                Contract / Move Mode
+              </label>
+              <select
+                value={moveMode}
+                onChange={(e) => {
+                  const nextMode = e.target.value as
+                    | 'replace'
+                    | 'loan_out'
+                    | 'benched_secondary'
+                    | 'return_to_parent'
+                  setMoveMode(nextMode)
+                  if (
+                    nextMode === 'loan_out' &&
+                    tenureType !== 'loan' &&
+                    tenureType !== 'stand_in'
+                  ) {
+                    setTenureType('loan')
+                  }
+                }}
+                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              >
+                <option value="replace">Standard Transfer (Closes Previous Org)</option>
+                <option value="loan_out">
+                  Loan / Stand-In Out (Keep Parent Org Loaned Out)
+                </option>
+                <option value="benched_secondary">
+                  Bench Dual-Org (Benched Previous + Active New)
+                </option>
+                <option value="return_to_parent">
+                  End Loan &amp; Return to Parent Org
+                </option>
               </select>
             </div>
 

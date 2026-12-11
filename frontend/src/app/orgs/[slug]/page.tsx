@@ -272,9 +272,20 @@ export default async function OrgProfilePage({
                     sizes="48px"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
-                      {p.ign}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
+                        {p.ign}
+                      </p>
+                      {p.rosterStatus === 'loaned_out' ? (
+                        <Chip tone="warning">
+                          Loaned Out{p.playingAtOrgShortCode ? ` → ${p.playingAtOrgShortCode}` : ''}
+                        </Chip>
+                      ) : p.rosterStatus === 'benched' || p.status === 'benched' ? (
+                        <Chip>Benched</Chip>
+                      ) : p.tenureType === 'loan' || p.status === 'loaned' ? (
+                        <Chip tone="accent">On Loan</Chip>
+                      ) : null}
+                    </div>
                     <p className="truncate text-xs text-[#9AA6BF]">
                       {p.gameName} · {p.role}
                     </p>

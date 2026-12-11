@@ -55,6 +55,7 @@ import {
   createPlayerSchema,
   switchPlayerOrgSchema,
   manualTenureSchema,
+  endTenureSchema,
   playerTournamentStatSchema,
   createTournamentSchema,
   tournamentPlacementSchema,
@@ -506,7 +507,7 @@ export async function getOrgById(orgIdOrSlug: string) {
         .limit(1)
   if (!org) return null
 
-  const [aliases, orgTeams, orgPlayers, creatorRows, gameRows] =
+  const [aliases, orgTeams, directOrgPlayers, openTenures, allOrgs, creatorRows, gameRows] =
     await Promise.all([
       db.select().from(orgAliases).where(eq(orgAliases.orgId, org.id)),
       db
@@ -521,12 +522,40 @@ export async function getOrgById(orgIdOrSlug: string) {
         .orderBy(asc(players.ign)),
       db
         .select()
+        .from(rosterTenures)
+        .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
+      db.select().from(orgs),
+      db
+        .select()
         .from(orgCreators)
         .where(and(eq(orgCreators.orgId, org.id), isNull(orgCreators.archivedAt)))
         .orderBy(asc(orgCreators.name)),
       db.select().from(games),
     ])
 
+  const orgTeamIds = new Set(orgTeams.map((t) => t.id))
+  const openTenuresForThisOrg = openTenures.filter(
+    (tn) => tn.orgId === org.id || (tn.teamId && orgTeamIds.has(tn.teamId))
+  )
+  const extraTenurePlayerIds = Array.from(
+    new Set(
+      openTenuresForThisOrg
+        .map((tn) => tn.playerId)
+        .filter((pid) => !directOrgPlayers.some((p) => p.id === pid))
+    )
+  )
+  const extraTenurePlayers =
+    extraTenurePlayerIds.length > 0
+      ? await db
+          .select()
+          .from(players)
+          .where(and(inArray(players.id, extraTenurePlayerIds), isNull(players.archivedAt)))
+      : []
+
+  const combinedPlayers = [...directOrgPlayers, ...extraTenurePlayers].sort((a, b) =>
+    a.ign.localeCompare(b.ign)
+  )
+  const allOrgMap = new Map(allOrgs.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
   return {
     ...org,
@@ -536,11 +565,22 @@ export async function getOrgById(orgIdOrSlug: string) {
       gameName: gameMap.get(t.gameId)?.shortName ?? 'Game',
       gameSlug: gameMap.get(t.gameId)?.slug ?? '',
     })),
-    players: orgPlayers.map((p) => ({
-      ...p,
-      gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
-      gameSlug: gameMap.get(p.gameId)?.slug ?? '',
-    })),
+    players: combinedPlayers.map((p) => {
+      const tenureHere = openTenuresForThisOrg.find((tn) => tn.playerId === p.id)
+      const activeOtherOrg =
+        p.currentOrgId && p.currentOrgId !== org.id
+          ? allOrgMap.get(p.currentOrgId) ?? null
+          : null
+      return {
+        ...p,
+        gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
+        gameSlug: gameMap.get(p.gameId)?.slug ?? '',
+        tenureType: tenureHere?.tenureType ?? 'permanent',
+        rosterStatus: tenureHere?.rosterStatus ?? (p.status === 'benched' ? 'benched' : 'active'),
+        playingAtOrgShortCode: activeOtherOrg?.shortCode ?? null,
+        playingAtOrgName: activeOtherOrg?.name ?? null,
+      }
+    }),
     creators: creatorRows.map((c) => ({
       ...c,
       gameName: c.primaryGameId
@@ -946,7 +986,7 @@ export async function recalculatePlayerStats(playerId: string) {
 export async function listPlayersFull() {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const [pRows, gRows, oRows, tRows] = await Promise.all([
+  const [pRows, gRows, oRows, tRows, openTenures] = await Promise.all([
     db
       .select()
       .from(players)
@@ -955,11 +995,21 @@ export async function listPlayersFull() {
     db.select().from(games),
     db.select().from(orgs),
     db.select().from(teams),
+    db
+      .select()
+      .from(rosterTenures)
+      .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
   ])
 
   const gameMap = new Map(gRows.map((g) => [g.id, g]))
   const orgMap = new Map(oRows.map((o) => [o.id, o]))
   const teamMap = new Map(tRows.map((t) => [t.id, t]))
+  const openTenuresByPlayer = new Map<string, (typeof openTenures)[number][]>()
+  for (const tn of openTenures) {
+    const arr = openTenuresByPlayer.get(tn.playerId) ?? []
+    arr.push(tn)
+    openTenuresByPlayer.set(tn.playerId, arr)
+  }
 
   return pRows.map((p) => {
     const g = gameMap.get(p.gameId)
@@ -969,6 +1019,28 @@ export async function listPlayersFull() {
       : t?.orgId
         ? orgMap.get(t.orgId)
         : undefined
+    const playerOpen = openTenuresByPlayer.get(p.id) ?? []
+    const activeTenures = playerOpen
+      .map((tn) => {
+        const tnTeam = tn.teamId ? teamMap.get(tn.teamId) : undefined
+        const tnOrg = tn.orgId
+          ? orgMap.get(tn.orgId)
+          : tnTeam?.orgId
+            ? orgMap.get(tnTeam.orgId)
+            : undefined
+        return {
+          id: tn.id,
+          orgId: tnOrg?.id ?? tn.orgId ?? null,
+          orgName: tnOrg?.name ?? tn.orgNameSnapshot,
+          orgShortCode: tnOrg?.shortCode ?? tnTeam?.tag ?? null,
+          orgLogoUrl: tnOrg?.logoUrl ?? tnTeam?.logoUrl ?? null,
+          orgSlug: tnOrg?.slug ?? null,
+          tenureType: tn.tenureType,
+          rosterStatus: tn.rosterStatus,
+        }
+      })
+      .sort((a, b) => (a.rosterStatus === 'active' ? -1 : b.rosterStatus === 'active' ? 1 : 0))
+
     return {
       ...p,
       gameName: g?.shortName ?? 'Game',
@@ -979,6 +1051,7 @@ export async function listPlayersFull() {
       orgSlug: o?.slug ?? null,
       teamName: t?.name ?? null,
       teamTag: t?.tag ?? null,
+      activeTenures,
     }
   })
 }
@@ -1016,6 +1089,26 @@ export async function getPlayerFullById(playerId: string) {
   const teamMap = new Map(teamRows.map((t) => [t.id, t]))
   const tourneyMap = new Map(tournamentRows.map((tr) => [tr.id, tr]))
 
+  const mappedTenures = tenures.map((tn) => {
+    const tnTeam = tn.teamId ? teamMap.get(tn.teamId) : undefined
+    const tnOrg = tn.orgId
+      ? orgMap.get(tn.orgId)
+      : tnTeam?.orgId
+        ? orgMap.get(tnTeam.orgId)
+        : undefined
+    return {
+      ...tn,
+      orgName:
+        tn.orgNameSnapshot ||
+        tnOrg?.name ||
+        tnTeam?.name ||
+        'Unknown Org',
+      orgShortCode: tnOrg?.shortCode ?? tnTeam?.tag ?? null,
+      orgLogoUrl: tnOrg?.logoUrl ?? tnTeam?.logoUrl ?? null,
+      orgSlug: tnOrg?.slug ?? null,
+    }
+  })
+
   return {
     ...player,
     game,
@@ -1025,14 +1118,8 @@ export async function getPlayerFullById(playerId: string) {
     currentTeam: player.currentTeamId
       ? (teamMap.get(player.currentTeamId) ?? null)
       : null,
-    tenures: tenures.map((tn) => ({
-      ...tn,
-      orgName:
-        tn.orgNameSnapshot ||
-        (tn.orgId ? orgMap.get(tn.orgId)?.name : undefined) ||
-        (tn.teamId ? teamMap.get(tn.teamId)?.name : undefined) ||
-        'Unknown Org',
-    })),
+    activeTenures: mappedTenures.filter((tn) => tn.isCurrent && !tn.leftAt),
+    tenures: mappedTenures,
     tournamentStats: tStats.map((st) => ({
       ...st,
       tournamentName: tourneyMap.get(st.tournamentId)?.name ?? 'Tournament',
@@ -1203,6 +1290,78 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
  * Switches a player's Organization/Team, automatically closing the active tenure,
  * opening a new tenure in career history, and optionally posting to Rostermania.
  */
+/**
+ * Enforces EsportsTalks' strict Dual-Org contract rule:
+ * - A player may have at most 2 concurrent open org tenures.
+ * - If belonging to 2 orgs simultaneously, at most ONE may be an Active starter,
+ *   and at least one must be Loan/Stand-In OR Benched/Loaned Out (never 2 Active Permanent orgs).
+ */
+function assertValidConcurrentTenures(
+  openTenures: {
+    orgId: string | null
+    teamId: string | null
+    orgNameSnapshot: string
+    tenureType: string
+    rosterStatus: string
+  }[]
+) {
+  if (openTenures.length <= 1) return
+
+  if (openTenures.length > 2) {
+    throw new Error(
+      'A player cannot belong to more than 2 active organizations simultaneously. End an existing loan or stint first.'
+    )
+  }
+
+  const [first, second] = openTenures
+  const sameOrg =
+    (first.orgId && second.orgId && first.orgId === second.orgId) ||
+    (!first.orgId &&
+      !second.orgId &&
+      first.orgNameSnapshot.trim().toLowerCase() ===
+        second.orgNameSnapshot.trim().toLowerCase())
+  if (sameOrg) {
+    throw new Error(
+      `Player already has an active open tenure with ${first.orgNameSnapshot}. Use Standard Replace or update that tenure instead of duplicating it.`
+    )
+  }
+
+  const activeStarters = openTenures.filter((t) => t.rosterStatus === 'active')
+  if (activeStarters.length > 1) {
+    throw new Error(
+      'Cannot hold two Active organizations simultaneously. One team must be set to Loaned Out or Benched (e.g. parent org Bench/Loaned Out + loan team Active).'
+    )
+  }
+
+  const hasLoanOrBenchContext = openTenures.some(
+    (t) =>
+      t.tenureType === 'loan' ||
+      t.tenureType === 'stand_in' ||
+      t.rosterStatus === 'benched' ||
+      t.rosterStatus === 'loaned_out'
+  )
+  if (!hasLoanOrBenchContext) {
+    throw new Error(
+      'A player can only be in 2 organizations simultaneously when one tenure is a Loan / Stand-In or Benched.'
+    )
+  }
+
+  const bothPermanentActive =
+    first.tenureType === 'permanent' &&
+    second.tenureType === 'permanent' &&
+    first.rosterStatus === 'active' &&
+    second.rosterStatus === 'active'
+  if (bothPermanentActive) {
+    throw new Error(
+      'Cannot have two active permanent teams simultaneously.'
+    )
+  }
+}
+
+/**
+ * Switches a player's Organization/Team, automatically closing or preserving
+ * parent tenures (supporting Loan Out and MLBB Bench Dual-Org rules), and logging Rostermania.
+ */
 export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
   const input = switchPlayerOrgSchema.parse(rawInput)
   const db = getDb()
@@ -1265,43 +1424,204 @@ export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
     ? new Date(input.effectiveDate)
     : new Date()
 
+  let computedTransferType: string =
+    input.tenureType === 'loan'
+      ? 'loan'
+      : nextOrgId || nextTeamId
+        ? 'signed'
+        : 'released'
+
   if (input.credibility !== 'rumor') {
-    // Close current tenures
-    await db
-      .update(rosterTenures)
-      .set({ isCurrent: false, leftAt: effectiveAt })
-      .where(eq(rosterTenures.playerId, player.id))
+    const existingOpen = await db
+      .select()
+      .from(rosterTenures)
+      .where(
+        and(
+          eq(rosterTenures.playerId, player.id),
+          eq(rosterTenures.isCurrent, true),
+          isNull(rosterTenures.leftAt)
+        )
+      )
 
-    // Open new tenure if joining an Org/Team
-    if (nextOrgId || nextTeamId) {
-      await db.insert(rosterTenures).values({
-        playerId: player.id,
-        orgId: nextOrgId,
-        teamId: nextTeamId,
-        orgNameSnapshot: nextOrgName,
-        role: input.role,
-        tenureType: input.tenureType,
-        joinedAt: effectiveAt,
-        isCurrent: true,
-        sourceUrl: input.sourceUrl ?? null,
-        notes: input.summary,
-      })
-    }
+    if (input.moveMode === 'return_to_parent') {
+      const parentTenure =
+        existingOpen.find(
+          (tn) =>
+            tn.rosterStatus === 'loaned_out' ||
+            tn.rosterStatus === 'benched' ||
+            (nextOrgId ? tn.orgId === nextOrgId : tn.tenureType === 'permanent')
+        ) ?? null
 
-    await db
-      .update(players)
-      .set({
-        currentOrgId: nextOrgId,
-        currentTeamId: nextTeamId,
-        role: input.role,
-        status:
-          nextOrgId || nextTeamId
-            ? input.tenureType === 'loan'
+      if (!parentTenure) {
+        throw new Error(
+          'No parent loaned-out or benched organization tenure found to return to.'
+        )
+      }
+
+      // Close temporary/secondary tenures (everything except the parent org)
+      for (const tn of existingOpen) {
+        if (tn.id !== parentTenure.id) {
+          await db
+            .update(rosterTenures)
+            .set({ isCurrent: false, leftAt: effectiveAt })
+            .where(eq(rosterTenures.id, tn.id))
+        }
+      }
+
+      await db
+        .update(rosterTenures)
+        .set({ rosterStatus: 'active' })
+        .where(eq(rosterTenures.id, parentTenure.id))
+
+      nextOrgId = parentTenure.orgId
+      nextTeamId = parentTenure.teamId
+      nextOrgName = parentTenure.orgNameSnapshot
+      computedTransferType = 'signed'
+
+      await db
+        .update(players)
+        .set({
+          currentOrgId: parentTenure.orgId,
+          currentTeamId: parentTenure.teamId,
+          role: input.role || parentTenure.role,
+          status: 'active',
+        })
+        .where(eq(players.id, player.id))
+    } else if (
+      input.moveMode === 'loan_out' ||
+      input.moveMode === 'benched_secondary'
+    ) {
+      if (existingOpen.length === 0) {
+        throw new Error(
+          'Player has no active current organization to keep as parent contract. Use Standard Replace to assign their primary team first.'
+        )
+      }
+
+      const parentNextStatus =
+        input.moveMode === 'loan_out' ? 'loaned_out' : 'benched'
+
+      const matchingDest = existingOpen.find(
+        (tn) => nextOrgId && tn.orgId === nextOrgId
+      )
+      const parentCandidates = existingOpen.filter(
+        (tn) => tn.id !== matchingDest?.id
+      )
+
+      if (parentCandidates.length === 0) {
+        throw new Error(
+          'Destination organization is already the player’s active org. Choose a different destination org for a dual-org loan/bench move.'
+        )
+      }
+
+      const simulatedOpen = [
+        ...parentCandidates.map((tn) => ({
+          orgId: tn.orgId,
+          teamId: tn.teamId,
+          orgNameSnapshot: tn.orgNameSnapshot,
+          tenureType: tn.tenureType,
+          rosterStatus: parentNextStatus,
+        })),
+        {
+          orgId: nextOrgId,
+          teamId: nextTeamId,
+          orgNameSnapshot: nextOrgName,
+          tenureType: input.tenureType,
+          rosterStatus: 'active',
+        },
+      ]
+
+      assertValidConcurrentTenures(simulatedOpen)
+
+      for (const ptn of parentCandidates) {
+        await db
+          .update(rosterTenures)
+          .set({ rosterStatus: parentNextStatus })
+          .where(eq(rosterTenures.id, ptn.id))
+      }
+
+      if (matchingDest) {
+        await db
+          .update(rosterTenures)
+          .set({
+            teamId: nextTeamId,
+            role: input.role,
+            tenureType: input.tenureType,
+            rosterStatus: 'active',
+            sourceUrl: input.sourceUrl ?? matchingDest.sourceUrl,
+            notes: input.summary,
+          })
+          .where(eq(rosterTenures.id, matchingDest.id))
+      } else {
+        await db.insert(rosterTenures).values({
+          playerId: player.id,
+          orgId: nextOrgId,
+          teamId: nextTeamId,
+          orgNameSnapshot: nextOrgName,
+          role: input.role,
+          tenureType: input.tenureType,
+          rosterStatus: 'active',
+          joinedAt: effectiveAt,
+          isCurrent: true,
+          sourceUrl: input.sourceUrl ?? null,
+          notes: input.summary,
+        })
+      }
+
+      await db
+        .update(players)
+        .set({
+          currentOrgId: nextOrgId,
+          currentTeamId: nextTeamId,
+          role: input.role,
+          status:
+            input.tenureType === 'loan' || input.tenureType === 'stand_in'
               ? 'loaned'
-              : 'active'
-            : 'free_agent',
-      })
-      .where(eq(players.id, player.id))
+              : 'active',
+        })
+        .where(eq(players.id, player.id))
+    } else {
+      // Standard Replace: close all current tenures
+      await db
+        .update(rosterTenures)
+        .set({ isCurrent: false, leftAt: effectiveAt })
+        .where(
+          and(eq(rosterTenures.playerId, player.id), eq(rosterTenures.isCurrent, true))
+        )
+
+      const nextRosterStatus = input.rosterStatus ?? 'active'
+      if (nextOrgId || nextTeamId) {
+        await db.insert(rosterTenures).values({
+          playerId: player.id,
+          orgId: nextOrgId,
+          teamId: nextTeamId,
+          orgNameSnapshot: nextOrgName,
+          role: input.role,
+          tenureType: input.tenureType,
+          rosterStatus: nextRosterStatus,
+          joinedAt: effectiveAt,
+          isCurrent: true,
+          sourceUrl: input.sourceUrl ?? null,
+          notes: input.summary,
+        })
+      }
+
+      await db
+        .update(players)
+        .set({
+          currentOrgId: nextOrgId,
+          currentTeamId: nextTeamId,
+          role: input.role,
+          status:
+            nextOrgId || nextTeamId
+              ? nextRosterStatus === 'benched'
+                ? 'benched'
+                : input.tenureType === 'loan'
+                  ? 'loaned'
+                  : 'active'
+              : 'free_agent',
+        })
+        .where(eq(players.id, player.id))
+    }
   }
 
   if (input.postToTransfers) {
@@ -1312,12 +1632,7 @@ export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
       fromTeamId: player.currentTeamId,
       toOrgId: nextOrgId,
       toTeamId: nextTeamId,
-      transferType:
-        input.tenureType === 'loan'
-          ? 'loan'
-          : nextOrgId || nextTeamId
-            ? 'signed'
-            : 'released',
+      transferType: computedTransferType,
       credibility: input.credibility,
       summary: input.summary,
       sourceUrl: input.sourceUrl ?? null,
@@ -1337,12 +1652,128 @@ export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
     afterData: {
       currentOrgId: nextOrgId,
       currentTeamId: nextTeamId,
+      moveMode: input.moveMode,
+      tenureType: input.tenureType,
       credibility: input.credibility,
       sourceUrl: input.sourceUrl,
     },
   })
 
   return { ok: true }
+}
+
+/**
+ * Ends a single open roster tenure (e.g. finishing a loan or removing from 1 of 2 dual-orgs),
+ * automatically promoting any remaining parent contract back to Active.
+ */
+export async function endPlayerTenure(actor: AdminActor, rawInput: unknown) {
+  const input = endTenureSchema.parse(rawInput)
+  const db = getDb()
+
+  const [player] = await db
+    .select()
+    .from(players)
+    .where(eq(players.id, input.playerId))
+    .limit(1)
+  if (!player) throw new Error('Player not found')
+  assertPermission(actor, 'manage_players', player.gameId)
+
+  const openTenures = await db
+    .select()
+    .from(rosterTenures)
+    .where(
+      and(
+        eq(rosterTenures.playerId, player.id),
+        eq(rosterTenures.isCurrent, true),
+        isNull(rosterTenures.leftAt)
+      )
+    )
+
+  const target =
+    (input.tenureId
+      ? openTenures.find((t) => t.id === input.tenureId)
+      : input.orgId
+        ? openTenures.find((t) => t.orgId === input.orgId)
+        : undefined) ?? null
+
+  if (!target) {
+    return switchPlayerOrg(actor, {
+      playerId: player.id,
+      toOrgId: null,
+      toTeamId: null,
+      role: player.role,
+      moveMode: 'replace',
+      credibility: 'official',
+      summary: input.summary || 'Released from roster',
+      sourceUrl: input.sourceUrl,
+      postToTransfers: input.postToTransfers,
+    })
+  }
+
+  const endAt = input.leftAt ? new Date(input.leftAt) : new Date()
+  await db
+    .update(rosterTenures)
+    .set({ isCurrent: false, leftAt: endAt })
+    .where(eq(rosterTenures.id, target.id))
+
+  const remaining = openTenures.filter((t) => t.id !== target.id)
+  if (remaining.length > 0) {
+    const primaryNext =
+      remaining.find((t) => t.tenureType === 'permanent') ?? remaining[0]
+    await db
+      .update(rosterTenures)
+      .set({ rosterStatus: 'active' })
+      .where(eq(rosterTenures.id, primaryNext.id))
+
+    await db
+      .update(players)
+      .set({
+        currentOrgId: primaryNext.orgId,
+        currentTeamId: primaryNext.teamId,
+        role: primaryNext.role,
+        status: primaryNext.tenureType === 'loan' ? 'loaned' : 'active',
+      })
+      .where(eq(players.id, player.id))
+  } else {
+    await db
+      .update(players)
+      .set({
+        currentOrgId: null,
+        currentTeamId: null,
+        status: 'free_agent',
+      })
+      .where(eq(players.id, player.id))
+  }
+
+  if (input.postToTransfers && input.summary) {
+    await db.insert(transfers).values({
+      gameId: player.gameId,
+      playerId: player.id,
+      fromOrgId: target.orgId,
+      fromTeamId: target.teamId,
+      toOrgId: remaining[0]?.orgId ?? null,
+      toTeamId: remaining[0]?.teamId ?? null,
+      transferType: 'released',
+      credibility: 'official',
+      summary: input.summary,
+      sourceUrl: input.sourceUrl ?? null,
+      announcedAt: endAt,
+    })
+  }
+
+  await writeAudit({
+    actor,
+    action: 'end_player_tenure',
+    entityType: 'roster_tenure',
+    entityId: target.id,
+    afterData: {
+      playerId: player.id,
+      endedOrg: target.orgNameSnapshot,
+      promotedOrgId: remaining[0]?.orgId ?? null,
+    },
+  })
+
+  return { ok: true, returnedToOrgId: remaining[0]?.orgId ?? null }
 }
 
 export async function addManualTenure(actor: AdminActor, rawInput: unknown) {
@@ -1370,6 +1801,31 @@ export async function addManualTenure(actor: AdminActor, rawInput: unknown) {
     })
   }
 
+  const isOpen = !input.leftAt
+  if (isOpen) {
+    const existingOpen = await db
+      .select()
+      .from(rosterTenures)
+      .where(
+        and(
+          eq(rosterTenures.playerId, player.id),
+          eq(rosterTenures.isCurrent, true),
+          isNull(rosterTenures.leftAt)
+        )
+      )
+
+    assertValidConcurrentTenures([
+      ...existingOpen,
+      {
+        orgId: input.orgId ?? null,
+        teamId: input.teamId ?? null,
+        orgNameSnapshot: input.orgNameSnapshot,
+        tenureType: input.tenureType,
+        rosterStatus: input.rosterStatus,
+      },
+    ])
+  }
+
   const [created] = await db
     .insert(rosterTenures)
     .values({
@@ -1379,13 +1835,25 @@ export async function addManualTenure(actor: AdminActor, rawInput: unknown) {
       orgNameSnapshot: input.orgNameSnapshot,
       role: input.role,
       tenureType: input.tenureType,
+      rosterStatus: input.rosterStatus,
       joinedAt: new Date(input.joinedAt),
       leftAt: input.leftAt ? new Date(input.leftAt) : null,
-      isCurrent: !input.leftAt,
+      isCurrent: isOpen,
       sourceUrl: input.sourceUrl,
       notes: input.notes ?? null,
     })
     .returning()
+
+  if (isOpen && input.orgId && input.rosterStatus === 'active') {
+    await db
+      .update(players)
+      .set({
+        currentOrgId: input.orgId,
+        currentTeamId: input.teamId ?? player.currentTeamId,
+        status: input.tenureType === 'loan' ? 'loaned' : 'active',
+      })
+      .where(eq(players.id, player.id))
+  }
 
   await writeAudit({
     actor,
@@ -1628,6 +2096,7 @@ export async function getTournamentDeskById(tournamentId: string) {
     statRows,
     stageRows,
     matchRows,
+    openTenureRows,
   ] = await Promise.all([
     db.select().from(games).where(eq(games.id, t.gameId)).limit(1),
     db
@@ -1664,6 +2133,10 @@ export async function getTournamentDeskById(tournamentId: string) {
       .from(matches)
       .where(eq(matches.tournamentId, t.id))
       .orderBy(asc(matches.matchNumber)),
+    db
+      .select()
+      .from(rosterTenures)
+      .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
   ])
 
   const matchIds = matchRows.map((m) => m.id)
@@ -1692,15 +2165,20 @@ export async function getTournamentDeskById(tournamentId: string) {
       if (!team) return null
       const org = team.orgId ? orgMap.get(team.orgId) : null
 
-      // Automatically surface every player in this game belonging to this team OR org,
-      // plus any player who already has a logged stat under this team for this tournament.
+      // Automatically surface every player in this game belonging to this team OR org
+      // (plus active loan/stand-in tenures here and any player with logged stats for this team).
       const teamPlayers = playerRows
         .filter((p) => {
           const existingStat = statByPlayer.get(p.id)
           if (existingStat && existingStat.teamId === team.id) return true
           if (p.currentTeamId === team.id) return true
           if (team.orgId && p.currentOrgId === team.orgId) return true
-          return false
+          return openTenureRows.some(
+            (tn) =>
+              tn.playerId === p.id &&
+              tn.rosterStatus !== 'loaned_out' &&
+              (tn.teamId === team.id || (team.orgId && tn.orgId === team.orgId))
+          )
         })
         .map((p) => {
           const st = statByPlayer.get(p.id)

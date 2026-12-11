@@ -59,6 +59,16 @@ interface PlayerSummary {
   statsSourceNote?: string | null
   statsSourceUrls?: string[]
   gearConfig?: PlayerGearConfig
+  activeTenures?: {
+    id: string
+    orgId: string | null
+    orgName: string
+    orgShortCode: string | null
+    orgLogoUrl: string | null
+    orgSlug: string | null
+    tenureType: string
+    rosterStatus: string
+  }[]
   isVerified?: boolean
   createdByEmail?: string | null
   updatedByEmail?: string | null
@@ -443,25 +453,69 @@ export function PlayersManager({
                   </div>
                 </Link>
 
-                {p.orgName && (
-                  <Link
-                    href={p.orgSlug ? `/orgs/${p.orgSlug}` : '/orgs'}
-                    title={p.orgName}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2 py-1.5 transition hover:border-[#6B2CD9]"
-                  >
-                    {p.orgLogoUrl && (
-                      <img
-                        src={p.orgLogoUrl}
-                        alt={p.orgName}
-                        className="h-6 w-6 shrink-0 rounded object-cover"
-                      />
+                {((p.activeTenures && p.activeTenures.length > 0) || p.orgName) && (
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {p.activeTenures && p.activeTenures.length > 0 ? (
+                      p.activeTenures.map((tn) => (
+                        <Link
+                          key={tn.id}
+                          href={tn.orgSlug ? `/orgs/${tn.orgSlug}` : '/orgs'}
+                          title={`${tn.orgName} · ${tn.tenureType} (${tn.rosterStatus})`}
+                          className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px] transition hover:border-[#6B2CD9] ${
+                            tn.rosterStatus === 'loaned_out' || tn.rosterStatus === 'benched'
+                              ? 'border-[#3B315E]/80 bg-[#0B0816]/70 text-[#A79EC2]'
+                              : 'border-[#3B315E] bg-[#0B0816] text-[#C4B5FD]'
+                          }`}
+                        >
+                          {tn.orgLogoUrl && (
+                            <img
+                              src={tn.orgLogoUrl}
+                              alt={tn.orgName}
+                              className="h-5 w-5 shrink-0 rounded object-cover"
+                            />
+                          )}
+                          <span className="font-mono font-bold">
+                            {tn.orgShortCode || tn.orgName}
+                          </span>
+                          {(tn.tenureType === 'loan' ||
+                            tn.tenureType === 'stand_in' ||
+                            tn.rosterStatus === 'loaned_out' ||
+                            tn.rosterStatus === 'benched') && (
+                            <span className="rounded bg-[#1A142D] px-1 py-0.5 text-[8px] font-bold uppercase text-[#FDE68A]">
+                              {tn.rosterStatus === 'loaned_out'
+                                ? 'Parent'
+                                : tn.rosterStatus === 'benched'
+                                  ? 'Bench'
+                                  : tn.tenureType === 'loan'
+                                    ? 'Loan'
+                                    : 'Stand-in'}
+                            </span>
+                          )}
+                        </Link>
+                      ))
+                    ) : (
+                      p.orgName && (
+                        <Link
+                          href={p.orgSlug ? `/orgs/${p.orgSlug}` : '/orgs'}
+                          title={p.orgName}
+                          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2 py-1.5 transition hover:border-[#6B2CD9]"
+                        >
+                          {p.orgLogoUrl && (
+                            <img
+                              src={p.orgLogoUrl}
+                              alt={p.orgName}
+                              className="h-6 w-6 shrink-0 rounded object-cover"
+                            />
+                          )}
+                          {p.orgShortCode && (
+                            <span className="font-mono text-[10px] font-bold text-[#C4B5FD]">
+                              {p.orgShortCode}
+                            </span>
+                          )}
+                        </Link>
+                      )
                     )}
-                    {p.orgShortCode && (
-                      <span className="font-mono text-[10px] font-bold text-[#C4B5FD]">
-                        {p.orgShortCode}
-                      </span>
-                    )}
-                  </Link>
+                  </div>
                 )}
               </div>
             </div>

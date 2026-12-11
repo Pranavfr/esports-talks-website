@@ -59,13 +59,25 @@ interface PlayerDetail {
   currentOrg: { id: string; name: string; shortCode: string } | null
   tenures: {
     id: string
+    orgId?: string | null
     orgName: string
+    orgShortCode?: string | null
     role: string
     tenureType: string
+    rosterStatus?: string
     joinedAt: Date | string
     leftAt: Date | string | null
     isCurrent: boolean
     sourceUrl: string | null
+  }[]
+  activeTenures?: {
+    id: string
+    orgId?: string | null
+    orgName: string
+    orgShortCode?: string | null
+    role: string
+    tenureType: string
+    rosterStatus?: string
   }[]
   tournamentStats: {
     id: string
@@ -125,6 +137,9 @@ export function PlayerDetailManager({
   const [tenureType, setTenureType] = useState<
     'permanent' | 'loan' | 'stand_in' | 'trial'
   >('permanent')
+  const [moveMode, setMoveMode] = useState<
+    'replace' | 'loan_out' | 'benched_secondary' | 'return_to_parent'
+  >('replace')
   const [credibility, setCredibility] = useState<
     'official' | 'confirmed' | 'rumor'
   >('official')
@@ -132,13 +147,21 @@ export function PlayerDetailManager({
   const [switchSummary, setSwitchSummary] = useState('')
   const [switchMsg, setSwitchMsg] = useState<string | null>(null)
 
-  // 2. Manual Past Stint state
+  // 2. Manual Past / Concurrent Stint state
+  const [pastOrgId, setPastOrgId] = useState('')
   const [pastOrgName, setPastOrgName] = useState('')
   const [pastRole, setPastRole] = useState(defaultGameRole)
+  const [pastTenureType, setPastTenureType] = useState<
+    'permanent' | 'loan' | 'stand_in' | 'trial'
+  >('permanent')
+  const [pastRosterStatus, setPastRosterStatus] = useState<
+    'active' | 'benched' | 'loaned_out'
+  >('active')
   const [joinedAt, setJoinedAt] = useState('')
   const [leftAt, setLeftAt] = useState('')
   const [pastSourceUrl, setPastSourceUrl] = useState('')
   const [pastMsg, setPastMsg] = useState<string | null>(null)
+  const [endingTenureId, setEndingTenureId] = useState<string | null>(null)
 
   // 3. Add Tournament Stat state
   const [statTournamentId, setStatTournamentId] = useState(
@@ -271,9 +294,10 @@ export function PlayerDetailManager({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         playerId: player.id,
-        toOrgId: toOrgId || null,
+        toOrgId: moveMode === 'return_to_parent' ? null : toOrgId || null,
         role: switchRole,
         tenureType,
+        moveMode,
         credibility,
         summary: switchSummary,
         sourceUrl: switchSourceUrl,
@@ -295,7 +319,7 @@ export function PlayerDetailManager({
       )
       return
     }
-    setSwitchMsg('Organization switched & history updated!')
+    setSwitchMsg('Organization & contract history updated!')
     window.location.reload()
   }
 
@@ -307,16 +331,41 @@ export function PlayerDetailManager({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         playerId: player.id,
+        orgId: pastOrgId || null,
         orgNameSnapshot: pastOrgName,
         role: pastRole,
+        tenureType: pastTenureType,
+        rosterStatus: leftAt ? 'active' : pastRosterStatus,
         joinedAt,
         leftAt: leftAt || null,
         sourceUrl: pastSourceUrl,
       }),
     })
     const data = (await res.json()) as { error?: string }
-    setPastMsg(res.ok ? 'Historical stint added!' : data.error ?? 'Error')
+    setPastMsg(res.ok ? 'Tenure stint added!' : data.error ?? 'Error')
     if (res.ok) window.location.reload()
+  }
+
+  async function onEndActiveTenure(tenureId: string, orgName: string) {
+    if (!confirm(`End active stint with ${orgName}? Any parent contract (e.g. loaned out / benched) will automatically return to Active.`)) {
+      return
+    }
+    setEndingTenureId(tenureId)
+    try {
+      const res = await fetch('/api/players/tenure/end', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          playerId: player.id,
+          tenureId,
+          summary: `Concluded stint with ${orgName}`,
+          postToTransfers: true,
+        }),
+      })
+      if (res.ok) window.location.reload()
+    } finally {
+      setEndingTenureId(null)
+    }
   }
 
   async function onAddTournamentStat(e: React.FormEvent) {
@@ -434,9 +483,26 @@ export function PlayerDetailManager({
                 {player.realName ?? '—'} · {player.nationality}
                 {player.dateOfBirth ? ` · Born ${player.dateOfBirth}` : ''} ·{' '}
                 <span className="font-semibold text-[#F4F1FA]">
-                  {player.currentOrg
-                    ? `${player.currentOrg.name} [${player.currentOrg.shortCode}]`
-                    : 'Free Agent'}
+                  {player.activeTenures && player.activeTenures.length > 0
+                    ? player.activeTenures
+                        .map(
+                          (tn) =>
+                            `${tn.orgName}${tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''} (${
+                              tn.rosterStatus === 'loaned_out'
+                                ? 'Loaned Out / Parent'
+                                : tn.rosterStatus === 'benched'
+                                  ? 'Benched'
+                                  : tn.tenureType === 'loan'
+                                    ? 'On Loan'
+                                    : tn.tenureType === 'stand_in'
+                                      ? 'Stand-In'
+                                      : 'Active'
+                            })`
+                        )
+                        .join(' · ')
+                    : player.currentOrg
+                      ? `${player.currentOrg.name} [${player.currentOrg.shortCode}]`
+                      : 'Free Agent'}
                 </span>
               </p>
 
@@ -626,8 +692,20 @@ export function PlayerDetailManager({
                           {tn.role} · {tn.tenureType}
                         </span>
                         {tn.isCurrent && (
-                          <span className="rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6EE7B7]">
-                            Active
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                              tn.rosterStatus === 'loaned_out'
+                                ? 'bg-[#422006] text-[#FDE68A]'
+                                : tn.rosterStatus === 'benched'
+                                  ? 'bg-[#2A2146] text-[#C4B5FD]'
+                                  : 'bg-[#123828] text-[#6EE7B7]'
+                            }`}
+                          >
+                            {tn.rosterStatus === 'loaned_out'
+                              ? 'Loaned Out (Contracted)'
+                              : tn.rosterStatus === 'benched'
+                                ? 'Benched'
+                                : 'Active'}
                           </span>
                         )}
                       </div>
@@ -640,16 +718,28 @@ export function PlayerDetailManager({
                             : 'Ended'}
                       </p>
                     </div>
-                    {tn.sourceUrl && (
-                      <a
-                        href={tn.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:underline"
-                      >
-                        Proof <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      {tn.isCurrent && (
+                        <button
+                          type="button"
+                          disabled={endingTenureId === tn.id}
+                          onClick={() => onEndActiveTenure(tn.id, tn.orgName)}
+                          className="rounded-md border border-[#5C1D2B] bg-[#3A121B] px-2 py-1 text-[10px] font-bold text-[#FCA5A5] hover:bg-[#5B1A29] disabled:opacity-50"
+                        >
+                          {endingTenureId === tn.id ? '...' : 'End Stint'}
+                        </button>
+                      )}
+                      {tn.sourceUrl && (
+                        <a
+                          href={tn.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:underline"
+                        >
+                          Proof <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1008,6 +1098,41 @@ export function PlayerDetailManager({
         }
       >
         <form id="switch-org-form" onSubmit={onSwitchOrg} className="space-y-4">
+          <div className="rounded-xl border border-[#3B315E] bg-[#171228] p-3">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#C4B5FD]">
+              Move Mode (Dual-Org Loan / Bench Supported)
+            </label>
+            <select
+              value={moveMode}
+              onChange={(e) => {
+                const nextMode = e.target.value as
+                  | 'replace'
+                  | 'loan_out'
+                  | 'benched_secondary'
+                  | 'return_to_parent'
+                setMoveMode(nextMode)
+                if (nextMode === 'loan_out' && tenureType !== 'loan' && tenureType !== 'stand_in') {
+                  setTenureType('loan')
+                }
+              }}
+              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA]"
+            >
+              <option value="replace">Standard Transfer (Closes Previous Org)</option>
+              <option value="loan_out">
+                Loan / Stand-In Out (Keep Parent Org Contracted as Loaned Out)
+              </option>
+              <option value="benched_secondary">
+                MLBB Bench Dual-Org (Bench on Current Org + Active on New Org)
+              </option>
+              <option value="return_to_parent">
+                End Loan &amp; Return to Parent Contracted Org
+              </option>
+            </select>
+            <p className="mt-1.5 text-[11px] text-[#A79EC2]">
+              A player can only belong to 2 organizations simultaneously if one is Loan / Stand-In or Benched. Two concurrent Active Permanent teams are blocked.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -1015,8 +1140,9 @@ export function PlayerDetailManager({
               </label>
               <select
                 value={toOrgId}
+                disabled={moveMode === 'return_to_parent'}
                 onChange={(e) => setToOrgId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA] disabled:opacity-50"
               >
                 <option value="">Release to Free Agency</option>
                 {orgs.map((o) => (
@@ -1132,13 +1258,40 @@ export function PlayerDetailManager({
           className="space-y-4"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <input
-              required
-              placeholder="Past Org Name (e.g. TSM Entity)"
-              value={pastOrgName}
-              onChange={(e) => setPastOrgName(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-            />
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Link Existing Org (optional)
+              </label>
+              <select
+                value={pastOrgId}
+                onChange={(e) => {
+                  const oid = e.target.value
+                  setPastOrgId(oid)
+                  const match = orgs.find((o) => o.id === oid)
+                  if (match) setPastOrgName(match.name)
+                }}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="">Custom / Former Org Name</option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} [{o.shortCode}]
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Organization Name
+              </label>
+              <input
+                required
+                placeholder="Org Name (e.g. ONIC or TSM Entity)"
+                value={pastOrgName}
+                onChange={(e) => setPastOrgName(e.target.value)}
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              />
+            </div>
             <select
               required
               value={pastRole}
@@ -1150,6 +1303,20 @@ export function PlayerDetailManager({
                   {r}
                 </option>
               ))}
+            </select>
+            <select
+              value={pastTenureType}
+              onChange={(e) =>
+                setPastTenureType(
+                  e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
+                )
+              }
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            >
+              <option value="permanent">Permanent</option>
+              <option value="loan">Loan</option>
+              <option value="stand_in">Stand-in</option>
+              <option value="trial">Trial</option>
             </select>
             <div>
               <label className="mb-1 block text-[11px] text-[#A79EC2]">
@@ -1165,7 +1332,7 @@ export function PlayerDetailManager({
             </div>
             <div>
               <label className="mb-1 block text-[11px] text-[#A79EC2]">
-                Left Date (optional)
+                Left Date (leave blank if current)
               </label>
               <input
                 type="date"
@@ -1175,6 +1342,26 @@ export function PlayerDetailManager({
               />
             </div>
           </div>
+          {!leftAt && (
+            <div>
+              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+                Current Contract Status (required for Dual-Org)
+              </label>
+              <select
+                value={pastRosterStatus}
+                onChange={(e) =>
+                  setPastRosterStatus(
+                    e.target.value as 'active' | 'benched' | 'loaned_out'
+                  )
+                }
+                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="active">Active Playing Roster</option>
+                <option value="loaned_out">Loaned Out (Parent Contract Holder)</option>
+                <option value="benched">Benched (Reserve)</option>
+              </select>
+            </div>
+          )}
           <input
             required
             placeholder="Proof URL (https://...)"

@@ -215,6 +215,10 @@ export const switchPlayerOrgSchema = z
     tenureType: z
       .enum(['permanent', 'loan', 'stand_in', 'trial'])
       .default('permanent'),
+    moveMode: z
+      .enum(['replace', 'loan_out', 'benched_secondary', 'return_to_parent'])
+      .default('replace'),
+    rosterStatus: z.enum(['active', 'benched', 'loaned_out']).optional(),
     credibility: z.enum(['official', 'confirmed', 'rumor']).default('official'),
     effectiveDate: z.string().trim().optional(),
     summary: z.string().trim().min(5, 'Summary is required').max(300),
@@ -228,6 +232,29 @@ export const switchPlayerOrgSchema = z
         path: ['sourceUrl'],
         message:
           'Proof / announcement URL is required for Official or Confirmed roster changes.',
+      })
+    }
+    if (
+      data.moveMode === 'loan_out' &&
+      data.tenureType !== 'loan' &&
+      data.tenureType !== 'stand_in'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['tenureType'],
+        message:
+          'Loan Out dual-org moves require Tenure Type to be Loan or Stand-In (or choose Benched dual-org mode).',
+      })
+    }
+    if (
+      (data.moveMode === 'loan_out' || data.moveMode === 'benched_secondary') &&
+      !data.toOrgId &&
+      !data.toTeamId
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['toOrgId'],
+        message: 'Select a destination organization/team for a dual-org move.',
       })
     }
   })
@@ -245,10 +272,21 @@ export const manualTenureSchema = z.object({
   tenureType: z
     .enum(['permanent', 'loan', 'stand_in', 'trial'])
     .default('permanent'),
+  rosterStatus: z.enum(['active', 'benched', 'loaned_out']).default('active'),
   joinedAt: z.string().trim().min(4, 'Start date is required'),
   leftAt: z.string().trim().optional().nullable(),
   sourceUrl: httpUrlSchema,
   notes: z.string().trim().max(500).optional().nullable(),
+})
+
+export const endTenureSchema = z.object({
+  playerId: z.string().uuid(),
+  tenureId: z.string().uuid().optional(),
+  orgId: z.string().uuid().optional(),
+  leftAt: z.string().trim().optional().nullable(),
+  sourceUrl: optionalUrlSchema,
+  summary: z.string().trim().max(300).optional(),
+  postToTransfers: z.boolean().default(true),
 })
 
 export const playerTournamentStatSchema = z.object({

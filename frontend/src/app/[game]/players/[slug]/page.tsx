@@ -122,9 +122,26 @@ export default async function PlayerProfilePage({
             <StatCard
               label="Team"
               value={
-                player.teamName ||
-                player.currentOrg?.name ||
-                'Free Agent'
+                player.activeTenures && player.activeTenures.length > 1
+                  ? player.activeTenures
+                      .map(
+                        (tn) =>
+                          `${tn.orgShortCode || tn.orgName} (${
+                            tn.rosterStatus === 'loaned_out'
+                              ? 'Parent'
+                              : tn.rosterStatus === 'benched'
+                                ? 'Bench'
+                                : tn.tenureType === 'loan'
+                                  ? 'Loan'
+                                  : tn.tenureType === 'stand_in'
+                                    ? 'Stand-In'
+                                    : 'Active'
+                          })`
+                      )
+                      .join(' · ')
+                  : player.teamName ||
+                    player.currentOrg?.name ||
+                    'Free Agent'
               }
             />
           </div>
@@ -164,7 +181,13 @@ export default async function PlayerProfilePage({
                   )}
                 </td>
                 <td className="px-4 py-3 text-sm text-[#9AA6BF]">
-                  {t.role} ({t.tenureType})
+                  {t.role} ({t.tenureType}
+                  {t.isCurrent && t.rosterStatus === 'loaned_out'
+                    ? ' · Loaned Out'
+                    : t.isCurrent && t.rosterStatus === 'benched'
+                      ? ' · Benched'
+                      : ''}
+                  )
                 </td>
                 <td className="px-4 py-3 font-mono text-xs text-[#9AA6BF]">
                   {formatDate(t.joinedAt)}

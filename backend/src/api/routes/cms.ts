@@ -35,6 +35,7 @@ import {
   deleteTournamentStage,
   deleteTournamentTier,
   deleteTransfer,
+  endPlayerTenure,
   findDuplicateCandidates,
   globalCmsSearch,
   listArchivedEntities,
@@ -802,10 +803,27 @@ cmsApi.post('/players/tenure', async (c) => {
   try {
     const body = await c.req.json()
     const tenure = await addManualTenure(actor, body)
+    await triggerFrontendRevalidate(['/', '/players', '/orgs'])
     return c.json({ ok: true, tenure })
   } catch (err) {
     return c.json(
       { error: err instanceof Error ? err.message : 'Failed to add history' },
+      400
+    )
+  }
+})
+
+cmsApi.post('/players/tenure/end', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await endPlayerTenure(actor, body)
+    await triggerFrontendRevalidate(['/', '/players', '/orgs'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to end tenure' },
       400
     )
   }

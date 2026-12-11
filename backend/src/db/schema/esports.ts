@@ -223,6 +223,7 @@ export const rosterTenures = pgTable('roster_tenures', {
   orgNameSnapshot: text('org_name_snapshot').notNull().default(''),
   role: text('role').notNull().default('Player'),
   tenureType: text('tenure_type').notNull().default('permanent'), // permanent | loan | stand_in | trial
+  rosterStatus: text('roster_status').notNull().default('active'), // active | benched | loaned_out
   joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
   leftAt: timestamp('left_at', { withTimezone: true }),
   isCurrent: boolean('is_current').notNull().default(true),

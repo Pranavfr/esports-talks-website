@@ -649,7 +649,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         .limit(1)
   if (!org) return null
 
-  const [aliases, orgTeams, orgPlayers, creatorRows, gameRows] =
+  const [aliases, orgTeams, directOrgPlayers, openTenures, allOrgs, creatorRows, gameRows] =
     await Promise.all([
       db.select().from(orgAliases).where(eq(orgAliases.orgId, org.id)),
       db
@@ -664,12 +664,38 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         .orderBy(desc(players.totalElims)),
       db
         .select()
+        .from(rosterTenures)
+        .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
+      db.select().from(orgs),
+      db
+        .select()
         .from(orgCreators)
         .where(and(eq(orgCreators.orgId, org.id), isNull(orgCreators.archivedAt)))
         .orderBy(asc(orgCreators.name)),
       db.select().from(games),
     ])
 
+  const orgTeamIds = new Set(orgTeams.map((t) => t.id))
+  const openTenuresHere = openTenures.filter(
+    (tn) => tn.orgId === org.id || (tn.teamId && orgTeamIds.has(tn.teamId))
+  )
+  const extraIds = Array.from(
+    new Set(
+      openTenuresHere
+        .map((tn) => tn.playerId)
+        .filter((pid) => !directOrgPlayers.some((p) => p.id === pid))
+    )
+  )
+  const extraPlayers =
+    extraIds.length > 0
+      ? await db
+          .select()
+          .from(players)
+          .where(and(inArray(players.id, extraIds), isNull(players.archivedAt)))
+      : []
+
+  const allOrgPlayers = [...directOrgPlayers, ...extraPlayers]
+  const allOrgMap = new Map(allOrgs.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
   return {
     ...org,
@@ -685,11 +711,23 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         gameAccentColor: g?.accentColor ?? '#8B5CF6',
       }
     }),
-    players: orgPlayers.map((p) => ({
-      ...p,
-      gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
-      gameSlug: gameMap.get(p.gameId)?.slug ?? 'bgmi',
-    })),
+    players: allOrgPlayers.map((p) => {
+      const tenureHere = openTenuresHere.find((tn) => tn.playerId === p.id)
+      const activeOtherOrg =
+        p.currentOrgId && p.currentOrgId !== org.id
+          ? allOrgMap.get(p.currentOrgId) ?? null
+          : null
+      return {
+        ...p,
+        gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
+        gameSlug: gameMap.get(p.gameId)?.slug ?? 'bgmi',
+        tenureType: tenureHere?.tenureType ?? 'permanent',
+        rosterStatus: tenureHere?.rosterStatus ?? (p.status === 'benched' ? 'benched' : 'active'),
+        playingAtOrgName: activeOtherOrg?.name ?? null,
+        playingAtOrgShortCode: activeOtherOrg?.shortCode ?? null,
+        playingAtOrgSlug: activeOtherOrg?.slug ?? null,
+      }
+    }),
     creators: creatorRows.map((c) => ({
       ...c,
       gameName: c.primaryGameId
@@ -905,6 +943,22 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
           logoUrl: currentOrg.logoUrl,
         }
       : null,
+    activeTenures: tenureRows
+      .filter((t) => t.isCurrent && !t.leftAt)
+      .map((t) => {
+        const o = t.orgId ? orgMap.get(t.orgId) : null
+        return {
+          id: t.id,
+          orgId: o?.id ?? t.orgId ?? null,
+          orgName: o?.name ?? t.orgNameSnapshot,
+          orgSlug: o?.slug ?? null,
+          orgShortCode: o?.shortCode ?? null,
+          orgLogoUrl: o?.logoUrl ?? null,
+          role: t.role,
+          tenureType: t.tenureType,
+          rosterStatus: t.rosterStatus,
+        }
+      }),
     tenures: tenureRows.map((t) => {
       const o = t.orgId ? orgMap.get(t.orgId) : null
       return {
@@ -913,6 +967,7 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
         orgSlug: o?.slug ?? null,
         role: t.role,
         tenureType: t.tenureType,
+        rosterStatus: t.rosterStatus,
         joinedAt: t.joinedAt.toISOString(),
         leftAt: t.leftAt ? t.leftAt.toISOString() : null,
         isCurrent: t.isCurrent,

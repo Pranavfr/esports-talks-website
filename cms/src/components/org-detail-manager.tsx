@@ -62,6 +62,10 @@ interface OrgPlayer {
   currentTeamId?: string | null
   gameName: string
   status: string
+  tenureType?: string
+  rosterStatus?: string
+  playingAtOrgShortCode?: string | null
+  playingAtOrgName?: string | null
 }
 
 interface OrgCreatorItem {
@@ -204,6 +208,12 @@ export function OrgDetailManager({
   const [playerSearch, setPlayerSearch] = useState('')
   const [assignPlayerId, setAssignPlayerId] = useState('')
   const [assignRole, setAssignRole] = useState('Assaulter')
+  const [assignTenureType, setAssignTenureType] = useState<
+    'permanent' | 'loan' | 'stand_in' | 'trial'
+  >('permanent')
+  const [assignMoveMode, setAssignMoveMode] = useState<
+    'replace' | 'loan_out' | 'benched_secondary'
+  >('replace')
   const [assignSourceUrl, setAssignSourceUrl] = useState('')
   const [assignSummary, setAssignSummary] = useState('')
   const [assignMsg, setAssignMsg] = useState<string | null>(null)
@@ -632,8 +642,14 @@ export function OrgDetailManager({
           toOrgId: org.id,
           toTeamId: addPlayerTeam.id,
           role: assignRole,
+          tenureType: assignTenureType,
+          moveMode: assignMoveMode,
           credibility: 'official',
-          summary: assignSummary || `Signed by ${org.name}`,
+          summary:
+            assignSummary ||
+            (assignMoveMode === 'loan_out'
+              ? `Signed by ${org.name} on loan`
+              : `Signed by ${org.name}`),
           sourceUrl: assignSourceUrl,
           postToTransfers: true,
         }),
@@ -752,18 +768,15 @@ export function OrgDetailManager({
     setRemoving(true)
     setRemoveError(null)
     try {
-      const res = await fetch('/api/players/switch-org', {
+      const res = await fetch('/api/players/tenure/end', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           playerId: removeTarget.id,
-          toOrgId: null,
-          toTeamId: null,
-          role: removeTarget.role,
-          credibility: 'official',
+          orgId: org.id,
           summary:
-            removeSummary || `Released from ${org.name} to Free Agency`,
-          sourceUrl: removeSourceUrl,
+            removeSummary || `Concluded stint with ${org.name}`,
+          sourceUrl: removeSourceUrl || null,
           postToTransfers: true,
         }),
       })
@@ -1284,9 +1297,28 @@ export function OrgDetailManager({
                               </div>
                             )}
                             <div className="min-w-0">
-                              <p className="truncate font-display text-sm font-bold text-[#F4F1FA] hover:text-[#D8B4FE]">
-                                {p.ign}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate font-display text-sm font-bold text-[#F4F1FA] hover:text-[#D8B4FE]">
+                                  {p.ign}
+                                </p>
+                                {p.rosterStatus === 'loaned_out' ? (
+                                  <span className="rounded bg-[#422006] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#FDE68A]">
+                                    Loaned Out{p.playingAtOrgShortCode ? ` → ${p.playingAtOrgShortCode}` : ''}
+                                  </span>
+                                ) : p.rosterStatus === 'benched' || p.status === 'benched' ? (
+                                  <span className="rounded bg-[#2A2146] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#C4B5FD]">
+                                    Benched
+                                  </span>
+                                ) : p.tenureType === 'loan' || p.status === 'loaned' ? (
+                                  <span className="rounded bg-[#123828] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#6EE7B7]">
+                                    On Loan
+                                  </span>
+                                ) : p.tenureType === 'stand_in' ? (
+                                  <span className="rounded bg-[#1A142D] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#C4B5FD]">
+                                    Stand-In
+                                  </span>
+                                ) : null}
+                              </div>
                               <p className="truncate text-[11px] text-[#A79EC2]">
                                 {p.realName || p.nationality || 'Player'} ·{' '}
                                 <span className="font-semibold text-[#C4B5FD]">
@@ -2022,6 +2054,55 @@ export function OrgDetailManager({
                       />
                     )
                   })()}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Move / Contract Mode
+                  </label>
+                  <select
+                    value={assignMoveMode}
+                    onChange={(e) => {
+                      const nextMode = e.target.value as
+                        | 'replace'
+                        | 'loan_out'
+                        | 'benched_secondary'
+                      setAssignMoveMode(nextMode)
+                      if (
+                        nextMode === 'loan_out' &&
+                        assignTenureType !== 'loan' &&
+                        assignTenureType !== 'stand_in'
+                      ) {
+                        setAssignTenureType('loan')
+                      }
+                    }}
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA]"
+                  >
+                    <option value="replace">Standard Signing (Transfer Here)</option>
+                    <option value="loan_out">Loan / Stand-In (Keep Parent Org Contract)</option>
+                    <option value="benched_secondary">Benched on Previous Org + Active Here</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    Contract Type
+                  </label>
+                  <select
+                    value={assignTenureType}
+                    onChange={(e) =>
+                      setAssignTenureType(
+                        e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
+                      )
+                    }
+                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA]"
+                  >
+                    <option value="permanent">Permanent</option>
+                    <option value="loan">Loan</option>
+                    <option value="stand_in">Stand-In</option>
+                    <option value="trial">Trial</option>
+                  </select>
                 </div>
               </div>
 
