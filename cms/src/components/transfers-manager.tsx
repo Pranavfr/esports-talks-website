@@ -576,15 +576,21 @@ export function TransfersManager({
               </label>
               <select
                 value={tenureType}
-                onChange={(e) =>
-                  setTenureType(
-                    e.target.value as
-                      | 'permanent'
-                      | 'loan'
-                      | 'stand_in'
-                      | 'trial'
-                  )
-                }
+                onChange={(e) => {
+                  const nextType = e.target.value as
+                    | 'permanent'
+                    | 'loan'
+                    | 'stand_in'
+                    | 'trial'
+                  setTenureType(nextType)
+                  if (
+                    (nextType === 'loan' || nextType === 'stand_in') &&
+                    moveMode === 'replace' &&
+                    selectedPlayer?.currentOrgId
+                  ) {
+                    setMoveMode('loan_out')
+                  }
+                }}
                 className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="permanent">Permanent Signing</option>

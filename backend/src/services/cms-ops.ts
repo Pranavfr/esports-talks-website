@@ -1106,6 +1106,9 @@ export async function getPlayerFullById(playerId: string) {
       orgShortCode: tnOrg?.shortCode ?? tnTeam?.tag ?? null,
       orgLogoUrl: tnOrg?.logoUrl ?? tnTeam?.logoUrl ?? null,
       orgSlug: tnOrg?.slug ?? null,
+      teamName: tnTeam?.name ?? null,
+      teamTag: tnTeam?.tag ?? null,
+      teamRegion: tnTeam?.region ?? null,
     }
   })
 

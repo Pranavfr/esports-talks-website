@@ -1,12 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeftRight,
+  Building2,
   Cpu,
   ExternalLink,
   History,
+  Lock,
   Pencil,
   Plus,
   ShieldCheck,
@@ -56,12 +59,32 @@ interface PlayerDetail {
   totalElims: number
   matchesPlayed: number
   game: { id: string; name: string; rolesSchema: string[] } | null
-  currentOrg: { id: string; name: string; shortCode: string } | null
+  currentOrg: {
+    id: string
+    name: string
+    shortCode: string
+    slug?: string
+    logoUrl?: string | null
+  } | null
+  currentTeam?: {
+    id: string
+    name: string
+    tag: string
+    region: string
+  } | null
+  isVerified?: boolean
+  createdByEmail?: string | null
+  updatedByEmail?: string | null
   tenures: {
     id: string
     orgId?: string | null
     orgName: string
     orgShortCode?: string | null
+    orgLogoUrl?: string | null
+    orgSlug?: string | null
+    teamName?: string | null
+    teamTag?: string | null
+    teamRegion?: string | null
     role: string
     tenureType: string
     rosterStatus?: string
@@ -69,15 +92,24 @@ interface PlayerDetail {
     leftAt: Date | string | null
     isCurrent: boolean
     sourceUrl: string | null
+    notes?: string | null
   }[]
   activeTenures?: {
     id: string
     orgId?: string | null
     orgName: string
     orgShortCode?: string | null
+    orgLogoUrl?: string | null
+    orgSlug?: string | null
+    teamName?: string | null
+    teamTag?: string | null
+    teamRegion?: string | null
     role: string
     tenureType: string
     rosterStatus?: string
+    joinedAt?: Date | string
+    sourceUrl?: string | null
+    notes?: string | null
   }[]
   tournamentStats: {
     id: string
@@ -475,36 +507,41 @@ export function PlayerDetailManager({
                   {player.game?.name ?? 'Game'}
                 </span>
                 <span className="rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6EE7B7]">
-                  {player.status}
+                  {player.status.replace(/_/g, ' ')}
                 </span>
+                {player.isVerified && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6EE7B7]">
+                    <Lock className="h-3 w-3" />
+                    Verified
+                  </span>
+                )}
               </div>
 
-              <p className="text-xs text-[#A79EC2]">
-                {player.realName ?? '—'} · {player.nationality}
-                {player.dateOfBirth ? ` · Born ${player.dateOfBirth}` : ''} ·{' '}
-                <span className="font-semibold text-[#F4F1FA]">
-                  {player.activeTenures && player.activeTenures.length > 0
-                    ? player.activeTenures
-                        .map(
-                          (tn) =>
-                            `${tn.orgName}${tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''} (${
-                              tn.rosterStatus === 'loaned_out'
-                                ? 'Loaned Out / Parent'
-                                : tn.rosterStatus === 'benched'
-                                  ? 'Benched'
-                                  : tn.tenureType === 'loan'
-                                    ? 'On Loan'
-                                    : tn.tenureType === 'stand_in'
-                                      ? 'Stand-In'
-                                      : 'Active'
-                            })`
-                        )
-                        .join(' · ')
-                    : player.currentOrg
-                      ? `${player.currentOrg.name} [${player.currentOrg.shortCode}]`
-                      : 'Free Agent'}
-                </span>
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A79EC2]">
+                <span>Real Name: <strong className="text-[#E9E4F5]">{player.realName || '—'}</strong></span>
+                <span>·</span>
+                <span>Country: <strong className="text-[#E9E4F5]">{player.nationality}</strong></span>
+                {player.dateOfBirth && (
+                  <>
+                    <span>·</span>
+                    <span>Born: <strong className="text-[#E9E4F5]">{player.dateOfBirth}</strong></span>
+                  </>
+                )}
+                <span>·</span>
+                <span>Stats Mode: <strong className="uppercase text-[#C4B5FD]">{player.statsMode.replace(/_/g, ' ')}</strong></span>
+                {(player.galleryUrls?.length ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>Gallery: <strong className="text-[#E9E4F5]">{player.galleryUrls?.length} photos</strong></span>
+                  </>
+                )}
+                {(player.updatedByEmail || player.createdByEmail) && (
+                  <>
+                    <span>·</span>
+                    <span>Updated by <strong className="font-mono text-[#C4B5FD]">{player.updatedByEmail || player.createdByEmail}</strong></span>
+                  </>
+                )}
+              </div>
 
               {player.bio && (
                 <p className="max-w-2xl text-xs leading-relaxed text-[#C9C1E0]">
@@ -574,8 +611,142 @@ export function PlayerDetailManager({
           </div>
         </div>
 
+        {/* Active Contracts & Organization Affiliation Strip */}
+        <div className="mt-5 space-y-2.5 border-t border-[#3B315E] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+              <Building2 className="h-3.5 w-3.5" />
+              <span>
+                Active Organization &amp; Contract Status (
+                {player.activeTenures && player.activeTenures.length > 0
+                  ? `${player.activeTenures.length} Active`
+                  : player.currentOrg
+                    ? '1 Active'
+                    : 'Free Agent'}
+                )
+              </span>
+            </p>
+            {(player.activeTenures?.length ?? 0) === 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSwitchMsg(null)
+                  setMoveMode('loan_out')
+                  setTenureType('loan')
+                  setSwitchModalOpen(true)
+                }}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+              >
+                <Plus className="h-3 w-3" />
+                <span>Send on Loan / Bench Dual-Org</span>
+              </button>
+            )}
+          </div>
+
+          {player.activeTenures && player.activeTenures.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {player.activeTenures.map((tn) => (
+                <div
+                  key={tn.id}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-3.5"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    {tn.orgLogoUrl ? (
+                      <img
+                        src={tn.orgLogoUrl}
+                        alt={tn.orgName}
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-mono text-xs font-bold text-[#C4B5FD]">
+                        {(tn.orgShortCode || tn.orgName).slice(0, 3).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {tn.orgSlug ? (
+                          <Link
+                            href={`/orgs/${tn.orgSlug}`}
+                            className="truncate font-display text-sm font-bold text-[#F4F1FA] hover:text-[#D8B4FE] hover:underline"
+                          >
+                            {tn.orgName}
+                            {tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''}
+                          </Link>
+                        ) : (
+                          <span className="truncate font-display text-sm font-bold text-[#F4F1FA]">
+                            {tn.orgName}
+                            {tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            tn.rosterStatus === 'loaned_out'
+                              ? 'bg-[#422006] text-[#FDE68A]'
+                              : tn.rosterStatus === 'benched'
+                                ? 'bg-[#2A2146] text-[#C4B5FD]'
+                                : tn.tenureType === 'loan' || tn.tenureType === 'stand_in'
+                                  ? 'bg-[#123828] text-[#6EE7B7]'
+                                  : 'bg-[#6B2CD9]/30 text-[#E9D5FF]'
+                          }`}
+                        >
+                          {tn.rosterStatus === 'loaned_out'
+                            ? 'Loaned Out (Parent Contract)'
+                            : tn.rosterStatus === 'benched'
+                              ? 'Benched (Reserve)'
+                              : tn.tenureType === 'loan'
+                                ? 'Active · On Loan'
+                                : tn.tenureType === 'stand_in'
+                                  ? 'Active · Stand-In'
+                                  : `Active · ${tn.tenureType}`}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#A79EC2]">
+                        Role: <strong className="text-[#E9E4F5]">{tn.role}</strong>
+                        {tn.teamName && ` · Roster: ${tn.teamName}`}
+                        {tn.teamRegion && ` (${tn.teamRegion})`}
+                        {tn.joinedAt &&
+                          ` · Since ${new Date(tn.joinedAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}`}
+                      </p>
+                      {tn.notes && (
+                        <p className="line-clamp-1 text-[11px] text-[#C9C1E0]">
+                          Note: {tn.notes}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {tn.sourceUrl && (
+                    <a
+                      href={tn.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:text-white"
+                    >
+                      Proof <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-[#3B315E] bg-[#0B0816] px-4 py-3 text-xs text-[#A79EC2]">
+              {player.currentOrg ? (
+                <span>
+                  Contracted with <strong className="text-white">{player.currentOrg.name} [{player.currentOrg.shortCode}]</strong>
+                  {player.currentTeam ? ` · Roster: ${player.currentTeam.name} (${player.currentTeam.region})` : ''}
+                </span>
+              ) : (
+                <span>Currently a <strong className="text-white">Free Agent</strong> with no active organization contract. Click <strong className="text-[#C4B5FD]">Switch Org</strong> above to assign an org.</span>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Career Totals KPI Strip */}
-        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-[#3B315E] pt-4 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#3B315E] pt-4 sm:grid-cols-4">
           <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
@@ -678,70 +849,129 @@ export function PlayerDetailManager({
               </p>
             ) : (
               <div className="space-y-2.5 text-xs">
-                {player.tenures.map((tn) => (
-                  <div
-                    key={tn.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold text-[#F4F1FA]">
-                          {tn.orgName}
-                        </p>
-                        <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
-                          {tn.role} · {tn.tenureType}
-                        </span>
+                {player.tenures.map((tn) => {
+                  const startDate = new Date(tn.joinedAt)
+                  const endDate =
+                    tn.isCurrent || !tn.leftAt ? new Date() : new Date(tn.leftAt)
+                  const days = Math.max(
+                    0,
+                    Math.round((endDate.getTime() - startDate.getTime()) / 86400000)
+                  )
+                  const durationLabel =
+                    days >= 365
+                      ? `${Math.floor(days / 365)}y ${Math.floor((days % 365) / 30)}m`
+                      : days >= 30
+                        ? `${Math.floor(days / 30)} mo`
+                        : `${days}d`
+                  return (
+                    <div
+                      key={tn.id}
+                      className="flex items-start justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-3"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        {tn.orgLogoUrl ? (
+                          <img
+                            src={tn.orgLogoUrl}
+                            alt={tn.orgName}
+                            className="mt-0.5 h-8 w-8 shrink-0 rounded-md border border-[#3B315E] bg-[#130F21] object-cover"
+                          />
+                        ) : (
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#3B315E] bg-[#1A142D] font-mono text-[10px] font-bold text-[#C4B5FD]">
+                            {(tn.orgShortCode || tn.orgName).slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {tn.orgSlug ? (
+                              <Link
+                                href={`/orgs/${tn.orgSlug}`}
+                                className="font-bold text-[#F4F1FA] hover:text-[#D8B4FE] hover:underline"
+                              >
+                                {tn.orgName}
+                                {tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''}
+                              </Link>
+                            ) : (
+                              <p className="font-bold text-[#F4F1FA]">
+                                {tn.orgName}
+                                {tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''}
+                              </p>
+                            )}
+                            <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
+                              {tn.role} · {tn.tenureType}
+                            </span>
+                            {tn.isCurrent ? (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                  tn.rosterStatus === 'loaned_out'
+                                    ? 'bg-[#422006] text-[#FDE68A]'
+                                    : tn.rosterStatus === 'benched'
+                                      ? 'bg-[#2A2146] text-[#C4B5FD]'
+                                      : 'bg-[#123828] text-[#6EE7B7]'
+                                }`}
+                              >
+                                {tn.rosterStatus === 'loaned_out'
+                                  ? 'Loaned Out (Parent)'
+                                  : tn.rosterStatus === 'benched'
+                                    ? 'Benched'
+                                    : 'Active'}
+                              </span>
+                            ) : (
+                              <span className="rounded-full border border-[#3B315E] bg-[#130F21] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+                                Former
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-[11px] text-[#A79EC2]">
+                            {startDate.toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}{' '}
+                            –{' '}
+                            {tn.isCurrent
+                              ? 'Present'
+                              : tn.leftAt
+                                ? new Date(tn.leftAt).toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })
+                                : 'Ended'}{' '}
+                            · <span className="font-mono text-[#C4B5FD]">{durationLabel}</span>
+                            {tn.teamName && ` · ${tn.teamName}${tn.teamRegion ? ` (${tn.teamRegion})` : ''}`}
+                          </p>
+                          {tn.notes && (
+                            <p className="mt-1 text-[11px] text-[#C9C1E0]">
+                              {tn.notes}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
                         {tn.isCurrent && (
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                              tn.rosterStatus === 'loaned_out'
-                                ? 'bg-[#422006] text-[#FDE68A]'
-                                : tn.rosterStatus === 'benched'
-                                  ? 'bg-[#2A2146] text-[#C4B5FD]'
-                                  : 'bg-[#123828] text-[#6EE7B7]'
-                            }`}
+                          <button
+                            type="button"
+                            disabled={endingTenureId === tn.id}
+                            onClick={() => onEndActiveTenure(tn.id, tn.orgName)}
+                            className="rounded-md border border-[#5C1D2B] bg-[#3A121B] px-2 py-1 text-[10px] font-bold text-[#FCA5A5] hover:bg-[#5B1A29] disabled:opacity-50"
                           >
-                            {tn.rosterStatus === 'loaned_out'
-                              ? 'Loaned Out (Contracted)'
-                              : tn.rosterStatus === 'benched'
-                                ? 'Benched'
-                                : 'Active'}
-                          </span>
+                            {endingTenureId === tn.id ? '...' : 'End Stint'}
+                          </button>
+                        )}
+                        {tn.sourceUrl && (
+                          <a
+                            href={tn.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:underline"
+                          >
+                            Proof <ExternalLink className="h-3 w-3" />
+                          </a>
                         )}
                       </div>
-                      <p className="mt-1 text-[11px] text-[#A79EC2]">
-                        {new Date(tn.joinedAt).toLocaleDateString('en-IN')} –{' '}
-                        {tn.isCurrent
-                          ? 'Present'
-                          : tn.leftAt
-                            ? new Date(tn.leftAt).toLocaleDateString('en-IN')
-                            : 'Ended'}
-                      </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {tn.isCurrent && (
-                        <button
-                          type="button"
-                          disabled={endingTenureId === tn.id}
-                          onClick={() => onEndActiveTenure(tn.id, tn.orgName)}
-                          className="rounded-md border border-[#5C1D2B] bg-[#3A121B] px-2 py-1 text-[10px] font-bold text-[#FCA5A5] hover:bg-[#5B1A29] disabled:opacity-50"
-                        >
-                          {endingTenureId === tn.id ? '...' : 'End Stint'}
-                        </button>
-                      )}
-                      {tn.sourceUrl && (
-                        <a
-                          href={tn.sourceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:underline"
-                        >
-                          Proof <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </div>
@@ -1174,11 +1404,21 @@ export function PlayerDetailManager({
               </label>
               <select
                 value={tenureType}
-                onChange={(e) =>
-                  setTenureType(
-                    e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
-                  )
-                }
+                onChange={(e) => {
+                  const nextType = e.target.value as
+                    | 'permanent'
+                    | 'loan'
+                    | 'stand_in'
+                    | 'trial'
+                  setTenureType(nextType)
+                  if (
+                    (nextType === 'loan' || nextType === 'stand_in') &&
+                    moveMode === 'replace' &&
+                    ((player.activeTenures?.length ?? 0) > 0 || player.currentOrg)
+                  ) {
+                    setMoveMode('loan_out')
+                  }
+                }}
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="permanent">Permanent</option>
