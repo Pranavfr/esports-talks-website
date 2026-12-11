@@ -4,6 +4,11 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { CodexFieldDef, CodexFieldType } from '@esportstalks/backend'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import {
   CODEX_ICON_LABELS,
   type CodexCategoryItem,
@@ -31,6 +36,8 @@ export function CodexCategoryModal({
   gameName,
   category,
   defaultSortOrder,
+  returnedTask,
+  onResubmitDone,
   onSaved,
 }: {
   open: boolean
@@ -39,6 +46,8 @@ export function CodexCategoryModal({
   gameName: string
   category: CodexCategoryItem | null
   defaultSortOrder: number
+  returnedTask?: ReturnedReviewTask | null
+  onResubmitDone?: () => void
   onSaved: (result: { queued?: boolean; message?: string; category?: CodexCategoryItem }) => void
 }) {
   const [name, setName] = useState(category?.name ?? '')
@@ -81,6 +90,7 @@ export function CodexCategoryModal({
   )
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
 
   function addField() {
     const idx = fields.length + 1
@@ -147,30 +157,48 @@ export function CodexCategoryModal({
         }))
         .filter((f) => f.key && f.label)
 
+      const payloadBody = {
+        id: category?.id,
+        gameId,
+        slug: slug.trim() || undefined,
+        name: name.trim(),
+        singularName: singularName.trim() || 'Item',
+        description: description.trim() || null,
+        iconKey,
+        accentColor,
+        subCategories: subCategoriesText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        variantColumns: variantColsText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        attributeSchema: cleanedFields,
+        sortOrder: Number(sortOrder) || 0,
+        isActive,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: returnedTask.sourceUrl,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setErrorMsg(res.error ?? 'Failed to resubmit category')
+          return
+        }
+        onResubmitDone?.()
+        onClose()
+        return
+      }
+
       const res = await fetch('/api/codex/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: category?.id,
-          gameId,
-          slug: slug.trim() || undefined,
-          name: name.trim(),
-          singularName: singularName.trim() || 'Item',
-          description: description.trim() || null,
-          iconKey,
-          accentColor,
-          subCategories: subCategoriesText
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          variantColumns: variantColsText
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          attributeSchema: cleanedFields,
-          sortOrder: Number(sortOrder) || 0,
-          isActive,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -217,9 +245,11 @@ export function CodexCategoryModal({
           >
             {saving
               ? 'Saving...'
-              : category
-                ? 'Update Category Schema'
-                : 'Create Category'}
+              : returnedTask
+                ? 'Save & Resubmit'
+                : category
+                  ? 'Update Category Schema'
+                  : 'Create Category'}
           </button>
         </>
       }
@@ -229,6 +259,11 @@ export function CodexCategoryModal({
         onSubmit={handleSubmit}
         className="space-y-5"
       >
+        <ReturnedTaskBanner
+          task={returnedTask ?? null}
+          resubmitNote={resubmitNote}
+          onResubmitNoteChange={setResubmitNote}
+        />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { PageGuideBanner } from '@/components/page-guide-banner'
+import { readApiJson } from '@/lib/api-client'
 
 interface NavItemConfig {
   href: string
@@ -270,13 +271,12 @@ export function CmsShell({
     async function loadNotifications() {
       try {
         const res = await fetch('/api/notifications', { cache: 'no-store' })
-        if (!res.ok) return
-        const data = (await res.json()) as {
+        const { ok, data } = await readApiJson<{
           notifications?: CmsNotificationItem[]
           unreadCount?: number
           returnedCount?: number
-        }
-        if (!active) return
+        }>(res)
+        if (!active || !ok || !data) return
         setNotifications(data.notifications ?? [])
         setUnreadCount(data.unreadCount ?? 0)
         setReturnedCount(data.returnedCount ?? 0)
@@ -343,9 +343,10 @@ export function CmsShell({
       setSearching(true)
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(clean)}`)
-        if (!res.ok) return
-        const data = (await res.json()) as { results?: GlobalSearchResult[] }
-        if (!cancelled) {
+        const { ok, data } = await readApiJson<{
+          results?: GlobalSearchResult[]
+        }>(res)
+        if (!cancelled && ok && data) {
           setSearchResults(data.results ?? [])
           setSearchOpen(true)
         }
@@ -368,12 +369,20 @@ export function CmsShell({
     setSyncMsg(null)
     try {
       const res = await fetch('/api/revalidate', { method: 'POST' })
-      const data = (await res.json()) as { triggered?: boolean; reason?: string }
+      const { ok, data, error } = await readApiJson<{
+        triggered?: boolean
+        reason?: string
+        error?: string
+      }>(res, 'Failed to sync cache')
       setSyncMsg(
-        data.triggered
+        ok && data?.triggered
           ? 'Frontend cache refreshed!'
-          : `Saved (${data.reason ?? 'configure FRONTEND_URL'})`
+          : ok
+            ? `Saved (${data?.reason ?? 'configure FRONTEND_URL'})`
+            : (error ?? 'Failed to sync cache')
       )
+    } catch (err) {
+      setSyncMsg(err instanceof Error ? err.message : 'Sync request failed')
     } finally {
       setSyncing(false)
     }
@@ -389,12 +398,12 @@ export function CmsShell({
     setNotifLoading(true)
     try {
       const res = await fetch('/api/notifications', { cache: 'no-store' })
-      if (!res.ok) return
-      const data = (await res.json()) as {
+      const { ok, data } = await readApiJson<{
         notifications?: CmsNotificationItem[]
         unreadCount?: number
         returnedCount?: number
-      }
+      }>(res)
+      if (!ok || !data) return
       setNotifications(data.notifications ?? [])
       setUnreadCount(data.unreadCount ?? 0)
       setReturnedCount(data.returnedCount ?? 0)
@@ -449,15 +458,23 @@ export function CmsShell({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentPassword, newPassword }),
       })
-      const data = (await res.json()) as { error?: string }
-      if (!res.ok) {
-        setPwMsg({ ok: false, text: data.error ?? 'Failed to update password' })
+      const { ok, error } = await readApiJson<{ error?: string }>(
+        res,
+        'Failed to update password'
+      )
+      if (!ok) {
+        setPwMsg({ ok: false, text: error ?? 'Failed to update password' })
         return
       }
       setPwMsg({ ok: true, text: 'Password updated cleanly!' })
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
+    } catch (err) {
+      setPwMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Failed to update password',
+      })
     } finally {
       setPwSaving(false)
     }
@@ -567,6 +584,15 @@ export function CmsShell({
         </div>
 
         <div className="relative z-10 shrink-0 space-y-2 border-t border-[#34206B] pt-3">
+          <a
+            href={siteUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between gap-2 rounded-lg border border-[#34206B] bg-[#1A0B38] px-3 py-1.5 text-[11px] font-semibold text-[#C4B5FD] transition hover:bg-[#34206B] hover:text-white sm:hidden"
+          >
+            <span>View Public Site</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          </a>
           {(requireApproval || returnedCount > 0) && (
             <Link
               href={returnedCount > 0 ? '/activity?tab=returned' : '/activity'}
@@ -619,19 +645,19 @@ export function CmsShell({
       {/* Main Content */}
       <div className="flex min-h-screen flex-col lg:pl-[248px]">
         {/* 64px Dark Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[#3B315E] bg-[#130F21] px-4 sm:px-8">
-          <div className="flex flex-1 items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-[#3B315E] bg-[#130F21] px-3 sm:gap-4 sm:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] hover:bg-[#231B3B] lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] hover:bg-[#231B3B] sm:h-11 sm:w-11 lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
-            <div ref={searchBoxRef} className="relative w-full max-w-md">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <div ref={searchBoxRef} className="relative min-w-0 w-full max-w-md flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2] sm:left-3.5" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -655,8 +681,8 @@ export function CmsShell({
                     router.push(searchResults[0].href)
                   }
                 }}
-                placeholder="Search players, orgs, games, tournaments... (Ctrl+K)"
-                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] pl-10 pr-4 text-sm text-[#F4F1FA] placeholder-[#A79EC2]"
+                placeholder="Search CMS... (Ctrl+K)"
+                className="h-9 w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#A79EC2] sm:h-11 sm:pl-10 sm:pr-4 sm:text-sm"
               />
 
               {searchOpen && searchQuery.trim().length >= 2 && (
@@ -702,7 +728,7 @@ export function CmsShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             {syncMsg && (
               <span className="hidden rounded-md bg-[#123828] px-3 py-1.5 text-xs font-semibold text-[#6EE7B7] md:inline-block">
                 {syncMsg}
@@ -720,7 +746,7 @@ export function CmsShell({
                 }}
                 aria-label="Notifications"
                 title="Notifications & Returned Tasks"
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#231B3B]"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#231B3B] sm:h-11 sm:w-11"
               >
                 <Bell className="h-4 w-4 text-[#C4B5FD]" />
                 {unreadCount > 0 ? (
@@ -728,13 +754,13 @@ export function CmsShell({
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 ) : returnedCount > 0 ? (
-                  <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#F59E0B] sm:right-2 sm:top-2" />
                 ) : null}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 top-13 z-50 w-[340px] sm:w-[390px] overflow-hidden rounded-xl border border-[#4C4075] bg-[#130F21] shadow-2xl">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#3B315E] bg-[#1A142D] px-4 py-3">
+                <div className="fixed inset-x-3 top-[68px] z-50 flex max-h-[calc(100dvh-84px)] flex-col overflow-hidden rounded-xl border border-[#4C4075] bg-[#130F21] shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-13 sm:w-[390px] sm:max-h-[75vh]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] bg-[#1A142D] px-3.5 py-3 sm:px-4">
                     <div>
                       <p className="text-xs font-bold text-[#F4F1FA]">
                         Notifications{' '}
@@ -775,7 +801,7 @@ export function CmsShell({
                     </div>
                   </div>
 
-                  <div className="max-h-80 divide-y divide-[#251E3F] overflow-y-auto">
+                  <div className="min-h-0 flex-1 divide-y divide-[#251E3F] overflow-y-auto sm:max-h-80">
                     {notifLoading && notifications.length === 0 ? (
                       <p className="px-4 py-8 text-center text-xs text-[#A79EC2]">
                         Loading notifications...
@@ -870,9 +896,9 @@ export function CmsShell({
               href={siteUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
+              className="hidden h-11 items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B] sm:inline-flex"
             >
-              <span className="hidden sm:inline">View site</span>
+              <span>View site</span>
               <ExternalLink className="h-4 w-4 text-[#A79EC2]" />
             </a>
 
@@ -882,10 +908,10 @@ export function CmsShell({
               disabled={syncing}
               aria-label="Refresh frontend cache"
               title="Push to Frontend"
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] transition hover:bg-[#231B3B] disabled:opacity-60"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#F4F1FA] transition hover:bg-[#231B3B] disabled:opacity-60 sm:h-11 sm:w-11"
             >
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-              <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#FFC93C]" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FFC93C] sm:right-2.5 sm:top-2.5 sm:h-2.5 sm:w-2.5" />
             </button>
 
             <button
@@ -895,7 +921,7 @@ export function CmsShell({
                 setPasswordModalOpen(true)
               }}
               title={`${email}${role ? ` (${role})` : ''} — Click to change password`}
-              className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#34206B] bg-[#231048] font-display text-sm font-bold text-white transition hover:bg-[#34206B]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#34206B] bg-[#231048] font-display text-xs font-bold text-white transition hover:bg-[#34206B] sm:h-11 sm:w-11 sm:text-sm"
             >
               {initials}
             </button>
@@ -905,15 +931,15 @@ export function CmsShell({
               onClick={handleLogout}
               aria-label="Sign out"
               title="Sign out"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] transition hover:bg-[#3A121B] hover:text-[#FCA5A5]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] transition hover:bg-[#3A121B] hover:text-[#FCA5A5] sm:h-11 sm:w-11"
             >
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8">
-          <div className="mx-auto max-w-[1360px] space-y-6">
+        <main className="flex-1 p-3 sm:p-8">
+          <div className="mx-auto max-w-[1360px] space-y-4 sm:space-y-6">
             <PageGuideBanner
               key={pathname}
               pathname={pathname}

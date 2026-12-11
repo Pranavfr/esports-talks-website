@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Pencil, Trash2 } from 'lucide-react'
@@ -8,6 +8,13 @@ import type { GalleryImageItem } from '@esportstalks/backend'
 import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import {
   TournamentMatchScorer,
   type StandingsOverrideItem,
@@ -256,6 +263,59 @@ export function TournamentDeskManager({
       .join(', ')
   )
   const [metaMsg, setMetaMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['tournament'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      if (typeof p.slug === 'string') setSlugVal(p.slug)
+      if (typeof p.seriesSlug === 'string' || p.seriesSlug === null) {
+        setSeriesSlugVal(typeof p.seriesSlug === 'string' ? p.seriesSlug : '')
+      }
+      if (p.editionYear !== undefined) {
+        setEditionYearVal(p.editionYear === null ? '' : String(p.editionYear))
+      }
+      if (typeof p.name === 'string') setNameVal(p.name)
+      if (typeof p.shortName === 'string') setShortNameVal(p.shortName)
+      if (typeof p.tier === 'string') setTierVal(p.tier)
+      if (typeof p.status === 'string') setStatusVal(p.status)
+      if (typeof p.region === 'string') setRegionVal(p.region)
+      if (typeof p.organizer === 'string') setOrganizerVal(p.organizer)
+      if (typeof p.venue === 'string') setVenueVal(p.venue)
+      if (typeof p.prizePoolInr === 'number') setPrizeInrVal(p.prizePoolInr)
+      if (typeof p.prizePoolUsd === 'number') setPrizeUsdVal(p.prizePoolUsd)
+      if (p.logoUrl !== undefined) {
+        setLogoUrlVal(typeof p.logoUrl === 'string' ? p.logoUrl : '')
+      }
+      if (p.bannerUrl !== undefined) {
+        setBannerUrlVal(typeof p.bannerUrl === 'string' ? p.bannerUrl : '')
+      }
+      if (Array.isArray(p.galleryUrls)) {
+        setGalleryUrlsVal(p.galleryUrls as GalleryImageItem[])
+      }
+      if (p.formatSummary !== undefined) {
+        setFormatSummaryVal(typeof p.formatSummary === 'string' ? p.formatSummary : '')
+      }
+      if (typeof p.isLan === 'boolean') setIsLanVal(p.isLan)
+      if (typeof p.isOfficialCircuit === 'boolean') {
+        setIsOfficialCircuitVal(p.isOfficialCircuit)
+      }
+      if (typeof p.isFeatured === 'boolean') setIsFeaturedVal(p.isFeatured)
+      if (p.sourceUrl !== undefined) {
+        setProofUrl(typeof p.sourceUrl === 'string' ? p.sourceUrl : '')
+      }
+      setReturnedTask(task)
+      setResubmitNote('')
+      setShowDetailsEditor(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
   const [activeTab, setActiveTab] = useState<'teams' | 'matches' | 'mass'>(
     'teams'
   )
@@ -506,47 +566,69 @@ export function TournamentDeskManager({
           placementPoints[String(r)] = pts
         }
       }
+      const payloadBody = {
+        id: desk.tournament.id,
+        gameId: desk.tournament.gameId,
+        slug: slugVal.trim() || undefined,
+        seriesSlug: seriesSlugVal.trim() || null,
+        editionYear: editionYearVal ? Number(editionYearVal) : null,
+        name: nameVal.trim() || desk.tournament.name,
+        shortName: shortNameVal.trim() || desk.tournament.shortName,
+        tier: tierVal,
+        status: statusVal,
+        region: regionVal.trim() || 'IN',
+        organizer: organizerVal.trim() || 'EsportsTalks',
+        venue: venueVal.trim() || 'Online',
+        isLan: isLanVal,
+        isOfficialCircuit: isOfficialCircuitVal,
+        isFeatured: isFeaturedVal,
+        prizePoolInr: Number(prizeInrVal) || 0,
+        prizePoolUsd: Number(prizeUsdVal) || 0,
+        logoUrl: logoUrlVal.trim() || null,
+        bannerUrl: bannerUrlVal.trim() || null,
+        galleryUrls: galleryUrlsVal,
+        formatSummary: formatSummaryVal.trim() || null,
+        startsAt: startsAtVal || null,
+        endsAt: endsAtVal || null,
+        scoringRules: {
+          elimPoints: Number(elimPts) || 0,
+          placementPoints:
+            Object.keys(placementPoints).length > 0
+              ? placementPoints
+              : desk.tournament.scoringRules.placementPoints,
+        },
+        standingsMode: standingsModeVal,
+        pointsTableLayout: pointsTableLayoutVal,
+        pointsTableStageLabel: pointsTableStageLabelVal.trim() || null,
+        pointsTableLastMatchLabel:
+          pointsTableLastMatchLabelVal.trim() || null,
+        sourceUrl: proofUrl.trim() || desk.tournament.sourceUrl,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: payloadBody.sourceUrl ?? null,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setMetaMsg(res.error ?? 'Failed to resubmit tournament update')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setShowDetailsEditor(false)
+        setMetaMsg('Tournament changes revised & resubmitted to Review Queue!')
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/tournaments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: desk.tournament.id,
-          gameId: desk.tournament.gameId,
-          slug: slugVal.trim() || undefined,
-          seriesSlug: seriesSlugVal.trim() || null,
-          editionYear: editionYearVal ? Number(editionYearVal) : null,
-          name: nameVal.trim() || desk.tournament.name,
-          shortName: shortNameVal.trim() || desk.tournament.shortName,
-          tier: tierVal,
-          status: statusVal,
-          region: regionVal.trim() || 'IN',
-          organizer: organizerVal.trim() || 'EsportsTalks',
-          venue: venueVal.trim() || 'Online',
-          isLan: isLanVal,
-          isOfficialCircuit: isOfficialCircuitVal,
-          isFeatured: isFeaturedVal,
-          prizePoolInr: Number(prizeInrVal) || 0,
-          prizePoolUsd: Number(prizeUsdVal) || 0,
-          logoUrl: logoUrlVal.trim() || null,
-          bannerUrl: bannerUrlVal.trim() || null,
-          galleryUrls: galleryUrlsVal,
-          formatSummary: formatSummaryVal.trim() || null,
-          startsAt: startsAtVal || null,
-          endsAt: endsAtVal || null,
-          scoringRules: {
-            elimPoints: Number(elimPts) || 0,
-            placementPoints:
-              Object.keys(placementPoints).length > 0
-                ? placementPoints
-                : desk.tournament.scoringRules.placementPoints,
-          },
-          standingsMode: standingsModeVal,
-          pointsTableLayout: pointsTableLayoutVal,
-          pointsTableStageLabel: pointsTableStageLabelVal.trim() || null,
-          pointsTableLastMatchLabel:
-            pointsTableLastMatchLabelVal.trim() || null,
-          sourceUrl: proofUrl.trim() || desk.tournament.sourceUrl,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -720,6 +802,11 @@ export function TournamentDeskManager({
           }}
           className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
         >
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <div className="flex items-center justify-between border-b border-[#3B315E] pb-3">
             <div>
               <h2 className="font-display text-base font-bold text-[#F4F1FA]">

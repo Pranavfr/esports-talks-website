@@ -17,6 +17,8 @@ import {
   Users,
   Zap,
 } from 'lucide-react'
+import { readApiJson } from '@/lib/api-client'
+import { formatIstDateTime } from '@/lib/date-format'
 
 export interface AlertRuleRow {
   ruleKey: string
@@ -234,14 +236,14 @@ export function AlertsManager({
           actionLabel: actionLabel.trim() || null,
         }),
       })
-      const data = (await res.json()) as {
+      const { ok, data, error } = await readApiJson<{
         error?: string
         campaign?: AlertCampaignRow
-      }
-      if (!res.ok || !data.campaign) {
+      }>(res, 'Failed to dispatch alert')
+      if (!ok || !data?.campaign) {
         setStatusMsg({
           ok: false,
-          text: data.error ?? 'Failed to dispatch alert',
+          text: error ?? 'Failed to dispatch alert',
         })
         return
       }
@@ -259,6 +261,11 @@ export function AlertsManager({
       })
       window.dispatchEvent(new Event('cms-notifications-refresh'))
       router.refresh()
+    } catch (err) {
+      setStatusMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Network error dispatching alert',
+      })
     } finally {
       setSending(false)
     }
@@ -281,11 +288,14 @@ export function AlertsManager({
           ...(configPayload ? { config: configPayload } : {}),
         }),
       })
-      const data = (await res.json()) as { error?: string; rule?: AlertRuleRow }
-      if (!res.ok || !data.rule) {
+      const { ok, data, error } = await readApiJson<{
+        error?: string
+        rule?: AlertRuleRow
+      }>(res, 'Failed to update automation rule')
+      if (!ok || !data?.rule) {
         setStatusMsg({
           ok: false,
-          text: data.error ?? 'Failed to update automation rule',
+          text: error ?? 'Failed to update automation rule',
         })
         return
       }
@@ -295,6 +305,14 @@ export function AlertsManager({
       setStatusMsg({
         ok: true,
         text: `${rule.title} is now ${nextEnabled ? 'ENABLED' : 'PAUSED'}.`,
+      })
+    } catch (err) {
+      setStatusMsg({
+        ok: false,
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Network error updating automation rule',
       })
     } finally {
       setBusyRuleKey(null)
@@ -310,17 +328,25 @@ export function AlertsManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ruleKey }),
       })
-      const data = (await res.json()) as { error?: string; sent?: number }
-      if (!res.ok) {
-        setStatusMsg({ ok: false, text: data.error ?? 'Trigger failed' })
+      const { ok, data, error } = await readApiJson<{
+        error?: string
+        sent?: number
+      }>(res, 'Trigger failed')
+      if (!ok) {
+        setStatusMsg({ ok: false, text: error ?? 'Trigger failed' })
         return
       }
       setStatusMsg({
         ok: true,
-        text: `Automation sweep completed: ${data.sent ?? 0} reminder notification(s) dispatched.`,
+        text: `Automation sweep completed: ${data?.sent ?? 0} reminder notification(s) dispatched.`,
       })
       window.dispatchEvent(new Event('cms-notifications-refresh'))
       router.refresh()
+    } catch (err) {
+      setStatusMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Network error running reminder',
+      })
     } finally {
       setBusyRuleKey(null)
     }
@@ -334,55 +360,84 @@ export function AlertsManager({
     ) {
       return
     }
-    const res = await fetch(`/api/alerts?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    })
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/alerts?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      })
+      const { ok, error } = await readApiJson(res, 'Failed to revoke alert')
+      if (!ok) {
+        setStatusMsg({
+          ok: false,
+          text: error ?? 'Failed to revoke alert',
+        })
+        return
+      }
       setCampaigns((prev) => prev.filter((c) => c.id !== id))
       setStatusMsg({ ok: true, text: 'Alert campaign revoked and deleted.' })
       window.dispatchEvent(new Event('cms-notifications-refresh'))
+    } catch (err) {
+      setStatusMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Network error revoking alert',
+      })
     }
   }
 
   const enabledRulesCount = rules.filter((r) => r.isEnabled).length
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top KPI Bar */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-            Active Team Recipients
-          </p>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-[#F4F1FA]">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3.5 sm:block sm:p-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              Active Team Recipients
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#A79EC2] sm:hidden">
+              {recipients.filter((u) => u.requireApproval || u.role === 'contributor').length}{' '}
+              in Approval Mode
+            </p>
+          </div>
+          <p className="font-display text-xl font-extrabold text-[#F4F1FA] sm:mt-1.5 sm:text-2xl">
             {recipients.length}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 hidden text-[11px] text-[#A79EC2] sm:block">
             {recipients.filter((u) => u.requireApproval || u.role === 'contributor').length}{' '}
             in Approval Mode
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-            Automated Rules Active
-          </p>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-[#6EE7B7]">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3.5 sm:block sm:p-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              Automated Rules Active
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#A79EC2] sm:hidden">
+              Toggle system alerts
+            </p>
+          </div>
+          <p className="font-display text-xl font-extrabold text-[#6EE7B7] sm:mt-1.5 sm:text-2xl">
             {enabledRulesCount} / {rules.length}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 hidden text-[11px] text-[#A79EC2] sm:block">
             Toggle predefined system alerts anytime
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-            Sent Broadcasts &amp; Targeted Alerts
-          </p>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-[#C4B5FD]">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3.5 sm:block sm:p-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              Sent Alerts
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#A79EC2] sm:hidden">
+              Delivered to user bells
+            </p>
+          </div>
+          <p className="font-display text-xl font-extrabold text-[#C4B5FD] sm:mt-1.5 sm:text-2xl">
             {campaigns.length}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 hidden text-[11px] text-[#A79EC2] sm:block">
             Delivered straight to CMS header notification bells
           </p>
         </div>
@@ -401,51 +456,51 @@ export function AlertsManager({
       )}
 
       {/* Sub-Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#3B315E] pb-3">
+      <div className="grid grid-cols-1 gap-2 border-b border-[#3B315E] pb-3 sm:flex sm:flex-wrap sm:items-center">
         <button
           type="button"
           onClick={() => setActiveTab('send')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+          className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition sm:justify-start sm:py-2 ${
             activeTab === 'send'
               ? 'bg-[#6B2CD9] text-white'
               : 'border border-[#3B315E] bg-[#130F21] text-[#C4B5FD] hover:border-[#6B2CD9]'
           }`}
         >
-          <Megaphone className="h-3.5 w-3.5" />
-          Send Custom Alert
+          <Megaphone className="h-3.5 w-3.5 shrink-0" />
+          <span>Send Custom Alert</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('automations')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+          className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition sm:justify-start sm:py-2 ${
             activeTab === 'automations'
               ? 'bg-[#6B2CD9] text-white'
               : 'border border-[#3B315E] bg-[#130F21] text-[#C4B5FD] hover:border-[#6B2CD9]'
           }`}
         >
-          <Zap className="h-3.5 w-3.5" />
-          Predefined Automated Alerts ({enabledRulesCount}/{rules.length})
+          <Zap className="h-3.5 w-3.5 shrink-0" />
+          <span>Automated Alerts ({enabledRulesCount}/{rules.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('history')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+          className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition sm:justify-start sm:py-2 ${
             activeTab === 'history'
               ? 'bg-[#6B2CD9] text-white'
               : 'border border-[#3B315E] bg-[#130F21] text-[#C4B5FD] hover:border-[#6B2CD9]'
           }`}
         >
-          <BellRing className="h-3.5 w-3.5" />
-          Sent Alert History ({campaigns.length})
+          <BellRing className="h-3.5 w-3.5 shrink-0" />
+          <span>Sent History ({campaigns.length})</span>
         </button>
       </div>
 
       {/* TAB 1: SEND CUSTOM ALERT */}
       {activeTab === 'send' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
           <form
             onSubmit={handleSendAlert}
-            className="space-y-5 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 lg:col-span-8"
+            className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:space-y-5 sm:p-5 lg:col-span-8"
           >
             {/* Quick Templates */}
             <div className="space-y-2 border-b border-[#251E3F] pb-4">
@@ -759,7 +814,7 @@ export function AlertsManager({
               return (
                 <div
                   key={rule.ruleKey}
-                  className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+                  className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="max-w-2xl space-y-1">
@@ -785,7 +840,7 @@ export function AlertsManager({
                       </p>
                       <p className="text-[11px] text-[#7E749E]">
                         {rule.lastTriggeredAt
-                          ? `Last triggered: ${new Date(rule.lastTriggeredAt).toLocaleString('en-IN')}`
+                          ? `Last triggered: ${formatIstDateTime(rule.lastTriggeredAt)}`
                           : 'Not triggered yet'}
                         {rule.updatedByEmail
                           ? ` · Updated by ${rule.updatedByEmail}`
@@ -915,7 +970,7 @@ export function AlertsManager({
                       </span>
                       <span>
                         Sent by {camp.senderEmail} on{' '}
-                        {new Date(camp.createdAt).toLocaleString('en-IN')}
+                        {formatIstDateTime(camp.createdAt)}
                       </span>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "hono",
-  "installCommand": "cd .. && npm install"
+  "installCommand": "cd .. && npm install",
+  "buildCommand": "cd .. && npm --workspace=@esportstalks/backend run build"
 }

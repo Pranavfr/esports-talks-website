@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Eye, Search, Trash2, X } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { formatIstDateTime } from '@/lib/date-format'
 
 interface ReviewItem {
   id: string
@@ -138,7 +139,7 @@ function ReviewPreviewContent({
             {item.action}
           </span>
           <span className="text-[11px] text-[#A79EC2]">
-            {new Date(item.createdAt).toLocaleString('en-IN')}
+            {formatIstDateTime(item.createdAt)}
           </span>
         </div>
         <h3 className="mt-2 font-display text-lg font-bold text-[#F4F1FA]">
@@ -528,7 +529,7 @@ export function ReviewsManager({
                     <span className="font-semibold text-[#F4F1FA]">
                       {item.submittedByEmail}
                     </span>{' '}
-                    · {new Date(item.createdAt).toLocaleString('en-IN')}
+                    · {formatIstDateTime(item.createdAt)}
                     {slug ? ` · /news/${slug}` : ''}
                   </p>
                   {item.reviewNote && (

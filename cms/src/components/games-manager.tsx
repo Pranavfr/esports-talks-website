@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Lock, Pencil, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
@@ -9,6 +9,13 @@ import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import {
   GAME_ENGINE_OPTIONS,
   GAME_PLATFORM_OPTIONS,
@@ -105,6 +112,68 @@ export function GamesManager({
   const [savingGame, setSavingGame] = useState(false)
   const [gameMsg, setGameMsg] = useState<string | null>(null)
   const [bannerMsg, setBannerMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['game'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      setEditingGameId(
+        (typeof p.id === 'string' && p.id) || task.entityId || undefined
+      )
+      setName(typeof p.name === 'string' ? p.name : '')
+      setShortName(typeof p.shortName === 'string' ? p.shortName : '')
+      if (typeof p.engineType === 'string') {
+        setEngineType(normalizeGameEngine(p.engineType))
+      }
+      if (typeof p.platformType === 'string') {
+        setPlatformType(normalizeGamePlatform(p.platformType))
+      }
+      setRegionFocus(
+        p.regionFocus === 'GLOBAL' || p.regionFocus === 'BOTH'
+          ? p.regionFocus
+          : 'IN'
+      )
+      setAccentColor(
+        typeof p.accentColor === 'string' ? p.accentColor : '#8B5CF6'
+      )
+      setLogoUrl(typeof p.logoUrl === 'string' ? p.logoUrl : '')
+      setBannerUrl(typeof p.bannerUrl === 'string' ? p.bannerUrl : '')
+      setGalleryUrls(
+        Array.isArray(p.galleryUrls)
+          ? (p.galleryUrls as GalleryImageItem[])
+          : []
+      )
+      setRolesText(
+        Array.isArray(p.rolesSchema)
+          ? (p.rolesSchema as string[]).join(', ')
+          : ''
+      )
+      setMapsText(
+        Array.isArray(p.mapPool) ? (p.mapPool as string[]).join(', ') : ''
+      )
+      if (typeof p.elimPoints === 'number') setElimPoints(p.elimPoints)
+      if (p.placementPoints && typeof p.placementPoints === 'object') {
+        const pairs = Object.entries(
+          p.placementPoints as Record<string, number>
+        )
+          .sort((a, b) => Number(a[0]) - Number(b[0]))
+          .map(([k, v]) => `${k}:${v}`)
+          .join(', ')
+        if (pairs) setPlacementPtsText(pairs)
+      }
+      setReturnedTask(task)
+      setResubmitNote('')
+      setGameMsg(null)
+      setGameModalOpen(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Tier modal & form state
   const [tierModalOpen, setTierModalOpen] = useState(false)
@@ -197,28 +266,50 @@ export function GamesManager({
         }
       }
 
+      const payloadBody = {
+        id: editingGameId,
+        name,
+        shortName,
+        engineType,
+        platformType,
+        regionFocus,
+        accentColor,
+        logoUrl: logoUrl || null,
+        bannerUrl: bannerUrl || null,
+        galleryUrls,
+        rolesSchema,
+        mapPool,
+        elimPoints: Number(elimPoints) || 0,
+        placementPoints:
+          Object.keys(placementPoints).length > 0
+            ? placementPoints
+            : { '1': 10, '2': 6, '3': 5, '4': 4, '5': 3, '6': 2, '7': 1, '8': 1 },
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: returnedTask.sourceUrl,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setGameMsg(res.error ?? 'Failed to resubmit game')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setBannerMsg('Game revised & resubmitted to Review Queue!')
+        setGameModalOpen(false)
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/games', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: editingGameId,
-          name,
-          shortName,
-          engineType,
-          platformType,
-          regionFocus,
-          accentColor,
-          logoUrl: logoUrl || null,
-          bannerUrl: bannerUrl || null,
-          galleryUrls,
-          rolesSchema,
-          mapPool,
-          elimPoints: Number(elimPoints) || 0,
-          placementPoints:
-            Object.keys(placementPoints).length > 0
-              ? placementPoints
-              : { '1': 10, '2': 6, '3': 5, '4': 4, '5': 3, '6': 2, '7': 1, '8': 1 },
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         ok?: boolean
@@ -720,7 +811,11 @@ export function GamesManager({
       {/* Add / Edit Game Modal */}
       <ModalDialog
         open={gameModalOpen}
-        onClose={() => setGameModalOpen(false)}
+        onClose={() => {
+          setGameModalOpen(false)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
+        }}
         title={editingGameId ? 'Edit Game' : 'Add New Game'}
         subtitle="Configure title metadata, role schema, map pool, scoring rules, and R2 icon."
         maxWidth="max-w-xl"
@@ -728,7 +823,11 @@ export function GamesManager({
           <>
             <button
               type="button"
-              onClick={() => setGameModalOpen(false)}
+              onClick={() => {
+                setGameModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -741,14 +840,21 @@ export function GamesManager({
             >
               {savingGame
                 ? 'Saving...'
-                : editingGameId
-                  ? 'Update Game'
-                  : 'Save Game'}
+                : returnedTask
+                  ? 'Save & Resubmit'
+                  : editingGameId
+                    ? 'Update Game'
+                    : 'Save Game'}
             </button>
           </>
         }
       >
         <form id="game-form" onSubmit={submitGame} className="space-y-4">
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <DuplicateWarningBanner
             type="game"
             query={name || shortName}

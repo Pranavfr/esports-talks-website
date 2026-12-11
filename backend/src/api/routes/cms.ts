@@ -99,6 +99,7 @@ import {
   deleteCmsAlertCampaign,
   getAlertsAdminDashboard,
   getMyActivityData,
+  getMyReviewQueueItemById,
   listUserNotifications,
   markUserNotificationsRead,
   resubmitReturnedReviewItem,
@@ -1545,6 +1546,20 @@ cmsApi.get('/activity', async (c) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to load activity'
     return c.json({ error: msg }, 500)
+  }
+})
+
+cmsApi.get('/activity/review-item', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.query('id')
+  if (!id) return c.json({ error: 'id query param required' }, 400)
+  try {
+    const item = await getMyReviewQueueItemById(actor, id)
+    return c.json({ item })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load review item'
+    return c.json({ error: msg }, msg.includes('Permission') ? 403 : 404)
   }
 })
 

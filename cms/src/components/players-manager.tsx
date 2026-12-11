@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Lock, Pencil, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
@@ -10,6 +10,13 @@ import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import {
   SocialIconsRow,
   SocialLinksFields,
@@ -135,6 +142,111 @@ export function PlayersManager({
   const [statsSourceNote, setStatsSourceNote] = useState('')
   const [statsSourceUrl, setStatsSourceUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['player'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      const targetId =
+        (typeof p.id === 'string' && p.id) || task.entityId || undefined
+      const basePlayer = targetId
+        ? players.find((item) => item.id === targetId) ?? null
+        : null
+      const gId =
+        (typeof p.gameId === 'string' && p.gameId) ||
+        basePlayer?.gameId ||
+        games[0]?.id ||
+        ''
+      const g = games.find((x) => x.id === gId)
+      const gRoles = (g?.rolesSchema ?? []).filter(Boolean)
+      const pRole = typeof p.role === 'string' ? p.role : basePlayer?.role ?? ''
+      setEditingPlayer(
+        basePlayer ??
+          (targetId
+            ? {
+                id: targetId,
+                ign: typeof p.ign === 'string' ? p.ign : '',
+                realName: typeof p.realName === 'string' ? p.realName : null,
+                gameId: gId,
+                gameName: g?.shortName ?? '',
+                orgName: null,
+                role: pRole || gRoles[0] || 'Player',
+                status: typeof p.status === 'string' ? p.status : 'active',
+                totalElims: 0,
+                matchesPlayed: 0,
+                baselineElims: 0,
+              }
+            : null)
+      )
+      setGameId(gId)
+      setCurrentOrgId(
+        typeof p.currentOrgId === 'string'
+          ? p.currentOrgId
+          : (basePlayer?.currentOrgId ?? '')
+      )
+      setIgn(typeof p.ign === 'string' ? p.ign : (basePlayer?.ign ?? ''))
+      setRealName(
+        typeof p.realName === 'string' ? p.realName : (basePlayer?.realName ?? '')
+      )
+      setNationality(
+        typeof p.nationality === 'string'
+          ? p.nationality
+          : (basePlayer?.nationality ?? 'India')
+      )
+      setRole(
+        pRole && (gRoles.length === 0 || gRoles.includes(pRole))
+          ? pRole
+          : (gRoles[0] ?? 'Player')
+      )
+      setStatus(
+        typeof p.status === 'string' ? p.status : (basePlayer?.status ?? 'active')
+      )
+      setPhotoUrl(
+        typeof p.photoUrl === 'string' ? p.photoUrl : (basePlayer?.photoUrl ?? '')
+      )
+      setGalleryUrls(
+        Array.isArray(p.galleryUrls)
+          ? (p.galleryUrls as GalleryImageItem[])
+          : (basePlayer?.galleryUrls ?? [])
+      )
+      setSocials(
+        p.socials && typeof p.socials === 'object'
+          ? (p.socials as SocialProfiles)
+          : (basePlayer?.socials ?? {})
+      )
+      setBaselineElims(
+        typeof p.baselineElims === 'number'
+          ? p.baselineElims
+          : (basePlayer?.baselineElims ?? 0)
+      )
+      setBaselineMatches(
+        typeof p.baselineMatches === 'number'
+          ? p.baselineMatches
+          : (basePlayer?.baselineMatches ?? 0)
+      )
+      setStatsSourceNote(
+        typeof p.statsSourceNote === 'string'
+          ? p.statsSourceNote
+          : (basePlayer?.statsSourceNote ?? '')
+      )
+      setStatsSourceUrl(
+        Array.isArray(p.statsSourceUrls)
+          ? (p.statsSourceUrls as string[]).join(', ')
+          : ((basePlayer?.statsSourceUrls ?? []).join(', '))
+      )
+      setReturnedTask(task)
+      setResubmitNote('')
+      setMsg(null)
+      setModalOpen(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [games, players])
 
   function openCreateModal() {
     const g =
@@ -195,40 +307,63 @@ export function PlayersManager({
         .map((s) => s.trim())
         .filter(Boolean)
 
+      const payloadBody = {
+        ...(editingPlayer ? { id: editingPlayer.id } : {}),
+        gameId,
+        currentOrgId: currentOrgId || null,
+        ...(editingPlayer &&
+        editingPlayer.gameId === gameId &&
+        (editingPlayer.currentOrgId ?? '') === currentOrgId
+          ? { currentTeamId: editingPlayer.currentTeamId ?? null }
+          : {}),
+        ign,
+        realName,
+        nationality,
+        dateOfBirth: editingPlayer?.dateOfBirth ?? null,
+        role,
+        status,
+        photoUrl: photoUrl || null,
+        galleryUrls,
+        bio: editingPlayer?.bio ?? null,
+        socials,
+        statsMode:
+          (editingPlayer?.statsMode as
+            | 'hybrid'
+            | 'tracked_only'
+            | 'manual_override'
+            | undefined) ?? 'hybrid',
+        baselineElims,
+        baselineMatches,
+        statsSourceNote: statsSourceNote || null,
+        statsSourceUrls: urls,
+        gearConfig: editingPlayer?.gearConfig ?? {},
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: urls[0] ?? returnedTask.sourceUrl ?? null,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setMsg(res.error ?? 'Failed to resubmit returned task')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setBannerMsg('Player submission revised & resubmitted to Review Queue!')
+        setEditingPlayer(null)
+        setModalOpen(false)
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/players', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(editingPlayer ? { id: editingPlayer.id } : {}),
-          gameId,
-          currentOrgId: currentOrgId || null,
-          ...(editingPlayer &&
-          editingPlayer.gameId === gameId &&
-          (editingPlayer.currentOrgId ?? '') === currentOrgId
-            ? { currentTeamId: editingPlayer.currentTeamId ?? null }
-            : {}),
-          ign,
-          realName,
-          nationality,
-          dateOfBirth: editingPlayer?.dateOfBirth ?? null,
-          role,
-          status,
-          photoUrl: photoUrl || null,
-          galleryUrls,
-          bio: editingPlayer?.bio ?? null,
-          socials,
-          statsMode:
-            (editingPlayer?.statsMode as
-              | 'hybrid'
-              | 'tracked_only'
-              | 'manual_override'
-              | undefined) ?? 'hybrid',
-          baselineElims,
-          baselineMatches,
-          statsSourceNote: statsSourceNote || null,
-          statsSourceUrls: urls,
-          gearConfig: editingPlayer?.gearConfig ?? {},
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -632,6 +767,8 @@ export function PlayersManager({
         onClose={() => {
           setModalOpen(false)
           setEditingPlayer(null)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
         }}
         title={
           editingPlayer
@@ -647,6 +784,8 @@ export function PlayersManager({
               onClick={() => {
                 setModalOpen(false)
                 setEditingPlayer(null)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
               }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
@@ -660,9 +799,11 @@ export function PlayersManager({
             >
               {saving
                 ? 'Saving...'
-                : editingPlayer
-                  ? 'Save Changes'
-                  : 'Create Player'}
+                : returnedTask
+                  ? 'Save & Resubmit'
+                  : editingPlayer
+                    ? 'Save Changes'
+                    : 'Create Player'}
             </button>
           </>
         }
@@ -672,6 +813,11 @@ export function PlayersManager({
           onSubmit={onSubmit}
           className="space-y-4"
         >
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <DuplicateWarningBanner
             type="player"
             query={ign || realName}

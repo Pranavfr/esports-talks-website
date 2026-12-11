@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Plus, Search, Trophy, Award, Crosshair, Trash2 } from 'lucide-react'
@@ -9,6 +9,13 @@ import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import type { DemoTournament, DemoTeam, GalleryImageItem } from '@esportstalks/backend'
 
 interface GameOption {
@@ -104,6 +111,55 @@ export function TournamentsManager({
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [sourceUrl, setSourceUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['tournament'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      if (typeof p.gameId === 'string') setGameId(p.gameId)
+      setName(typeof p.name === 'string' ? p.name : '')
+      setShortName(typeof p.shortName === 'string' ? p.shortName : '')
+      if (typeof p.tier === 'string') setTier(p.tier)
+      if (
+        p.status === 'upcoming' ||
+        p.status === 'live' ||
+        p.status === 'completed'
+      ) {
+        setStatus(p.status)
+      }
+      setSeriesSlug(typeof p.seriesSlug === 'string' ? p.seriesSlug : '')
+      if (typeof p.editionYear === 'number') setEditionYear(p.editionYear)
+      setOrganizer(typeof p.organizer === 'string' ? p.organizer : '')
+      setVenue(typeof p.venue === 'string' ? p.venue : 'Online')
+      if (typeof p.prizePoolInr === 'number') setPrizePoolInr(p.prizePoolInr)
+      if (typeof p.prizePoolUsd === 'number') setPrizePoolUsd(p.prizePoolUsd)
+      setIsLan(Boolean(p.isLan))
+      setIsOfficialCircuit(Boolean(p.isOfficialCircuit))
+      setLogoUrl(typeof p.logoUrl === 'string' ? p.logoUrl : '')
+      setBannerUrl(typeof p.bannerUrl === 'string' ? p.bannerUrl : '')
+      setGalleryUrls(
+        Array.isArray(p.galleryUrls)
+          ? (p.galleryUrls as GalleryImageItem[])
+          : []
+      )
+      setSourceUrl(
+        typeof p.sourceUrl === 'string'
+          ? p.sourceUrl
+          : (task.sourceUrl ?? '')
+      )
+      setReturnedTask(task)
+      setResubmitNote('')
+      setMsg(null)
+      setCreateModalOpen(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Past tournament final placement form
   const scopedTournaments = allowedGameIds
@@ -162,28 +218,54 @@ export function TournamentsManager({
     setCreating(true)
     setMsg(null)
     try {
+      const payloadBody = {
+        ...(typeof returnedTask?.payload?.id === 'string'
+          ? { id: returnedTask.payload.id }
+          : returnedTask?.entityId
+            ? { id: returnedTask.entityId }
+            : {}),
+        gameId,
+        name,
+        shortName,
+        tier,
+        status,
+        seriesSlug: seriesSlug || null,
+        editionYear,
+        organizer,
+        venue,
+        prizePoolInr,
+        prizePoolUsd,
+        isLan,
+        isOfficialCircuit,
+        logoUrl: logoUrl || null,
+        bannerUrl: bannerUrl || null,
+        galleryUrls,
+        sourceUrl,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: sourceUrl || returnedTask.sourceUrl || null,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setMsg(res.error ?? 'Failed to resubmit tournament')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setCreateModalOpen(false)
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/tournaments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          gameId,
-          name,
-          shortName,
-          tier,
-          status,
-          seriesSlug: seriesSlug || null,
-          editionYear,
-          organizer,
-          venue,
-          prizePoolInr,
-          prizePoolUsd,
-          isLan,
-          isOfficialCircuit,
-          logoUrl: logoUrl || null,
-          bannerUrl: bannerUrl || null,
-          galleryUrls,
-          sourceUrl,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -666,7 +748,11 @@ export function TournamentsManager({
       {/* Create Tournament Modal */}
       <ModalDialog
         open={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        onClose={() => {
+          setCreateModalOpen(false)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
+        }}
         title="Create Tournament"
         subtitle="Add Past, Live, or Upcoming tournament with R2 poster and tier."
         maxWidth="max-w-2xl"
@@ -674,7 +760,11 @@ export function TournamentsManager({
           <>
             <button
               type="button"
-              onClick={() => setCreateModalOpen(false)}
+              onClick={() => {
+                setCreateModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -685,7 +775,11 @@ export function TournamentsManager({
               disabled={creating}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
             >
-              {creating ? 'Creating...' : 'Create Tournament'}
+              {creating
+                ? 'Creating...'
+                : returnedTask
+                  ? 'Save & Resubmit'
+                  : 'Create Tournament'}
             </button>
           </>
         }
@@ -695,6 +789,11 @@ export function TournamentsManager({
           onSubmit={onCreateTournament}
           className="space-y-4"
         >
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

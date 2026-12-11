@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeftRight,
@@ -11,6 +11,14 @@ import {
   Upload,
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import { formatIstDate } from '@/lib/date-format'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 
 interface TransferItem {
   id: string
@@ -94,6 +102,62 @@ export function TransfersManager({
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['transfer'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      const pId =
+        (typeof p.playerId === 'string' && p.playerId) || task.entityId || ''
+      if (pId) setSelectedPlayerId(pId)
+      setSelectedOrgId(typeof p.toOrgId === 'string' ? p.toOrgId : '')
+      if (typeof p.role === 'string') setRole(p.role)
+      if (
+        p.tenureType === 'permanent' ||
+        p.tenureType === 'loan' ||
+        p.tenureType === 'stand_in' ||
+        p.tenureType === 'trial'
+      ) {
+        setTenureType(p.tenureType)
+      }
+      if (
+        p.moveMode === 'replace' ||
+        p.moveMode === 'loan_out' ||
+        p.moveMode === 'benched_secondary' ||
+        p.moveMode === 'return_to_parent'
+      ) {
+        setMoveMode(p.moveMode)
+      }
+      if (
+        p.credibility === 'official' ||
+        p.credibility === 'confirmed' ||
+        p.credibility === 'rumor'
+      ) {
+        setCredibility(p.credibility)
+      }
+      if (typeof p.effectiveDate === 'string') setEffectiveDate(p.effectiveDate)
+      setSourceUrl(
+        typeof p.sourceUrl === 'string'
+          ? p.sourceUrl
+          : (task.sourceUrl ?? '')
+      )
+      setSummary(typeof p.summary === 'string' ? p.summary : '')
+      if (typeof p.postToTransfers === 'boolean') {
+        setPostToTransfers(p.postToTransfers)
+      }
+      setReturnedTask(task)
+      setResubmitNote('')
+      setErrorMsg(null)
+      setOpenModal(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   const selectedPlayer = players.find((p) => p.id === selectedPlayerId) ?? null
   const playerGame = selectedPlayer
@@ -175,22 +239,43 @@ export function TransfersManager({
     setSuccessMsg(null)
 
     try {
+      const payloadBody = {
+        playerId: selectedPlayer.id,
+        toOrgId: moveMode === 'return_to_parent' ? null : selectedOrgId || null,
+        toTeamId: moveMode === 'return_to_parent' ? null : matchingOrgTeam?.id ?? null,
+        role: role.trim() || selectedPlayer.role,
+        tenureType,
+        moveMode,
+        credibility,
+        effectiveDate,
+        summary: summary.trim(),
+        sourceUrl: sourceUrl.trim() || null,
+        postToTransfers,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: payloadBody.sourceUrl,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setErrorMsg(res.error ?? 'Failed to resubmit roster move')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setSuccessMsg('Roster move revised & resubmitted to Review Queue!')
+        setOpenModal(false)
+        return
+      }
+
       const res = await fetch('/api/players/switch-org', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          playerId: selectedPlayer.id,
-          toOrgId: moveMode === 'return_to_parent' ? null : selectedOrgId || null,
-          toTeamId: moveMode === 'return_to_parent' ? null : matchingOrgTeam?.id ?? null,
-          role: role.trim() || selectedPlayer.role,
-          tenureType,
-          moveMode,
-          credibility,
-          effectiveDate,
-          summary: summary.trim(),
-          sourceUrl: sourceUrl.trim() || null,
-          postToTransfers,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -351,7 +436,7 @@ export function TransfersManager({
               </div>
               <div className="flex items-center gap-2">
                 <span className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 font-mono text-[11px] text-[#A79EC2]">
-                  {new Date(tr.announcedAt).toLocaleDateString('en-IN')}
+                  {formatIstDate(tr.announcedAt)}
                 </span>
                 {canDelete && (
                   <button
@@ -381,12 +466,21 @@ export function TransfersManager({
       {/* Execute Roster Move Dialog Box */}
       <ModalDialog
         open={openModal}
-        onClose={() => setOpenModal(false)}
+        onClose={() => {
+          setOpenModal(false)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
+        }}
         title="Execute Roster Move"
         subtitle="Search for a player and destination organization, attach official post proof, and add a comment for Rostermania."
         maxWidth="max-w-2xl"
       >
         <form onSubmit={onExecuteMove} className="space-y-5">
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           {/* 1. Search & Select Player */}
           <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

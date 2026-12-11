@@ -25,6 +25,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { DemoArticle } from '@esportstalks/backend'
+import { formatIstShortDate } from '@/lib/date-format'
 
 type StatusTab = 'all' | 'published' | 'draft'
 type PulseTab = 'events' | 'transfers' | 'streams'
@@ -64,14 +65,7 @@ interface LiveStreamSummary {
 }
 
 function formatShortDate(iso: string | null | undefined) {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
+  return formatIstShortDate(iso)
 }
 
 export function DashboardWorkspace({

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Globe2, Lock, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
@@ -11,6 +11,13 @@ import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import {
   SocialIconsRow,
   SocialLinksFields,
@@ -98,6 +105,74 @@ export function OrgsManager({
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [bio, setBio] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['org'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      setName(typeof p.name === 'string' ? p.name : '')
+      setSlug(typeof p.slug === 'string' ? p.slug : '')
+      setShortCode(typeof p.shortCode === 'string' ? p.shortCode : '')
+      setCountry(typeof p.country === 'string' ? p.country : 'India')
+      const rCode = typeof p.region === 'string' ? p.region : 'IN'
+      if (ESPORTS_REGIONS.some((reg) => reg.code === rCode)) {
+        setRegion(rCode)
+        setCustomRegion('')
+      } else {
+        setRegion('__CUSTOM__')
+        setCustomRegion(rCode)
+      }
+      setFoundedYear(
+        p.foundedYear !== null && p.foundedYear !== undefined
+          ? String(p.foundedYear)
+          : ''
+      )
+      setDisbandedYear(
+        p.disbandedYear !== null && p.disbandedYear !== undefined
+          ? String(p.disbandedYear)
+          : ''
+      )
+      setHeadquarters(typeof p.headquarters === 'string' ? p.headquarters : '')
+      setCeo(typeof p.ceo === 'string' ? p.ceo : '')
+      setFoundersText(
+        Array.isArray(p.founders) ? (p.founders as string[]).join(', ') : ''
+      )
+      setSponsorsText(
+        Array.isArray(p.sponsors) ? (p.sponsors as string[]).join(', ') : ''
+      )
+      setAliasesText(
+        Array.isArray(p.aliases) ? (p.aliases as string[]).join(', ') : ''
+      )
+      setSelectedGameIds(
+        Array.isArray(p.gameIds) ? (p.gameIds as string[]) : []
+      )
+      setWebsiteUrl(typeof p.websiteUrl === 'string' ? p.websiteUrl : '')
+      setLogoUrl(typeof p.logoUrl === 'string' ? p.logoUrl : '')
+      setBannerUrl(typeof p.bannerUrl === 'string' ? p.bannerUrl : '')
+      setGalleryUrls(
+        Array.isArray(p.galleryUrls)
+          ? (p.galleryUrls as GalleryImageItem[])
+          : []
+      )
+      setSocials(
+        p.socials && typeof p.socials === 'object'
+          ? (p.socials as SocialProfiles)
+          : {}
+      )
+      setBio(typeof p.bio === 'string' ? p.bio : '')
+      setReturnedTask(task)
+      setResubmitNote('')
+      setMsg(null)
+      setModalOpen(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   const regionCounts = useMemo(() => {
     const map = new Map<string, number>()
@@ -183,30 +258,57 @@ export function OrgsManager({
           ? (customRegion.trim().toUpperCase() || 'GLOBAL')
           : region
 
+      const payloadBody = {
+        ...(typeof returnedTask?.payload?.id === 'string'
+          ? { id: returnedTask.payload.id }
+          : returnedTask?.entityId
+            ? { id: returnedTask.entityId }
+            : {}),
+        name,
+        slug: slug.trim() || undefined,
+        shortCode,
+        country,
+        region: resolvedRegion,
+        foundedYear: foundedYear ? Number(foundedYear) : null,
+        disbandedYear: disbandedYear ? Number(disbandedYear) : null,
+        headquarters: headquarters || null,
+        ceo: ceo || null,
+        founders,
+        sponsors,
+        logoUrl: logoUrl || null,
+        bannerUrl: bannerUrl || null,
+        galleryUrls,
+        websiteUrl,
+        socials,
+        bio,
+        aliases,
+        gameIds: selectedGameIds,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: returnedTask.sourceUrl,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setMsg(res.error ?? 'Failed to resubmit organization')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setBannerMsg('Organization revised & resubmitted to Review Queue!')
+        setModalOpen(false)
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/orgs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          slug: slug.trim() || undefined,
-          shortCode,
-          country,
-          region: resolvedRegion,
-          foundedYear: foundedYear ? Number(foundedYear) : null,
-          disbandedYear: disbandedYear ? Number(disbandedYear) : null,
-          headquarters: headquarters || null,
-          ceo: ceo || null,
-          founders,
-          sponsors,
-          logoUrl: logoUrl || null,
-          bannerUrl: bannerUrl || null,
-          galleryUrls,
-          websiteUrl,
-          socials,
-          bio,
-          aliases,
-          gameIds: selectedGameIds,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -678,7 +780,11 @@ export function OrgsManager({
       {/* Add Organization Modal */}
       <ModalDialog
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
+        }}
         title="Create Organization"
         subtitle="Add an esports organization with R2 logo, aliases, and social channels."
         maxWidth="max-w-xl"
@@ -686,7 +792,11 @@ export function OrgsManager({
           <>
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                setModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -697,12 +807,21 @@ export function OrgsManager({
               disabled={saving}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
             >
-              {saving ? 'Saving...' : 'Save Organization'}
+              {saving
+                ? 'Saving...'
+                : returnedTask
+                  ? 'Save & Resubmit'
+                  : 'Save Organization'}
             </button>
           </>
         }
       >
         <form id="create-org-form" onSubmit={onSubmit} className="space-y-4">
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <DuplicateWarningBanner type="org" query={name || shortCode} />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

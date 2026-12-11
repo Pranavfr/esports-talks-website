@@ -12,6 +12,11 @@ import type {
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import type { CodexCategoryItem, CodexEntryItem } from '@/lib/codex-types'
 
 const RELATION_PRESETS = [
@@ -34,6 +39,8 @@ export function CodexEntryModal({
   initialCategoryId,
   entry,
   duplicateFrom,
+  returnedTask,
+  onResubmitDone,
   onSaved,
 }: {
   open: boolean
@@ -44,6 +51,8 @@ export function CodexEntryModal({
   initialCategoryId: string
   entry: CodexEntryItem | null
   duplicateFrom?: CodexEntryItem | null
+  returnedTask?: ReturnedReviewTask | null
+  onResubmitDone?: () => void
   onSaved: (result: {
     queued?: boolean
     message?: string
@@ -95,6 +104,7 @@ export function CodexEntryModal({
   const [isActive, setIsActive] = useState(src?.isActive ?? true)
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
 
   const activeCategory = useMemo(
     () => categories.find((c) => c.id === categoryId) ?? categories[0] ?? null,
@@ -179,47 +189,65 @@ export function CodexEntryModal({
         }
       }
 
+      const payloadBody = {
+        id: entry?.id,
+        gameId,
+        categoryId,
+        slug: slug.trim() || undefined,
+        name: name.trim(),
+        subCategory: subCategory.trim() || null,
+        rarityOrTier: rarityOrTier.trim() || null,
+        patchVersion: patchVersion.trim() || null,
+        summary: summary.trim() || null,
+        descriptionMarkdown: descriptionMarkdown.trim() || null,
+        imageUrl: imageUrl.trim() || null,
+        galleryUrls,
+        tags: tagsText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        attributes: cleanedAttributes,
+        requirements: requirements
+          .map((r) => ({
+            relation: r.relation.trim(),
+            item: r.item.trim(),
+            detail: r.detail?.trim() || undefined,
+          }))
+          .filter((r) => r.relation && r.item),
+        variants: variants
+          .map((v) => ({
+            label: v.label.trim(),
+            values: v.values ?? {},
+          }))
+          .filter((v) => v.label),
+        extraSpecs: extraSpecs
+          .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
+          .filter((s) => s.label && s.value),
+        sourceUrl: sourceUrl.trim() || null,
+        sortOrder: Number(sortOrder) || 0,
+        isActive,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: sourceUrl.trim() || returnedTask.sourceUrl || null,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setErrorMsg(res.error ?? 'Failed to resubmit codex item')
+          return
+        }
+        onResubmitDone?.()
+        onClose()
+        return
+      }
+
       const res = await fetch('/api/codex/entries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: entry?.id,
-          gameId,
-          categoryId,
-          slug: slug.trim() || undefined,
-          name: name.trim(),
-          subCategory: subCategory.trim() || null,
-          rarityOrTier: rarityOrTier.trim() || null,
-          patchVersion: patchVersion.trim() || null,
-          summary: summary.trim() || null,
-          descriptionMarkdown: descriptionMarkdown.trim() || null,
-          imageUrl: imageUrl.trim() || null,
-          galleryUrls,
-          tags: tagsText
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          attributes: cleanedAttributes,
-          requirements: requirements
-            .map((r) => ({
-              relation: r.relation.trim(),
-              item: r.item.trim(),
-              detail: r.detail?.trim() || undefined,
-            }))
-            .filter((r) => r.relation && r.item),
-          variants: variants
-            .map((v) => ({
-              label: v.label.trim(),
-              values: v.values ?? {},
-            }))
-            .filter((v) => v.label),
-          extraSpecs: extraSpecs
-            .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
-            .filter((s) => s.label && s.value),
-          sourceUrl: sourceUrl.trim() || null,
-          sortOrder: Number(sortOrder) || 0,
-          isActive,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -266,9 +294,11 @@ export function CodexEntryModal({
           >
             {saving
               ? 'Saving...'
-              : entry
-                ? 'Save Changes'
-                : `Create ${activeCategory?.singularName ?? 'Item'}`}
+              : returnedTask
+                ? 'Save & Resubmit'
+                : entry
+                  ? 'Save Changes'
+                  : `Create ${activeCategory?.singularName ?? 'Item'}`}
           </button>
         </>
       }
@@ -278,6 +308,11 @@ export function CodexEntryModal({
         onSubmit={handleSubmit}
         className="space-y-6"
       >
+        <ReturnedTaskBanner
+          task={returnedTask ?? null}
+          resubmitNote={resubmitNote}
+          onResubmitNoteChange={setResubmitNote}
+        />
         {/* Core Identity */}
         <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
           <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">

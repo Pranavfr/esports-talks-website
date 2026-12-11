@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Eye, Search } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { formatIstDateTime } from '@/lib/date-format'
 
 export interface AuditLogRow {
   id: string
@@ -250,7 +251,7 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
               visibleLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-[#1E1734]">
                   <td className="px-4 py-3 font-mono text-[11px] text-[#A79EC2]">
-                    {new Date(log.createdAt).toLocaleString('en-IN')}
+                    {formatIstDateTime(log.createdAt)}
                   </td>
                   <td className="px-4 py-3 font-semibold text-[#F4F1FA]">
                     {log.actorEmail}

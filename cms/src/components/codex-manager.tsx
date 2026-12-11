@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -27,6 +27,11 @@ import { CodexBulkImportModal } from '@/components/codex-bulk-import-modal'
 import { CodexCategoryModal } from '@/components/codex-category-modal'
 import { CodexEntryModal } from '@/components/codex-entry-modal'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 import {
   formatCodexAttrValue,
   getCodexIconComponent,
@@ -104,6 +109,101 @@ export function CodexManager({
   const [applyingPack, setApplyingPack] = useState(false)
 
   const [bulkImportOpen, setBulkImportOpen] = useState(false)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['codex_category', 'codex_entry'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      const targetGameId = typeof p.gameId === 'string' ? p.gameId : ''
+      if (targetGameId && targetGameId !== selectedGameId) {
+        setSelectedGameId(targetGameId)
+        await refreshGameCodex(targetGameId)
+      }
+      if (!active) return
+      setReturnedTask(task)
+      if (task.entityType === 'codex_category') {
+        const catId = (typeof p.id === 'string' && p.id) || task.entityId || ''
+        setEditingCategory({
+          id: catId,
+          gameId: targetGameId || selectedGameId,
+          slug: typeof p.slug === 'string' ? p.slug : '',
+          name: typeof p.name === 'string' ? p.name : '',
+          singularName:
+            typeof p.singularName === 'string' ? p.singularName : 'Item',
+          description: typeof p.description === 'string' ? p.description : null,
+          iconKey: typeof p.iconKey === 'string' ? p.iconKey : 'box',
+          accentColor:
+            typeof p.accentColor === 'string' ? p.accentColor : '#8B5CF6',
+          subCategories: Array.isArray(p.subCategories)
+            ? (p.subCategories as string[])
+            : [],
+          variantColumns: Array.isArray(p.variantColumns)
+            ? (p.variantColumns as string[])
+            : [],
+          attributeSchema: Array.isArray(p.attributeSchema)
+            ? (p.attributeSchema as CodexCategoryItem['attributeSchema'])
+            : [],
+          sortOrder: typeof p.sortOrder === 'number' ? p.sortOrder : 0,
+          isActive: p.isActive !== false,
+        })
+        setCategoryModalOpen(true)
+      } else {
+        const entryId = (typeof p.id === 'string' && p.id) || task.entityId || ''
+        const catId = typeof p.categoryId === 'string' ? p.categoryId : ''
+        setEditingEntry({
+          id: entryId,
+          gameId: targetGameId || selectedGameId,
+          categoryId: catId,
+          slug: typeof p.slug === 'string' ? p.slug : '',
+          name: typeof p.name === 'string' ? p.name : '',
+          subCategory: typeof p.subCategory === 'string' ? p.subCategory : null,
+          rarityOrTier:
+            typeof p.rarityOrTier === 'string' ? p.rarityOrTier : null,
+          patchVersion:
+            typeof p.patchVersion === 'string' ? p.patchVersion : null,
+          summary: typeof p.summary === 'string' ? p.summary : null,
+          descriptionMarkdown:
+            typeof p.descriptionMarkdown === 'string'
+              ? p.descriptionMarkdown
+              : null,
+          imageUrl: typeof p.imageUrl === 'string' ? p.imageUrl : null,
+          galleryUrls: Array.isArray(p.galleryUrls)
+            ? (p.galleryUrls as CodexEntryItem['galleryUrls'])
+            : [],
+          tags: Array.isArray(p.tags) ? (p.tags as string[]) : [],
+          attributes:
+            p.attributes && typeof p.attributes === 'object'
+              ? (p.attributes as Record<string, unknown>)
+              : {},
+          requirements: Array.isArray(p.requirements)
+            ? (p.requirements as CodexEntryItem['requirements'])
+            : [],
+          variants: Array.isArray(p.variants)
+            ? (p.variants as CodexEntryItem['variants'])
+            : [],
+          extraSpecs: Array.isArray(p.extraSpecs)
+            ? (p.extraSpecs as CodexEntryItem['extraSpecs'])
+            : [],
+          sourceUrl:
+            typeof p.sourceUrl === 'string'
+              ? p.sourceUrl
+              : (task.sourceUrl ?? null),
+          sortOrder: typeof p.sortOrder === 'number' ? p.sortOrder : 0,
+          isActive: p.isActive !== false,
+          isVerified: false,
+        })
+        setDuplicateEntry(null)
+        setEntryModalOpen(true)
+      }
+    })()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const selectedGame = useMemo(
     () => games.find((g) => g.id === selectedGameId) ?? games[0] ?? null,
@@ -1158,13 +1258,29 @@ export function CodexManager({
         <>
           {categoryModalOpen && (
             <CodexCategoryModal
-              key={editingCategory?.id ?? 'new-cat'}
+              key={`${editingCategory?.id ?? 'new-cat'}-${returnedTask?.id ?? ''}`}
               open={categoryModalOpen}
-              onClose={() => setCategoryModalOpen(false)}
+              onClose={() => {
+                setCategoryModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               gameId={selectedGame.id}
               gameName={selectedGame.name}
               category={editingCategory}
               defaultSortOrder={categories.length + 1}
+              returnedTask={
+                returnedTask?.entityType === 'codex_category'
+                  ? returnedTask
+                  : null
+              }
+              onResubmitDone={() => {
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+                setBannerMsg(
+                  'Codex category revised & resubmitted to Review Queue!'
+                )
+              }}
               onSaved={(res) => {
                 if (res.queued) {
                   setBannerMsg(
@@ -1183,9 +1299,13 @@ export function CodexManager({
 
           {entryModalOpen && (
             <CodexEntryModal
-              key={editingEntry?.id ?? duplicateEntry?.id ?? 'new-entry'}
+              key={`${editingEntry?.id ?? duplicateEntry?.id ?? 'new-entry'}-${returnedTask?.id ?? ''}`}
               open={entryModalOpen}
-              onClose={() => setEntryModalOpen(false)}
+              onClose={() => {
+                setEntryModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               gameId={selectedGame.id}
               gameName={selectedGame.name}
               categories={categories}
@@ -1196,6 +1316,16 @@ export function CodexManager({
               }
               entry={editingEntry}
               duplicateFrom={duplicateEntry}
+              returnedTask={
+                returnedTask?.entityType === 'codex_entry' ? returnedTask : null
+              }
+              onResubmitDone={() => {
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+                setBannerMsg(
+                  'Codex item revised & resubmitted to Review Queue!'
+                )
+              }}
               onSaved={(res) => {
                 if (res.queued) {
                   setBannerMsg(

@@ -372,6 +372,32 @@ export async function getMyActivityData(actor: AdminActor) {
   }
 }
 
+export async function getMyReviewQueueItemById(actor: AdminActor, id: string) {
+  if (!isDatabaseConfigured()) {
+    throw new Error('Database is not configured')
+  }
+  const db = getDb()
+  const [item] = await db
+    .select()
+    .from(reviewQueue)
+    .where(eq(reviewQueue.id, id))
+    .limit(1)
+
+  if (!item) {
+    throw new Error('Review submission not found')
+  }
+
+  const isOwner =
+    item.submittedByEmail.toLowerCase() === actor.email.toLowerCase() ||
+    (actor.id && item.submittedById === actor.id)
+
+  if (!isOwner && actor.role !== 'super_admin') {
+    throw new Error('Permission denied: you do not own this review submission.')
+  }
+
+  return item
+}
+
 export async function resubmitReturnedReviewItem(
   actor: AdminActor,
   rawInput: unknown

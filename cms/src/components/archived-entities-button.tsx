@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Archive, RotateCcw } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { formatIstDate } from '@/lib/date-format'
 
 interface ArchivedRow {
   id: string
@@ -124,7 +125,7 @@ export function ArchivedEntitiesButton({
                     </p>
                     <p className="text-[11px] text-[#A79EC2]">
                       {item.subtitle} · Archived{' '}
-                      {new Date(item.archivedAt).toLocaleDateString('en-IN')}
+                      {formatIstDate(item.archivedAt)}
                     </p>
                   </div>
                   <button

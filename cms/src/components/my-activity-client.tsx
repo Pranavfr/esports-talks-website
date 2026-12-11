@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
-  ExternalLink,
   Eye,
   RotateCcw,
   Search,
@@ -16,6 +15,9 @@ import {
   XCircle,
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { readApiJson } from '@/lib/api-client'
+import { formatIstDateTime } from '@/lib/date-format'
+import { getReturnedTaskEditHref } from '@/lib/returned-task'
 
 export interface ActivityLogEntry {
   id: string
@@ -103,22 +105,6 @@ function extractTargetHeadline(
   return fallbackId ? `${entityType} (${fallbackId.slice(0, 8)})` : entityType
 }
 
-function getEntityCmsHref(
-  entityType: string,
-  entityId: string | null
-): string | null {
-  if (entityType === 'article') return '/news'
-  if (entityType === 'player') return entityId ? `/players/${entityId}` : '/players'
-  if (entityType === 'org') return entityId ? `/orgs/${entityId}` : '/orgs'
-  if (entityType === 'team') return '/orgs'
-  if (entityType === 'transfer') return entityId ? `/players/${entityId}` : '/transfers'
-  if (entityType === 'creator') return '/creators'
-  if (entityType === 'tournament') return entityId ? `/tournaments/${entityId}` : '/tournaments'
-  if (entityType === 'game') return '/games'
-  if (entityType === 'codex_category' || entityType === 'codex_entry') return '/codex'
-  return null
-}
-
 function isReturnedStatus(status: string): boolean {
   return status === 'returned' || status === 'rejected'
 }
@@ -170,14 +156,6 @@ export function MyActivityClient({
   // Submissions Filters & Inspection
   const [subStatusFilter, setSubStatusFilter] = useState<'all' | 'returned' | 'pending' | 'approved' | 'withdrawn'>('all')
   const [inspectSubmission, setInspectSubmission] = useState<ActivityReviewSubmission | null>(null)
-
-  // Resubmit Modal State
-  const [editingReturned, setEditingReturned] = useState<ActivityReviewSubmission | null>(null)
-  const [editFields, setEditFields] = useState<Record<string, unknown>>({})
-  const [editSourceUrl, setEditSourceUrl] = useState('')
-  const [resubmitNote, setResubmitNote] = useState('')
-  const [showJsonEditor, setShowJsonEditor] = useState(false)
-  const [jsonText, setJsonText] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [feedbackMsg, setFeedbackMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -257,74 +235,6 @@ export function MyActivityClient({
     return submissions.filter((s) => s.status === subStatusFilter)
   }, [submissions, subStatusFilter])
 
-  function openResubmitModal(item: ActivityReviewSubmission) {
-    setEditingReturned(item)
-    setEditFields({ ...(item.payload ?? {}) })
-    setEditSourceUrl(item.sourceUrl ?? '')
-    setResubmitNote('')
-    setShowJsonEditor(false)
-    setJsonText(JSON.stringify(item.payload ?? {}, null, 2))
-    setFeedbackMsg(null)
-  }
-
-  async function handleResubmitSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editingReturned) return
-    setFeedbackMsg(null)
-
-    let payloadToSend: Record<string, unknown> = editFields
-    if (showJsonEditor) {
-      try {
-        const parsed = JSON.parse(jsonText) as unknown
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          setFeedbackMsg({ ok: false, text: 'Payload JSON must be an object.' })
-          return
-        }
-        payloadToSend = parsed as Record<string, unknown>
-      } catch {
-        setFeedbackMsg({ ok: false, text: 'Invalid JSON syntax in payload editor.' })
-        return
-      }
-    }
-
-    setBusyId(editingReturned.id)
-    try {
-      const res = await fetch('/api/activity/resubmit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: editingReturned.id,
-          payload: payloadToSend,
-          sourceUrl: editSourceUrl.trim() || null,
-          resubmitNote: resubmitNote.trim() || null,
-        }),
-      })
-      const data = (await res.json()) as {
-        error?: string
-        item?: ActivityReviewSubmission
-      }
-      if (!res.ok || !data.item) {
-        setFeedbackMsg({
-          ok: false,
-          text: data.error ?? 'Failed to resubmit task',
-        })
-        return
-      }
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === editingReturned.id ? { ...s, ...data.item! } : s))
-      )
-      setEditingReturned(null)
-      setFeedbackMsg({
-        ok: true,
-        text: 'Task updated and resubmitted to the Review Queue!',
-      })
-      window.dispatchEvent(new Event('cms-notifications-refresh'))
-      router.refresh()
-    } finally {
-      setBusyId(null)
-    }
-  }
-
   async function handleWithdraw(id: string) {
     if (!confirm('Withdraw this returned submission from your queue?')) return
     setBusyId(id)
@@ -335,12 +245,12 @@ export function MyActivityClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
       })
-      const data = (await res.json()) as {
+      const { ok, data, error } = await readApiJson<{
         error?: string
         item?: ActivityReviewSubmission
-      }
-      if (!res.ok || !data.item) {
-        setFeedbackMsg({ ok: false, text: data.error ?? 'Failed to withdraw' })
+      }>(res, 'Failed to withdraw')
+      if (!ok || !data?.item) {
+        setFeedbackMsg({ ok: false, text: error ?? 'Failed to withdraw' })
         return
       }
       setSubmissions((prev) =>
@@ -349,27 +259,21 @@ export function MyActivityClient({
       setFeedbackMsg({ ok: true, text: 'Submission withdrawn cleanly.' })
       window.dispatchEvent(new Event('cms-notifications-refresh'))
       router.refresh()
+    } catch (err) {
+      setFeedbackMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Network error withdrawing submission',
+      })
     } finally {
       setBusyId(null)
     }
   }
 
-  const editableScalarEntries = useMemo(() => {
-    return Object.entries(editFields).filter(
-      ([k, v]) =>
-        !PROTECTED_KEYS.has(k) &&
-        (typeof v === 'string' ||
-          typeof v === 'number' ||
-          typeof v === 'boolean' ||
-          v === null)
-    )
-  }, [editFields])
-
   return (
     <div className="space-y-6">
       {/* Urgent Returned Alert Banner */}
       {liveStats.returnedNeedsAttention > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#F59E0B]/60 bg-[#422006]/80 px-5 py-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-[#F59E0B]/60 bg-[#422006]/80 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#FBBF24]" />
             <div>
@@ -380,7 +284,7 @@ export function MyActivityClient({
               </p>
               <p className="mt-0.5 text-xs text-[#FDE68A]">
                 A reviewer returned work submitted under {userEmail}. Check
-                reviewer notes below, fix fields or Proof URLs, and resubmit.
+                reviewer notes below, then open Edit &amp; Resubmit to fix it.
               </p>
             </div>
           </div>
@@ -388,7 +292,7 @@ export function MyActivityClient({
             <button
               type="button"
               onClick={() => setActiveTab('returned')}
-              className="rounded-lg bg-[#D97706] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#B45309]"
+              className="w-full shrink-0 rounded-lg bg-[#D97706] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#B45309] sm:w-auto sm:py-2"
             >
               Review Returned Tasks ({liveStats.returnedNeedsAttention})
             </button>
@@ -529,7 +433,7 @@ export function MyActivityClient({
                 item.payload,
                 item.entityId
               )
-              const targetHref = getEntityCmsHref(item.entityType, item.entityId)
+              const editHref = getReturnedTaskEditHref(item)
               return (
                 <div
                   key={item.id}
@@ -554,34 +458,32 @@ export function MyActivityClient({
                         </h3>
                       </div>
                       <p className="text-xs text-[#A79EC2]">
-                        Submitted {new Date(item.createdAt).toLocaleString('en-IN')}
+                        Submitted {formatIstDateTime(item.createdAt)}
                         {item.reviewedByEmail
                           ? ` · Reviewed by ${item.reviewedByEmail}`
                           : ''}
                         {item.reviewedAt
-                          ? ` on ${new Date(item.reviewedAt).toLocaleString('en-IN')}`
+                          ? ` on ${formatIstDateTime(item.reviewedAt)}`
                           : ''}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openResubmitModal(item)}
+                      <Link
+                        href={editHref}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-3.5 text-xs font-bold text-white transition hover:bg-[#5A22BD]"
                       >
                         <Send className="h-3.5 w-3.5" />
                         Edit &amp; Resubmit
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setInspectSubmission(item)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Inspect
                       </button>
-                      {targetHref && (
-                        <Link
-                          href={targetHref}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Open Section
-                        </Link>
-                      )}
                       <button
                         type="button"
                         disabled={busyId === item.id}
@@ -769,7 +671,7 @@ export function MyActivityClient({
                     return (
                       <tr key={log.id} className="hover:bg-[#1E1734]">
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#A79EC2]">
-                          {new Date(log.createdAt).toLocaleString('en-IN')}
+                          {formatIstDateTime(log.createdAt)}
                         </td>
                         <td className="px-4 py-3">
                           <span className="rounded border border-[#6B2CD9] bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] font-bold text-[#C4B5FD]">
@@ -899,7 +801,7 @@ export function MyActivityClient({
                         </strong>
                       </div>
                       <p className="text-xs text-[#A79EC2]">
-                        {new Date(item.createdAt).toLocaleString('en-IN')}
+                        {formatIstDateTime(item.createdAt)}
                         {item.reviewedByEmail
                           ? ` · Reviewer: ${item.reviewedByEmail}`
                           : ''}
@@ -921,14 +823,13 @@ export function MyActivityClient({
                         Inspect
                       </button>
                       {isRet && (
-                        <button
-                          type="button"
-                          onClick={() => openResubmitModal(item)}
+                        <Link
+                          href={getReturnedTaskEditHref(item)}
                           className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#6B2CD9] px-3 text-xs font-bold text-white hover:bg-[#5A22BD]"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Fix &amp; Resubmit
-                        </button>
+                        </Link>
                       )}
                     </div>
                   </div>
@@ -946,7 +847,7 @@ export function MyActivityClient({
         title={`Activity Details: ${inspectLog?.action ?? ''}`}
         subtitle={
           inspectLog
-            ? `${inspectLog.entityType} · ${new Date(inspectLog.createdAt).toLocaleString('en-IN')}`
+            ? `${inspectLog.entityType} · ${formatIstDateTime(inspectLog.createdAt)}`
             : undefined
         }
         maxWidth="max-w-3xl"
@@ -1077,186 +978,6 @@ export function MyActivityClient({
               {JSON.stringify(inspectSubmission.payload, null, 2)}
             </pre>
           </div>
-        )}
-      </ModalDialog>
-
-      {/* Edit & Resubmit Returned Task Modal */}
-      <ModalDialog
-        open={Boolean(editingReturned)}
-        onClose={() => setEditingReturned(null)}
-        title="Revise & Resubmit Returned Task"
-        subtitle={
-          editingReturned
-            ? `${editingReturned.entityType.replace(/_/g, ' ')} · ${extractTargetHeadline(editingReturned.entityType, editingReturned.payload)}`
-            : undefined
-        }
-        maxWidth="max-w-3xl"
-      >
-        {editingReturned && (
-          <form onSubmit={handleResubmitSubmit} className="space-y-4">
-            <div className="rounded-xl border border-[#F59E0B]/50 bg-[#23160A] p-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#FBBF24]">
-                Reviewer Feedback ({editingReturned.reviewedByEmail ?? 'Reviewer'})
-              </p>
-              <p className="mt-1 text-xs text-[#FEF3C7]">
-                {editingReturned.reviewNote?.trim() ||
-                  'No comment attached — verify fields & proof URL below.'}
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#C4B5FD]">
-                Source / Proof URL
-              </label>
-              <input
-                type="url"
-                value={editSourceUrl}
-                onChange={(e) => setEditSourceUrl(e.target.value)}
-                placeholder="https://liquipedia.net/... or announcement post"
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
-                Submission Fields
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!showJsonEditor) {
-                    setJsonText(JSON.stringify(editFields, null, 2))
-                  }
-                  setShowJsonEditor((v) => !v)
-                }}
-                className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
-              >
-                {showJsonEditor ? 'Switch to Field Inputs' : 'Edit Raw JSON'}
-              </button>
-            </div>
-
-            {showJsonEditor ? (
-              <textarea
-                rows={12}
-                value={jsonText}
-                onChange={(e) => setJsonText(e.target.value)}
-                className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
-              />
-            ) : (
-              <div className="grid max-h-72 grid-cols-1 gap-3 overflow-y-auto rounded-xl border border-[#3B315E] bg-[#0B0816] p-4 sm:grid-cols-2">
-                {editableScalarEntries.length === 0 ? (
-                  <p className="col-span-2 text-xs text-[#A79EC2]">
-                    No simple fields detected — use Raw JSON editor above to edit
-                    nested structures.
-                  </p>
-                ) : (
-                  editableScalarEntries.map(([key, val]) => (
-                    <div
-                      key={key}
-                      className={
-                        typeof val === 'string' && val.length > 80
-                          ? 'sm:col-span-2'
-                          : ''
-                      }
-                    >
-                      <label className="mb-1 block text-[11px] font-semibold text-[#A79EC2]">
-                        {formatFieldLabel(key)}
-                      </label>
-                      {typeof val === 'boolean' ? (
-                        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]">
-                          <input
-                            type="checkbox"
-                            checked={val}
-                            onChange={(e) =>
-                              setEditFields((prev) => ({
-                                ...prev,
-                                [key]: e.target.checked,
-                              }))
-                            }
-                            className="h-4 w-4 accent-[#6B2CD9]"
-                          />
-                          <span>{val ? 'Yes' : 'No'}</span>
-                        </label>
-                      ) : typeof val === 'number' ? (
-                        <input
-                          type="number"
-                          value={val}
-                          onChange={(e) =>
-                            setEditFields((prev) => ({
-                              ...prev,
-                              [key]: Number(e.target.value),
-                            }))
-                          }
-                          className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-                        />
-                      ) : typeof val === 'string' && val.length > 80 ? (
-                        <textarea
-                          rows={3}
-                          value={val}
-                          onChange={(e) =>
-                            setEditFields((prev) => ({
-                              ...prev,
-                              [key]: e.target.value,
-                            }))
-                          }
-                          className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] p-2.5 text-xs text-[#F4F1FA]"
-                        />
-                      ) : (
-                        <input
-                          value={val === null ? '' : String(val)}
-                          onChange={(e) =>
-                            setEditFields((prev) => ({
-                              ...prev,
-                              [key]: e.target.value,
-                            }))
-                          }
-                          className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
-                        />
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#C4B5FD]">
-                Note to Reviewer (Optional)
-              </label>
-              <input
-                value={resubmitNote}
-                onChange={(e) => setResubmitNote(e.target.value)}
-                placeholder="e.g. Updated source proof URL & corrected role."
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-              />
-            </div>
-
-            {feedbackMsg && !feedbackMsg.ok && (
-              <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
-                {feedbackMsg.text}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingReturned(null)}
-                className="h-10 rounded-lg border border-[#3B315E] px-4 text-xs font-semibold text-[#A79EC2]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={busyId === editingReturned.id}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#6B2CD9] px-5 text-xs font-bold text-white hover:bg-[#5A22BD] disabled:opacity-60"
-              >
-                <Send className="h-3.5 w-3.5" />
-                {busyId === editingReturned.id
-                  ? 'Resubmitting...'
-                  : 'Resubmit for Approval'}
-              </button>
-            </div>
-          </form>
         )}
       </ModalDialog>
     </div>

@@ -1,11 +1,18 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { DemoArticle, DemoGame } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 
 export function NewsEditor({
   initialArticles,
@@ -32,6 +39,57 @@ export function NewsEditor({
   const [coverImageUrl, setCoverImageUrl] = useState('')
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['article'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      const targetSlug = typeof p.slug === 'string' ? p.slug : ''
+      const existing =
+        (task.entityId
+          ? articles.find((a) => a.id === task.entityId)
+          : undefined) ||
+        (targetSlug ? articles.find((a) => a.slug === targetSlug) : undefined)
+      setSlug(targetSlug || existing?.slug || '')
+      setTitle(
+        typeof p.title === 'string' ? p.title : (existing?.title ?? '')
+      )
+      setExcerpt(
+        typeof p.excerpt === 'string' ? p.excerpt : (existing?.excerpt ?? '')
+      )
+      setContentMarkdown(
+        typeof p.contentMarkdown === 'string'
+          ? p.contentMarkdown
+          : (existing?.contentMarkdown ?? '')
+      )
+      setCategory(
+        typeof p.category === 'string'
+          ? p.category
+          : (existing?.category ?? 'News')
+      )
+      setGameSlug(
+        typeof p.gameSlug === 'string'
+          ? p.gameSlug
+          : (existing?.gameSlug ?? games[0]?.slug ?? 'bgmi')
+      )
+      setCoverImageUrl(
+        typeof p.coverImageUrl === 'string'
+          ? p.coverImageUrl
+          : (existing?.coverImageUrl ?? '')
+      )
+      setReturnedTask(task)
+      setResubmitNote('')
+      setErrorMsg(null)
+      setModalOpen(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [articles, games])
 
   const categories = useMemo(
     () => Array.from(new Set(articles.map((a) => a.category))).sort(),
@@ -89,6 +147,53 @@ export function NewsEditor({
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '')
+      if (returnedTask) {
+        const res = await fetch('/api/articles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            slug: targetSlug,
+            title,
+            excerpt,
+            contentMarkdown,
+            category,
+            gameSlug,
+            coverImageUrl,
+            status: 'in_review',
+          }),
+        })
+        if (!res.ok) {
+          const d = (await res.json().catch(() => ({}))) as { error?: string }
+          setErrorMsg(d.error ?? 'Failed to save article draft')
+          return
+        }
+        const resub = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: {
+            slug: targetSlug,
+            title,
+            excerpt,
+            contentMarkdown,
+            category,
+            gameSlug,
+            coverImageUrl,
+          },
+          sourceUrl: returnedTask.sourceUrl,
+          resubmitNote,
+        })
+        if (!resub.ok) {
+          setErrorMsg(resub.error ?? 'Failed to resubmit article')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setStatusMsg(`Revised & resubmitted /news/${targetSlug} to Review Queue!`)
+        setModalOpen(false)
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/articles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -317,7 +422,11 @@ export function NewsEditor({
       {/* Article Editor Modal */}
       <ModalDialog
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
+        }}
         title={slug ? `Edit Article: /news/${slug}` : 'Write New Article'}
         subtitle="Markdown body, category, game tag, and Cloudflare R2 cover image."
         maxWidth="max-w-3xl"
@@ -325,7 +434,11 @@ export function NewsEditor({
           <>
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                setModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -336,12 +449,21 @@ export function NewsEditor({
               disabled={saving}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
             >
-              {saving ? 'Publishing...' : 'Publish Article'}
+              {saving
+                ? 'Publishing...'
+                : returnedTask
+                  ? 'Save & Resubmit'
+                  : 'Publish Article'}
             </button>
           </>
         }
       >
         <form id="article-editor-form" onSubmit={onSubmit} className="space-y-4">
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

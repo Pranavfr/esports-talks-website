@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -21,6 +21,13 @@ import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 
 const CREATOR_CATEGORIES = [
   'Content Creator',
@@ -286,6 +293,100 @@ export function OrgDetailManager({
   const [removeSummary, setRemoveSummary] = useState('')
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['org', 'team'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      setReturnedTask(task)
+      setResubmitNote('')
+      if (task.entityType === 'org') {
+        if (typeof p.name === 'string') setOrgName(p.name)
+        if (typeof p.slug === 'string') setOrgSlug(p.slug)
+        if (typeof p.shortCode === 'string') setOrgShortCode(p.shortCode)
+        if (typeof p.country === 'string') setOrgCountry(p.country)
+        if (typeof p.region === 'string') setOrgRegion(p.region)
+        if (p.foundedYear !== undefined) {
+          setOrgFoundedYear(p.foundedYear === null ? '' : String(p.foundedYear))
+        }
+        if (p.disbandedYear !== undefined) {
+          setOrgDisbandedYear(
+            p.disbandedYear === null ? '' : String(p.disbandedYear)
+          )
+        }
+        if (p.headquarters !== undefined) {
+          setOrgHeadquarters(typeof p.headquarters === 'string' ? p.headquarters : '')
+        }
+        if (p.ceo !== undefined) {
+          setOrgCeo(typeof p.ceo === 'string' ? p.ceo : '')
+        }
+        if (Array.isArray(p.founders)) {
+          setOrgFoundersText((p.founders as string[]).join(', '))
+        }
+        if (Array.isArray(p.sponsors)) {
+          setOrgSponsorsText((p.sponsors as string[]).join(', '))
+        }
+        if (typeof p.status === 'string') setOrgStatus(p.status)
+        if (p.logoUrl !== undefined) {
+          setOrgLogoUrl(typeof p.logoUrl === 'string' ? p.logoUrl : '')
+        }
+        if (p.bannerUrl !== undefined) {
+          setOrgBannerUrl(typeof p.bannerUrl === 'string' ? p.bannerUrl : '')
+        }
+        if (Array.isArray(p.galleryUrls)) {
+          setOrgGalleryUrls(p.galleryUrls as GalleryImageItem[])
+        }
+        if (p.websiteUrl !== undefined) {
+          setOrgWebsiteUrl(typeof p.websiteUrl === 'string' ? p.websiteUrl : '')
+        }
+        if (p.bio !== undefined) {
+          setOrgBio(typeof p.bio === 'string' ? p.bio : '')
+        }
+        if (Array.isArray(p.aliases)) {
+          setOrgAliasesText((p.aliases as string[]).join(', '))
+        }
+        if (p.socials && typeof p.socials === 'object') {
+          setOrgSocials(p.socials as SocialProfiles)
+        }
+        setShowOrgEdit(true)
+      } else if (task.entityType === 'team') {
+        const gId = typeof p.gameId === 'string' ? p.gameId : ''
+        const teamId =
+          (typeof p.id === 'string' && p.id) || task.entityId || null
+        const matchedGame = games.find((g) => g.id === gId)
+        const existingTeam = teamId
+          ? org.teams.find((tm) => tm.id === teamId) ?? null
+          : null
+        if (typeof p.name === 'string') setTeamName(p.name)
+        if (typeof p.tag === 'string') setTeamTag(p.tag)
+        if (typeof p.region === 'string') setTeamRegion(p.region)
+        if (existingTeam) {
+          setEditTeamTarget(existingTeam)
+        } else if (teamId) {
+          setEditTeamTarget({
+            id: teamId,
+            gameId: gId,
+            gameName: matchedGame?.shortName ?? 'Game',
+            name: typeof p.name === 'string' ? p.name : org.name,
+            tag: typeof p.tag === 'string' ? p.tag : org.shortCode,
+            region: typeof p.region === 'string' ? p.region : org.region,
+          })
+        } else if (gId) {
+          setEditTeamTarget(null)
+          setSelectedGameIds([gId])
+        }
+        setTeamMsg(null)
+        setAddGameModalOpen(true)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [games, org.name, org.region, org.shortCode, org.teams])
 
   function openAddPlayerModal(team: OrgTeam, defaultMode: 'create' | 'existing' = 'create') {
     const game = games.find((g) => g.id === team.gameId)
@@ -375,31 +476,53 @@ export function OrgDetailManager({
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
+    const payloadBody = {
+      id: org.id,
+      name: orgName,
+      slug: orgSlug.trim() || undefined,
+      shortCode: orgShortCode,
+      country: orgCountry,
+      region: orgRegion,
+      foundedYear: orgFoundedYear ? Number(orgFoundedYear) : null,
+      disbandedYear: orgDisbandedYear ? Number(orgDisbandedYear) : null,
+      headquarters: orgHeadquarters || null,
+      ceo: orgCeo || null,
+      founders,
+      sponsors,
+      status: orgStatus,
+      logoUrl: orgLogoUrl || null,
+      bannerUrl: orgBannerUrl || null,
+      galleryUrls: orgGalleryUrls,
+      websiteUrl: orgWebsiteUrl || null,
+      bio: orgBio || null,
+      aliases,
+      socials: orgSocials,
+    }
+
+    if (returnedTask && returnedTask.entityType === 'org') {
+      const res = await resubmitReturnedTask({
+        id: returnedTask.id,
+        payload: payloadBody,
+        sourceUrl: returnedTask.sourceUrl,
+        resubmitNote,
+      })
+      if (!res.ok) {
+        setOrgSaveMsg(res.error ?? 'Failed to resubmit organization update')
+        return
+      }
+      setReturnedTask(null)
+      setResubmitNote('')
+      clearReturnedReviewQueryParam()
+      setShowOrgEdit(false)
+      setOrgSaveMsg('Organization changes revised & resubmitted to Review Queue!')
+      router.refresh()
+      return
+    }
+
     const res = await fetch('/api/orgs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: org.id,
-        name: orgName,
-        slug: orgSlug.trim() || undefined,
-        shortCode: orgShortCode,
-        country: orgCountry,
-        region: orgRegion,
-        foundedYear: orgFoundedYear ? Number(orgFoundedYear) : null,
-        disbandedYear: orgDisbandedYear ? Number(orgDisbandedYear) : null,
-        headquarters: orgHeadquarters || null,
-        ceo: orgCeo || null,
-        founders,
-        sponsors,
-        status: orgStatus,
-        logoUrl: orgLogoUrl || null,
-        bannerUrl: orgBannerUrl || null,
-        galleryUrls: orgGalleryUrls,
-        websiteUrl: orgWebsiteUrl || null,
-        bio: orgBio || null,
-        aliases,
-        socials: orgSocials,
-      }),
+      body: JSON.stringify(payloadBody),
     })
     const data = (await res.json()) as {
       error?: string
@@ -455,17 +578,38 @@ export function OrgDetailManager({
       setTeamMsg(null)
       setAddingTeam(true)
       try {
+        const teamPayload = {
+          id: editTeamTarget.id,
+          orgId: org.id,
+          gameId: editTeamTarget.gameId,
+          name: teamName,
+          tag: teamTag,
+          region: cleanRegion,
+        }
+        if (returnedTask && returnedTask.entityType === 'team') {
+          const res = await resubmitReturnedTask({
+            id: returnedTask.id,
+            payload: teamPayload,
+            sourceUrl: returnedTask.sourceUrl,
+            resubmitNote,
+          })
+          if (!res.ok) {
+            setTeamMsg(res.error ?? 'Failed to resubmit team division')
+            return
+          }
+          setReturnedTask(null)
+          setResubmitNote('')
+          clearReturnedReviewQueryParam()
+          setAddGameModalOpen(false)
+          setEditTeamTarget(null)
+          setOrgSaveMsg('Division changes revised & resubmitted to Review Queue!')
+          router.refresh()
+          return
+        }
         const res = await fetch('/api/teams', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: editTeamTarget.id,
-            orgId: org.id,
-            gameId: editTeamTarget.gameId,
-            name: teamName,
-            tag: teamTag,
-            region: cleanRegion,
-          }),
+          body: JSON.stringify(teamPayload),
         })
         const data = (await res.json()) as {
           error?: string
@@ -951,6 +1095,13 @@ export function OrgDetailManager({
             onSubmit={onSaveOrgDetails}
             className="mt-4 space-y-4 border-t border-[#231B3B] pt-4"
           >
+            {returnedTask?.entityType === 'org' && (
+              <ReturnedTaskBanner
+                task={returnedTask}
+                resubmitNote={resubmitNote}
+                onResubmitNoteChange={setResubmitNote}
+              />
+            )}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <input
                 required
@@ -1584,16 +1735,25 @@ export function OrgDetailManager({
             >
               {addingTeam
                 ? 'Saving...'
-                : editTeamTarget
-                  ? 'Save Division'
-                  : selectedGameIds.length > 1
-                    ? `Add ${selectedGameIds.length} Divisions (${teamRegion})`
-                    : `Add Game Division (${teamRegion})`}
+                : returnedTask?.entityType === 'team'
+                  ? 'Save & Resubmit'
+                  : editTeamTarget
+                    ? 'Save Division'
+                    : selectedGameIds.length > 1
+                      ? `Add ${selectedGameIds.length} Divisions (${teamRegion})`
+                      : `Add Game Division (${teamRegion})`}
             </button>
           </>
         }
       >
         <form id="add-game-roster-form" onSubmit={onCreateTeam} className="space-y-4">
+          {returnedTask?.entityType === 'team' && (
+            <ReturnedTaskBanner
+              task={returnedTask}
+              resubmitNote={resubmitNote}
+              onResubmitNoteChange={setResubmitNote}
+            />
+          )}
           {!editTeamTarget && (
             <div>
               <div className="mb-2 flex items-center justify-between">

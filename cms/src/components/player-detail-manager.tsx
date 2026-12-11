@@ -23,6 +23,7 @@ import {
   SocialIconsRow,
   SocialLinksFields,
 } from '@/components/social-links-fields'
+import { formatIstShortDate } from '@/lib/date-format'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 
 interface PlayerDetail {
@@ -705,11 +706,7 @@ export function PlayerDetailManager({
                         {tn.teamName && ` · Roster: ${tn.teamName}`}
                         {tn.teamRegion && ` (${tn.teamRegion})`}
                         {tn.joinedAt &&
-                          ` · Since ${new Date(tn.joinedAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}`}
+                          ` · Since ${formatIstShortDate(tn.joinedAt)}`}
                       </p>
                       {tn.notes && (
                         <p className="line-clamp-1 text-[11px] text-[#C9C1E0]">
@@ -922,20 +919,12 @@ export function PlayerDetailManager({
                             )}
                           </div>
                           <p className="mt-1 text-[11px] text-[#A79EC2]">
-                            {startDate.toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}{' '}
+                            {formatIstShortDate(startDate)}{' '}
                             –{' '}
                             {tn.isCurrent
                               ? 'Present'
                               : tn.leftAt
-                                ? new Date(tn.leftAt).toLocaleDateString('en-IN', {
-                                    day: 'numeric',
-                                    month: 'short',
-                                    year: 'numeric',
-                                  })
+                                ? formatIstShortDate(tn.leftAt)
                                 : 'Ended'}{' '}
                             · <span className="font-mono text-[#C4B5FD]">{durationLabel}</span>
                             {tn.teamName && ` · ${tn.teamName}${tn.teamRegion ? ` (${tn.teamRegion})` : ''}`}

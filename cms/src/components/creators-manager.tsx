@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Archive, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
@@ -9,6 +9,13 @@ import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import {
+  clearReturnedReviewQueryParam,
+  fetchReturnedTaskForPage,
+  resubmitReturnedTask,
+  type ReturnedReviewTask,
+} from '@/lib/returned-task'
 
 const CREATOR_CATEGORIES = [
   'Content Creator',
@@ -86,6 +93,59 @@ export function CreatorsManager({
   const [sourceUrl, setSourceUrl] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
+  const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const task = await fetchReturnedTaskForPage(['creator'])
+      if (!active || !task) return
+      const p = task.payload ?? {}
+      setEditingId(
+        (typeof p.id === 'string' && p.id) || task.entityId || null
+      )
+      setName(typeof p.name === 'string' ? p.name : '')
+      setRealName(typeof p.realName === 'string' ? p.realName : '')
+      setOrgId(typeof p.orgId === 'string' ? p.orgId : '')
+      setPrimaryGameId(
+        typeof p.primaryGameId === 'string' ? p.primaryGameId : ''
+      )
+      setCategory(
+        typeof p.category === 'string' ? p.category : 'Content Creator'
+      )
+      setNationality(
+        typeof p.nationality === 'string' ? p.nationality : 'India'
+      )
+      setPhotoUrl(typeof p.photoUrl === 'string' ? p.photoUrl : '')
+      setGalleryUrls(
+        Array.isArray(p.galleryUrls)
+          ? (p.galleryUrls as GalleryImageItem[])
+          : []
+      )
+      setBio(typeof p.bio === 'string' ? p.bio : '')
+      setSocials(
+        p.socials && typeof p.socials === 'object'
+          ? (p.socials as SocialProfiles)
+          : {}
+      )
+      setStatus(
+        p.status === 'former' || p.status === 'hiatus' ? p.status : 'active'
+      )
+      setSourceUrl(
+        typeof p.sourceUrl === 'string'
+          ? p.sourceUrl
+          : (task.sourceUrl ?? '')
+      )
+      setReturnedTask(task)
+      setResubmitNote('')
+      setErrorMsg(null)
+      setModalOpen(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   function openNewModal() {
     setEditingId(null)
@@ -128,24 +188,45 @@ export function CreatorsManager({
     setSaving(true)
     setErrorMsg(null)
     try {
+      const payloadBody = {
+        ...(editingId ? { id: editingId } : {}),
+        orgId: orgId || null,
+        primaryGameId: primaryGameId || null,
+        name,
+        realName: realName || null,
+        category,
+        nationality,
+        photoUrl: photoUrl || null,
+        galleryUrls,
+        bio: bio || null,
+        socials,
+        status,
+        sourceUrl: sourceUrl || null,
+      }
+
+      if (returnedTask) {
+        const res = await resubmitReturnedTask({
+          id: returnedTask.id,
+          payload: payloadBody,
+          sourceUrl: sourceUrl || returnedTask.sourceUrl || null,
+          resubmitNote,
+        })
+        if (!res.ok) {
+          setErrorMsg(res.error ?? 'Failed to resubmit creator')
+          return
+        }
+        setReturnedTask(null)
+        setResubmitNote('')
+        clearReturnedReviewQueryParam()
+        setModalOpen(false)
+        router.refresh()
+        return
+      }
+
       const res = await fetch('/api/creators', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(editingId ? { id: editingId } : {}),
-          orgId: orgId || null,
-          primaryGameId: primaryGameId || null,
-          name,
-          realName: realName || null,
-          category,
-          nationality,
-          photoUrl: photoUrl || null,
-          galleryUrls,
-          bio: bio || null,
-          socials,
-          status,
-          sourceUrl: sourceUrl || null,
-        }),
+        body: JSON.stringify(payloadBody),
       })
       const data = (await res.json()) as {
         error?: string
@@ -363,7 +444,11 @@ export function CreatorsManager({
       {/* Add / Edit Creator Modal */}
       <ModalDialog
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false)
+          setReturnedTask(null)
+          clearReturnedReviewQueryParam()
+        }}
         title={editingId ? `Edit Creator: ${name}` : 'Add Content Creator / Staff'}
         subtitle="Manage creator profile, organization link, R2 photo, and social channels."
         maxWidth="max-w-2xl"
@@ -371,7 +456,11 @@ export function CreatorsManager({
           <>
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                setModalOpen(false)
+                setReturnedTask(null)
+                clearReturnedReviewQueryParam()
+              }}
               className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
@@ -384,14 +473,21 @@ export function CreatorsManager({
             >
               {saving
                 ? 'Saving...'
-                : editingId
-                  ? 'Update Creator'
-                  : 'Save Creator'}
+                : returnedTask
+                  ? 'Save & Resubmit'
+                  : editingId
+                    ? 'Update Creator'
+                    : 'Save Creator'}
             </button>
           </>
         }
       >
         <form id="creator-form" onSubmit={onSubmit} className="space-y-4">
+          <ReturnedTaskBanner
+            task={returnedTask}
+            resubmitNote={resubmitNote}
+            onResubmitNoteChange={setResubmitNote}
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
