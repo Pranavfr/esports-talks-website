@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Pencil, Trash2 } from 'lucide-react'
+import { FileText, Pencil, Rocket, Trash2 } from 'lucide-react'
 import type { GalleryImageItem } from '@esportstalks/backend'
 import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import { SearchableSelect } from '@/components/ui/searchable-select'
+import { readApiJson } from '@/lib/api-client'
 import {
   clearReturnedReviewQueryParam,
   fetchReturnedTaskForPage,
@@ -655,6 +656,38 @@ export function TournamentDeskManager({
     await saveTournamentMetadata('Tournament schedule & settings saved!')
   }
 
+  async function handlePushDraftToSite(
+    targetStatus: 'upcoming' | 'live' | 'completed'
+  ) {
+    setMetaMsg(null)
+    const res = await fetch('/api/tournaments/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: desk.tournament.id,
+        status: targetStatus,
+      }),
+    })
+    const parsed = await readApiJson<{
+      queued?: boolean
+      message?: string
+    }>(res, 'Failed to push tournament live')
+    if (!parsed.ok) {
+      setMetaMsg(parsed.error ?? 'Failed to push tournament live')
+      return
+    }
+    const data = parsed.data ?? {}
+    if (data.queued) {
+      setMetaMsg(data.message ?? 'Publish request submitted to Review Queue!')
+      return
+    }
+    setStatusVal(targetStatus)
+    setMetaMsg(
+      `Tournament pushed live to the public site as ${targetStatus.toUpperCase()}!`
+    )
+    router.refresh()
+  }
+
   async function handleToggleLock() {
     const res = await fetch('/api/tournaments/lock', {
       method: 'POST',
@@ -680,6 +713,35 @@ export function TournamentDeskManager({
 
   return (
     <div className="space-y-6">
+      {statusVal === 'draft' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+          <div className="flex items-center gap-2.5 text-xs text-amber-200">
+            <FileText className="h-4 w-4 shrink-0 text-amber-300" />
+            <span>
+              <strong>Draft Mode:</strong> This tournament is hidden from the
+              public website while you add teams, rosters, and matches.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handlePushDraftToSite('upcoming')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-bold text-white transition hover:bg-emerald-500"
+            >
+              <Rocket className="h-3.5 w-3.5" />
+              <span>Push as Upcoming</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handlePushDraftToSite('live')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-400/50 bg-[#130F21] px-3.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+            >
+              <span>Push Live Now</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Quick Status, Tier & Lock Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 text-xs">
         <div className="flex flex-wrap items-center gap-3">
@@ -699,6 +761,7 @@ export function TournamentDeskManager({
             onChange={(e) => setStatusVal(e.target.value)}
             className="h-11 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
           >
+            <option value="draft">Draft (Hidden from Site)</option>
             <option value="upcoming">Upcoming</option>
             <option value="live">Live</option>
             <option value="completed">Past (Completed)</option>

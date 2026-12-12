@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation'
 import {
   getEffectivePermissions,
-  getPublishedArticles,
   getTeamActivitySummary,
   hasPermission,
+  listArticlesAll,
   listCreatorsAll,
   listGamesAll,
   listLiveStreamsAdmin,
@@ -36,7 +36,7 @@ export default async function CmsDashboardPage() {
     liveStreams,
     activity,
   ] = await Promise.all([
-    getPublishedArticles(),
+    listArticlesAll(),
     listTournamentsFull(),
     listGamesAll(),
     listOrgsWithDetails(),
@@ -50,7 +50,7 @@ export default async function CmsDashboardPage() {
 
   const sortedTournaments = [...tournaments].sort((a, b) => {
     const rank = (s: string) =>
-      s === 'live' ? 0 : s === 'upcoming' ? 1 : 2
+      s === 'live' ? 0 : s === 'upcoming' ? 1 : s === 'draft' ? 2 : 3
     return rank(a.status) - rank(b.status)
   })
 

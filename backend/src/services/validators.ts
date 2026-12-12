@@ -315,7 +315,7 @@ export const createTournamentSchema = z
     name: z.string().trim().min(3, 'Tournament name is required').max(160),
     shortName: z.string().trim().min(2, 'Short name is required').max(40),
     tier: z.string().trim().min(1, 'Tier is required'),
-    status: z.enum(['upcoming', 'live', 'completed']),
+    status: z.enum(['draft', 'upcoming', 'live', 'completed']),
     region: z.string().trim().min(2).max(30).default('IN'),
     organizer: z.string().trim().min(2, 'Organizer is required').max(120),
     venue: z.string().trim().max(120).default('Online'),
@@ -594,6 +594,15 @@ export const concludeTournamentSchema = z.object({
   tournamentId: z.string().uuid(),
   stageId: z.string().uuid().nullable().optional(),
   sourceUrl: optionalUrlSchema,
+})
+
+export const publishArticleDraftSchema = z.object({
+  id: z.string().uuid(),
+})
+
+export const publishTournamentDraftSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['upcoming', 'live', 'completed']).default('upcoming'),
 })
 
 export const seriesMatchSaveSchema = z.object({

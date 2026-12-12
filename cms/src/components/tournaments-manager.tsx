@@ -3,7 +3,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, Trophy, Award, Crosshair, Trash2 } from 'lucide-react'
+import {
+  Plus,
+  Search,
+  Trophy,
+  Award,
+  Crosshair,
+  Trash2,
+  Rocket,
+  FileText,
+} from 'lucide-react'
+import { readApiJson } from '@/lib/api-client'
 import { MatchEntryEditor } from './match-entry-editor'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
@@ -84,7 +94,16 @@ export function TournamentsManager({
   const [statusFilter, setStatusFilter] = useState('all')
   const [yearFilter, setYearFilter] = useState('all')
   const [createModalOpen, setCreateModalOpen] = useState(false)
-  const [creating, setCreating] = useState(false)
+  const [creatingMode, setCreatingMode] = useState<'draft' | 'publish' | null>(null)
+  const creating = creatingMode !== null
+  const [publishingId, setPublishingId] = useState<string | null>(null)
+  const [publishTargetMap, setPublishTargetMap] = useState<
+    Record<string, 'upcoming' | 'live' | 'completed'>
+  >({})
+  const [listNotice, setListNotice] = useState<{
+    ok: boolean
+    text: string
+  } | null>(null)
 
   const editableGames = allowedGameIds
     ? games.filter((g) => allowedGameIds.includes(g.id))
@@ -96,9 +115,9 @@ export function TournamentsManager({
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
   const [tier, setTier] = useState(tiers[0]?.name ?? 'S-Tier')
-  const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>(
-    'completed'
-  )
+  const [status, setStatus] = useState<
+    'draft' | 'upcoming' | 'live' | 'completed'
+  >('completed')
   const [seriesSlug, setSeriesSlug] = useState('')
   const [editionYear, setEditionYear] = useState(2026)
   const [organizer, setOrganizer] = useState('')
@@ -126,6 +145,7 @@ export function TournamentsManager({
       setShortName(typeof p.shortName === 'string' ? p.shortName : '')
       if (typeof p.tier === 'string') setTier(p.tier)
       if (
+        p.status === 'draft' ||
         p.status === 'upcoming' ||
         p.status === 'live' ||
         p.status === 'completed'
@@ -180,6 +200,20 @@ export function TournamentsManager({
   const [plSourceUrl, setPlSourceUrl] = useState('')
   const [plMsg, setPlMsg] = useState<string | null>(null)
 
+  const statusCounts = useMemo(() => {
+    let draft = 0
+    let live = 0
+    let upcoming = 0
+    let completed = 0
+    for (const t of tournaments) {
+      if (t.status === 'draft') draft += 1
+      else if (t.status === 'live') live += 1
+      else if (t.status === 'upcoming') upcoming += 1
+      else completed += 1
+    }
+    return { total: tournaments.length, draft, live, upcoming, completed }
+  }, [tournaments])
+
   const editionYears = useMemo(() => {
     const set = new Set<number>()
     for (const t of tournaments) {
@@ -214,10 +248,29 @@ export function TournamentsManager({
     statusFilter !== 'all' ||
     yearFilter !== 'all'
 
-  async function onCreateTournament(e: React.FormEvent) {
-    e.preventDefault()
-    setCreating(true)
+  async function submitTournament(targetStatus?: 'draft') {
+    const effectiveStatus = targetStatus ?? status
+    const isDraft = effectiveStatus === 'draft'
+    const cleanName = name.trim()
+    if (cleanName.length < 3) {
+      setMsg('Tournament name must be at least 3 characters.')
+      return
+    }
+    const cleanShort =
+      shortName.trim() || (isDraft ? cleanName.slice(0, 32).trim() : '')
+    if (cleanShort.length < 2) {
+      setMsg('Short name must be at least 2 characters.')
+      return
+    }
+    const cleanOrganizer = organizer.trim() || (isDraft ? 'TBD' : '')
+    if (cleanOrganizer.length < 2) {
+      setMsg('Organizer is required.')
+      return
+    }
+
+    setCreatingMode(isDraft ? 'draft' : 'publish')
     setMsg(null)
+    setListNotice(null)
     try {
       const payloadBody = {
         ...(typeof returnedTask?.payload?.id === 'string'
@@ -226,14 +279,14 @@ export function TournamentsManager({
             ? { id: returnedTask.entityId }
             : {}),
         gameId,
-        name,
-        shortName,
+        name: cleanName,
+        shortName: cleanShort,
         tier,
-        status,
+        status: effectiveStatus,
         seriesSlug: seriesSlug || null,
         editionYear,
-        organizer,
-        venue,
+        organizer: cleanOrganizer,
+        venue: venue.trim() || 'Online',
         prizePoolInr,
         prizePoolUsd,
         isLan,
@@ -268,16 +321,16 @@ export function TournamentsManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadBody),
       })
-      const data = (await res.json()) as {
-        error?: string
+      const parsed = await readApiJson<{
         queued?: boolean
         message?: string
         tournament?: TournamentSummary
-      }
-      if (!res.ok) {
-        setMsg(data.error ?? 'Failed to save tournament')
+      }>(res, 'Failed to save tournament')
+      if (!parsed.ok) {
+        setMsg(parsed.error ?? 'Failed to save tournament')
         return
       }
+      const data = parsed.data ?? {}
       if (data.queued) {
         setMsg(
           data.message ??
@@ -298,6 +351,13 @@ export function TournamentsManager({
         },
         ...prev,
       ])
+      setListNotice({
+        ok: true,
+        text:
+          effectiveStatus === 'draft'
+            ? `Saved "${cleanName}" as Draft (hidden from public site).`
+            : `Created "${cleanName}" (${effectiveStatus}).`,
+      })
       setName('')
       setShortName('')
       setLogoUrl('')
@@ -307,7 +367,61 @@ export function TournamentsManager({
       setCreateModalOpen(false)
       router.refresh()
     } finally {
-      setCreating(false)
+      setCreatingMode(null)
+    }
+  }
+
+  async function onCreateTournament(e: React.FormEvent) {
+    e.preventDefault()
+    await submitTournament()
+  }
+
+  async function handlePublishTournamentDraft(
+    t: TournamentSummary,
+    targetStatus: 'upcoming' | 'live' | 'completed'
+  ) {
+    setPublishingId(t.id)
+    setListNotice(null)
+    try {
+      const res = await fetch('/api/tournaments/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: t.id, status: targetStatus }),
+      })
+      const parsed = await readApiJson<{
+        queued?: boolean
+        message?: string
+        tournament?: TournamentSummary
+      }>(res, `Failed to push "${t.name}" to the site.`)
+      if (!parsed.ok) {
+        setListNotice({
+          ok: false,
+          text: parsed.error ?? `Failed to push "${t.name}" to the site.`,
+        })
+        return
+      }
+      const data = parsed.data ?? {}
+      if (data.queued) {
+        setListNotice({
+          ok: true,
+          text:
+            data.message ??
+            `Submitted "${t.name}" publish request to Review Queue!`,
+        })
+        return
+      }
+      setTournaments((prev) =>
+        prev.map((row) =>
+          row.id === t.id ? { ...row, status: targetStatus } : row
+        )
+      )
+      setListNotice({
+        ok: true,
+        text: `Pushed "${t.name}" directly to the public site as ${targetStatus.toUpperCase()}!`,
+      })
+      router.refresh()
+    } finally {
+      setPublishingId(null)
     }
   }
 
@@ -465,9 +579,10 @@ export function TournamentsManager({
                 className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Statuses</option>
-                <option value="live">Live</option>
-                <option value="upcoming">Upcoming</option>
-                <option value="completed">Completed</option>
+                <option value="draft">Drafts ({statusCounts.draft})</option>
+                <option value="live">Live ({statusCounts.live})</option>
+                <option value="upcoming">Upcoming ({statusCounts.upcoming})</option>
+                <option value="completed">Completed ({statusCounts.completed})</option>
               </select>
 
               {editionYears.length > 0 && (
@@ -507,6 +622,57 @@ export function TournamentsManager({
             </span>
           </div>
 
+          {/* Quick Status / Draft Filter Pills */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { key: 'all', label: 'All Events', count: statusCounts.total },
+                  { key: 'draft', label: 'Drafts', count: statusCounts.draft },
+                  { key: 'live', label: 'Live', count: statusCounts.live },
+                  { key: 'upcoming', label: 'Upcoming', count: statusCounts.upcoming },
+                  { key: 'completed', label: 'Completed', count: statusCounts.completed },
+                ] as const
+              ).map((pill) => {
+                const active = statusFilter === pill.key
+                return (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => setStatusFilter(pill.key)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? pill.key === 'draft'
+                          ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                          : 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
+                        : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:border-[#6B2CD9] hover:text-white'
+                    }`}
+                  >
+                    <span>{pill.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                        active ? 'bg-black/25 text-white' : 'bg-[#1A142D] text-[#C4B5FD]'
+                      }`}
+                    >
+                      {pill.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {listNotice && (
+              <span
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  listNotice.ok
+                    ? 'bg-[#123828] text-[#6EE7B7]'
+                    : 'bg-[#3A121B] text-[#FCA5A5]'
+                }`}
+              >
+                {listNotice.text}
+              </span>
+            )}
+          </div>
+
           {filteredTournaments.length === 0 ? (
             <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-xs text-[#A79EC2]">
               No tournaments match the selected filters.
@@ -532,14 +698,16 @@ export function TournamentsManager({
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                        t.status === 'live'
-                          ? 'bg-[#FFC93C] text-[#231048]'
-                          : t.status === 'completed'
-                            ? 'bg-[#123828] text-[#6EE7B7]'
-                            : 'bg-[#1A142D] text-[#A79EC2]'
+                        t.status === 'draft'
+                          ? 'border border-amber-500/40 bg-amber-500/15 text-amber-300'
+                          : t.status === 'live'
+                            ? 'bg-[#FFC93C] text-[#231048]'
+                            : t.status === 'completed'
+                              ? 'bg-[#123828] text-[#6EE7B7]'
+                              : 'bg-[#1A142D] text-[#A79EC2]'
                       }`}
                     >
-                      {t.status}
+                      {t.status === 'draft' ? 'Draft · Hidden' : t.status}
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
@@ -564,6 +732,45 @@ export function TournamentsManager({
                     </div>
                   </div>
                 </Link>
+
+                {t.status === 'draft' && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
+                    <select
+                      aria-label={`Publish status for ${t.name}`}
+                      value={publishTargetMap[t.id] ?? 'upcoming'}
+                      onChange={(e) =>
+                        setPublishTargetMap((prev) => ({
+                          ...prev,
+                          [t.id]: e.target.value as
+                            | 'upcoming'
+                            | 'live'
+                            | 'completed',
+                        }))
+                      }
+                      className="h-8 rounded-md border border-amber-500/40 bg-[#0B0816] px-2 text-[11px] font-semibold text-[#F4F1FA]"
+                    >
+                      <option value="upcoming">Publish as Upcoming</option>
+                      <option value="live">Publish as Live</option>
+                      <option value="completed">Publish as Completed</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={publishingId === t.id}
+                      onClick={() =>
+                        void handlePublishTournamentDraft(
+                          t,
+                          publishTargetMap[t.id] ?? 'upcoming'
+                        )
+                      }
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md bg-emerald-600 px-3 text-[11px] font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
+                    >
+                      <Rocket className="h-3 w-3" />
+                      <span>
+                        {publishingId === t.id ? 'Pushing...' : 'Push to Site'}
+                      </span>
+                    </button>
+                  </div>
+                )}
 
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E] pt-3.5 text-xs">
                   <span className="font-mono font-semibold text-[#C4B5FD]">
@@ -779,13 +986,26 @@ export function TournamentsManager({
             >
               Cancel
             </button>
+            {!returnedTask && (
+              <button
+                type="button"
+                disabled={creating}
+                onClick={() => void submitTournament('draft')}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/15 px-4 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-60"
+              >
+                <FileText className="h-4 w-4" />
+                <span>
+                  {creatingMode === 'draft' ? 'Saving Draft...' : 'Save as Draft'}
+                </span>
+              </button>
+            )}
             <button
               type="submit"
               form="create-tournament-form"
               disabled={creating}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
             >
-              {creating
+              {creatingMode === 'publish'
                 ? 'Creating...'
                 : returnedTask
                   ? 'Save & Resubmit'
@@ -847,7 +1067,7 @@ export function TournamentsManager({
                 value={status}
                 onChange={(e) =>
                   setStatus(
-                    e.target.value as 'upcoming' | 'live' | 'completed'
+                    e.target.value as 'draft' | 'upcoming' | 'live' | 'completed'
                   )
                 }
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
@@ -855,6 +1075,7 @@ export function TournamentsManager({
                 <option value="completed">Past (Completed)</option>
                 <option value="live">Live Now</option>
                 <option value="upcoming">Upcoming</option>
+                <option value="draft">Draft (Hidden from Site)</option>
               </select>
             </div>
           </div>

@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { FileText, Pencil, Plus, Rocket, Search, Trash2 } from 'lucide-react'
 import type { DemoArticle, DemoGame } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import { readApiJson } from '@/lib/api-client'
 import {
   clearReturnedReviewQueryParam,
   fetchReturnedTaskForPage,
@@ -15,22 +16,30 @@ import {
   type ReturnedReviewTask,
 } from '@/lib/returned-task'
 
+type ArticleStatusFilter = 'all' | 'draft' | 'in_review' | 'published'
+
 export function NewsEditor({
   initialArticles,
   games,
   canDelete = false,
+  canPublish = true,
 }: {
   initialArticles: DemoArticle[]
   games: DemoGame[]
   canDelete?: boolean
+  canPublish?: boolean
 }) {
   const router = useRouter()
   const [articles, setArticles] = useState(initialArticles)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<ArticleStatusFilter>('all')
   const [modalOpen, setModalOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [savingMode, setSavingMode] = useState<'draft' | 'published' | null>(null)
+  const [publishingId, setPublishingId] = useState<string | null>(null)
+  const saving = savingMode !== null
 
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [slug, setSlug] = useState('')
   const [title, setTitle] = useState('')
   const [excerpt, setExcerpt] = useState('')
@@ -39,6 +48,7 @@ export function NewsEditor({
   const [gameSlug, setGameSlug] = useState(games[0]?.slug ?? 'bgmi')
   const [coverImageUrl, setCoverImageUrl] = useState('')
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [tableErrorMsg, setTableErrorMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
   const [resubmitNote, setResubmitNote] = useState('')
@@ -55,6 +65,7 @@ export function NewsEditor({
           ? articles.find((a) => a.id === task.entityId)
           : undefined) ||
         (targetSlug ? articles.find((a) => a.slug === targetSlug) : undefined)
+      setEditingId(existing?.id ?? task.entityId ?? null)
       setSlug(targetSlug || existing?.slug || '')
       setTitle(
         typeof p.title === 'string' ? p.title : (existing?.title ?? '')
@@ -97,9 +108,26 @@ export function NewsEditor({
     [articles]
   )
 
+  const statusCounts = useMemo(() => {
+    let draft = 0
+    let inReview = 0
+    let published = 0
+    for (const a of articles) {
+      const st = a.status ?? 'published'
+      if (st === 'draft') draft += 1
+      else if (st === 'in_review') inReview += 1
+      else published += 1
+    }
+    return { total: articles.length, draft, inReview, published }
+  }, [articles])
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return articles.filter((a) => {
+      const st = a.status ?? 'published'
+      if (statusFilter !== 'all' && st !== statusFilter) {
+        return false
+      }
       if (categoryFilter !== 'all' && a.category !== categoryFilter) {
         return false
       }
@@ -110,9 +138,10 @@ export function NewsEditor({
         (a.gameSlug ?? '').toLowerCase().includes(q)
       )
     })
-  }, [articles, search, categoryFilter])
+  }, [articles, search, categoryFilter, statusFilter])
 
   function openNewModal() {
+    setEditingId(null)
     setSlug('')
     setTitle('')
     setExcerpt('')
@@ -125,6 +154,7 @@ export function NewsEditor({
   }
 
   function openEditModal(a: DemoArticle) {
+    setEditingId(a.id)
     setSlug(a.slug)
     setTitle(a.title)
     setExcerpt(a.excerpt)
@@ -136,14 +166,29 @@ export function NewsEditor({
     setModalOpen(true)
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setSaving(true)
-    setStatusMsg(null)
+  async function saveArticle(mode: 'draft' | 'published') {
     setErrorMsg(null)
+    setTableErrorMsg(null)
+    if (!title.trim()) {
+      setErrorMsg('Headline is required.')
+      return
+    }
+    if (mode === 'published') {
+      if (!excerpt.trim()) {
+        setErrorMsg('Excerpt is required before publishing to the site.')
+        return
+      }
+      if (!contentMarkdown.trim()) {
+        setErrorMsg('Article Body (Markdown) is required before publishing to the site.')
+        return
+      }
+    }
+
+    setSavingMode(mode)
+    setStatusMsg(null)
     try {
       const targetSlug =
-        slug ||
+        slug.trim() ||
         title
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
@@ -153,6 +198,7 @@ export function NewsEditor({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            id: editingId ?? undefined,
             slug: targetSlug,
             title,
             excerpt,
@@ -164,8 +210,8 @@ export function NewsEditor({
           }),
         })
         if (!res.ok) {
-          const d = (await res.json().catch(() => ({}))) as { error?: string }
-          setErrorMsg(d.error ?? 'Failed to save article draft')
+          const parsedErr = await readApiJson<{ error?: string }>(res)
+          setErrorMsg(parsedErr.error ?? 'Failed to save article draft')
           return
         }
         const resub = await resubmitReturnedTask({
@@ -199,61 +245,79 @@ export function NewsEditor({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: editingId ?? undefined,
           slug: targetSlug,
           title,
-          excerpt,
-          contentMarkdown,
+          excerpt: excerpt.trim() || title.trim(),
+          contentMarkdown: contentMarkdown.trim(),
           category,
           gameSlug,
           coverImageUrl,
-          status: 'published',
+          status: mode,
         }),
       })
-      const data = (await res.json()) as {
-        error?: string
+      const parsed = await readApiJson<{
+        id?: string
         slug?: string
+        status?: string
         queuedForReview?: boolean
-      }
-      if (!res.ok) {
-        setErrorMsg(data.error ?? 'Failed to publish article')
+      }>(res, 'Failed to save article')
+      if (!parsed.ok || !parsed.data) {
+        setErrorMsg(parsed.error ?? 'Failed to save article')
         return
       }
+      const data = parsed.data
+      const nextStatus =
+        data.status ??
+        (mode === 'draft'
+          ? 'draft'
+          : data.queuedForReview
+            ? 'in_review'
+            : 'published')
+      const resolvedSlug = data.slug ?? targetSlug
       setStatusMsg(
-        data.queuedForReview
-          ? `Saved /news/${data.slug} & submitted to Review Queue for approval!`
-          : `Published /news/${data.slug}!`
+        nextStatus === 'draft'
+          ? `Saved draft /news/${resolvedSlug} (hidden from public site).`
+          : data.queuedForReview
+            ? `Saved /news/${resolvedSlug} & submitted to Review Queue for approval!`
+            : `Published /news/${resolvedSlug} to site!`
       )
       setArticles((prev) => {
-        const exists = prev.some((a) => a.slug === targetSlug)
+        const exists = prev.some(
+          (a) => (editingId && a.id === editingId) || a.slug === resolvedSlug
+        )
         if (exists) {
           return prev.map((a) =>
-            a.slug === targetSlug
+            (editingId && a.id === editingId) || a.slug === resolvedSlug
               ? {
                   ...a,
+                  id: data.id ?? a.id,
+                  slug: resolvedSlug,
                   title,
-                  excerpt,
-                  contentMarkdown,
+                  excerpt: excerpt.trim() || title.trim(),
+                  contentMarkdown: contentMarkdown.trim(),
                   category,
                   gameSlug,
                   coverImageUrl,
+                  status: nextStatus,
                 }
               : a
           )
         }
         return [
           {
-            id: targetSlug,
-            slug: targetSlug,
+            id: data.id ?? resolvedSlug,
+            slug: resolvedSlug,
             title,
-            excerpt,
-            contentMarkdown,
+            excerpt: excerpt.trim() || title.trim(),
+            contentMarkdown: contentMarkdown.trim(),
             category,
             gameSlug,
             coverImageUrl,
             authorName: 'Esports Talks Editorial',
             tags: [],
             isEditorsPick: false,
-            status: data.queuedForReview ? 'in_review' : 'published',
+            status: nextStatus,
             publishedAt: new Date().toISOString(),
             readTimeMinutes: 3,
           },
@@ -263,7 +327,57 @@ export function NewsEditor({
       setModalOpen(false)
       router.refresh()
     } finally {
-      setSaving(false)
+      setSavingMode(null)
+    }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    await saveArticle('published')
+  }
+
+  async function handlePublishDraft(a: DemoArticle) {
+    setPublishingId(a.id)
+    setStatusMsg(null)
+    setTableErrorMsg(null)
+    try {
+      const res = await fetch('/api/articles/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: a.id }),
+      })
+      const parsed = await readApiJson<{
+        slug?: string
+        status?: string
+        publishedAt?: string
+        queuedForReview?: boolean
+      }>(res, 'Failed to push article draft live')
+      if (!parsed.ok || !parsed.data) {
+        setTableErrorMsg(parsed.error ?? 'Failed to push article draft live')
+        return
+      }
+      const data = parsed.data
+      const nextStatus =
+        data.status ?? (data.queuedForReview ? 'in_review' : 'published')
+      setArticles((prev) =>
+        prev.map((row) =>
+          row.id === a.id
+            ? {
+                ...row,
+                status: nextStatus,
+                publishedAt: data.publishedAt ?? row.publishedAt,
+              }
+            : row
+        )
+      )
+      setStatusMsg(
+        data.queuedForReview
+          ? `Submitted /news/${a.slug} to Review Queue for approval!`
+          : `Pushed /news/${a.slug} live to the site!`
+      )
+      router.refresh()
+    } finally {
+      setPublishingId(null)
     }
   }
 
@@ -313,10 +427,15 @@ export function NewsEditor({
           </select>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {statusMsg && (
             <span className="rounded-md bg-[#123828] px-3 py-1.5 text-xs font-semibold text-[#6EE7B7]">
               {statusMsg}
+            </span>
+          )}
+          {tableErrorMsg && (
+            <span className="rounded-md bg-[#3A121B] px-3 py-1.5 text-xs font-semibold text-[#FCA5A5]">
+              {tableErrorMsg}
             </span>
           )}
           <button
@@ -328,6 +447,43 @@ export function NewsEditor({
             <span>New Article</span>
           </button>
         </div>
+      </div>
+
+      {/* Status Filter Pills (All / Drafts / In Review / Published) */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { key: 'all', label: 'All Articles', count: statusCounts.total },
+            { key: 'draft', label: 'Drafts', count: statusCounts.draft },
+            { key: 'in_review', label: 'In Review', count: statusCounts.inReview },
+            { key: 'published', label: 'Published', count: statusCounts.published },
+          ] as const
+        ).map((tab) => {
+          const active = statusFilter === tab.key
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setStatusFilter(tab.key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? tab.key === 'draft'
+                    ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                    : 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
+                  : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:border-[#6B2CD9] hover:text-white'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  active ? 'bg-black/25 text-white' : 'bg-[#1A142D] text-[#C4B5FD]'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       {/* Articles Table */}
@@ -384,13 +540,42 @@ export function NewsEditor({
                       {a.gameSlug}
                     </td>
                     <td className="px-4 py-4">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123828] px-2.5 py-1 text-xs font-semibold text-[#6EE7B7]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#6EE7B7]" />
-                        Published
-                      </span>
+                      {(a.status ?? 'published') === 'draft' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                          Draft
+                        </span>
+                      ) : a.status === 'in_review' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                          In Review
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123828] px-2.5 py-1 text-xs font-semibold text-[#6EE7B7]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#6EE7B7]" />
+                          Published
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="inline-flex items-center gap-2">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                        {(a.status === 'draft' || (a.status === 'in_review' && canPublish)) && (
+                          <button
+                            type="button"
+                            disabled={publishingId === a.id}
+                            onClick={() => handlePublishDraft(a)}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60"
+                          >
+                            <Rocket className="h-3.5 w-3.5" />
+                            <span>
+                              {publishingId === a.id
+                                ? 'Pushing...'
+                                : canPublish
+                                  ? 'Push to Site'
+                                  : 'Submit to Review'}
+                            </span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openEditModal(a)}
@@ -444,17 +629,30 @@ export function NewsEditor({
             >
               Cancel
             </button>
+            {!returnedTask && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void saveArticle('draft')}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/15 px-4 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-60"
+              >
+                <FileText className="h-4 w-4" />
+                <span>{savingMode === 'draft' ? 'Saving Draft...' : 'Save as Draft'}</span>
+              </button>
+            )}
             <button
               type="submit"
               form="article-editor-form"
               disabled={saving}
               className="h-11 rounded-lg bg-[#6B2CD9] px-5 text-sm font-semibold text-white hover:bg-[#5A22BD] disabled:opacity-60"
             >
-              {saving
+              {savingMode === 'published'
                 ? 'Publishing...'
                 : returnedTask
                   ? 'Save & Resubmit'
-                  : 'Publish Article'}
+                  : canPublish
+                    ? 'Publish Article'
+                    : 'Submit for Review'}
             </button>
           </>
         }
@@ -538,10 +736,10 @@ export function NewsEditor({
               Excerpt
             </label>
             <textarea
-              required
               rows={2}
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
+              placeholder="Optional for drafts; required when publishing live."
               className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
             />
           </div>
@@ -551,10 +749,10 @@ export function NewsEditor({
               Article Body (Markdown)
             </label>
             <textarea
-              required
               rows={8}
               value={contentMarkdown}
               onChange={(e) => setContentMarkdown(e.target.value)}
+              placeholder="Optional while saving a draft; required before publishing live."
               className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
             />
           </div>

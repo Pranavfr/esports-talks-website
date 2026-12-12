@@ -82,6 +82,8 @@ import {
   bulkImportCreatorsSchema,
   submitContributorApplicationSchema,
   processContributorApplicationSchema,
+  publishArticleDraftSchema,
+  publishTournamentDraftSchema,
   isUuid,
   slugify,
 } from './validators'
@@ -1950,7 +1952,7 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
 
-  if (requiresApprovalQueue(actor)) {
+  if (requiresApprovalQueue(actor) && input.status !== 'draft') {
     return queueReviewSubmission({
       actor,
       entityType: 'tournament',
@@ -2024,6 +2026,85 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
     afterData: values,
   })
   return saved
+}
+
+export async function publishTournamentDraft(actor: AdminActor, rawInput: unknown) {
+  const input = publishTournamentDraftSchema.parse(rawInput)
+  const db = getDb()
+  const [t] = await db
+    .select()
+    .from(tournaments)
+    .where(and(eq(tournaments.id, input.id), isNull(tournaments.archivedAt)))
+    .limit(1)
+  if (!t) throw new Error('Tournament draft not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  assertPermission(actor, 'manage_tournaments', t.gameId)
+
+  if (input.status === 'completed' && !t.sourceUrl) {
+    throw new Error(
+      'A verification / source URL is required before publishing as Past (Completed). Add one in Edit Details or publish as Upcoming/Live first.'
+    )
+  }
+
+  if (requiresApprovalQueue(actor)) {
+    const queuePayload: Record<string, unknown> = {
+      id: t.id,
+      gameId: t.gameId,
+      slug: t.slug,
+      seriesSlug: t.seriesSlug ?? null,
+      editionYear: t.editionYear ?? null,
+      name: t.name,
+      shortName: t.shortName,
+      tier: t.tier,
+      status: input.status,
+      region: t.region,
+      organizer: t.organizer ?? 'EsportsTalks',
+      venue: t.venue ?? 'Online',
+      isLan: t.isLan,
+      isOfficialCircuit: t.isOfficialCircuit,
+      prizePoolInr: t.prizePoolInr,
+      prizePoolUsd: t.prizePoolUsd,
+      logoUrl: t.logoUrl ?? null,
+      bannerUrl: t.bannerUrl ?? null,
+      galleryUrls: t.galleryUrls ?? [],
+      formatSummary: t.formatSummary ?? null,
+      sourceUrl: t.sourceUrl ?? null,
+      scoringRules: t.scoringRules,
+      startsAt: t.startsAt ? t.startsAt.toISOString() : null,
+      endsAt: t.endsAt ? t.endsAt.toISOString() : null,
+      isFeatured: t.isFeatured,
+      standingsMode: t.standingsMode,
+      pointsTableLayout: t.pointsTableLayout,
+      pointsTableStageLabel: t.pointsTableStageLabel ?? null,
+      pointsTableLastMatchLabel: t.pointsTableLastMatchLabel ?? null,
+    }
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament',
+      entityId: t.id,
+      action: 'update',
+      payload: queuePayload,
+      sourceUrl: t.sourceUrl ?? null,
+    })
+  }
+
+  const [updated] = await db
+    .update(tournaments)
+    .set({ status: input.status })
+    .where(eq(tournaments.id, t.id))
+    .returning()
+
+  await writeAudit({
+    actor,
+    action: 'publish_tournament_draft',
+    entityType: 'tournament',
+    entityId: t.id,
+    beforeData: { status: t.status },
+    afterData: { status: input.status },
+  })
+  return updated
 }
 
 export async function upsertTournamentParticipantPlacement(
@@ -4147,15 +4228,47 @@ export async function concludeTournament(actor: AdminActor, rawInput: unknown) {
   return { ok: true, status: 'completed' as const, rankedTeams: rankedTeams.length }
 }
 
+export async function listArticlesAll(gameSlug?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [articleRows, gameRows] = await Promise.all([
+    db
+      .select()
+      .from(articles)
+      .orderBy(desc(articles.updatedAt), desc(articles.publishedAt)),
+    db.select().from(games),
+  ])
+  if (articleRows.length === 0) return []
+  const gameMap = new Map(gameRows.map((g) => [g.id, g.slug]))
+  const mapped = articleRows.map((a) => ({
+    id: a.id,
+    slug: a.slug,
+    title: a.title,
+    excerpt: a.excerpt,
+    contentMarkdown: a.contentMarkdown,
+    coverImageUrl: a.coverImageUrl,
+    category: a.category,
+    tags: a.tags,
+    gameSlug: a.gameId ? (gameMap.get(a.gameId) ?? null) : null,
+    authorName: a.authorName,
+    isEditorsPick: a.isEditorsPick,
+    status: a.status,
+    publishedAt: a.publishedAt.toISOString(),
+    updatedAt: a.updatedAt.toISOString(),
+  }))
+  return gameSlug ? mapped.filter((a) => a.gameSlug === gameSlug) : mapped
+}
+
 export async function saveArticleWithRbac(
   actor: AdminActor,
   body: {
+    id?: string
     slug: string
     title: string
-    excerpt: string
-    contentMarkdown: string
+    excerpt?: string
+    contentMarkdown?: string
     category: string
-    gameSlug?: string
+    gameSlug?: string | null
     coverImageUrl?: string
     authorName?: string
     isEditorsPick?: boolean
@@ -4186,39 +4299,44 @@ export async function saveArticleWithRbac(
       ? 'in_review'
       : requestedStatus
 
-  const [saved] = await db
-    .insert(articles)
-    .values({
-      slug: cleanSlug,
-      title: body.title,
-      excerpt: body.excerpt,
-      contentMarkdown: body.contentMarkdown,
-      category: body.category || 'News',
-      gameId,
-      coverImageUrl: body.coverImageUrl || null,
-      authorName: body.authorName || actor.displayName || 'EsportsTalks Desk',
-      isEditorsPick: Boolean(body.isEditorsPick),
-      status: finalStatus,
-      ...(finalStatus === 'published' ? { publishedAt: new Date() } : {}),
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: articles.slug,
-      set: {
-        title: body.title,
-        excerpt: body.excerpt,
-        contentMarkdown: body.contentMarkdown,
-        category: body.category || 'News',
-        gameId,
-        coverImageUrl: body.coverImageUrl || null,
-        authorName: body.authorName || actor.displayName || 'EsportsTalks Desk',
-        isEditorsPick: Boolean(body.isEditorsPick),
-        status: finalStatus,
-        ...(finalStatus === 'published' ? { publishedAt: new Date() } : {}),
-        updatedAt: new Date(),
-      },
-    })
-    .returning()
+  const safeExcerpt = body.excerpt?.trim() ?? ''
+  const safeContent = body.contentMarkdown?.trim() ?? ''
+  if (finalStatus !== 'draft' && (!safeExcerpt || !safeContent)) {
+    throw new Error('Excerpt and article markdown content are required to publish.')
+  }
+
+  const articleValues = {
+    slug: cleanSlug,
+    title: body.title,
+    excerpt: safeExcerpt || body.title,
+    contentMarkdown: safeContent,
+    category: body.category || 'News',
+    gameId,
+    coverImageUrl: body.coverImageUrl || null,
+    authorName: body.authorName || actor.displayName || 'EsportsTalks Desk',
+    isEditorsPick: Boolean(body.isEditorsPick),
+    status: finalStatus,
+    ...(finalStatus === 'published' ? { publishedAt: new Date() } : {}),
+    updatedAt: new Date(),
+  }
+
+  const [saved] =
+    body.id && isUuid(body.id)
+      ? await db
+          .update(articles)
+          .set(articleValues)
+          .where(eq(articles.id, body.id))
+          .returning()
+      : await db
+          .insert(articles)
+          .values(articleValues)
+          .onConflictDoUpdate({
+            target: articles.slug,
+            set: articleValues,
+          })
+          .returning()
+
+  if (!saved) throw new Error('Article not found')
 
   if (finalStatus === 'in_review') {
     const [reviewItem] = await db
@@ -4248,13 +4366,100 @@ export async function saveArticleWithRbac(
 
   await writeAudit({
     actor,
-    action: finalStatus === 'in_review' ? 'submit_article_review' : 'save_article',
+    action:
+      finalStatus === 'in_review'
+        ? 'submit_article_review'
+        : finalStatus === 'draft'
+          ? 'save_article_draft'
+          : 'save_article',
     entityType: 'article',
     entityId: saved.id,
     afterData: { slug: cleanSlug, status: finalStatus },
   })
 
-  return { slug: cleanSlug, status: finalStatus, queuedForReview: finalStatus === 'in_review' }
+  return {
+    id: saved.id,
+    slug: cleanSlug,
+    status: finalStatus,
+    queuedForReview: finalStatus === 'in_review',
+  }
+}
+
+export async function publishArticleDraft(actor: AdminActor, rawInput: unknown) {
+  assertPermission(actor, 'manage_articles')
+  const input = publishArticleDraftSchema.parse(rawInput)
+  const db = getDb()
+  const [existing] = await db
+    .select()
+    .from(articles)
+    .where(eq(articles.id, input.id))
+    .limit(1)
+  if (!existing) throw new Error('Article draft not found')
+
+  if (!existing.contentMarkdown.trim()) {
+    throw new Error(
+      'Article body content is empty. Open Edit and write content before pushing live.'
+    )
+  }
+
+  const canPublish = hasPermission(actor, 'publish_articles')
+  const finalStatus = canPublish ? 'published' : 'in_review'
+
+  const [updated] = await db
+    .update(articles)
+    .set({
+      status: finalStatus,
+      ...(finalStatus === 'published' ? { publishedAt: new Date() } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(articles.id, existing.id))
+    .returning()
+
+  if (finalStatus === 'in_review') {
+    const [reviewItem] = await db
+      .insert(reviewQueue)
+      .values({
+        submittedById: actor.id,
+        submittedByEmail: actor.email,
+        entityType: 'article',
+        entityId: existing.id,
+        action: 'publish_article',
+        payload: {
+          slug: existing.slug,
+          title: existing.title,
+          category: existing.category,
+        },
+        status: 'pending',
+      })
+      .returning()
+
+    await dispatchReviewQueueLifecycleNotifications({
+      event: 'submitted',
+      reviewItem,
+      actorEmail: actor.email,
+      gameId: existing.gameId,
+    }).catch(() => {})
+  }
+
+  await writeAudit({
+    actor,
+    action:
+      finalStatus === 'in_review'
+        ? 'submit_article_review'
+        : 'publish_article_draft',
+    entityType: 'article',
+    entityId: existing.id,
+    beforeData: { status: existing.status },
+    afterData: { slug: existing.slug, status: finalStatus },
+  })
+
+  return {
+    id: updated.id,
+    slug: updated.slug,
+    status: updated.status,
+    publishedAt: updated.publishedAt.toISOString(),
+    queuedForReview: finalStatus === 'in_review',
+  }
 }
 
 export async function savePageWithRbac(

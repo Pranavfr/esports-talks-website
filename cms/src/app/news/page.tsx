@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getPublishedArticles, getPublicShellData, hasPermission } from '@esportstalks/backend'
+import { listArticlesAll, getPublicShellData, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { NewsEditor } from '@/components/news-editor'
 
@@ -18,7 +18,7 @@ export default async function CmsNewsPage() {
   }
 
   const [articles, shell] = await Promise.all([
-    getPublishedArticles(),
+    listArticlesAll(),
     getPublicShellData(),
   ])
 
@@ -40,6 +40,7 @@ export default async function CmsNewsPage() {
         initialArticles={articles}
         games={shell.games}
         canDelete={hasPermission(actor, 'hard_delete')}
+        canPublish={hasPermission(actor, 'publish_articles')}
       />
     </div>
   )

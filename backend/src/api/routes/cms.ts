@@ -49,6 +49,8 @@ import {
   massSaveTournamentDesk,
   processContributorApplication,
   processReviewQueueItem,
+  publishArticleDraft,
+  publishTournamentDraft,
   recalculateTournamentStandingsFromMatches,
   recordOrUpdateBrMatch,
   recordOrUpdateSeriesMatch,
@@ -284,6 +286,7 @@ cmsApi.post('/articles', async (c) => {
         : null
     return c.json({
       ok: true,
+      id: saved.id,
       slug: saved.slug,
       status: saved.status,
       queuedForReview: saved.queuedForReview,
@@ -291,6 +294,37 @@ cmsApi.post('/articles', async (c) => {
     })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save article'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/articles/publish', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  if (!isDatabaseConfigured()) {
+    return c.json(
+      { error: 'Connect DATABASE_URL in .env to publish articles.' },
+      400
+    )
+  }
+  try {
+    const body = await c.req.json()
+    const published = await publishArticleDraft(actor, body)
+    const reval =
+      published.status === 'published'
+        ? await triggerFrontendRevalidate([
+            '/',
+            '/news',
+            `/news/${published.slug}`,
+          ])
+        : null
+    return c.json({
+      ok: true,
+      ...published,
+      revalidated: reval,
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to publish draft'
     return c.json({ error: msg }, errStatus(msg))
   }
 })
@@ -1138,7 +1172,9 @@ cmsApi.post('/tournaments', async (c) => {
         message: 'Tournament change submitted to Review Queue for Lead Approval.',
       })
     }
-    await triggerFrontendRevalidate(['/', '/tournaments'])
+    if (tournament?.status !== 'draft') {
+      await triggerFrontendRevalidate(['/', '/tournaments'])
+    }
     return c.json({ ok: true, tournament })
   } catch (err) {
     return c.json(
@@ -1148,6 +1184,28 @@ cmsApi.post('/tournaments', async (c) => {
       },
       400
     )
+  }
+})
+
+cmsApi.post('/tournaments/publish', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await publishTournamentDraft(actor, body)
+    if (isQueuedResult(result)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: result.reviewItem,
+        message: 'Tournament publish request submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/tournaments'])
+    return c.json({ ok: true, tournament: result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to publish tournament draft'
+    return c.json({ error: msg }, errStatus(msg))
   }
 })
 

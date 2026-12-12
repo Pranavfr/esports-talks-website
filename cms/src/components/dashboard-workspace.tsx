@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import type { DemoArticle } from '@esportstalks/backend'
 import { SearchableSelect } from '@/components/ui/searchable-select'
+import { readApiJson } from '@/lib/api-client'
 import { formatIstShortDate } from '@/lib/date-format'
 
 type StatusTab = 'all' | 'published' | 'draft'
@@ -139,8 +140,9 @@ export function DashboardWorkspace({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return articles.filter((a) => {
-      if (activeTab === 'published' && !a.publishedAt) return false
-      if (activeTab === 'draft' && a.publishedAt) return false
+      const st = a.status ?? 'published'
+      if (activeTab === 'published' && st !== 'published') return false
+      if (activeTab === 'draft' && st === 'published') return false
       if (gameFilter !== 'all' && a.gameSlug !== gameFilter) return false
       if (categoryFilter !== 'all' && a.category !== categoryFilter) return false
       if (q) {
@@ -188,27 +190,34 @@ export function DashboardWorkspace({
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-|-$/g, ''),
           title: draftTitle,
-          excerpt: draftExcerpt || draftTitle,
-          contentMarkdown: draftExcerpt || draftTitle,
+          excerpt: draftExcerpt.trim() || draftTitle.trim(),
+          contentMarkdown: draftExcerpt.trim(),
           category: 'News',
           gameSlug: draftGame,
           coverImageUrl: '',
+          status: 'draft',
         }),
       })
-      if (res.ok) {
+      const parsed = await readApiJson<{ error?: string }>(res, 'Could not save draft.')
+      if (parsed.ok) {
         setDraftTitle('')
         setDraftExcerpt('')
         setDraftNotice({ ok: true, text: 'Draft saved to Newsroom.' })
         router.refresh()
       } else {
-        setDraftNotice({ ok: false, text: 'Could not save draft.' })
+        setDraftNotice({
+          ok: false,
+          text: parsed.error ?? 'Could not save draft.',
+        })
       }
     } finally {
       setSavingDraft(false)
     }
   }
 
-  const publishedCount = articles.filter((a) => Boolean(a.publishedAt)).length
+  const publishedCount = articles.filter(
+    (a) => (a.status ?? 'published') === 'published'
+  ).length
   const draftCount = articles.length - publishedCount
   const liveTourneyCount = tournaments.filter((t) => t.status === 'live').length
   const liveStreamCount = liveStreams.filter((s) => s.isLive).length
@@ -514,7 +523,8 @@ export function DashboardWorkspace({
               </div>
             ) : (
               paginated.map((article) => {
-                const isPublished = Boolean(article.publishedAt)
+                const status = article.status ?? 'published'
+                const isPublished = status === 'published'
                 return (
                   <div
                     key={article.id}
@@ -566,8 +576,12 @@ export function DashboardWorkspace({
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                           Live
                         </span>
+                      ) : status === 'in_review' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300">
+                          In Review
+                        </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#231B3B] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
                           Draft
                         </span>
                       )}
