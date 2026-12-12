@@ -19,6 +19,7 @@ import {
   scoreBrEntry,
 } from '@esportstalks/backend/points'
 import { getGameEngineMeta, isHeadToHeadEngine } from '@esportstalks/backend/engines'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 interface ScoringRules {
   elimPoints: number
@@ -1485,17 +1486,21 @@ export function TournamentMatchScorer({
           {isSeries ? (
             <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
               <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-5">
-                <select
-                  value={teamAId}
-                  onChange={(e) => setTeamAId(e.target.value)}
-                  className="md:col-span-2 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs font-semibold text-[#F4F1FA]"
-                >
-                  {participatingTeams.map((t) => (
-                    <option key={t.teamId} value={t.teamId}>
-                      {t.teamName} [{t.teamTag}]
-                    </option>
-                  ))}
-                </select>
+                <div className="md:col-span-2">
+                  <SearchableSelect
+                    value={teamAId}
+                    onChange={setTeamAId}
+                    ariaLabel="Select Team A"
+                    searchPlaceholder="Search Team A..."
+                    className="h-10 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 text-xs font-semibold text-[#F4F1FA]"
+                    options={participatingTeams.map((t) => ({
+                      value: t.teamId,
+                      label: t.teamName,
+                      subtitle: t.teamTag,
+                      keywords: `${t.teamName} ${t.teamTag}`,
+                    }))}
+                  />
+                </div>
                 <div className="flex items-center justify-center gap-2">
                   <input
                     type="number"
@@ -1515,17 +1520,21 @@ export function TournamentMatchScorer({
                     className="w-16 rounded-lg border border-[#6B2CD9] bg-[#0D0A18] px-2 py-2 text-center font-mono text-sm font-black text-[#F4F1FA]"
                   />
                 </div>
-                <select
-                  value={teamBId}
-                  onChange={(e) => setTeamBId(e.target.value)}
-                  className="md:col-span-2 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs font-semibold text-[#F4F1FA]"
-                >
-                  {participatingTeams.map((t) => (
-                    <option key={t.teamId} value={t.teamId}>
-                      {t.teamName} [{t.teamTag}]
-                    </option>
-                  ))}
-                </select>
+                <div className="md:col-span-2">
+                  <SearchableSelect
+                    value={teamBId}
+                    onChange={setTeamBId}
+                    ariaLabel="Select Team B"
+                    searchPlaceholder="Search Team B..."
+                    className="h-10 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 text-xs font-semibold text-[#F4F1FA]"
+                    options={participatingTeams.map((t) => ({
+                      value: t.teamId,
+                      label: t.teamName,
+                      subtitle: t.teamTag,
+                      keywords: `${t.teamName} ${t.teamTag}`,
+                    }))}
+                  />
+                </div>
               </div>
 
               <div className="space-y-2 border-t border-[#3B315E] pt-3">

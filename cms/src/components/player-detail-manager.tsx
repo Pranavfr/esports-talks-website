@@ -25,6 +25,7 @@ import {
 } from '@/components/social-links-fields'
 import { formatIstShortDate } from '@/lib/date-format'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 interface PlayerDetail {
   id: string
@@ -1357,19 +1358,23 @@ export function PlayerDetailManager({
               <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Destination Organization
               </label>
-              <select
+              <SearchableSelect
                 value={toOrgId}
                 disabled={moveMode === 'return_to_parent'}
-                onChange={(e) => setToOrgId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA] disabled:opacity-50"
-              >
-                <option value="">Release to Free Agency</option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name} [{o.shortCode}]
-                  </option>
-                ))}
-              </select>
+                onChange={setToOrgId}
+                ariaLabel="Destination organization"
+                searchPlaceholder="Search org name or tag..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={[
+                  { value: '', label: 'Release to Free Agency' },
+                  ...orgs.map((o) => ({
+                    value: o.id,
+                    label: o.name,
+                    subtitle: o.shortCode,
+                    keywords: `${o.name} ${o.shortCode}`,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -1491,23 +1496,26 @@ export function PlayerDetailManager({
               <label className="mb-1 block text-[11px] text-[#A79EC2]">
                 Link Existing Org (optional)
               </label>
-              <select
+              <SearchableSelect
                 value={pastOrgId}
-                onChange={(e) => {
-                  const oid = e.target.value
+                onChange={(oid) => {
                   setPastOrgId(oid)
                   const match = orgs.find((o) => o.id === oid)
                   if (match) setPastOrgName(match.name)
                 }}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                <option value="">Custom / Former Org Name</option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name} [{o.shortCode}]
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Link existing organization"
+                searchPlaceholder="Search org name or tag..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={[
+                  { value: '', label: 'Custom / Former Org Name' },
+                  ...orgs.map((o) => ({
+                    value: o.id,
+                    label: o.name,
+                    subtitle: o.shortCode,
+                    keywords: `${o.name} ${o.shortCode}`,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-[11px] text-[#A79EC2]">
@@ -1635,17 +1643,17 @@ export function PlayerDetailManager({
           onSubmit={onAddTournamentStat}
           className="space-y-4"
         >
-          <select
+          <SearchableSelect
             value={statTournamentId}
-            onChange={(e) => setStatTournamentId(e.target.value)}
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-          >
-            {tournaments.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+            onChange={setStatTournamentId}
+            ariaLabel="Select tournament"
+            searchPlaceholder="Search tournament..."
+            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            options={tournaments.map((t) => ({
+              value: t.id,
+              label: t.name,
+            }))}
+          />
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="mb-1 block text-[11px] text-[#A79EC2]">

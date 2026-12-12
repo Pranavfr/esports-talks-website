@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { DemoPlayer, DemoTeam } from '@esportstalks/backend'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 export function TransferEditor({
   players,
@@ -60,34 +61,40 @@ export function TransferEditor({
           <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Player
           </label>
-          <select
+          <SearchableSelect
             value={playerId}
-            onChange={(e) => setPlayerId(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-          >
-            {players.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.ign} ({p.teamTag ?? 'Free Agent'})
-              </option>
-            ))}
-          </select>
+            onChange={setPlayerId}
+            ariaLabel="Select player"
+            searchPlaceholder="Search player IGN or team..."
+            className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+            options={players.map((p) => ({
+              value: p.id,
+              label: p.ign,
+              subtitle: p.teamTag ?? 'Free Agent',
+              keywords: `${p.ign} ${p.realName ?? ''} ${p.teamTag ?? ''}`,
+            }))}
+          />
         </div>
         <div>
           <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Destination Team
           </label>
-          <select
+          <SearchableSelect
             value={toTeamId}
-            onChange={(e) => setToTeamId(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-          >
-            <option value="">Release to Free Agency</option>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} [{t.tag}]
-              </option>
-            ))}
-          </select>
+            onChange={setToTeamId}
+            ariaLabel="Select destination team"
+            searchPlaceholder="Search team name or tag..."
+            className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+            options={[
+              { value: '', label: 'Release to Free Agency' },
+              ...teams.map((t) => ({
+                value: t.id,
+                label: t.name,
+                subtitle: t.tag,
+                keywords: `${t.name} ${t.tag}`,
+              })),
+            ]}
+          />
         </div>
         <div>
           <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">

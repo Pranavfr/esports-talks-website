@@ -9,6 +9,7 @@ import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import {
   clearReturnedReviewQueryParam,
@@ -426,18 +427,24 @@ export function TournamentsManager({
                 />
               </div>
 
-              <select
-                value={gameFilter}
-                onChange={(e) => setGameFilter(e.target.value)}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-              >
-                <option value="all">All Games</option>
-                {editableGames.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.shortName}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full sm:w-44">
+                <SearchableSelect
+                  value={gameFilter}
+                  onChange={setGameFilter}
+                  ariaLabel="Filter tournaments by game"
+                  searchPlaceholder="Search game..."
+                  className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                  options={[
+                    { value: 'all', label: 'All Games' },
+                    ...editableGames.map((g) => ({
+                      value: g.id,
+                      label: g.shortName,
+                      subtitle: g.name,
+                      keywords: `${g.shortName} ${g.name}`,
+                    })),
+                  ]}
+                />
+              </div>
 
               <select
                 value={tierFilter}
@@ -626,10 +633,9 @@ export function TournamentsManager({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Tournament
               </label>
-              <select
+              <SearchableSelect
                 value={plTournamentId}
-                onChange={(e) => {
-                  const nextTid = e.target.value
+                onChange={(nextTid) => {
                   setPlTournamentId(nextTid)
                   const nextT = tournaments.find((t) => t.id === nextTid)
                   const matching = teams.filter(
@@ -637,30 +643,34 @@ export function TournamentsManager({
                   )
                   setPlTeamId(matching[0]?.id ?? '')
                 }}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                {scopedTournaments.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.shortName} ({t.gameName})
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Select tournament"
+                searchPlaceholder="Search tournament..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={scopedTournaments.map((t) => ({
+                  value: t.id,
+                  label: t.shortName,
+                  subtitle: t.gameName,
+                  keywords: `${t.name} ${t.shortName} ${t.gameName}`,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Team
               </label>
-              <select
+              <SearchableSelect
                 value={plTeamId}
-                onChange={(e) => setPlTeamId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                {plGameTeams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} [{t.tag}]
-                  </option>
-                ))}
-              </select>
+                onChange={setPlTeamId}
+                ariaLabel="Select team"
+                searchPlaceholder="Search team name or tag..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={plGameTeams.map((t) => ({
+                  value: t.id,
+                  label: t.name,
+                  subtitle: t.tag,
+                  keywords: `${t.name} ${t.tag}`,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -799,17 +809,19 @@ export function TournamentsManager({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Game
               </label>
-              <select
+              <SearchableSelect
                 value={gameId}
-                onChange={(e) => setGameId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                {editableGames.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.shortName}
-                  </option>
-                ))}
-              </select>
+                onChange={setGameId}
+                ariaLabel="Tournament game"
+                searchPlaceholder="Search game..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={editableGames.map((g) => ({
+                  value: g.id,
+                  label: g.shortName,
+                  subtitle: g.name,
+                  keywords: `${g.shortName} ${g.name}`,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

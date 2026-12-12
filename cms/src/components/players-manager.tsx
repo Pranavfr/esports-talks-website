@@ -22,6 +22,7 @@ import {
   SocialLinksFields,
 } from '@/components/social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 interface GameOption {
   id: string
@@ -492,21 +493,27 @@ export function PlayersManager({
             />
           </div>
 
-          <select
-            value={filterGame}
-            onChange={(e) => {
-              setFilterGame(e.target.value)
-              setPage(1)
-            }}
-            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
-          >
-            {!allowedGameIds && <option value="all">All Games</option>}
-            {editableGames.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.shortName}
-              </option>
-            ))}
-          </select>
+          <div className="w-full sm:w-44">
+            <SearchableSelect
+              value={filterGame}
+              onChange={(gid) => {
+                setFilterGame(gid)
+                setPage(1)
+              }}
+              ariaLabel="Filter players by game"
+              searchPlaceholder="Search game..."
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              options={[
+                ...(!allowedGameIds ? [{ value: 'all', label: 'All Games' }] : []),
+                ...editableGames.map((g) => ({
+                  value: g.id,
+                  label: g.shortName,
+                  subtitle: g.name,
+                  keywords: `${g.shortName} ${g.name}`,
+                })),
+              ]}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -829,40 +836,45 @@ export function PlayersManager({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Game
               </label>
-              <select
+              <SearchableSelect
                 value={gameId}
-                onChange={(e) => {
-                  const gid = e.target.value
+                onChange={(gid) => {
                   setGameId(gid)
                   const g = games.find((x) => x.id === gid)
                   const gRoles = (g?.rolesSchema ?? []).filter(Boolean)
                   setRole(gRoles[0] ?? 'Player')
                 }}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                {editableGames.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.shortName}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Player game"
+                searchPlaceholder="Search game..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={editableGames.map((g) => ({
+                  value: g.id,
+                  label: g.shortName,
+                  subtitle: g.name,
+                  keywords: `${g.shortName} ${g.name}`,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Organization
               </label>
-              <select
+              <SearchableSelect
                 value={currentOrgId}
-                onChange={(e) => setCurrentOrgId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                <option value="">Free Agent</option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name} [{o.shortCode}]
-                  </option>
-                ))}
-              </select>
+                onChange={setCurrentOrgId}
+                ariaLabel="Player organization"
+                searchPlaceholder="Search org name or tag..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={[
+                  { value: '', label: 'Free Agent' },
+                  ...orgs.map((o) => ({
+                    value: o.id,
+                    label: o.name,
+                    subtitle: o.shortCode,
+                    keywords: `${o.name} ${o.shortCode}`,
+                  })),
+                ]}
+              />
               {(() => {
                 const chosenOrg = orgs.find((x) => x.id === currentOrgId)
                 if (!chosenOrg?.logoUrl) return null

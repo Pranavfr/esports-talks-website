@@ -25,6 +25,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { DemoArticle } from '@esportstalks/backend'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { formatIstShortDate } from '@/lib/date-format'
 
 type StatusTab = 'all' | 'published' | 'draft'
@@ -465,22 +466,27 @@ export function DashboardWorkspace({
               />
             </div>
 
-            <select
-              aria-label="Filter by game"
-              value={gameFilter}
-              onChange={(e) => {
-                setGameFilter(e.target.value)
-                setPage(1)
-              }}
-              className="h-9 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-medium text-[#F4F1FA]"
-            >
-              <option value="all">All games</option>
-              {games.map((g) => (
-                <option key={g.id} value={g.slug}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+            <div className="w-full sm:w-44">
+              <SearchableSelect
+                ariaLabel="Filter by game"
+                value={gameFilter}
+                onChange={(val) => {
+                  setGameFilter(val)
+                  setPage(1)
+                }}
+                searchPlaceholder="Search game..."
+                className="h-9 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-medium text-[#F4F1FA]"
+                options={[
+                  { value: 'all', label: 'All games' },
+                  ...games.map((g) => ({
+                    value: g.slug,
+                    label: g.name,
+                    subtitle: g.shortName,
+                    keywords: `${g.name} ${g.shortName}`,
+                  })),
+                ]}
+              />
+            </div>
 
             <select
               aria-label="Filter by category"
@@ -776,18 +782,20 @@ export function DashboardWorkspace({
                 className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3.5 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
               />
 
-              <select
+              <SearchableSelect
                 id="quick-draft-game"
+                ariaLabel="Quick draft game"
                 value={draftGame}
-                onChange={(e) => setDraftGame(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-white"
-              >
-                {games.map((g) => (
-                  <option key={g.id} value={g.slug}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setDraftGame}
+                searchPlaceholder="Search game..."
+                className="h-10 rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-white"
+                options={games.map((g) => ({
+                  value: g.slug,
+                  label: g.name,
+                  subtitle: g.shortName,
+                  keywords: `${g.name} ${g.shortName}`,
+                }))}
+              />
 
               <textarea
                 id="quick-draft-notes"

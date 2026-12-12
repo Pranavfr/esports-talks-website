@@ -9,6 +9,7 @@ import { isHeadToHeadEngine } from '@esportstalks/backend/engines'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import {
   clearReturnedReviewQueryParam,
   fetchReturnedTaskForPage,
@@ -1562,27 +1563,31 @@ export function TournamentDeskManager({
 
                   {/* Quick Add Stand-in / Substitute Player */}
                   {desk.allGamePlayers.length > 0 && (
-                    <div className="mt-2 flex items-center gap-2 border-t border-[#3B315E] pt-2 text-xs">
-                      <select
-                        value={
-                          standInByTeam[team.teamId] ||
-                          desk.allGamePlayers[0]?.id ||
-                          ''
-                        }
-                        onChange={(e) =>
-                          setStandInByTeam((prev) => ({
-                            ...prev,
-                            [team.teamId]: e.target.value,
-                          }))
-                        }
-                        className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-xs text-[#F4F1FA]"
-                      >
-                        {desk.allGamePlayers.map((gp) => (
-                          <option key={gp.id} value={gp.id}>
-                            {gp.ign} ({gp.role})
-                          </option>
-                        ))}
-                      </select>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#3B315E] pt-2 text-xs">
+                      <div className="min-w-[200px] flex-1">
+                        <SearchableSelect
+                          value={
+                            standInByTeam[team.teamId] ||
+                            desk.allGamePlayers[0]?.id ||
+                            ''
+                          }
+                          onChange={(pid) =>
+                            setStandInByTeam((prev) => ({
+                              ...prev,
+                              [team.teamId]: pid,
+                            }))
+                          }
+                          ariaLabel="Select stand-in player"
+                          searchPlaceholder="Search player IGN or role..."
+                          className="h-9 rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 text-xs text-[#F4F1FA]"
+                          options={desk.allGamePlayers.map((gp) => ({
+                            value: gp.id,
+                            label: gp.ign,
+                            subtitle: gp.role,
+                            keywords: `${gp.ign} ${gp.role}`,
+                          }))}
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => addStandInPlayer(teamIdx)}

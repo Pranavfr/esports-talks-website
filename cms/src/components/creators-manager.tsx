@@ -9,6 +9,7 @@ import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import {
   clearReturnedReviewQueryParam,
@@ -310,19 +311,25 @@ export function CreatorsManager({
             />
           </div>
 
-          <select
-            value={filterOrgId}
-            onChange={(e) => setFilterOrgId(e.target.value)}
-            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
-          >
-            <option value="all">All Organizations</option>
-            <option value="independent">Independent</option>
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name} [{o.shortCode}]
-              </option>
-            ))}
-          </select>
+          <div className="w-full sm:w-56">
+            <SearchableSelect
+              value={filterOrgId}
+              onChange={setFilterOrgId}
+              ariaLabel="Filter creators by organization"
+              searchPlaceholder="Search organization..."
+              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              options={[
+                { value: 'all', label: 'All Organizations' },
+                { value: 'independent', label: 'Independent' },
+                ...orgs.map((o) => ({
+                  value: o.id,
+                  label: o.name,
+                  subtitle: o.shortCode,
+                  keywords: `${o.name} ${o.shortCode}`,
+                })),
+              ]}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -535,35 +542,41 @@ export function CreatorsManager({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Organization
               </label>
-              <select
+              <SearchableSelect
                 value={orgId}
-                onChange={(e) => setOrgId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                <option value="">Independent / None</option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name} [{o.shortCode}]
-                  </option>
-                ))}
-              </select>
+                onChange={setOrgId}
+                ariaLabel="Creator organization"
+                searchPlaceholder="Search org name or tag..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={[
+                  { value: '', label: 'Independent / None' },
+                  ...orgs.map((o) => ({
+                    value: o.id,
+                    label: o.name,
+                    subtitle: o.shortCode,
+                    keywords: `${o.name} ${o.shortCode}`,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Primary Game
               </label>
-              <select
+              <SearchableSelect
                 value={primaryGameId}
-                onChange={(e) => setPrimaryGameId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                <option value="">Multi-Game</option>
-                {games.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.shortName}
-                  </option>
-                ))}
-              </select>
+                onChange={setPrimaryGameId}
+                ariaLabel="Creator primary game"
+                searchPlaceholder="Search game..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={[
+                  { value: '', label: 'Multi-Game' },
+                  ...games.map((g) => ({
+                    value: g.id,
+                    label: g.shortName,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

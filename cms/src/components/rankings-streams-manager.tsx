@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { BarChart3, Plus, Radio, Trash2 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 interface GameOption {
   id: string
@@ -494,17 +495,19 @@ export function RankingsStreamsManager({
           className="space-y-4"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <select
+            <SearchableSelect
               value={gameId}
-              onChange={(e) => setGameId(e.target.value)}
+              onChange={setGameId}
+              ariaLabel="Select game"
+              searchPlaceholder="Search game..."
               className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-            >
-              {games.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.shortName}
-                </option>
-              ))}
-            </select>
+              options={games.map((g) => ({
+                value: g.id,
+                label: g.shortName,
+                subtitle: g.name,
+                keywords: `${g.shortName} ${g.name}`,
+              }))}
+            />
             <select
               value={boardType}
               onChange={(e) =>
@@ -559,39 +562,49 @@ export function RankingsStreamsManager({
                   className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-2.5 font-mono text-xs text-[#F4F1FA]"
                 />
                 {boardType === 'teams' ? (
-                  <select
-                    value={row.teamId}
-                    onChange={(e) => {
-                      const next = [...rows]
-                      next[idx] = { ...row, teamId: e.target.value }
-                      setRows(next)
-                    }}
-                    className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] md:col-span-2"
-                  >
-                    <option value="">Select Team...</option>
-                    {gameTeams.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} [{t.tag}]
-                      </option>
-                    ))}
-                  </select>
+                  <div className="md:col-span-2">
+                    <SearchableSelect
+                      value={row.teamId}
+                      onChange={(tid) => {
+                        const next = [...rows]
+                        next[idx] = { ...row, teamId: tid }
+                        setRows(next)
+                      }}
+                      ariaLabel="Select team"
+                      searchPlaceholder="Search team name or tag..."
+                      className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+                      options={[
+                        { value: '', label: 'Select Team...' },
+                        ...gameTeams.map((t) => ({
+                          value: t.id,
+                          label: t.name,
+                          subtitle: t.tag,
+                          keywords: `${t.name} ${t.tag}`,
+                        })),
+                      ]}
+                    />
+                  </div>
                 ) : (
-                  <select
-                    value={row.playerId}
-                    onChange={(e) => {
-                      const next = [...rows]
-                      next[idx] = { ...row, playerId: e.target.value }
-                      setRows(next)
-                    }}
-                    className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] md:col-span-2"
-                  >
-                    <option value="">Select Player...</option>
-                    {gamePlayers.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.ign}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="md:col-span-2">
+                    <SearchableSelect
+                      value={row.playerId}
+                      onChange={(pid) => {
+                        const next = [...rows]
+                        next[idx] = { ...row, playerId: pid }
+                        setRows(next)
+                      }}
+                      ariaLabel="Select player"
+                      searchPlaceholder="Search player IGN..."
+                      className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+                      options={[
+                        { value: '', label: 'Select Player...' },
+                        ...gamePlayers.map((p) => ({
+                          value: p.id,
+                          label: p.ign,
+                        })),
+                      ]}
+                    />
+                  </div>
                 )}
                 <input
                   type="number"
@@ -707,18 +720,20 @@ export function RankingsStreamsManager({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Tournament (Optional)
               </label>
-              <select
+              <SearchableSelect
                 value={streamTournamentId}
-                onChange={(e) => setStreamTournamentId(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                <option value="">None</option>
-                {tournaments.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setStreamTournamentId}
+                ariaLabel="Select tournament"
+                searchPlaceholder="Search tournament..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={[
+                  { value: '', label: 'None' },
+                  ...tournaments.map((t) => ({
+                    value: t.id,
+                    label: t.name,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

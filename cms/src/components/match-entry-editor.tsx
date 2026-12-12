@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { scoreBrEntry } from '@esportstalks/backend/points'
 import { isLobbyPointsEngine } from '@esportstalks/backend/engines'
 import type { DemoTournament, DemoTeam } from '@esportstalks/backend'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 interface GameMapMeta {
   id: string
@@ -123,17 +124,19 @@ export function MatchEntryEditor({
           <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">
             Tournament
           </label>
-          <select
+          <SearchableSelect
             value={tournamentId}
-            onChange={(e) => handleTournamentChange(e.target.value)}
-            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-sm text-[#F4F1FA]"
-          >
-            {brTournaments.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.shortName} ({t.gameSlug.toUpperCase()})
-              </option>
-            ))}
-          </select>
+            onChange={handleTournamentChange}
+            ariaLabel="Select tournament"
+            searchPlaceholder="Search tournament..."
+            className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+            options={brTournaments.map((t) => ({
+              value: t.id,
+              label: t.shortName,
+              subtitle: t.gameSlug.toUpperCase(),
+              keywords: `${t.name} ${t.shortName} ${t.gameSlug}`,
+            }))}
+          />
         </div>
         <div>
           <label className="mb-1 block text-xs font-semibold text-[#F4F1FA]">

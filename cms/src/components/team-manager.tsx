@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Search, Shield, Trash2 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import {
   ALL_CMS_PERMISSIONS,
   COORDINATOR_FORBIDDEN_PERMISSIONS,
@@ -368,18 +369,24 @@ export function TeamManager({
           <option value="env">Env Fallback</option>
         </select>
 
-        <select
-          value={gameFilter}
-          onChange={(e) => setGameFilter(e.target.value)}
-          className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
-        >
-          <option value="all">All Game Scopes</option>
-          {games.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.shortName} Editors
-            </option>
-          ))}
-        </select>
+        <div className="w-full sm:w-48">
+          <SearchableSelect
+            value={gameFilter}
+            onChange={setGameFilter}
+            ariaLabel="Filter team members by game scope"
+            searchPlaceholder="Search game scope..."
+            className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            options={[
+              { value: 'all', label: 'All Game Scopes' },
+              ...games.map((g) => ({
+                value: g.id,
+                label: `${g.shortName} Editors`,
+                subtitle: g.name,
+                keywords: `${g.shortName} ${g.name}`,
+              })),
+            ]}
+          />
+        </div>
 
         {hasActiveFilters && (
           <button

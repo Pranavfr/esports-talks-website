@@ -6,6 +6,7 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { DemoArticle, DemoGame } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import {
   clearReturnedReviewQueryParam,
@@ -509,17 +510,19 @@ export function NewsEditor({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                 Game Tag
               </label>
-              <select
+              <SearchableSelect
                 value={gameSlug}
-                onChange={(e) => setGameSlug(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-              >
-                {games.map((g) => (
-                  <option key={g.id} value={g.slug}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setGameSlug}
+                ariaLabel="Article game tag"
+                searchPlaceholder="Search game..."
+                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                options={games.map((g) => ({
+                  value: g.slug,
+                  label: g.name,
+                  subtitle: g.shortName,
+                  keywords: `${g.name} ${g.shortName} ${g.slug}`,
+                }))}
+              />
             </div>
           </div>
 

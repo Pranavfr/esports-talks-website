@@ -21,6 +21,7 @@ import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import {
   clearReturnedReviewQueryParam,
@@ -212,7 +213,6 @@ export function OrgDetailManager({
   // Per-Game "Add Player to Roster" Modal (Create New OR Sign Existing)
   const [addPlayerTeam, setAddPlayerTeam] = useState<OrgTeam | null>(null)
   const [addPlayerMode, setAddPlayerMode] = useState<'create' | 'existing'>('create')
-  const [playerSearch, setPlayerSearch] = useState('')
   const [assignPlayerId, setAssignPlayerId] = useState('')
   const [assignRole, setAssignRole] = useState('Assaulter')
   const [assignTenureType, setAssignTenureType] = useState<
@@ -241,17 +241,11 @@ export function OrgDetailManager({
 
   const assignablePlayersForTeam = useMemo(() => {
     if (!addPlayerTeam) return []
-    const q = playerSearch.trim().toLowerCase()
-    return allPlayers.filter((p) => {
-      if (p.currentOrgId === org.id) return false
-      if (p.gameId !== addPlayerTeam.gameId) return false
-      if (!q) return true
-      return (
-        p.ign.toLowerCase().includes(q) ||
-        (p.orgName ?? 'free agent').toLowerCase().includes(q)
-      )
-    })
-  }, [addPlayerTeam, allPlayers, org.id, playerSearch])
+    return allPlayers.filter(
+      (p) =>
+        p.currentOrgId !== org.id && p.gameId === addPlayerTeam.gameId
+    )
+  }, [addPlayerTeam, allPlayers, org.id])
 
   // Search & Add Existing Creator to Org
   const [creatorSearch, setCreatorSearch] = useState('')
@@ -393,7 +387,6 @@ export function OrgDetailManager({
     const defaultRole = game?.rolesSchema?.[0] ?? 'Player'
     setAddPlayerTeam(team)
     setAddPlayerMode(defaultMode)
-    setPlayerSearch('')
     setAssignPlayerId('')
     setAssignRole(defaultRole)
     setAssignSourceUrl('')
@@ -2145,40 +2138,30 @@ export function OrgDetailManager({
               onSubmit={onAssignPlayerToGame}
               className="space-y-4"
             >
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
-                <input
-                  type="search"
-                  value={playerSearch}
-                  onChange={(e) => {
-                    setPlayerSearch(e.target.value)
-                    setAssignPlayerId('')
-                  }}
-                  placeholder="Search player IGN or current org..."
-                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-9 pr-3 text-sm text-[#F4F1FA]"
-                />
-              </div>
-
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
                     Player
                   </label>
-                  <select
+                  <SearchableSelect
                     value={assignPlayerId || assignablePlayersForTeam[0]?.id || ''}
-                    onChange={(e) => setAssignPlayerId(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-                  >
-                    {assignablePlayersForTeam.length === 0 ? (
-                      <option value="">No matching players — use Create tab</option>
-                    ) : (
-                      assignablePlayersForTeam.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.ign} ({p.orgName ?? 'Free Agent'})
-                        </option>
-                      ))
-                    )}
-                  </select>
+                    onChange={setAssignPlayerId}
+                    ariaLabel="Select player to assign"
+                    searchPlaceholder="Search player IGN or current org..."
+                    emptyMessage="No matching players — use Create tab"
+                    disabled={assignablePlayersForTeam.length === 0}
+                    className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                    options={
+                      assignablePlayersForTeam.length === 0
+                        ? [{ value: '', label: 'No matching players — use Create tab' }]
+                        : assignablePlayersForTeam.map((p) => ({
+                            value: p.id,
+                            label: p.ign,
+                            subtitle: p.orgName ?? 'Free Agent',
+                            keywords: `${p.ign} ${p.orgName ?? 'Free Agent'}`,
+                          }))
+                    }
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
@@ -2356,18 +2339,20 @@ export function OrgDetailManager({
                 </option>
               ))}
             </select>
-            <select
+            <SearchableSelect
               value={creatorGameId}
-              onChange={(e) => setCreatorGameId(e.target.value)}
+              onChange={setCreatorGameId}
+              ariaLabel="Creator primary game"
+              searchPlaceholder="Search game..."
               className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
-            >
-              <option value="">All / Variety / IRL</option>
-              {games.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.shortName}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'All / Variety / IRL' },
+                ...games.map((g) => ({
+                  value: g.id,
+                  label: g.shortName,
+                })),
+              ]}
+            />
           </div>
           <ImageUploadField
             label="Creator Avatar"
