@@ -730,6 +730,36 @@ export const bulkImportPlayersSchema = z.object({
     .max(200),
 })
 
+export const bulkImportCreatorsSchema = z.object({
+  skipDuplicates: z.boolean().default(true),
+  sourceUrl: optionalUrlSchema,
+  rows: z
+    .array(
+      z.object({
+        name: z.string().trim().min(2).max(120),
+        realName: z.string().trim().max(120).optional().nullable(),
+        orgId: z.string().uuid().optional().nullable(),
+        primaryGameId: z.string().uuid().optional().nullable(),
+        category: z
+          .enum([
+            'Content Creator',
+            'Streamer',
+            'YouTuber',
+            'Coach / Analyst',
+            'Caster',
+          ])
+          .default('Content Creator'),
+        nationality: z.string().trim().min(2).max(60).default('India'),
+        bio: z.string().trim().max(2000).optional().nullable(),
+        socials: socialProfilesSchema,
+        status: z.enum(['active', 'former', 'hiatus']).default('active'),
+        sourceUrl: optionalUrlSchema,
+      })
+    )
+    .min(1, 'Provide at least 1 creator row')
+    .max(200),
+})
+
 export const submitContributorApplicationSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(120),
   email: z.string().trim().email('Valid email address is required').max(180),

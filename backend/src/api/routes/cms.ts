@@ -16,6 +16,7 @@ import {
   bulkAddTournamentTeams,
   bulkImportOrgs,
   bulkImportPlayers,
+  bulkImportCreators,
   changeOwnPassword,
   concludeTournament,
   deleteAdminUser,
@@ -1061,6 +1062,22 @@ cmsApi.post('/bulk-import/players', async (c) => {
     const result = await bulkImportPlayers(actor, body)
     if (result.created > 0) {
       await triggerFrontendRevalidate(['/', '/players', '/bgmi'])
+    }
+    return c.json(result)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Bulk import failed'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/bulk-import/creators', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await bulkImportCreators(actor, body)
+    if (result.created > 0) {
+      await triggerFrontendRevalidate(['/', '/creators', '/orgs'])
     }
     return c.json(result)
   } catch (err) {

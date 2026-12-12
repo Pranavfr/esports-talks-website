@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Archive, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Archive, FileSpreadsheet, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ArchivedEntitiesButton } from './archived-entities-button'
+import { BulkImportModal } from './bulk-import-modal'
 import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
@@ -76,6 +77,7 @@ export function CreatorsManager({
   const [search, setSearch] = useState('')
 
   const [modalOpen, setModalOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [archiveTarget, setArchiveTarget] = useState<CreatorItem | null>(null)
   const [archiving, setArchiving] = useState(false)
 
@@ -290,7 +292,11 @@ export function CreatorsManager({
         c.name.toLowerCase().includes(q) ||
         (c.realName ?? '').toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
-        (c.orgName ?? '').toLowerCase().includes(q)
+        (c.orgName ?? '').toLowerCase().includes(q) ||
+        (c.bio ?? '').toLowerCase().includes(q) ||
+        Object.values(c.socials ?? {}).some((u) =>
+          (u ?? '').toLowerCase().includes(q)
+        )
       )
     })
   }, [creators, filterOrgId, search])
@@ -337,6 +343,14 @@ export function CreatorsManager({
             {visibleCreators.length} creators
           </span>
           {canArchive && <ArchivedEntitiesButton entityType="creator" />}
+          <button
+            type="button"
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            <span>Bulk Import</span>
+          </button>
           <button
             type="button"
             onClick={openNewModal}
@@ -657,6 +671,23 @@ export function CreatorsManager({
           )}
         </form>
       </ModalDialog>
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        mode="creators"
+        games={games.map((g) => ({ ...g, rolesSchema: [] }))}
+        orgs={orgs}
+        existing={creators.map((c) => ({ name: c.name }))}
+        onImported={async () => {
+          const listRes = await fetch('/api/creators')
+          const listData = (await listRes.json().catch(() => ({}))) as {
+            creators?: CreatorItem[]
+          }
+          if (listData.creators) setCreators(listData.creators)
+          router.refresh()
+        }}
+      />
 
       {/* Archive Confirmation Modal */}
       <ModalDialog

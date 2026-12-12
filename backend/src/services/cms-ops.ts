@@ -79,6 +79,7 @@ import {
   changeOwnPasswordSchema,
   bulkImportOrgsSchema,
   bulkImportPlayersSchema,
+  bulkImportCreatorsSchema,
   submitContributorApplicationSchema,
   processContributorApplicationSchema,
   isUuid,
@@ -5110,6 +5111,76 @@ export async function bulkImportPlayers(actor: AdminActor, rawInput: unknown) {
     } catch (err) {
       errors.push(
         `Row ${i + 1} (${row.ign}): ${err instanceof Error ? err.message : 'Failed'}`
+      )
+    }
+  }
+
+  return { ok: true, created, skipped, queued, errors }
+}
+
+export async function bulkImportCreators(actor: AdminActor, rawInput: unknown) {
+  const input = bulkImportCreatorsSchema.parse(rawInput)
+  const db = getDb()
+
+  const existingCreators = await db
+    .select({
+      id: orgCreators.id,
+      name: orgCreators.name,
+      slug: orgCreators.slug,
+    })
+    .from(orgCreators)
+    .where(isNull(orgCreators.archivedAt))
+
+  const existingByKey = new Map<string, string>()
+  for (const c of existingCreators) {
+    existingByKey.set(c.name.toLowerCase(), c.id)
+    existingByKey.set(c.slug.toLowerCase(), c.id)
+  }
+
+  let created = 0
+  let skipped = 0
+  let queued = 0
+  const errors: string[] = []
+
+  for (let i = 0; i < input.rows.length; i++) {
+    const row = input.rows[i]
+    try {
+      assertPermission(actor, 'manage_creators', row.primaryGameId ?? null)
+      const slug = slugify(row.name)
+      const k1 = row.name.toLowerCase()
+      const existingId = existingByKey.get(k1) ?? existingByKey.get(slug)
+
+      if (existingId && input.skipDuplicates) {
+        skipped++
+        continue
+      }
+
+      const res = await upsertCreator(actor, {
+        ...(existingId && !input.skipDuplicates ? { id: existingId } : {}),
+        name: row.name,
+        realName: row.realName ?? null,
+        orgId: row.orgId ?? null,
+        primaryGameId: row.primaryGameId ?? null,
+        category: row.category,
+        nationality: row.nationality,
+        bio: row.bio ?? null,
+        socials: row.socials ?? {},
+        status: row.status,
+        sourceUrl: row.sourceUrl ?? input.sourceUrl ?? null,
+      })
+
+      if (res && typeof res === 'object' && 'queued' in res && res.queued) {
+        queued++
+      } else {
+        created++
+        if (res && typeof res === 'object' && 'id' in res && typeof res.id === 'string') {
+          existingByKey.set(k1, res.id)
+          existingByKey.set(slug, res.id)
+        }
+      }
+    } catch (err) {
+      errors.push(
+        `Row ${i + 1} (${row.name}): ${err instanceof Error ? err.message : 'Failed'}`
       )
     }
   }

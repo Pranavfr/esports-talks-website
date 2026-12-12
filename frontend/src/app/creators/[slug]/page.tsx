@@ -88,7 +88,7 @@ export default async function CreatorProfilePage({
           </div>
 
           {creator.bio && (
-            <p className="max-w-3xl text-sm leading-relaxed text-[#E8ECF4]/90">
+            <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-[#E8ECF4]/90">
               {creator.bio}
             </p>
           )}

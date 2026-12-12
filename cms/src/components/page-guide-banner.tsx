@@ -151,6 +151,7 @@ const PAGE_GUIDES: { match: (path: string) => boolean; guide: PageGuide }[] = [
         'Directory of gaming creators, streamers, and talent. Creators can belong to an Organization or stay independent.',
       steps: [
         'Click "+ Add Creator" to enter Name, Real Name, Category (Streamer, Content Creator, Caster, Analyst, Coach), Nationality, Photo, and Social channels.',
+        'Use "Bulk Import" to paste/upload a CSV/Sheets list of multiple creators with their org, game, channel URLs, and bio.',
         'Select an Organization if they are signed, or choose "Independent (No Org)".',
         'Pick a Primary Game if they specialize in one title, or leave "All / IRL" for variety creators.',
       ],

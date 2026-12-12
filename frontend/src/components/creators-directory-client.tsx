@@ -50,7 +50,11 @@ export function CreatorsDirectoryClient({
         (c.orgName ?? '').toLowerCase().includes(q) ||
         (c.orgShortCode ?? '').toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
-        c.gameName.toLowerCase().includes(q)
+        c.gameName.toLowerCase().includes(q) ||
+        (c.bio ?? '').toLowerCase().includes(q) ||
+        Object.values(c.socials ?? {}).some((u) =>
+          (u ?? '').toLowerCase().includes(q)
+        )
       )
     })
   }, [creators, search, categoryFilter])

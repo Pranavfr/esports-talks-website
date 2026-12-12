@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
+import { readApiJson } from '@/lib/api-client'
 
 interface GameOption {
   id: string
@@ -61,6 +62,30 @@ const ORG_SAMPLE = [
   'GodLike Esports,GODL,IN,India,2018,BGMI|CODM,Kronten,Chetan Chandgude,Mumbai,KRAFTON|Red Bull,https://godlike.in,GodLike|GODL',
 ].join('\n')
 
+const CREATOR_SAMPLE = [
+  'name,real_name,org_name,game_short,category,nationality,status,youtube,instagram,kick,x,twitch,bio,source_url',
+  'Techno Gamerz,Ujjwal Chaurasia,Independent,,Content Creator,India,active,https://www.youtube.com/@TechnoGamerzOfficial,,,,,Gaming creator | 2nd Channel: Ujjwal (@UjjwalGamer),',
+  'Dynamo Gaming,Aaditya Sawant,GodLike Esports,BGMI,Content Creator,India,active,https://www.youtube.com/@DynamoGaming,,,,,Co-owner & Creator | 2nd Channel: DYNO VLOGS,https://godlike.in',
+].join('\n')
+
+function normalizeCreatorCategory(
+  raw: string
+): 'Content Creator' | 'Streamer' | 'YouTuber' | 'Coach / Analyst' | 'Caster' {
+  const low = raw.trim().toLowerCase()
+  if (low.includes('stream')) return 'Streamer'
+  if (low === 'youtuber' || low === 'gaming tech creator') return 'YouTuber'
+  if (low.includes('caster') || low.includes('broadcaster')) return 'Caster'
+  if (low.includes('coach') || low.includes('analyst')) return 'Coach / Analyst'
+  return 'Content Creator'
+}
+
+function cleanOptionalUrl(raw: string | undefined): string | undefined {
+  const val = (raw ?? '').trim()
+  if (!val) return undefined
+  if (/^https?:\/\//i.test(val)) return val
+  return undefined
+}
+
 export function BulkImportModal({
   open,
   onClose,
@@ -72,7 +97,7 @@ export function BulkImportModal({
 }: {
   open: boolean
   onClose: () => void
-  mode: 'players' | 'orgs'
+  mode: 'players' | 'orgs' | 'creators'
   games?: GameOption[]
   orgs?: OrgOption[]
   existing?: ExistingEntityRef[]
@@ -102,7 +127,11 @@ export function BulkImportModal({
     const hasHeader =
       mode === 'players'
         ? firstCols.includes('ign') || firstCols.includes('player')
-        : firstCols.includes('name') || firstCols.includes('short_code')
+        : mode === 'creators'
+          ? firstCols.includes('name') ||
+            firstCols.includes('creator') ||
+            firstCols.includes('handle')
+          : firstCols.includes('name') || firstCols.includes('short_code')
 
     const headerCols = hasHeader
       ? firstCols
@@ -119,20 +148,37 @@ export function BulkImportModal({
             'stats_source_note',
             'source_url',
           ]
-        : [
-            'name',
-            'short_code',
-            'region',
-            'country',
-            'founded_year',
-            'games',
-            'founders',
-            'ceo',
-            'headquarters',
-            'sponsors',
-            'website_url',
-            'aliases',
-          ]
+        : mode === 'creators'
+          ? [
+              'name',
+              'real_name',
+              'org_name',
+              'game_short',
+              'category',
+              'nationality',
+              'status',
+              'youtube',
+              'instagram',
+              'kick',
+              'x',
+              'twitch',
+              'bio',
+              'source_url',
+            ]
+          : [
+              'name',
+              'short_code',
+              'region',
+              'country',
+              'founded_year',
+              'games',
+              'founders',
+              'ceo',
+              'headquarters',
+              'sponsors',
+              'website_url',
+              'aliases',
+            ]
 
     const dataLines = hasHeader ? lines.slice(1) : lines
 
@@ -201,6 +247,108 @@ export function BulkImportModal({
               .split('|')
               .map((s) => s.trim())
               .filter(Boolean),
+          },
+        }
+      }
+
+      if (mode === 'creators') {
+        const name = (record.name || record.creator || record.handle || '').trim()
+        const orgToken = (
+          record.org_name ||
+          record.org ||
+          record.organization ||
+          ''
+        )
+          .trim()
+          .toLowerCase()
+        const matchedOrg =
+          orgToken &&
+          orgToken !== 'independent' &&
+          orgToken !== 'none' &&
+          orgToken !== 'free agent'
+            ? orgs.find(
+                (o) =>
+                  o.name.toLowerCase() === orgToken ||
+                  o.shortCode.toLowerCase() === orgToken
+              )
+            : undefined
+
+        const gameToken = (
+          record.game_short ||
+          record.game ||
+          record.primary_game ||
+          ''
+        )
+          .trim()
+          .toLowerCase()
+        const matchedGame =
+          gameToken &&
+          gameToken !== 'multi-game' &&
+          gameToken !== 'variety' &&
+          gameToken !== 'all'
+            ? games.find(
+                (g) =>
+                  g.shortName.toLowerCase() === gameToken ||
+                  g.name.toLowerCase() === gameToken ||
+                  g.slug?.toLowerCase() === gameToken
+              )
+            : undefined
+
+        const category = normalizeCreatorCategory(
+          record.category || record.profile_type || 'Content Creator'
+        )
+        const statusRaw = (record.status || '').trim().toLowerCase()
+        const status =
+          statusRaw === 'former' || statusRaw === 'hiatus'
+            ? statusRaw
+            : 'active'
+
+        const socials: Record<string, string> = {}
+        const yt = cleanOptionalUrl(record.youtube)
+        const ig = cleanOptionalUrl(record.instagram)
+        const kick = cleanOptionalUrl(record.kick)
+        const xUrl = cleanOptionalUrl(record.x || record.twitter)
+        const twitch = cleanOptionalUrl(record.twitch)
+        const liquipedia = cleanOptionalUrl(record.liquipedia)
+        if (yt) socials.youtube = yt
+        if (ig) socials.instagram = ig
+        if (kick) socials.kick = kick
+        if (xUrl) socials.x = xUrl
+        if (twitch) socials.twitch = twitch
+        if (liquipedia) socials.liquipedia = liquipedia
+
+        const bioSegments = [
+          record.bio?.trim(),
+          record.channels?.trim()
+            ? `Channels: ${record.channels.trim()}`
+            : undefined,
+        ].filter(Boolean)
+
+        const isDup = existing.some(
+          (e) => e.name?.toLowerCase() === name.toLowerCase()
+        )
+        const error =
+          name.length < 2 ? 'Creator name/handle too short' : null
+
+        return {
+          index: index + 1,
+          label: name || '(blank)',
+          sublabel: `${category} · ${matchedOrg ? matchedOrg.name : 'Independent'} · ${
+            matchedGame?.shortName ?? 'Multi-Game'
+          }`,
+          isDup,
+          error,
+          payload: {
+            name,
+            realName: record.real_name?.trim() || null,
+            orgId: matchedOrg?.id ?? null,
+            primaryGameId: matchedGame?.id ?? null,
+            category,
+            nationality: record.nationality?.trim() || 'India',
+            bio: bioSegments.length > 0 ? bioSegments.join('\n') : null,
+            socials,
+            status,
+            sourceUrl: cleanOptionalUrl(record.source_url) ?? null,
           },
         }
       }
@@ -304,7 +452,9 @@ export function BulkImportModal({
       const endpoint =
         mode === 'players'
           ? '/api/bulk-import/players'
-          : '/api/bulk-import/orgs'
+          : mode === 'creators'
+            ? '/api/bulk-import/creators'
+            : '/api/bulk-import/orgs'
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -314,16 +464,16 @@ export function BulkImportModal({
           rows: readyRows.map((r) => r.payload),
         }),
       })
-      const data = (await res.json()) as {
+      const { ok, data, error } = await readApiJson<{
         ok?: boolean
         error?: string
         created?: number
         skipped?: number
         queued?: number
         errors?: string[]
-      }
-      if (!res.ok) {
-        setResultMsg({ ok: false, text: data.error ?? 'Bulk import failed' })
+      }>(res, 'Bulk import failed')
+      if (!ok || !data) {
+        setResultMsg({ ok: false, text: error ?? 'Bulk import failed' })
         return
       }
       setResultMsg({
@@ -334,6 +484,11 @@ export function BulkImportModal({
       if ((data.created ?? 0) > 0 || (data.queued ?? 0) > 0) {
         onImported()
       }
+    } catch (err) {
+      setResultMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Bulk import failed',
+      })
     } finally {
       setImporting(false)
     }
@@ -346,7 +501,9 @@ export function BulkImportModal({
       title={
         mode === 'players'
           ? 'Bulk Import Players (CSV / Sheets Paste)'
-          : 'Bulk Import Organizations (CSV / Sheets Paste)'
+          : mode === 'creators'
+            ? 'Bulk Import Creators (CSV / Sheets Paste)'
+            : 'Bulk Import Organizations (CSV / Sheets Paste)'
       }
       subtitle="Paste CSV or Google Sheets rows, inspect duplicate warnings, and import up to 200 records at once."
       maxWidth="max-w-4xl"
@@ -391,7 +548,13 @@ export function BulkImportModal({
             <button
               type="button"
               onClick={() =>
-                setRawText(mode === 'players' ? PLAYER_SAMPLE : ORG_SAMPLE)
+                setRawText(
+                  mode === 'players'
+                    ? PLAYER_SAMPLE
+                    : mode === 'creators'
+                      ? CREATOR_SAMPLE
+                      : ORG_SAMPLE
+                )
               }
               className="h-9 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#A79EC2] hover:text-white"
             >
@@ -426,7 +589,13 @@ export function BulkImportModal({
           rows={6}
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
-          placeholder={mode === 'players' ? PLAYER_SAMPLE : ORG_SAMPLE}
+          placeholder={
+            mode === 'players'
+              ? PLAYER_SAMPLE
+              : mode === 'creators'
+                ? CREATOR_SAMPLE
+                : ORG_SAMPLE
+          }
           className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
         />
 
