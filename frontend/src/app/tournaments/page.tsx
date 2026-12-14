@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { MapPin, Trophy } from 'lucide-react'
 import { getPublicShellData, getTournamentsList } from '@esportstalks/backend'
+import { SectionEmblemIllustration } from '@/components/esports-illustrations'
 import { Media } from '@/components/ui/media'
 import {
   Breadcrumbs,
@@ -55,18 +56,87 @@ export default async function GlobalTournamentsPage({
         items={[{ label: 'Home', href: '/' }, { label: 'Tournaments' }]}
       />
 
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C6F135]">
-          <Trophy className="h-4 w-4" aria-hidden="true" />
-          <span>Global Circuits</span>
+      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#141A28] to-[#0B0E14] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <SectionEmblemIllustration kind="tournaments" className="h-12 w-12 shrink-0" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF876C]">
+                <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Global Circuits · {allTournaments.length} Tracked</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
+                Esports Tournaments
+              </h1>
+              <p className="max-w-2xl text-xs text-[#9AA6BF] sm:text-sm">
+                Live points tables, WWCD leaderboards, upcoming brackets, and verified historical standings across all titles.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/rankings"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[12px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] transition hover:border-[#C6F135]"
+          >
+            <span>Power Rankings →</span>
+          </Link>
         </div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-          Esports Tournaments
-        </h1>
-        <p className="text-sm text-[#9AA6BF]">
-          Browse live, upcoming, and completed tournaments across all titles.
-        </p>
       </header>
+
+      {/* Live / Featured Tournament Spotlight */}
+      {allTournaments[0] && statusFilter === 'all' && activeGame === 'all' && (
+        <Link
+          href={`/${allTournaments[0].gameSlug}/tournaments/${allTournaments[0].slug}`}
+          className="group block"
+        >
+          <Card hover className="overflow-hidden border-[#C6F135]/30 bg-gradient-to-r from-[#141C2B] via-[#141925] to-[#111520] p-5 sm:p-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-4">
+                <Media
+                  src={allTournaments[0].logoUrl}
+                  alt={allTournaments[0].name}
+                  slug={allTournaments[0].slug}
+                  fallbackText={allTournaments[0].shortName}
+                  variant="logo"
+                  className="h-16 w-16 shrink-0 rounded-2xl border border-[#2D3952]"
+                  sizes="64px"
+                />
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {allTournaments[0].status === 'live' ? (
+                      <LiveBadge label="FEATURED LIVE" />
+                    ) : (
+                      <Chip tone="warning">{allTournaments[0].status}</Chip>
+                    )}
+                    <Chip tone="accent">
+                      {allTournaments[0].gameSlug.toUpperCase()}
+                    </Chip>
+                    <Chip>{allTournaments[0].tier}</Chip>
+                  </div>
+                  <h2 className="font-display text-xl font-bold text-[#E8ECF4] group-hover:text-[#C6F135] sm:text-2xl">
+                    {allTournaments[0].name}
+                  </h2>
+                  <p className="text-xs text-[#9AA6BF]">
+                    {allTournaments[0].venue || allTournaments[0].region} ·{' '}
+                    {formatDate(allTournaments[0].startsAt)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                <span className="font-mono text-sm font-bold text-[#C6F135]">
+                  {allTournaments[0].prizePoolInr > 0
+                    ? formatPrizePool(allTournaments[0].prizePoolInr, 'INR')
+                    : allTournaments[0].prizePoolUsd > 0
+                      ? formatPrizePool(allTournaments[0].prizePoolUsd, 'USD')
+                      : 'Points Table Open'}
+                </span>
+                <span className="inline-flex min-h-[38px] items-center rounded-[10px] bg-[#C6F135] px-4 text-xs font-bold text-[#0B0E14]">
+                  Open Points Table →
+                </span>
+              </div>
+            </div>
+          </Card>
+        </Link>
+      )}
 
       {/* Filters */}
       <Card className="space-y-3 p-4">

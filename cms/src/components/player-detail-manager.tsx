@@ -16,9 +16,10 @@ import {
   Trash2,
   Trophy,
 } from 'lucide-react'
-import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
+import type { GalleryImageItem, SocialProfiles, VideoEmbedItem } from '@esportstalks/backend'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { VideoCollectionField } from '@/components/video-upload-field'
 import {
   SocialIconsRow,
   SocialLinksFields,
@@ -38,6 +39,7 @@ interface PlayerDetail {
   dateOfBirth: string | null
   photoUrl: string | null
   galleryUrls?: GalleryImageItem[]
+  videoUrls?: VideoEmbedItem[]
   bio: string | null
   socials?: SocialProfiles
   gearConfig: {
@@ -241,6 +243,9 @@ export function PlayerDetailManager({
   const [editGalleryUrls, setEditGalleryUrls] = useState<GalleryImageItem[]>(
     player.galleryUrls ?? []
   )
+  const [editVideoUrls, setEditVideoUrls] = useState<VideoEmbedItem[]>(
+    player.videoUrls ?? []
+  )
   const [editSocials, setEditSocials] = useState<SocialProfiles>(
     player.socials ?? {}
   )
@@ -282,6 +287,7 @@ export function PlayerDetailManager({
         dateOfBirth: editDob || null,
         photoUrl: editPhotoUrl || null,
         galleryUrls: editGalleryUrls,
+        videoUrls: editVideoUrls,
         socials: editSocials,
         bio: editBio || null,
         role: editRole,
@@ -1229,6 +1235,14 @@ export function PlayerDetailManager({
             value={editGalleryUrls}
             onChange={setEditGalleryUrls}
             folder="players"
+          />
+
+          <VideoCollectionField
+            label="Player Highlight Videos & Fragmovies"
+            value={editVideoUrls}
+            onChange={setEditVideoUrls}
+            folder="player-videos"
+            hint="Upload MP4/WebM clips or paste YouTube / Kick links displayed on the player's public profile."
           />
 
           <div>

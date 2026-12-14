@@ -66,6 +66,7 @@ import {
   adminUserUpsertSchema,
   createCreatorSchema,
   archiveEntitySchema,
+  removeCreatorFromOrgSchema,
   saveRankingSnapshotSchema,
   upsertLiveStreamSchema,
   upsertNavItemSchema,
@@ -368,6 +369,10 @@ export async function upsertGame(actor: AdminActor, rawInput: unknown) {
     logoUrl: input.logoUrl ?? null,
     bannerUrl: input.bannerUrl ?? null,
     galleryUrls: input.galleryUrls,
+    transitionAnimation: input.transitionAnimation,
+    transitionVideoUrl: input.transitionVideoUrl ?? null,
+    transitionDurationMs: input.transitionDurationMs,
+    videoUrls: input.videoUrls,
     rolesSchema: input.rolesSchema,
     mapPool: input.mapPool,
     defaultScoringRules: {
@@ -1230,6 +1235,7 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
     status: input.status,
     photoUrl: input.photoUrl ?? null,
     galleryUrls: input.galleryUrls,
+    videoUrls: input.videoUrls,
     bio: input.bio ?? null,
     socials: input.socials,
     statsMode: input.statsMode,
@@ -2901,6 +2907,78 @@ export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
   return saved
 }
 
+export async function removeCreatorFromOrg(
+  actor: AdminActor,
+  rawInput: unknown
+) {
+  const input = removeCreatorFromOrgSchema.parse(rawInput)
+  const db = getDb()
+  const [existing] = await db
+    .select()
+    .from(orgCreators)
+    .where(and(eq(orgCreators.id, input.creatorId), isNull(orgCreators.archivedAt)))
+    .limit(1)
+  if (!existing) {
+    throw new Error('Creator not found')
+  }
+
+  if (
+    !hasPermission(actor, 'manage_creators') &&
+    !hasPermission(actor, 'manage_orgs')
+  ) {
+    throw new Error(
+      `Permission denied: ${actor.role} cannot remove creators from organizations`
+    )
+  }
+  if (existing.primaryGameId && !canAccessGame(actor, existing.primaryGameId)) {
+    throw new Error(
+      'Permission denied: Game Editor is not assigned to this game (enable All Games access in Team & Roles to grant full access)'
+    )
+  }
+
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'creator',
+      entityId: existing.id,
+      action: 'update',
+      payload: {
+        id: existing.id,
+        orgId: null,
+        primaryGameId: existing.primaryGameId,
+        slug: existing.slug,
+        name: existing.name,
+        realName: existing.realName,
+        category: existing.category,
+        nationality: existing.nationality,
+        photoUrl: existing.photoUrl,
+        galleryUrls: existing.galleryUrls ?? [],
+        bio: existing.bio,
+        socials: existing.socials ?? {},
+        status: existing.status,
+        sourceUrl: existing.sourceUrl,
+      },
+      sourceUrl: existing.sourceUrl ?? null,
+    })
+  }
+
+  const [updated] = await db
+    .update(orgCreators)
+    .set({ orgId: null })
+    .where(and(eq(orgCreators.id, existing.id), eq(orgCreators.orgId, input.orgId)))
+    .returning()
+
+  await writeAudit({
+    actor,
+    action: 'remove_creator_from_org',
+    entityType: 'org_creator',
+    entityId: existing.id,
+    beforeData: { orgId: existing.orgId },
+    afterData: { orgId: null, removedFromOrgId: input.orgId },
+  })
+  return updated ?? { ...existing, orgId: null }
+}
+
 export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
   assertPermission(actor, 'archive_entity')
   const input = archiveEntitySchema.parse(rawInput)
@@ -4292,7 +4370,8 @@ export async function saveArticleWithRbac(
     gameId = g?.id ?? null
   }
 
-  const canPublish = hasPermission(actor, 'publish_articles')
+  const canPublish =
+    hasPermission(actor, 'publish_articles') && !requiresApprovalQueue(actor)
   const requestedStatus = body.status || 'published'
   const finalStatus =
     requestedStatus === 'published' && !canPublish
@@ -4305,6 +4384,30 @@ export async function saveArticleWithRbac(
     throw new Error('Excerpt and article markdown content are required to publish.')
   }
 
+  // Look up existing article (by id or slug) so an admin/reviewer editing or pushing
+  // someone else's news never overwrites the original creator's authorName.
+  const [existingArticle] =
+    body.id && isUuid(body.id)
+      ? await db.select().from(articles).where(eq(articles.id, body.id)).limit(1)
+      : await db
+          .select()
+          .from(articles)
+          .where(eq(articles.slug, cleanSlug))
+          .limit(1)
+
+  const existingAuthor = existingArticle?.authorName?.trim() ?? ''
+  const hasRealExistingAuthor = Boolean(
+    existingAuthor &&
+      existingAuthor !== 'EsportsTalks Desk' &&
+      existingAuthor !== 'Esports Talks Editorial'
+  )
+
+  const resolvedAuthorName = body.authorName?.trim()
+    ? body.authorName.trim()
+    : hasRealExistingAuthor
+      ? existingAuthor
+      : actor.displayName?.trim() || actor.email || 'EsportsTalks Desk'
+
   const articleValues = {
     slug: cleanSlug,
     title: body.title,
@@ -4313,28 +4416,27 @@ export async function saveArticleWithRbac(
     category: body.category || 'News',
     gameId,
     coverImageUrl: body.coverImageUrl || null,
-    authorName: body.authorName || actor.displayName || 'EsportsTalks Desk',
+    authorName: resolvedAuthorName,
     isEditorsPick: Boolean(body.isEditorsPick),
     status: finalStatus,
     ...(finalStatus === 'published' ? { publishedAt: new Date() } : {}),
     updatedAt: new Date(),
   }
 
-  const [saved] =
-    body.id && isUuid(body.id)
-      ? await db
-          .update(articles)
-          .set(articleValues)
-          .where(eq(articles.id, body.id))
-          .returning()
-      : await db
-          .insert(articles)
-          .values(articleValues)
-          .onConflictDoUpdate({
-            target: articles.slug,
-            set: articleValues,
-          })
-          .returning()
+  const [saved] = existingArticle
+    ? await db
+        .update(articles)
+        .set(articleValues)
+        .where(eq(articles.id, existingArticle.id))
+        .returning()
+    : await db
+        .insert(articles)
+        .values(articleValues)
+        .onConflictDoUpdate({
+          target: articles.slug,
+          set: articleValues,
+        })
+        .returning()
 
   if (!saved) throw new Error('Article not found')
 
@@ -4351,6 +4453,7 @@ export async function saveArticleWithRbac(
           slug: cleanSlug,
           title: body.title,
           category: body.category || 'News',
+          authorName: resolvedAuthorName,
         },
         status: 'pending',
       })
@@ -4374,13 +4477,18 @@ export async function saveArticleWithRbac(
           : 'save_article',
     entityType: 'article',
     entityId: saved.id,
-    afterData: { slug: cleanSlug, status: finalStatus },
+    afterData: {
+      slug: cleanSlug,
+      status: finalStatus,
+      authorName: saved.authorName,
+    },
   })
 
   return {
     id: saved.id,
     slug: cleanSlug,
     status: finalStatus,
+    authorName: saved.authorName,
     queuedForReview: finalStatus === 'in_review',
   }
 }
@@ -4402,13 +4510,44 @@ export async function publishArticleDraft(actor: AdminActor, rawInput: unknown) 
     )
   }
 
-  const canPublish = hasPermission(actor, 'publish_articles')
+  const canPublish =
+    hasPermission(actor, 'publish_articles') && !requiresApprovalQueue(actor)
   const finalStatus = canPublish ? 'published' : 'in_review'
+
+  // Ensure existing authorName is preserved (never replaced by pushing admin);
+  // if authorName was left as a generic fallback, restore creator from earliest audit log.
+  const existingAuthor = existing.authorName?.trim() ?? ''
+  const needsCreatorLookup =
+    !existingAuthor ||
+    existingAuthor === 'EsportsTalks Desk' ||
+    existingAuthor === 'Esports Talks Editorial'
+
+  let recoveredAuthor: string | null = null
+  if (needsCreatorLookup) {
+    const [firstLog] = await db
+      .select({ actorEmail: auditLogs.actorEmail })
+      .from(auditLogs)
+      .where(and(eq(auditLogs.entityType, 'article'), eq(auditLogs.entityId, existing.id)))
+      .orderBy(asc(auditLogs.createdAt))
+      .limit(1)
+    const creatorEmail = firstLog?.actorEmail
+    if (creatorEmail) {
+      const [creatorAdmin] = await db
+        .select({ displayName: adminUsers.displayName })
+        .from(adminUsers)
+        .where(eq(adminUsers.email, creatorEmail))
+        .limit(1)
+      if (creatorAdmin?.displayName?.trim()) {
+        recoveredAuthor = creatorAdmin.displayName.trim()
+      }
+    }
+  }
 
   const [updated] = await db
     .update(articles)
     .set({
       status: finalStatus,
+      ...(recoveredAuthor ? { authorName: recoveredAuthor } : {}),
       ...(finalStatus === 'published' ? { publishedAt: new Date() } : {}),
       updatedAt: new Date(),
     })
@@ -4585,9 +4724,39 @@ export async function processReviewQueueItem(
   let executionResult: unknown = null
   if (input.decision === 'approved') {
     if (item.entityType === 'article' && item.entityId) {
+      // Preserve the original creator's attribution on approval (never attribute to the reviewer).
+      const [artRow] = await db
+        .select({ authorName: articles.authorName })
+        .from(articles)
+        .where(eq(articles.id, item.entityId))
+        .limit(1)
+      const currentAuthor = artRow?.authorName?.trim() ?? ''
+      const payloadAuthor =
+        typeof item.payload?.authorName === 'string'
+          ? item.payload.authorName.trim()
+          : ''
+      let resolvedAuthor =
+        currentAuthor &&
+        currentAuthor !== 'EsportsTalks Desk' &&
+        currentAuthor !== 'Esports Talks Editorial'
+          ? currentAuthor
+          : payloadAuthor
+      if (!resolvedAuthor && item.submittedByEmail) {
+        const [submitter] = await db
+          .select({ displayName: adminUsers.displayName })
+          .from(adminUsers)
+          .where(eq(adminUsers.email, item.submittedByEmail))
+          .limit(1)
+        resolvedAuthor = submitter?.displayName?.trim() || ''
+      }
       await db
         .update(articles)
-        .set({ status: 'published', publishedAt: new Date(), updatedAt: new Date() })
+        .set({
+          status: 'published',
+          ...(resolvedAuthor ? { authorName: resolvedAuthor } : {}),
+          publishedAt: new Date(),
+          updatedAt: new Date(),
+        })
         .where(eq(articles.id, item.entityId))
     } else if (item.entityType === 'game') {
       executionResult = await upsertGame(reviewerActor, item.payload)

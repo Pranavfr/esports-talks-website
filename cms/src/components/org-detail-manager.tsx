@@ -13,10 +13,12 @@ import {
   Search,
   Sparkles,
   Trash2,
+  UserMinus,
   UserPlus,
 } from 'lucide-react'
 import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ESPORTS_REGIONS } from '@/lib/regions'
+import { readApiJson } from '@/lib/api-client'
 import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
@@ -247,14 +249,18 @@ export function OrgDetailManager({
     )
   }, [addPlayerTeam, allPlayers, org.id])
 
-  // Search & Add Existing Creator to Org
+  // Linked Creators + Search & Add Existing Creator to Org
+  const [creatorsList, setCreatorsList] = useState<OrgCreatorItem[]>(org.creators)
+  const [allCreatorsList, setAllCreatorsList] = useState<ExistingCreator[]>(allCreators)
   const [creatorSearch, setCreatorSearch] = useState('')
   const [linkingCreatorId, setLinkingCreatorId] = useState<string | null>(null)
+  const [removingCreatorId, setRemovingCreatorId] = useState<string | null>(null)
   const [creatorLinkMsg, setCreatorLinkMsg] = useState<string | null>(null)
+  const [creatorLinkOk, setCreatorLinkOk] = useState(false)
 
   const searchableCreators = useMemo(() => {
     const q = creatorSearch.trim().toLowerCase()
-    return allCreators
+    return allCreatorsList
       .filter((c) => {
         if (c.orgId) return false
         if (!q) return true
@@ -266,7 +272,7 @@ export function OrgDetailManager({
         )
       })
       .slice(0, 6)
-  }, [allCreators, creatorSearch])
+  }, [allCreatorsList, creatorSearch])
 
   // Add / Edit Creator Modal
   const [creatorModalOpen, setCreatorModalOpen] = useState(false)
@@ -816,6 +822,7 @@ export function OrgDetailManager({
   async function onLinkExistingCreator(c: ExistingCreator) {
     setLinkingCreatorId(c.id)
     setCreatorLinkMsg(null)
+    setCreatorLinkOk(false)
     try {
       const res = await fetch('/api/creators', {
         method: 'POST',
@@ -835,18 +842,18 @@ export function OrgDetailManager({
           status: c.status || 'active',
         }),
       })
-      const data = (await res.json()) as {
-        error?: string
+      const parsed = await readApiJson<{
         queued?: boolean
         message?: string
-      }
-      if (!res.ok) {
-        setCreatorLinkMsg(data.error ?? 'Failed to link creator')
+      }>(res, 'Failed to link creator')
+      if (!parsed.ok) {
+        setCreatorLinkMsg(parsed.error ?? 'Failed to link creator')
         return
       }
-      if (data.queued) {
+      if (parsed.data?.queued) {
+        setCreatorLinkOk(true)
         setCreatorLinkMsg(
-          data.message ??
+          parsed.data.message ??
             'Creator link submitted to Review Queue for Lead Approval!'
         )
         return
@@ -854,6 +861,72 @@ export function OrgDetailManager({
       window.location.reload()
     } finally {
       setLinkingCreatorId(null)
+    }
+  }
+
+  async function onRemoveCreatorFromOrg(c: OrgCreatorItem) {
+    setRemovingCreatorId(c.id)
+    setCreatorLinkMsg(null)
+    setCreatorLinkOk(false)
+    try {
+      const res = await fetch('/api/orgs/remove-creator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orgId: org.id, creatorId: c.id }),
+      })
+      const parsed = await readApiJson<{
+        queued?: boolean
+        message?: string
+      }>(res, 'Failed to remove creator from organization')
+      if (!parsed.ok) {
+        setCreatorLinkMsg(
+          parsed.error ?? 'Failed to remove creator from organization'
+        )
+        return
+      }
+      if (parsed.data?.queued) {
+        setCreatorLinkOk(true)
+        setCreatorLinkMsg(
+          parsed.data.message ??
+            'Creator removal submitted to Review Queue for Lead Approval!'
+        )
+        return
+      }
+      setCreatorsList((prev) => prev.filter((item) => item.id !== c.id))
+      setAllCreatorsList((prev) => {
+        const exists = prev.some((item) => item.id === c.id)
+        if (exists) {
+          return prev.map((item) =>
+            item.id === c.id ? { ...item, orgId: null, orgName: null } : item
+          )
+        }
+        return [
+          {
+            id: c.id,
+            orgId: null,
+            orgName: null,
+            primaryGameId: c.primaryGameId,
+            gameName: c.gameName,
+            name: c.name,
+            realName: c.realName,
+            category: c.category,
+            nationality: c.nationality,
+            photoUrl: c.photoUrl,
+            bio: c.bio,
+            socials: c.socials,
+            status: c.status,
+            sourceUrl: c.sourceUrl,
+          },
+          ...prev,
+        ]
+      })
+      setCreatorLinkOk(true)
+      setCreatorLinkMsg(
+        `Removed ${c.name} from ${org.name}. Profile remains in Creators Hub as Independent.`
+      )
+      router.refresh()
+    } finally {
+      setRemovingCreatorId(null)
     }
   }
 
@@ -1078,7 +1151,7 @@ export function OrgDetailManager({
               Creators &amp; Staff
             </p>
             <p className="mt-1 font-display text-xl font-extrabold text-[#F4F1FA]">
-              {org.creators.length}
+              {creatorsList.length}
             </p>
           </div>
         </div>
@@ -1503,7 +1576,7 @@ export function OrgDetailManager({
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-[#F4F1FA]">
-                Content Creators &amp; Streamers ({org.creators.length})
+                Content Creators &amp; Streamers ({creatorsList.length})
               </h2>
               <p className="text-xs text-[#A79EC2]">
                 Search existing creators to link to {org.name}, or create a new creator profile.
@@ -1548,7 +1621,13 @@ export function OrgDetailManager({
           </div>
 
           {creatorLinkMsg && (
-            <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+            <p
+              className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                creatorLinkOk
+                  ? 'bg-[#123828] text-[#6EE7B7]'
+                  : 'bg-[#3A121B] text-[#FCA5A5]'
+              }`}
+            >
               {creatorLinkMsg}
             </p>
           )}
@@ -1597,14 +1676,14 @@ export function OrgDetailManager({
         </div>
 
         {/* Linked Creators Cards */}
-        {org.creators.length === 0 ? (
+        {creatorsList.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#3B315E] bg-[#0B0816] p-8 text-center text-xs text-[#A79EC2]">
             No creators or streamers linked to {org.name} yet. Search above to link an existing creator or click{' '}
             <strong>+ New Creator</strong>.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {org.creators.map((c) => (
+            {creatorsList.map((c) => (
               <div
                 key={c.id}
                 className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#0B0816] p-4 transition hover:border-[#6B2CD9]"
@@ -1663,25 +1742,18 @@ export function OrgDetailManager({
                       <Archive className="h-3.5 w-3.5" />
                       <span>Archive</span>
                     </button>
-                    {canDelete && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!confirm(`Permanently delete creator "${c.name}"?`)) return
-                          const res = await fetch(`/api/creators?id=${encodeURIComponent(c.id)}`, { method: 'DELETE' })
-                          if (res.ok) {
-                            window.location.reload()
-                          } else {
-                            const data = (await res.json().catch(() => ({}))) as { error?: string }
-                            alert(data.error ?? 'Failed to delete creator')
-                          }
-                        }}
-                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] hover:bg-[#5B1A29]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Delete</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={removingCreatorId === c.id}
+                      onClick={() => void onRemoveCreatorFromOrg(c)}
+                      title={`Remove ${c.name} from ${org.name}`}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#7F1D1D] bg-[#3A121B] px-3 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#5B1A29] disabled:opacity-60"
+                    >
+                      <UserMinus className="h-3.5 w-3.5" />
+                      <span>
+                        {removingCreatorId === c.id ? 'Removing...' : 'Remove'}
+                      </span>
+                    </button>
                   </div>
                 </div>
               </div>

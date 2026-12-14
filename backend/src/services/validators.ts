@@ -56,6 +56,16 @@ export const galleryImageSchema = z.object({
 
 export const galleryUrlsSchema = z.array(galleryImageSchema).max(40).default([])
 
+export const GAME_TRANSITION_VALUES = ['warp', 'portal', 'glitch', 'slice', 'video', 'none'] as const
+
+export const videoItemSchema = z.object({
+  url: httpUrlSchema,
+  title: z.string().trim().max(120).optional(),
+  caption: z.string().trim().max(240).optional(),
+})
+
+export const videoUrlsSchema = z.array(videoItemSchema).max(24).default([])
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -84,6 +94,10 @@ export const createGameSchema = z.object({
   logoUrl: optionalUrlSchema,
   bannerUrl: optionalUrlSchema,
   galleryUrls: galleryUrlsSchema,
+  transitionAnimation: z.enum(GAME_TRANSITION_VALUES).default('warp'),
+  transitionVideoUrl: optionalUrlSchema,
+  transitionDurationMs: z.coerce.number().int().min(0).max(30000).default(0),
+  videoUrls: videoUrlsSchema,
   rolesSchema: z
     .array(z.string().trim().min(1))
     .min(1, 'Provide at least 1 valid role for this game'),
@@ -182,6 +196,7 @@ export const createPlayerSchema = z
       .default('active'),
     photoUrl: optionalUrlSchema,
     galleryUrls: galleryUrlsSchema,
+    videoUrls: videoUrlsSchema,
     bio: z.string().trim().max(2000).optional().nullable(),
     socials: socialProfilesSchema,
     statsMode: z
@@ -468,6 +483,11 @@ export const archiveEntitySchema = z.object({
   entityType: z.enum(['org', 'team', 'player', 'creator', 'tournament', 'codex_entry']),
   id: z.string().uuid(),
   restore: z.boolean().default(false),
+})
+
+export const removeCreatorFromOrgSchema = z.object({
+  orgId: z.string().uuid(),
+  creatorId: z.string().uuid(),
 })
 
 export const saveRankingSnapshotSchema = z.object({

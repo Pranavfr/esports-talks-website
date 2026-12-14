@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Lock, Pencil, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
-import type { GalleryImageItem } from '@esportstalks/backend'
+import type { GalleryImageItem, VideoEmbedItem } from '@esportstalks/backend'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { SingleVideoField, VideoCollectionField } from '@/components/video-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import {
@@ -41,6 +42,10 @@ interface GameItem {
   logoUrl?: string | null
   bannerUrl?: string | null
   galleryUrls?: GalleryImageItem[]
+  transitionAnimation?: string | null
+  transitionVideoUrl?: string | null
+  transitionDurationMs?: number | null
+  videoUrls?: VideoEmbedItem[]
   rolesSchema: string[]
   mapPool: string[]
   defaultScoringRules?: {
@@ -101,6 +106,10 @@ export function GamesManager({
   const [logoUrl, setLogoUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
+  const [transitionAnimation, setTransitionAnimation] = useState<string>('warp')
+  const [transitionVideoUrl, setTransitionVideoUrl] = useState<string>('')
+  const [transitionDurationMs, setTransitionDurationMs] = useState<number>(0)
+  const [videoUrls, setVideoUrls] = useState<VideoEmbedItem[]>([])
   const [rolesText, setRolesText] = useState(
     'IGL, Assaulter, Entry Fragger, Support, Sniper'
   )
@@ -146,6 +155,20 @@ export function GamesManager({
         Array.isArray(p.galleryUrls)
           ? (p.galleryUrls as GalleryImageItem[])
           : []
+      )
+      setTransitionAnimation(
+        typeof p.transitionAnimation === 'string' && p.transitionAnimation
+          ? p.transitionAnimation
+          : 'warp'
+      )
+      setTransitionVideoUrl(
+        typeof p.transitionVideoUrl === 'string' ? p.transitionVideoUrl : ''
+      )
+      setTransitionDurationMs(
+        typeof p.transitionDurationMs === 'number' ? p.transitionDurationMs : 0
+      )
+      setVideoUrls(
+        Array.isArray(p.videoUrls) ? (p.videoUrls as VideoEmbedItem[]) : []
       )
       setRolesText(
         Array.isArray(p.rolesSchema)
@@ -196,6 +219,10 @@ export function GamesManager({
     setLogoUrl('')
     setBannerUrl('')
     setGalleryUrls([])
+    setTransitionAnimation('warp')
+    setTransitionVideoUrl('')
+    setTransitionDurationMs(0)
+    setVideoUrls([])
     setRolesText('IGL, Assaulter, Entry Fragger, Support, Sniper')
     setMapsText('Erangel, Miramar, Sanhok, Rondo')
     setElimPoints(1)
@@ -219,6 +246,10 @@ export function GamesManager({
     setLogoUrl(g.logoUrl ?? '')
     setBannerUrl(g.bannerUrl ?? '')
     setGalleryUrls(g.galleryUrls ?? [])
+    setTransitionAnimation(g.transitionAnimation ?? 'warp')
+    setTransitionVideoUrl(g.transitionVideoUrl ?? '')
+    setTransitionDurationMs(g.transitionDurationMs ?? 0)
+    setVideoUrls(g.videoUrls ?? [])
     setRolesText((g.rolesSchema ?? []).join(', '))
     setMapsText((g.mapPool ?? []).join(', '))
     if (g.defaultScoringRules) {
@@ -277,6 +308,10 @@ export function GamesManager({
         logoUrl: logoUrl || null,
         bannerUrl: bannerUrl || null,
         galleryUrls,
+        transitionAnimation: transitionAnimation || 'warp',
+        transitionVideoUrl: transitionVideoUrl.trim() || null,
+        transitionDurationMs: Number.isFinite(transitionDurationMs) ? Math.max(0, Math.min(30000, Math.round(transitionDurationMs))) : 0,
+        videoUrls,
         rolesSchema,
         mapPool,
         elimPoints: Number(elimPoints) || 0,
@@ -992,6 +1027,111 @@ export function GamesManager({
             value={galleryUrls}
             onChange={setGalleryUrls}
             folder="games"
+          />
+
+          <div className="space-y-3 rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-4">
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                Landing Page Transition Animation / Video
+              </p>
+              <p className="text-[11px] text-slate-400">
+                Played exclusively when a visitor clicks this game on the landing page to enter its game hub.
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                Transition Style
+              </label>
+              <select
+                value={transitionAnimation}
+                onChange={(e) => setTransitionAnimation(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="warp">Hyperspace Warp Rings (Default)</option>
+                <option value="portal">Orbital Portal Spin</option>
+                <option value="slice">Tactical Diagonal Slice</option>
+                <option value="glitch">Cyber Glitch Burst</option>
+                <option value="video">Custom Transition Video Focus</option>
+                <option value="none">Instant (No Animation)</option>
+              </select>
+            </div>
+
+            <SingleVideoField
+              label="Landing Transition Video (Optional)"
+              value={transitionVideoUrl}
+              onChange={setTransitionVideoUrl}
+              folder="game-transitions"
+              hint="If set, plays cleanly before loading the game hub. Leave timing on Auto (0s) below to play the entire video from start to finish."
+            />
+
+            <div className="space-y-1.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-300">
+                  Transition Duration / Video Wait Time
+                </label>
+                <span className="font-mono text-[11px] font-bold text-indigo-300">
+                  {transitionDurationMs === 0
+                    ? transitionVideoUrl.trim()
+                      ? 'Auto (Full Video Length)'
+                      : 'Auto (1.0s Animation)'
+                    : `${(transitionDurationMs / 1000).toFixed(1)}s (${transitionDurationMs}ms)`}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { label: 'Auto (Full Video / 1s)', ms: 0 },
+                  { label: '1.5s', ms: 1500 },
+                  { label: '2.5s', ms: 2500 },
+                  { label: '4.0s', ms: 4000 },
+                  { label: '6.0s', ms: 6000 },
+                  { label: '8.0s', ms: 8000 },
+                ].map((preset) => (
+                  <button
+                    key={preset.ms}
+                    type="button"
+                    onClick={() => setTransitionDurationMs(preset.ms)}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
+                      transitionDurationMs === preset.ms
+                        ? 'border-indigo-400 bg-indigo-500/25 text-white'
+                        : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                <div className="flex items-center gap-1 ml-auto">
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    step={0.5}
+                    value={Number((transitionDurationMs / 1000).toFixed(1))}
+                    onChange={(e) => {
+                      const secs = Number.parseFloat(e.target.value)
+                      setTransitionDurationMs(
+                        Number.isFinite(secs)
+                          ? Math.max(0, Math.min(30000, Math.round(secs * 1000)))
+                          : 0
+                      )
+                    }}
+                    className="w-16 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-xs text-white focus:border-indigo-500 focus:outline-none"
+                  />
+                  <span className="text-[11px] text-slate-400">sec</span>
+                </div>
+              </div>
+              <p className="text-[10px] text-slate-400">
+                Set to 0s (Auto) so uploaded videos always play completely until finished; or choose exact seconds (0.5s - 30s) to customize animation or video playback time.
+              </p>
+            </div>
+          </div>
+
+          <VideoCollectionField
+            label="Game Section Featured Videos"
+            value={videoUrls}
+            onChange={setVideoUrls}
+            folder="game-videos"
+            hint="Upload MP4/WebM clips or paste YouTube / Kick links shown inside this game's public hub."
           />
 
           <div>

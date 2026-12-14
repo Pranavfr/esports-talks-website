@@ -17,6 +17,7 @@ import type {
   CodexVariantRow,
   GalleryImageItem,
 } from '@esportstalks/backend'
+import { Media } from '@/components/ui/media'
 import { PhotoGallerySection } from '@/components/photo-gallery-section'
 
 interface PublicCodexCategory {
@@ -182,16 +183,16 @@ export function GameCodexClient({
   return (
     <div className="space-y-6">
       {/* Category Pills */}
-      <div className="flex flex-wrap gap-2">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
         <button
           type="button"
           onClick={() => {
             setSelectedCatId('all')
             setSubCategory('all')
           }}
-          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+          className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
             selectedCatId === 'all'
-              ? 'border-[var(--game-accent,#C6F135)] bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+              ? 'border-[var(--game-accent,#C6F135)] bg-[var(--game-accent,#C6F135)] text-[#0B0E14]'
               : 'border-[#232B3D] bg-[#141925] text-[#E8ECF4] hover:border-[#3A4763]'
           }`}
         >
@@ -211,9 +212,9 @@ export function GameCodexClient({
                 setSelectedCatId(cat.id)
                 setSubCategory('all')
               }}
-              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
                 active
-                  ? 'border-[var(--game-accent,#C6F135)] bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+                  ? 'border-[var(--game-accent,#C6F135)] bg-[var(--game-accent,#C6F135)] text-[#0B0E14]'
                   : 'border-[#232B3D] bg-[#141925] text-[#E8ECF4] hover:border-[#3A4763]'
               }`}
             >
@@ -266,7 +267,7 @@ export function GameCodexClient({
             onClick={() => setViewMode('cards')}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               viewMode === 'cards'
-                ? 'bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+                ? 'bg-[var(--game-accent,#C6F135)] text-[#0B0E14]'
                 : 'text-[#9AA6BF] hover:text-white'
             }`}
           >
@@ -278,7 +279,7 @@ export function GameCodexClient({
             onClick={() => setViewMode('table')}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               viewMode === 'table'
-                ? 'bg-[var(--game-accent,#C6F135)] text-[#0B0E14] text-white'
+                ? 'bg-[var(--game-accent,#C6F135)] text-[#0B0E14]'
                 : 'text-[#9AA6BF] hover:text-white'
             }`}
           >
@@ -323,7 +324,18 @@ export function GameCodexClient({
                       className="cursor-pointer transition hover:bg-[#1C2333]"
                     >
                       <td className="px-4 py-3 font-semibold text-white">
-                        {entry.name}
+                        <div className="flex items-center gap-3">
+                          <Media
+                            src={entry.imageUrl}
+                            alt={entry.name}
+                            slug={entry.slug}
+                            fallbackText={entry.name}
+                            variant="logo"
+                            className="h-9 w-9 shrink-0 rounded-lg border border-[#232B3D] bg-[#090414]"
+                            sizes="36px"
+                          />
+                          <span>{entry.name}</span>
+                        </div>
                       </td>
                       <td className="px-3 py-3 text-[#9AA6BF]">
                         {entry.subCategory || '—'}
@@ -372,16 +384,18 @@ export function GameCodexClient({
               >
                 <div className="w-full">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      {entry.imageUrl && (
-                        <img
-                          src={entry.imageUrl}
-                          alt={entry.name}
-                          className="h-12 w-12 shrink-0 rounded-xl border border-[#232B3D] bg-[#090414] object-cover"
-                        />
-                      )}
-                      <div>
-                        <h3 className="font-display text-base font-bold text-white">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <Media
+                        src={entry.imageUrl}
+                        alt={entry.name}
+                        slug={entry.slug}
+                        fallbackText={entry.name}
+                        variant="logo"
+                        className="h-16 w-16 shrink-0 rounded-xl border border-[#2D3952] bg-[#0B0E14] shadow-inner"
+                        sizes="64px"
+                      />
+                      <div className="min-w-0">
+                        <h3 className="truncate font-display text-base font-bold text-white">
                           {entry.name}
                         </h3>
                         <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase">
@@ -455,13 +469,15 @@ export function GameCodexClient({
           >
             <div className="flex items-start justify-between gap-4 border-b border-[#232B3D] pb-4">
               <div className="flex items-center gap-4">
-                {activeEntry.imageUrl && (
-                  <img
-                    src={activeEntry.imageUrl}
-                    alt={activeEntry.name}
-                    className="h-16 w-16 rounded-xl border border-[#2A3142] bg-[#090414] object-cover"
-                  />
-                )}
+                <Media
+                  src={activeEntry.imageUrl}
+                  alt={activeEntry.name}
+                  slug={activeEntry.slug}
+                  fallbackText={activeEntry.name}
+                  variant="logo"
+                  className="h-24 w-24 shrink-0 rounded-2xl border border-[#2D3952] bg-[#0B0E14]"
+                  sizes="96px"
+                />
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase text-[var(--game-accent,#C6F135)]">
                     <span>

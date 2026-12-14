@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { desc } from 'drizzle-orm'
 import { Award, Trophy } from 'lucide-react'
+import { SectionEmblemIllustration } from '@/components/esports-illustrations'
 import {
   getDb,
   isDatabaseConfigured,
@@ -61,17 +62,30 @@ export default async function PickemPage() {
     <div className="space-y-8">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: "Pick'Em" }]} />
 
-      <header className="space-y-2">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C6F135]">
-          <Trophy className="h-4 w-4" aria-hidden="true" />
-          <span>Predictions</span>
+      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#141A28] to-[#0B0E14] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <SectionEmblemIllustration kind="tournaments" className="h-12 w-12 shrink-0" />
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#C6F135]">
+                <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Predictions &amp; Fantasy</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
+                EsportsTalks Pick&apos;Em
+              </h1>
+              <p className="max-w-2xl text-xs text-[#9AA6BF] sm:text-sm">
+                Predict tournament champions, podiums, and MVPs before match locks to climb the community leaderboard.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/tournaments"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[12px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] transition hover:border-[#C6F135]"
+          >
+            <span>Browse Events →</span>
+          </Link>
         </div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-          EsportsTalks Pick&apos;Em
-        </h1>
-        <p className="text-sm text-[#9AA6BF]">
-          Predict tournament champions and MVPs before match locks.
-        </p>
       </header>
 
       {/* Contests */}

@@ -1,6 +1,10 @@
 import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight, Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
+import {
+  SectionEmblemIllustration,
+  type SectionIllustrationKind,
+} from '@/components/esports-illustrations'
 
 export function Card({
   children,
@@ -13,9 +17,9 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-[14px] border border-[#232B3D] bg-[#141925] ${
+      className={`rounded-[16px] border border-[#232B3D] bg-[#141925] ${
         hover
-          ? 'transition duration-150 hover:border-[#3A4763] hover:bg-[#182030]'
+          ? 'transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3D4C6E] hover:bg-[#171E2E] hover:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)] active:scale-[0.99]'
           : ''
       } ${className}`}
     >
@@ -121,32 +125,49 @@ export function Button({
 export function SectionHeader({
   title,
   subtitle,
+  eyebrow,
+  illustration,
   href,
   linkLabel = 'View all',
   action,
 }: {
   title: string
   subtitle?: string
+  eyebrow?: string
+  illustration?: SectionIllustrationKind
   href?: string
   linkLabel?: string
   action?: ReactNode
 }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 className="font-display text-xl font-bold tracking-tight text-[#E8ECF4] sm:text-2xl">
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="mt-1 text-sm text-[#9AA6BF]">{subtitle}</p>
+      <div className="flex items-center gap-3.5">
+        {illustration && (
+          <SectionEmblemIllustration
+            kind={illustration}
+            className="h-11 w-11 shrink-0"
+          />
         )}
+        <div>
+          {eyebrow && (
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--game-accent,#C6F135)]">
+              {eyebrow}
+            </p>
+          )}
+          <h2 className="font-display text-xl font-bold tracking-tight text-[#E8ECF4] sm:text-2xl">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-[#9AA6BF] sm:text-sm">{subtitle}</p>
+          )}
+        </div>
       </div>
       {action ? (
         action
       ) : href ? (
         <Link
           href={href}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-2 text-sm font-semibold text-[var(--game-accent,#C6F135)] transition hover:underline"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[#232B3D] bg-[#141925] px-3.5 text-xs font-semibold text-[var(--game-accent,#C6F135)] transition hover:border-[var(--game-accent,#C6F135)]/60 hover:bg-[#1C2333] sm:text-sm"
         >
           <span>{linkLabel}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

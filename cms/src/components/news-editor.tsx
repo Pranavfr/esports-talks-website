@@ -47,6 +47,7 @@ export function NewsEditor({
   const [category, setCategory] = useState('News')
   const [gameSlug, setGameSlug] = useState(games[0]?.slug ?? 'bgmi')
   const [coverImageUrl, setCoverImageUrl] = useState('')
+  const [authorName, setAuthorName] = useState('')
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [tableErrorMsg, setTableErrorMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -92,6 +93,11 @@ export function NewsEditor({
         typeof p.coverImageUrl === 'string'
           ? p.coverImageUrl
           : (existing?.coverImageUrl ?? '')
+      )
+      setAuthorName(
+        typeof p.authorName === 'string'
+          ? p.authorName
+          : (existing?.authorName ?? '')
       )
       setReturnedTask(task)
       setResubmitNote('')
@@ -149,6 +155,7 @@ export function NewsEditor({
     setCategory('News')
     setGameSlug(games[0]?.slug ?? 'bgmi')
     setCoverImageUrl('')
+    setAuthorName('')
     setErrorMsg(null)
     setModalOpen(true)
   }
@@ -162,6 +169,7 @@ export function NewsEditor({
     setCategory(a.category)
     setGameSlug(a.gameSlug ?? 'bgmi')
     setCoverImageUrl(a.coverImageUrl ?? '')
+    setAuthorName(a.authorName ?? '')
     setErrorMsg(null)
     setModalOpen(true)
   }
@@ -206,6 +214,7 @@ export function NewsEditor({
             category,
             gameSlug,
             coverImageUrl,
+            authorName: authorName.trim() || undefined,
             status: 'in_review',
           }),
         })
@@ -224,6 +233,7 @@ export function NewsEditor({
             category,
             gameSlug,
             coverImageUrl,
+            authorName: authorName.trim() || undefined,
           },
           sourceUrl: returnedTask.sourceUrl,
           resubmitNote,
@@ -244,22 +254,24 @@ export function NewsEditor({
       const res = await fetch('/api/articles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: editingId ?? undefined,
-          slug: targetSlug,
-          title,
-          excerpt: excerpt.trim() || title.trim(),
-          contentMarkdown: contentMarkdown.trim(),
-          category,
-          gameSlug,
-          coverImageUrl,
-          status: mode,
-        }),
-      })
+          body: JSON.stringify({
+            id: editingId ?? undefined,
+            slug: targetSlug,
+            title,
+            excerpt: excerpt.trim() || title.trim(),
+            contentMarkdown: contentMarkdown.trim(),
+            category,
+            gameSlug,
+            coverImageUrl,
+            authorName: authorName.trim() || undefined,
+            status: mode,
+          }),
+        })
       const parsed = await readApiJson<{
         id?: string
         slug?: string
         status?: string
+        authorName?: string
         queuedForReview?: boolean
       }>(res, 'Failed to save article')
       if (!parsed.ok || !parsed.data) {
@@ -299,6 +311,7 @@ export function NewsEditor({
                   category,
                   gameSlug,
                   coverImageUrl,
+                  authorName: data.authorName || a.authorName,
                   status: nextStatus,
                 }
               : a
@@ -314,7 +327,7 @@ export function NewsEditor({
             category,
             gameSlug,
             coverImageUrl,
-            authorName: 'Esports Talks Editorial',
+            authorName: data.authorName || 'EsportsTalks Desk',
             tags: [],
             isEditorsPick: false,
             status: nextStatus,
@@ -527,6 +540,7 @@ export function NewsEditor({
                           </p>
                           <p className="mt-0.5 truncate font-mono text-xs text-[#A79EC2]">
                             /news/{a.slug}
+                            {a.authorName ? ` · By ${a.authorName}` : ''}
                           </p>
                         </div>
                       </div>
@@ -730,6 +744,21 @@ export function NewsEditor({
             onChange={setCoverImageUrl}
             folder="news"
           />
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Author / Creator Byline
+            </label>
+            <input
+              value={authorName}
+              onChange={(e) => setAuthorName(e.target.value)}
+              placeholder="Auto-attributed to creator (keep existing author when publishing)"
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+            />
+            <p className="mt-1 text-[11px] text-[#A79EC2]">
+              New articles default to the writer creating them; publishing or reviewing keeps the original creator&apos;s name.
+            </p>
+          </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

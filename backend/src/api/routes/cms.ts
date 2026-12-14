@@ -54,6 +54,7 @@ import {
   recalculateTournamentStandingsFromMatches,
   recordOrUpdateBrMatch,
   recordOrUpdateSeriesMatch,
+  removeCreatorFromOrg,
   removeTournamentParticipant,
   saveArticleWithRbac,
   savePageWithRbac,
@@ -289,6 +290,7 @@ cmsApi.post('/articles', async (c) => {
       id: saved.id,
       slug: saved.slug,
       status: saved.status,
+      authorName: saved.authorName,
       queuedForReview: saved.queuedForReview,
       revalidated: reval,
     })
@@ -779,6 +781,28 @@ cmsApi.post('/creators', async (c) => {
       { error: err instanceof Error ? err.message : 'Failed to save creator' },
       400
     )
+  }
+})
+
+cmsApi.post('/orgs/remove-creator', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await removeCreatorFromOrg(actor, body)
+    if (isQueuedResult(result)) {
+      return c.json({
+        ok: true,
+        queued: true,
+        reviewItem: result.reviewItem,
+        message: 'Creator removal submitted to Review Queue for Lead Approval.',
+      })
+    }
+    await triggerFrontendRevalidate(['/', '/orgs', '/creators'])
+    return c.json({ ok: true, creator: result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to remove creator from organization'
+    return c.json({ error: msg }, errStatus(msg))
   }
 })
 

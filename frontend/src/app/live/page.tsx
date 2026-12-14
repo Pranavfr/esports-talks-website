@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ExternalLink, Radio } from 'lucide-react'
 import { getLiveStreamsList } from '@esportstalks/backend'
+import { SectionEmblemIllustration } from '@/components/esports-illustrations'
 import {
   Breadcrumbs,
   Card,
@@ -66,24 +67,32 @@ export default async function LiveCenterPage() {
     <div className="space-y-8">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Live' }]} />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#FF876C]">
-            <Radio className="h-4 w-4 animate-pulse" aria-hidden="true" />
-            <span>Broadcast Hub</span>
+      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#1A1624] via-[#141925] to-[#0B0E14] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <SectionEmblemIllustration kind="creators" className="h-12 w-12 shrink-0" />
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF876C]">
+                <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+                <span>Broadcast Hub · {liveNow.length} Live Now</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
+                Live Streams &amp; Viewership
+              </h1>
+              <p className="max-w-xl text-xs text-[#9AA6BF] sm:text-sm">
+                Watch official tournament broadcasts across YouTube, Twitch, Kick, and Loco.
+              </p>
+            </div>
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-            Live Streams &amp; Viewership
-          </h1>
-        </div>
 
-        <div className="w-full sm:w-56">
-          <StatCard
-            label="Live Viewers"
-            value={formatNumber(totalViewers)}
-            hint={`${liveNow.length} live broadcast${liveNow.length === 1 ? '' : 's'}`}
-            highlight
-          />
+          <div className="w-full sm:w-56">
+            <StatCard
+              label="Live Viewers"
+              value={formatNumber(totalViewers)}
+              hint={`${liveNow.length} live broadcast${liveNow.length === 1 ? '' : 's'}`}
+              highlight
+            />
+          </div>
         </div>
       </header>
 

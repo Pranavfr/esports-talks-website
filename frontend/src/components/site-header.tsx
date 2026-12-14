@@ -30,7 +30,11 @@ export function SiteHeader({ shell }: { shell: PublicShellData }) {
 
   const baseLabels = new Set(FALLBACK_NAV.map((n) => n.label.toLowerCase()))
   const customNav = headerNav
-    .filter((n) => !baseLabels.has(n.label.toLowerCase()))
+    .filter((n) => {
+      const lbl = n.label.toLowerCase().trim()
+      if (lbl === 'rostermania' || lbl === 'roster mania') return false
+      return !baseLabels.has(lbl)
+    })
     .map((n) => ({
       label: n.label,
       href: n.href,
@@ -62,14 +66,21 @@ export function SiteHeader({ shell }: { shell: PublicShellData }) {
         setPaletteOpen((prev) => !prev)
       }
     }
+    function onOpenPalette() {
+      setPaletteOpen(true)
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('esportstalks:open-search', onOpenPalette)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('esportstalks:open-search', onOpenPalette)
+    }
   }, [])
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[#232B3D] bg-[#0B0E14]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-6 py-2.5">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-2 sm:px-6 sm:py-2.5">
           {/* Brand */}
           <Link
             href="/"
@@ -162,7 +173,7 @@ export function SiteHeader({ shell }: { shell: PublicShellData }) {
 
         {/* Mobile Drawer */}
         {drawerOpen && (
-          <div className="border-t border-[#232B3D] bg-[#141925] px-6 py-4 lg:hidden">
+          <div className="border-t border-[#232B3D] bg-[#141925] px-4 py-4 sm:px-6 lg:hidden">
             <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
               {navLinks.map((item) => {
                 const active =

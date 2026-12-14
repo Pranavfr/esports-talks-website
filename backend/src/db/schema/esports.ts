@@ -33,6 +33,14 @@ export interface GalleryImageItem {
   caption?: string
 }
 
+export type GameTransitionAnimation = 'warp' | 'portal' | 'glitch' | 'slice' | 'video' | 'none'
+
+export interface VideoEmbedItem {
+  url: string
+  title?: string
+  caption?: string
+}
+
 export interface GameScoringDefaults {
   elimPoints: number
   placementPoints: Record<string, number>
@@ -55,6 +63,10 @@ export const games = pgTable('games', {
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
   galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
+  transitionAnimation: text('transition_animation').notNull().default('warp'),
+  transitionVideoUrl: text('transition_video_url'),
+  transitionDurationMs: integer('transition_duration_ms').notNull().default(0),
+  videoUrls: jsonb('video_urls').$type<VideoEmbedItem[]>().notNull().default([]),
   rolesSchema: jsonb('roles_schema')
     .$type<string[]>()
     .notNull()
@@ -185,6 +197,7 @@ export const players = pgTable('players', {
   status: text('status').notNull().default('active'), // active | benched | loaned | free_agent | retired
   photoUrl: text('photo_url'),
   galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
+  videoUrls: jsonb('video_urls').$type<VideoEmbedItem[]>().notNull().default([]),
   bio: text('bio'),
   gearConfig: jsonb('gear_config').$type<PlayerGearConfig>().notNull().default({}),
   socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),

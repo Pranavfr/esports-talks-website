@@ -8,6 +8,7 @@ import {
   getTeamRankings,
   getTeamsList,
 } from '@esportstalks/backend'
+import { SectionEmblemIllustration } from '@/components/esports-illustrations'
 import { Media } from '@/components/ui/media'
 import {
   Breadcrumbs,
@@ -87,17 +88,30 @@ export default async function GlobalRankingsPage({
         items={[{ label: 'Home', href: '/' }, { label: 'Rankings' }]}
       />
 
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C6F135]">
-          <Award className="h-4 w-4" aria-hidden="true" />
-          <span>Leaderboards</span>
+      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#141A28] to-[#0B0E14] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <SectionEmblemIllustration kind="rankings" className="h-12 w-12 shrink-0" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#C6F135]">
+                <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Leaderboards &amp; Circuit Index</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
+                Power Rankings
+              </h1>
+              <p className="max-w-2xl text-xs text-[#9AA6BF] sm:text-sm">
+                Official squad and player power rankings across tracked esports titles with movement deltas.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/tournaments"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[12px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] transition hover:border-[#C6F135]"
+          >
+            <span>Tournaments →</span>
+          </Link>
         </div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-          Power Rankings
-        </h1>
-        <p className="text-sm text-[#9AA6BF]">
-          Select a game title to view official team and player power rankings.
-        </p>
       </header>
 
       <Card className="space-y-3 p-4">
@@ -134,6 +148,79 @@ export default async function GlobalRankingsPage({
           </Chip>
         </div>
       </Card>
+
+      {/* Top 3 Visual Podium Banner */}
+      {((view === 'teams' && teamRankings.length >= 3) ||
+        (view === 'players' && playerRankings.length >= 3)) && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {(view === 'teams'
+            ? teamRankings.slice(0, 3).map((r) => ({
+                key: r.teamId,
+                rank: r.rank,
+                name: r.teamName,
+                sub: `${r.teamTag} · ${r.eventsCount} events`,
+                points: r.points,
+                img: teamLogoMap.get(r.teamId) ?? null,
+                slug: r.teamSlug,
+                href: `/${activeGame}/teams/${r.teamSlug}`,
+                variant: 'logo' as const,
+                fallback: r.teamTag,
+              }))
+            : playerRankings.slice(0, 3).map((r) => ({
+                key: r.playerId,
+                rank: r.rank,
+                name: r.playerIgn,
+                sub: `${r.eventsCount} events`,
+                points: r.points,
+                img: playerPhotoMap.get(r.playerId) ?? null,
+                slug: r.playerSlug || r.playerId,
+                href: r.playerSlug
+                  ? `/${activeGame}/players/${r.playerSlug}`
+                  : `/${activeGame}/players`,
+                variant: 'photo' as const,
+                fallback: r.playerIgn,
+              }))
+          ).map((item) => (
+            <Link key={item.key} href={item.href} className="group block">
+              <Card
+                hover
+                className={`flex items-center gap-3.5 p-4 ${
+                  item.rank === 1 ? 'border-[#C6F135]/50 bg-[#18212C]' : ''
+                }`}
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-black ${
+                    item.rank === 1
+                      ? 'bg-[#C6F135] text-[#0B0E14]'
+                      : item.rank === 2
+                        ? 'bg-[#38BDF8]/20 text-[#7DD3FC]'
+                        : 'bg-amber-500/20 text-amber-300'
+                  }`}
+                >
+                  #{item.rank}
+                </span>
+                <Media
+                  src={item.img}
+                  alt={item.name}
+                  slug={item.slug}
+                  fallbackText={item.fallback}
+                  variant={item.variant}
+                  className="h-11 w-11 shrink-0 rounded-xl"
+                  sizes="44px"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-base font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
+                    {item.name}
+                  </p>
+                  <p className="truncate font-mono text-xs text-[#9AA6BF]">
+                    {formatNumber(item.points)} pts · {item.sub}
+                  </p>
+                </div>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {view === 'teams' ? (
         teamRankings.length === 0 ? (

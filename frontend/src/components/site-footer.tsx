@@ -5,7 +5,11 @@ import { Media } from '@/components/ui/media'
 export function SiteFooter({ shell }: { shell: PublicShellData }) {
   const { settings, games, navItems } = shell
   const footerCols = settings.footerColumns ?? []
-  const footerNav = navItems.filter((n) => n.location === 'footer')
+  const footerNav = navItems.filter((n) => {
+    if (n.location !== 'footer') return false
+    const lbl = n.label.toLowerCase().trim()
+    return lbl !== 'rostermania' && lbl !== 'roster mania'
+  })
   const defaultGameSlug = games[0]?.slug ?? 'bgmi'
 
   return (
@@ -64,9 +68,13 @@ export function SiteFooter({ shell }: { shell: PublicShellData }) {
                 <ul className="space-y-1 text-sm">
                   {[
                     { label: 'Newsroom', href: '/news' },
+                    { label: 'Tournaments', href: '/tournaments' },
+                    { label: 'Power Rankings', href: '/rankings' },
                     { label: 'Organizations', href: '/orgs' },
                     { label: 'Pro Players', href: '/players' },
                     { label: 'Creators & Talent', href: '/creators' },
+                    { label: 'Game Codex', href: '/codex' },
+                    { label: 'Transfers Wire', href: '/transfers' },
                     { label: 'Live Streams', href: '/live' },
                     { label: "Pick'Em", href: '/pickem' },
                   ].map((item) => (

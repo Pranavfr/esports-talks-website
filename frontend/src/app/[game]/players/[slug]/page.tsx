@@ -14,6 +14,7 @@ import { CopyCodeButton } from '@/components/copy-code-button'
 import { CreditsBar } from '@/components/credits-bar'
 import { PhotoGallerySection } from '@/components/photo-gallery-section'
 import { SocialPills } from '@/components/social-pills'
+import { VideoShowcaseGrid } from '@/components/video-showcase'
 import { formatDate, formatNumber } from '@/lib/format'
 
 export const revalidate = 60
@@ -307,6 +308,13 @@ export default async function PlayerProfilePage({
           )}
         </Card>
       </section>
+
+      {player.videoUrls && player.videoUrls.length > 0 && (
+        <VideoShowcaseGrid
+          title={`${player.ign} Highlights & Videos`}
+          videos={player.videoUrls}
+        />
+      )}
 
       <CreditsBar
         entityType="player"

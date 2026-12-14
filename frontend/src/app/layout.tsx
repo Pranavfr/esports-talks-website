@@ -1,23 +1,41 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk } from 'next/font/google'
+import {
+  Barlow_Condensed,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+  Space_Grotesk,
+} from 'next/font/google'
 import { getCachedShellData } from '@/lib/shell-cache'
 import { AnnouncementBar } from '@/components/announcement-bar'
+import { MobileBottomNav } from '@/components/mobile-bottom-nav'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import './globals.css'
 
 export const revalidate = 60
 
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '600'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jakarta',
 })
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
   weight: ['500', '700'],
   variable: '--font-space-grotesk',
+})
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-barlow',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['500', '700'],
+  variable: '--font-jetbrains',
 })
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -56,7 +74,7 @@ export default async function RootLayout({
     return (
       <html lang="en" className="dark" suppressHydrationWarning>
         <body
-          className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen bg-[#0B0E14] font-sans text-[#E8ECF4] antialiased`}
+          className={`${jakarta.variable} ${spaceGrotesk.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable} min-h-screen bg-[#0B0E14] font-sans text-[#E8ECF4] antialiased`}
           suppressHydrationWarning
         >
           {children}
@@ -70,7 +88,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen bg-[#0B0E14] font-sans text-[#E8ECF4] antialiased`}
+        className={`${jakarta.variable} ${spaceGrotesk.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable} min-h-screen bg-[#0B0E14] font-sans text-[#E8ECF4] antialiased`}
         suppressHydrationWarning
       >
         <a
@@ -84,11 +102,12 @@ export default async function RootLayout({
           <SiteHeader shell={shell} />
           <main
             id="main-content"
-            className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-8"
+            className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:pb-10"
           >
             {children}
           </main>
           <SiteFooter shell={shell} />
+          <MobileBottomNav />
         </div>
       </body>
     </html>

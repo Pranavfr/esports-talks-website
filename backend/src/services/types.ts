@@ -3,7 +3,12 @@ import type {
   FooterColumnConfig,
   SocialLinkConfig,
 } from '../db/schema/cms'
-import type { GalleryImageItem, PlayerGearConfig } from '../db/schema/esports'
+import type {
+  GalleryImageItem,
+  GameTransitionAnimation,
+  PlayerGearConfig,
+  VideoEmbedItem,
+} from '../db/schema/esports'
 import type { BrStandingRow } from './points'
 
 export interface SiteSettingsData {
@@ -66,6 +71,10 @@ export interface GameData {
   logoUrl?: string | null
   bannerUrl?: string | null
   galleryUrls?: GalleryImageItem[]
+  transitionAnimation?: GameTransitionAnimation
+  transitionVideoUrl?: string | null
+  transitionDurationMs?: number
+  videoUrls?: VideoEmbedItem[]
   rolesSchema?: string[]
   mapPool?: string[]
   sortOrder: number
@@ -103,6 +112,7 @@ export interface PlayerData {
   status: string
   photoUrl: string | null
   galleryUrls?: GalleryImageItem[]
+  videoUrls?: VideoEmbedItem[]
   totalElims: number
   matchesPlayed: number
   gearConfig: PlayerGearConfig

@@ -11,14 +11,15 @@ import {
 
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase()
+  const gameFilter = (request.nextUrl.searchParams.get('game') ?? '').trim().toLowerCase()
 
   const [shell, teams, players, tournaments, articles, orgs, creators] =
     await Promise.all([
       getPublicShellData(),
-      getTeamsList(),
-      getPlayersList(),
-      getTournamentsList(),
-      getPublishedArticles(),
+      getTeamsList(gameFilter || undefined),
+      getPlayersList(gameFilter || undefined),
+      getTournamentsList(gameFilter || undefined),
+      getPublishedArticles(gameFilter || undefined),
       getPublicOrgsList(),
       getPublicCreatorsList(),
     ])
@@ -26,10 +27,18 @@ export async function GET(request: NextRequest) {
   const match = (text: string | null | undefined) =>
     !q || (text ?? '').toLowerCase().includes(q)
 
+  const filteredGames = gameFilter
+    ? shell.games.filter((g) => g.slug.toLowerCase() === gameFilter)
+    : shell.games
+
+  const filteredCreators = gameFilter
+    ? creators.filter((c) => (c.gameSlug ?? '').toLowerCase() === gameFilter)
+    : creators
+
   return NextResponse.json({
-    games: shell.games
+    games: filteredGames
       .filter((g) => match(g.name) || match(g.shortName) || match(g.slug))
-      .slice(0, 5)
+      .slice(0, 6)
       .map((g) => ({
         title: g.name,
         subtitle: `${g.shortName} · ${g.regionFocus}`,
@@ -43,7 +52,7 @@ export async function GET(request: NextRequest) {
         subtitle: `[${o.shortCode}] · ${o.playersCount} players · ${o.creatorsCount} creators`,
         href: `/orgs/${o.slug}`,
       })),
-    creators: creators
+    creators: filteredCreators
       .filter((c) => match(c.name) || match(c.orgName) || match(c.category))
       .slice(0, 5)
       .map((c) => ({

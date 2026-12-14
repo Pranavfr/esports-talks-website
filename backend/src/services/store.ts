@@ -10,6 +10,8 @@ import {
   mediaAssets,
 } from '../db/schema/cms'
 import {
+  type VideoEmbedItem,
+  type GameTransitionAnimation,
   games,
   orgs,
   orgAliases,
@@ -38,6 +40,7 @@ import {
   rankingEntries,
   rankingsSnapshots,
 } from '../db/schema/editorial'
+import { gameCodexCategories, gameCodexEntries } from '../db/schema/codex'
 import { ROLE_DESCRIPTIONS, type AdminRole } from './rbac'
 import {
   type SiteSettingsData,
@@ -154,6 +157,10 @@ export async function getPublicShellData(): Promise<PublicShellData> {
         logoUrl: g.logoUrl ?? null,
         bannerUrl: g.bannerUrl ?? null,
         galleryUrls: g.galleryUrls ?? [],
+        transitionAnimation: (g.transitionAnimation || 'warp') as GameTransitionAnimation,
+        transitionVideoUrl: g.transitionVideoUrl ?? null,
+        transitionDurationMs: g.transitionDurationMs ?? 0,
+        videoUrls: g.videoUrls ?? [],
         rolesSchema: g.rolesSchema ?? [],
         mapPool: g.mapPool ?? [],
         sortOrder: g.sortOrder,
@@ -697,7 +704,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
       .limit(1)
   if (!org) return null
 
-  const [aliases, orgTeams, orgPlayers, creatorRows, gameRows] =
+  const [aliases, orgTeams, directOrgPlayers, openTenures, allOrgs, creatorRows, gameRows] =
     await Promise.all([
       db.select().from(orgAliases).where(eq(orgAliases.orgId, org.id)),
       db
@@ -712,12 +719,43 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         .orderBy(desc(players.totalElims)),
       db
         .select()
+        .from(rosterTenures)
+        .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
+      db
+        .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode })
+        .from(orgs)
+        .where(isNull(orgs.archivedAt)),
+      db
+        .select()
         .from(orgCreators)
         .where(and(eq(orgCreators.orgId, org.id), isNull(orgCreators.archivedAt)))
         .orderBy(asc(orgCreators.name)),
       db.select().from(games),
     ])
 
+  const orgTeamIds = new Set(orgTeams.map((t) => t.id))
+  const openTenuresForThisOrg = openTenures.filter(
+    (tn) => tn.orgId === org.id || (tn.teamId && orgTeamIds.has(tn.teamId))
+  )
+  const extraTenurePlayerIds = Array.from(
+    new Set(
+      openTenuresForThisOrg
+        .map((tn) => tn.playerId)
+        .filter((pid) => !directOrgPlayers.some((p) => p.id === pid))
+    )
+  )
+  const extraTenurePlayers =
+    extraTenurePlayerIds.length > 0
+      ? await db
+        .select()
+        .from(players)
+        .where(and(inArray(players.id, extraTenurePlayerIds), isNull(players.archivedAt)))
+      : []
+
+  const combinedPlayers = [...directOrgPlayers, ...extraTenurePlayers].sort(
+    (a, b) => b.totalElims - a.totalElims || a.ign.localeCompare(b.ign)
+  )
+  const allOrgMap = new Map(allOrgs.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
   return {
     ...org,
@@ -733,11 +771,24 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         gameAccentColor: g?.accentColor ?? '#8B5CF6',
       }
     }),
-    players: orgPlayers.map((p) => ({
-      ...p,
-      gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
-      gameSlug: gameMap.get(p.gameId)?.slug ?? 'bgmi',
-    })),
+    players: combinedPlayers.map((p) => {
+      const tenureHere = openTenuresForThisOrg.find((tn) => tn.playerId === p.id)
+      const activeOtherOrg =
+        p.currentOrgId && p.currentOrgId !== org.id
+          ? (allOrgMap.get(p.currentOrgId) ?? null)
+          : null
+      return {
+        ...p,
+        gameName: gameMap.get(p.gameId)?.shortName ?? 'Game',
+        gameSlug: gameMap.get(p.gameId)?.slug ?? 'bgmi',
+        tenureType: tenureHere?.tenureType ?? 'permanent',
+        rosterStatus:
+          tenureHere?.rosterStatus ??
+          (p.status === 'benched' ? 'benched' : 'active'),
+        playingAtOrgShortCode: activeOtherOrg?.shortCode ?? null,
+        playingAtOrgName: activeOtherOrg?.name ?? null,
+      }
+    }),
     creators: creatorRows.map((c) => ({
       ...c,
       gameName: c.primaryGameId
@@ -926,6 +977,27 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     ? (teamMap.get(player.currentTeamId) ?? null)
     : null
 
+  const mappedTenures = tenureRows.map((t) => {
+    const o = t.orgId ? orgMap.get(t.orgId) : null
+    return {
+      id: t.id,
+      orgName: o?.name ?? t.orgNameSnapshot,
+      orgShortCode: o?.shortCode ?? null,
+      orgSlug: o?.slug ?? null,
+      role: t.role,
+      tenureType: t.tenureType,
+      rosterStatus: t.rosterStatus,
+      joinedAt: t.joinedAt.toISOString(),
+      leftAt: t.leftAt ? t.leftAt.toISOString() : null,
+      isCurrent: t.isCurrent,
+      sourceUrl: t.sourceUrl,
+    }
+  })
+
+  const activeTenures = mappedTenures
+    .filter((tn) => tn.isCurrent && !tn.leftAt)
+    .sort((a, b) => (a.rosterStatus === 'active' ? -1 : b.rosterStatus === 'active' ? 1 : 0))
+
   return {
     id: player.id,
     gameId: player.gameId,
@@ -942,6 +1014,7 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     status: player.status,
     photoUrl: player.photoUrl,
     galleryUrls: player.galleryUrls ?? [],
+    videoUrls: player.videoUrls ?? [],
     bio: player.bio,
     socials: player.socials,
     statsMode: player.statsMode,
@@ -962,20 +1035,8 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
         logoUrl: currentOrg.logoUrl,
       }
       : null,
-    tenures: tenureRows.map((t) => {
-      const o = t.orgId ? orgMap.get(t.orgId) : null
-      return {
-        id: t.id,
-        orgName: o?.name ?? t.orgNameSnapshot,
-        orgSlug: o?.slug ?? null,
-        role: t.role,
-        tenureType: t.tenureType,
-        joinedAt: t.joinedAt.toISOString(),
-        leftAt: t.leftAt ? t.leftAt.toISOString() : null,
-        isCurrent: t.isCurrent,
-        sourceUrl: t.sourceUrl,
-      }
-    }),
+    activeTenures,
+    tenures: mappedTenures,
     tournamentStats: statRows.map((s) => {
       const tr = tourneyMap.get(s.tournamentId)
       return {
@@ -1626,4 +1687,235 @@ export async function getPlayerRankings(gameSlug = 'bgmi') {
         eventsCount: e.eventsCount,
       }
     })
+}
+
+export async function getPublicCodexHighlights() {
+  if (!isDatabaseConfigured()) {
+    return {
+      totalEntries: 0,
+      totalCategories: 0,
+      games: [] as Array<{
+        id: string
+        slug: string
+        name: string
+        shortName: string
+        logoUrl: string | null
+        accentColor: string
+        platformType: 'mobile' | 'pc' | 'cross_platform'
+        transitionAnimation: GameTransitionAnimation
+        transitionVideoUrl: string | null
+        transitionDurationMs: number
+        entryCount: number
+        categoryCount: number
+        previewItems: Array<{ name: string; slug: string; imageUrl: string }>
+      }>,
+    }
+  }
+  const db = getDb()
+  const [gameRows, catRows, entryRows] = await Promise.all([
+    db
+      .select()
+      .from(games)
+      .where(eq(games.isActive, true))
+      .orderBy(asc(games.sortOrder), asc(games.name)),
+    db
+      .select({ id: gameCodexCategories.id, gameId: gameCodexCategories.gameId })
+      .from(gameCodexCategories)
+      .where(eq(gameCodexCategories.isActive, true)),
+    db
+      .select({
+        id: gameCodexEntries.id,
+        gameId: gameCodexEntries.gameId,
+        name: gameCodexEntries.name,
+        slug: gameCodexEntries.slug,
+        imageUrl: gameCodexEntries.imageUrl,
+      })
+      .from(gameCodexEntries)
+      .where(isNull(gameCodexEntries.archivedAt))
+      .orderBy(asc(gameCodexEntries.sortOrder), asc(gameCodexEntries.name)),
+  ])
+
+  const catCountMap = new Map<string, number>()
+  for (const c of catRows) {
+    catCountMap.set(c.gameId, (catCountMap.get(c.gameId) ?? 0) + 1)
+  }
+  const entryCountMap = new Map<string, number>()
+  const previewMap = new Map<
+    string,
+    Array<{ name: string; slug: string; imageUrl: string }>
+  >()
+  for (const e of entryRows) {
+    entryCountMap.set(e.gameId, (entryCountMap.get(e.gameId) ?? 0) + 1)
+    if (e.imageUrl && e.imageUrl.trim()) {
+      const list = previewMap.get(e.gameId) ?? []
+      if (list.length < 4) {
+        list.push({ name: e.name, slug: e.slug, imageUrl: e.imageUrl })
+        previewMap.set(e.gameId, list)
+      }
+    }
+  }
+
+  return {
+    totalEntries: entryRows.length,
+    totalCategories: catRows.length,
+    games: gameRows
+      .map((g) => ({
+        id: g.id,
+        slug: g.slug,
+        name: g.name,
+        shortName: g.shortName,
+        logoUrl: g.logoUrl,
+        accentColor: g.accentColor,
+        platformType: normalizeGamePlatform(g.platformType),
+        transitionAnimation: (g.transitionAnimation || 'warp') as GameTransitionAnimation,
+        transitionVideoUrl: g.transitionVideoUrl ?? null,
+        transitionDurationMs: g.transitionDurationMs ?? 0,
+        entryCount: entryCountMap.get(g.id) ?? 0,
+        categoryCount: catCountMap.get(g.id) ?? 0,
+        previewItems: previewMap.get(g.id) ?? [],
+      }))
+      .sort((a, b) => b.entryCount - a.entryCount || a.name.localeCompare(b.name)),
+  }
+}
+
+export async function getPublicGameHubExtras(gameSlug: string) {
+  if (!isDatabaseConfigured()) {
+    return {
+      game: null,
+      orgs: [] as Array<{
+        id: string
+        slug: string
+        name: string
+        shortCode: string
+        region: string
+        logoUrl: string | null
+        bannerUrl: string | null
+        teamCount: number
+        playerCount: number
+        creatorCount: number
+      }>,
+      creators: [] as Array<{
+        id: string
+        slug: string
+        name: string
+        category: string
+        nationality: string
+        photoUrl: string | null
+        orgName: string | null
+        orgSlug: string | null
+        orgShortCode: string | null
+        primaryChannelUrl: string | null
+      }>,
+    }
+  }
+
+  const db = getDb()
+  const [game] = await db
+    .select()
+    .from(games)
+    .where(and(eq(games.slug, gameSlug), eq(games.isActive, true)))
+    .limit(1)
+
+  if (!game) {
+    return { game: null, orgs: [], creators: [] }
+  }
+
+  const [gameTeams, gamePlayers, gameCreators, activeOrgs] = await Promise.all([
+    db
+      .select({ id: teams.id, orgId: teams.orgId })
+      .from(teams)
+      .where(and(eq(teams.gameId, game.id), isNull(teams.archivedAt))),
+    db
+      .select({ id: players.id, currentOrgId: players.currentOrgId })
+      .from(players)
+      .where(and(eq(players.gameId, game.id), isNull(players.archivedAt))),
+    db
+      .select()
+      .from(orgCreators)
+      .where(and(eq(orgCreators.primaryGameId, game.id), isNull(orgCreators.archivedAt)))
+      .orderBy(asc(orgCreators.name)),
+    db.select().from(orgs).where(isNull(orgs.archivedAt)).orderBy(asc(orgs.name)),
+  ])
+
+  const orgMap = new Map(activeOrgs.map((o) => [o.id, o]))
+  const orgCounts = new Map<string, { teams: number; players: number; creators: number }>()
+
+  const bump = (orgId: string | null | undefined, key: 'teams' | 'players' | 'creators') => {
+    if (!orgId || !orgMap.has(orgId)) return
+    const cur = orgCounts.get(orgId) ?? { teams: 0, players: 0, creators: 0 }
+    cur[key] += 1
+    orgCounts.set(orgId, cur)
+  }
+
+  for (const t of gameTeams) bump(t.orgId, 'teams')
+  for (const p of gamePlayers) bump(p.currentOrgId, 'players')
+  for (const c of gameCreators) bump(c.orgId, 'creators')
+
+  const matchedOrgs = Array.from(orgCounts.entries())
+    .map(([orgId, counts]) => {
+      const o = orgMap.get(orgId)!
+      return {
+        id: o.id,
+        slug: o.slug,
+        name: o.name,
+        shortCode: o.shortCode,
+        region: o.region,
+        logoUrl: o.logoUrl ?? null,
+        bannerUrl: o.bannerUrl ?? null,
+        teamCount: counts.teams,
+        playerCount: counts.players,
+        creatorCount: counts.creators,
+      }
+    })
+    .sort(
+      (a, b) =>
+        b.teamCount + b.playerCount + b.creatorCount - (a.teamCount + a.playerCount + a.creatorCount) ||
+        a.name.localeCompare(b.name)
+    )
+
+  const mappedCreators = gameCreators.map((c) => {
+    const o = c.orgId ? orgMap.get(c.orgId) : null
+    const socialVals = Object.values(c.socials ?? {}).filter(
+      (v): v is string => typeof v === 'string' && v.trim().length > 0
+    )
+    return {
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      category: c.category,
+      nationality: c.nationality,
+      photoUrl: c.photoUrl ?? null,
+      orgName: o?.name ?? null,
+      orgSlug: o?.slug ?? null,
+      orgShortCode: o?.shortCode ?? null,
+      primaryChannelUrl: socialVals[0] ?? null,
+    }
+  })
+
+  return {
+    game: {
+      id: game.id,
+      slug: game.slug,
+      name: game.name,
+      shortName: game.shortName,
+      description: game.description ?? null,
+      engineType: normalizeGameEngine(game.engineType),
+      platformType: normalizeGamePlatform(game.platformType),
+      regionFocus: game.regionFocus as 'IN' | 'GLOBAL' | 'BOTH',
+      accentColor: game.accentColor,
+      logoUrl: game.logoUrl ?? null,
+      bannerUrl: game.bannerUrl ?? null,
+      galleryUrls: game.galleryUrls ?? [],
+      transitionAnimation: (game.transitionAnimation || 'warp') as GameTransitionAnimation,
+      transitionVideoUrl: game.transitionVideoUrl ?? null,
+      transitionDurationMs: game.transitionDurationMs ?? 0,
+      videoUrls: game.videoUrls ?? [],
+      rolesSchema: game.rolesSchema ?? [],
+      mapPool: game.mapPool ?? [],
+      sortOrder: game.sortOrder,
+      isActive: game.isActive,
+    },
+    orgs: matchedOrgs,
+    creators: mappedCreators,
+  }
 }

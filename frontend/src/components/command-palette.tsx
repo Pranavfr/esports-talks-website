@@ -131,9 +131,9 @@ export function CommandPalette({
                     {group.label}
                   </p>
                   <div className="space-y-1">
-                    {group.items.map((item) => (
+                    {group.items.map((item, idx) => (
                       <button
-                        key={`${group.label}-${item.href}-${item.title}`}
+                        key={`${group.label}-${item.href}-${item.title}-${idx}`}
                         type="button"
                         onClick={() => {
                           onClose()

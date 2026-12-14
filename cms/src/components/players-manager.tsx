@@ -4,12 +4,18 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileSpreadsheet, Lock, Pencil, Plus, Search, ShieldCheck, Trash2, Unlock } from 'lucide-react'
-import type { GalleryImageItem, PlayerGearConfig, SocialProfiles } from '@esportstalks/backend'
+import type {
+  GalleryImageItem,
+  PlayerGearConfig,
+  SocialProfiles,
+  VideoEmbedItem,
+} from '@esportstalks/backend'
 import { ArchivedEntitiesButton } from '@/components/archived-entities-button'
 import { BulkImportModal } from '@/components/bulk-import-modal'
 import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
+import { VideoCollectionField } from '@/components/video-upload-field'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
 import {
   clearReturnedReviewQueryParam,
@@ -57,6 +63,7 @@ interface PlayerSummary {
   status: string
   photoUrl?: string | null
   galleryUrls?: GalleryImageItem[]
+  videoUrls?: VideoEmbedItem[]
   bio?: string | null
   socials?: SocialProfiles
   statsMode?: string
@@ -137,6 +144,7 @@ export function PlayersManager({
   const [status, setStatus] = useState('active')
   const [photoUrl, setPhotoUrl] = useState('')
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
+  const [videoUrls, setVideoUrls] = useState<VideoEmbedItem[]>([])
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [baselineElims, setBaselineElims] = useState(0)
   const [baselineMatches, setBaselineMatches] = useState(0)
@@ -214,6 +222,11 @@ export function PlayersManager({
           ? (p.galleryUrls as GalleryImageItem[])
           : (basePlayer?.galleryUrls ?? [])
       )
+      setVideoUrls(
+        Array.isArray(p.videoUrls)
+          ? (p.videoUrls as VideoEmbedItem[])
+          : (basePlayer?.videoUrls ?? [])
+      )
       setSocials(
         p.socials && typeof p.socials === 'object'
           ? (p.socials as SocialProfiles)
@@ -265,6 +278,7 @@ export function PlayersManager({
     setStatus('active')
     setPhotoUrl('')
     setGalleryUrls([])
+    setVideoUrls([])
     setSocials({})
     setBaselineElims(0)
     setBaselineMatches(0)
@@ -289,6 +303,7 @@ export function PlayersManager({
     setStatus(p.status || 'active')
     setPhotoUrl(p.photoUrl ?? '')
     setGalleryUrls(p.galleryUrls ?? [])
+    setVideoUrls(p.videoUrls ?? [])
     setSocials(p.socials ?? {})
     setBaselineElims(p.baselineElims ?? 0)
     setBaselineMatches(p.baselineMatches ?? 0)
@@ -325,6 +340,7 @@ export function PlayersManager({
         status,
         photoUrl: photoUrl || null,
         galleryUrls,
+        videoUrls,
         bio: editingPlayer?.bio ?? null,
         socials,
         statsMode:
@@ -401,6 +417,7 @@ export function PlayersManager({
         orgSlug: o?.slug ?? null,
         photoUrl: photoUrl || null,
         galleryUrls,
+        videoUrls,
         socials,
       }
       setPlayers((prev) =>
@@ -415,6 +432,7 @@ export function PlayersManager({
       setRealName('')
       setPhotoUrl('')
       setGalleryUrls([])
+      setVideoUrls([])
       setSocials({})
       setBaselineElims(0)
       setBaselineMatches(0)
@@ -978,6 +996,14 @@ export function PlayersManager({
             value={galleryUrls}
             onChange={setGalleryUrls}
             folder="players"
+          />
+
+          <VideoCollectionField
+            label="Player Highlight Videos & Fragmovies"
+            value={videoUrls}
+            onChange={setVideoUrls}
+            folder="player-videos"
+            hint="Upload MP4/WebM clips or paste YouTube / Kick links displayed on the player's public profile."
           />
 
           <SocialLinksFields socials={socials} onChange={setSocials} />

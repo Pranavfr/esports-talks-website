@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRightLeft, ExternalLink } from 'lucide-react'
 import { getPlayersList, getPublicShellData, getTransfersList } from '@esportstalks/backend'
+import { SectionEmblemIllustration } from '@/components/esports-illustrations'
 import { Media } from '@/components/ui/media'
 import { Breadcrumbs, Card, Chip, EmptyState } from '@/components/ui/primitives'
 import { formatDate } from '@/lib/format'
@@ -51,18 +52,87 @@ export default async function GlobalTransfersPage({
         items={[{ label: 'Home', href: '/' }, { label: 'Transfers' }]}
       />
 
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C6F135]">
-          <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Rostermania Wire</span>
+      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#141A28] to-[#0B0E14] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <SectionEmblemIllustration kind="transfers" className="h-12 w-12 shrink-0" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Rostermania Wire</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
+                Transfers &amp; Roster Moves
+              </h1>
+              <p className="max-w-2xl text-xs text-[#9AA6BF] sm:text-sm">
+                Signings, releases, loans, and retirements verified with official proof across tracked games.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/players"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[12px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] transition hover:border-[#38BDF8]"
+          >
+            <span>Browse Players →</span>
+          </Link>
         </div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-          Transfers &amp; Roster Moves
-        </h1>
-        <p className="text-sm text-[#9AA6BF]">
-          Signings, releases, loans, and retirements across tracked games.
-        </p>
       </header>
+
+      {/* Spotlight Latest Official Moves on Unfiltered View */}
+      {activeGame === 'all' && typeFilter === 'all' && filtered.length >= 3 && (
+        <section className="space-y-3">
+          <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+            Latest Headline Roster Moves
+          </span>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {filtered.slice(0, 3).map((tr) => (
+              <Card
+                key={`spot-${tr.id}`}
+                hover
+                className="flex flex-col justify-between gap-3 border-[#38BDF8]/25 bg-gradient-to-br from-[#161F30] to-[#111622] p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <Media
+                    src={playerPhotoMap.get(tr.playerSlug) ?? null}
+                    alt={tr.playerIgn}
+                    slug={tr.playerSlug || tr.id}
+                    fallbackText={tr.playerIgn}
+                    variant="photo"
+                    className="h-12 w-12 shrink-0 rounded-xl"
+                    sizes="48px"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Chip tone="accent">{tr.gameSlug.toUpperCase()}</Chip>
+                      <Chip tone={tr.credibility === 'official' ? 'success' : 'warning'}>
+                        {tr.credibility}
+                      </Chip>
+                    </div>
+                    {tr.playerSlug ? (
+                      <Link
+                        href={`/${tr.gameSlug}/players/${tr.playerSlug}`}
+                        className="mt-1 block truncate font-display text-base font-bold text-[#E8ECF4] hover:text-[#C6F135]"
+                      >
+                        {tr.playerIgn}
+                      </Link>
+                    ) : (
+                      <p className="mt-1 truncate font-display text-base font-bold text-[#E8ECF4]">
+                        {tr.playerIgn}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p className="border-t border-[#232B3D] pt-2.5 text-xs text-[#9AA6BF]">
+                  {tr.fromTeamName ?? 'Free Agent'} →{' '}
+                  <strong className="text-[#E8ECF4]">
+                    {tr.toTeamName ?? 'Free Agent'}
+                  </strong>
+                </p>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Card className="space-y-3 p-4">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
