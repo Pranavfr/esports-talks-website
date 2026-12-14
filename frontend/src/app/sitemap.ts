@@ -1,12 +1,15 @@
 import type { MetadataRoute } from 'next'
 import {
-  getDynamicPages,
-  getPublicCreatorsList,
-  getPublicOrgsList,
-  getPublicShellData,
-  getPublishedArticles,
-  getTournamentsList,
-} from '@esportstalks/backend'
+  cachedShellData,
+  cachedPublishedArticles,
+  cachedTournamentsList,
+  cachedTeamsList,
+  cachedPlayersList,
+  cachedOrgsList,
+  cachedCreatorsList,
+} from '@/lib/cache'
+import { playerProfileHref } from '@/lib/player-profile'
+import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 3600
 
@@ -14,16 +17,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.in'
   ).replace(/\/$/, '')
-
-  const [shell, articles, orgs, creators, tournaments, pages] =
-    await Promise.all([
-      getPublicShellData().catch(() => ({ games: [] })),
-      getPublishedArticles().catch(() => []),
-      getPublicOrgsList().catch(() => []),
-      getPublicCreatorsList().catch(() => []),
-      getTournamentsList().catch(() => []),
-      getDynamicPages().catch(() => []),
-    ])
 
   const staticRoutes = [
     '',
@@ -35,54 +28,76 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/pickem',
     '/contribute',
     '/contributors',
+    '/glossary',
   ].map((path) => ({
     url: `${baseUrl}${path}`,
     lastModified: new Date(),
   }))
 
-  const gameRoutes = shell.games.flatMap((g) => [
-    { url: `${baseUrl}/${g.slug}`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/tournaments`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/rankings`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/teams`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/players`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/transfers`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/codex`, lastModified: new Date() },
-    { url: `${baseUrl}/${g.slug}/compare`, lastModified: new Date() },
-  ])
+  try {
+    const [shell, articles, tournaments, teams, players, orgs, creators] =
+      await Promise.all([
+        cachedShellData(),
+        cachedPublishedArticles(),
+        cachedTournamentsList(),
+        cachedTeamsList(),
+        cachedPlayersList(),
+        cachedOrgsList(),
+        cachedCreatorsList(),
+      ])
 
-  const articleRoutes = articles.slice(0, 100).map((a) => ({
-    url: `${baseUrl}/news/${a.slug}`,
-    lastModified: new Date(a.publishedAt || Date.now()),
-  }))
+    const gameRoutes = shell.games.flatMap((g) => [
+      { url: `${baseUrl}/${g.slug}`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/tournaments`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/rankings`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/teams`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/players`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/transfers`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/codex`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}/compare`, lastModified: new Date() },
+    ])
 
-  const orgRoutes = orgs.slice(0, 100).map((o) => ({
-    url: `${baseUrl}/orgs/${o.slug}`,
-    lastModified: new Date(),
-  }))
+    const articleRoutes = articles.map((a) => ({
+      url: `${baseUrl}/news/${a.slug}`,
+      lastModified: new Date(a.publishedAt),
+    }))
 
-  const creatorRoutes = creators.slice(0, 100).map((c) => ({
-    url: `${baseUrl}/creators/${c.slug}`,
-    lastModified: new Date(),
-  }))
+    const tournamentRoutes = tournaments.map((t) => ({
+      url: `${baseUrl}${tournamentProfileHref(t.gameSlug, t.slug)}`,
+      lastModified: new Date(t.endsAt),
+    }))
 
-  const tournamentRoutes = tournaments.slice(0, 100).map((t) => ({
-    url: `${baseUrl}/${t.gameSlug}/tournaments/${t.slug}`,
-    lastModified: new Date(),
-  }))
+    const teamRoutes = teams.map((t) => ({
+      url: `${baseUrl}${teamProfileHref(t.gameSlug, t.slug)}`,
+      lastModified: new Date(),
+    }))
 
-  const pageRoutes = pages.map((p) => ({
-    url: `${baseUrl}/p/${p.slug}`,
-    lastModified: new Date(),
-  }))
+    const playerRoutes = players.map((p) => ({
+      url: `${baseUrl}${playerProfileHref(p.gameSlug, p.slug)}`,
+      lastModified: new Date(),
+    }))
 
-  return [
-    ...staticRoutes,
-    ...gameRoutes,
-    ...articleRoutes,
-    ...orgRoutes,
-    ...creatorRoutes,
-    ...tournamentRoutes,
-    ...pageRoutes,
-  ]
+    const orgRoutes = orgs.map((o) => ({
+      url: `${baseUrl}/orgs/${o.slug}`,
+      lastModified: new Date(),
+    }))
+
+    const creatorRoutes = creators.map((c) => ({
+      url: `${baseUrl}/creators/${c.slug}`,
+      lastModified: new Date(),
+    }))
+
+    return [
+      ...staticRoutes,
+      ...gameRoutes,
+      ...articleRoutes,
+      ...tournamentRoutes,
+      ...teamRoutes,
+      ...playerRoutes,
+      ...orgRoutes,
+      ...creatorRoutes,
+    ]
+  } catch {
+    return staticRoutes
+  }
 }

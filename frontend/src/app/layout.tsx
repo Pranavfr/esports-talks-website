@@ -1,67 +1,41 @@
 import type { Metadata } from 'next'
-import {
-  Barlow_Condensed,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-  Space_Grotesk,
-} from 'next/font/google'
-import { getCachedShellData } from '@/lib/shell-cache'
-import { AnnouncementBar } from '@/components/announcement-bar'
-import { MobileBottomNav } from '@/components/mobile-bottom-nav'
-import { SiteHeader } from '@/components/site-header'
-import { SiteFooter } from '@/components/site-footer'
+import { Plus_Jakarta_Sans, Inter } from 'next/font/google'
 import './globals.css'
+import { cachedShellData } from '@/lib/cache'
+import { SiteHeader } from '@/components/layout/SiteHeader'
+import { SiteFooter } from '@/components/layout/SiteFooter'
+import { CommandPalette } from '@/components/layout/CommandPalette'
 
-export const revalidate = 60
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-plus-jakarta',
+  display: 'swap',
+})
 
-const jakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-jakarta',
+  variable: '--font-inter',
+  display: 'swap',
 })
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-space-grotesk',
-})
-
-const barlowCondensed = Barlow_Condensed({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
-  variable: '--font-barlow',
-})
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-jetbrains',
-})
-
-export async function generateMetadata(): Promise<Metadata> {
-  if (process.env.REVAMP_ONLY_MODE === 'true') {
-    return {
-      title: 'EsportsTalks — Major Revamp Coming Soon',
-      description:
-        'India’s esports future deserves a home. Become an EsportsTalks editorial contributor.',
-    }
-  }
-  const { settings } = await getCachedShellData()
-  return {
-    title: {
-      default: `${settings.siteName} — Esports News, Live Points Tables & Wiki`,
-      template: `%s | ${settings.siteName}`,
-    },
+export const metadata: Metadata = {
+  title: {
+    default: 'EsportsTalks — Esports, explained simply',
+    template: '%s | EsportsTalks',
+  },
+  description:
+    'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.in'
+  ),
+  openGraph: {
+    title: 'EsportsTalks — Esports, explained simply',
     description:
-      settings.heroSubheadline ||
-      settings.tagline ||
-      'India-first, global-ready esports news, live points tables, power rankings, and wiki.',
-    openGraph: settings.heroBannerUrl
-      ? {
-          images: [{ url: settings.heroBannerUrl }],
-        }
-      : undefined,
-  }
+      'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
+    images: ['/logo.png'],
+  },
 }
 
 export default async function RootLayout({
@@ -69,46 +43,31 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const isRevampOnly = process.env.REVAMP_ONLY_MODE === 'true'
-  if (isRevampOnly) {
-    return (
-      <html lang="en" className="dark" suppressHydrationWarning>
-        <body
-          className={`${jakarta.variable} ${spaceGrotesk.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable} min-h-screen bg-[#0B0E14] font-sans text-[#E8ECF4] antialiased`}
-          suppressHydrationWarning
-        >
-          {children}
-        </body>
-      </html>
-    )
-  }
-
-  const shell = await getCachedShellData()
+  const shell = await cachedShellData()
 
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body
-        className={`${jakarta.variable} ${spaceGrotesk.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable} min-h-screen bg-[#0B0E14] font-sans text-[#E8ECF4] antialiased`}
-        suppressHydrationWarning
-      >
+    <html lang="en" className={`${plusJakarta.variable} ${inter.variable}`}>
+      <body className="flex min-h-screen flex-col bg-[#F6F3FC] text-[#1E1633]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[10px] focus:bg-[#C6F135] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[#0B0E14]"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#2A1556] focus:shadow"
         >
-          Skip to content
+          Skip to main content
         </a>
-        <div className="flex min-h-screen flex-col">
-          <AnnouncementBar settings={shell.settings} />
-          <SiteHeader shell={shell} />
-          <main
-            id="main-content"
-            className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:pb-10"
-          >
-            {children}
-          </main>
-          <SiteFooter shell={shell} />
-          <MobileBottomNav />
-        </div>
+        <SiteHeader
+          settings={shell.settings}
+          navItems={shell.navItems}
+          gameSlugs={shell.games.map((game) => game.slug)}
+        />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter
+          settings={shell.settings}
+          navItems={shell.navItems}
+          games={shell.games}
+        />
+        <CommandPalette />
       </body>
     </html>
   )

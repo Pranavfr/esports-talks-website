@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
 export function middleware(request: NextRequest) {
   if (process.env.REVAMP_ONLY_MODE !== 'true') {
@@ -6,18 +6,16 @@ export function middleware(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl
-
   if (
     pathname === '/revamp' ||
-    pathname === '/contribute' ||
-    pathname.startsWith('/contribute/') ||
-    pathname === '/api/contribute' ||
-    pathname === '/api/revalidate' ||
-    pathname.startsWith('/_next') ||
-    pathname === '/favicon.ico' ||
+    pathname.startsWith('/api/revalidate') ||
+    pathname.startsWith('/_next/') ||
+    pathname === '/logo.png' ||
     pathname === '/esportstalks-mark.jpg' ||
-    pathname === '/robots.txt' ||
-    pathname === '/sitemap.xml'
+    pathname === '/icon.png' ||
+    pathname === '/apple-icon.png' ||
+    pathname === '/favicon.ico' ||
+    /\.(png|jpg|jpeg|svg|webp|ico|css|js)$/i.test(pathname)
   ) {
     return NextResponse.next()
   }
@@ -28,5 +26,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image).*)'],
 }

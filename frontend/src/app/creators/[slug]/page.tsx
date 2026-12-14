@@ -1,15 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ExternalLink } from 'lucide-react'
-import { getPublicCreatorBySlug } from '@esportstalks/backend'
-import { Media } from '@/components/ui/media'
-import { Breadcrumbs, Card } from '@/components/ui/primitives'
-import { SocialPills } from '@/components/social-pills'
-import { formatDate } from '@/lib/format'
+import { cachedCreatorBySlug } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { WikiLayout } from '@/components/wiki/WikiLayout'
+import { InShort } from '@/components/wiki/InShort'
+import { Media } from '@/components/ui/Media'
+import { StatusPill } from '@/components/ui/StatusPill'
+import { formatDateShort } from '@/lib/format'
 
 export const revalidate = 60
-export const dynamicParams = true
 
 export async function generateMetadata({
   params,
@@ -17,186 +17,229 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const creator = await getPublicCreatorBySlug(slug)
-  if (!creator) return { title: 'Creator Not Found' }
+  const creator = await cachedCreatorBySlug(slug)
+  if (!creator) return { title: 'Creator not found' }
+
   return {
-    title: `${creator.name} · ${creator.category}`,
+    title: `${creator.name} — ${creator.category}`,
     description:
       creator.bio ||
-      `${creator.name} creator profile, organization, and social channels on EsportsTalks.`,
-    openGraph: creator.photoUrl
-      ? { images: [{ url: creator.photoUrl }] }
-      : undefined,
+      `${creator.name} is a ${creator.category}${creator.org ? ` with ${creator.org.name}` : ''}.`,
+    openGraph: {
+      title: creator.name,
+      description: creator.bio || creator.name,
+      images: creator.photoUrl ? [creator.photoUrl] : ['/logo.png'],
+    },
   }
 }
 
-export default async function CreatorProfilePage({
+export default async function CreatorDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const creator = await getPublicCreatorBySlug(slug)
+  const creator = await cachedCreatorBySlug(slug)
   if (!creator) notFound()
 
-  const joined = creator.joinedAt ? formatDate(creator.joinedAt) : '—'
-  const left = creator.leftAt
-    ? formatDate(creator.leftAt)
-    : creator.status === 'former'
-      ? 'Former'
-      : 'Present'
+  const toc = [
+    { id: 'about', label: 'About' },
+    { id: 'channels', label: 'Channels' },
+    { id: 'career', label: 'Career' },
+  ]
 
-  const subtitleParts = [
-    creator.realName,
-    creator.category,
-    creator.nationality,
-  ].filter(Boolean)
+  const infobox = (
+    <div className="et-card overflow-hidden">
+      <div className="border-b border-[#E4DCF4] bg-[#F6F3FC] px-5 py-3">
+        <h2 className="text-sm font-bold text-[#2A1556]">Quick facts</h2>
+      </div>
+      <div className="p-5">
+        <Media
+          src={creator.photoUrl}
+          alt={creator.name}
+          fallbackText={creator.name}
+          priority
+          className="mx-auto aspect-square w-36 border border-[#E4DCF4]"
+          rounded="2xl"
+        />
+        <dl className="mt-5 divide-y divide-[#E4DCF4] text-sm">
+          {creator.realName && (
+            <div className="flex justify-between gap-3 py-2.5">
+              <dt className="text-[#5F5875]">Real name</dt>
+              <dd className="text-right font-medium text-[#1E1633]">
+                {creator.realName}
+              </dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-3 py-2.5">
+            <dt className="text-[#5F5875]">Category</dt>
+            <dd className="text-right font-semibold capitalize text-[#2A1556]">
+              {creator.category}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3 py-2.5">
+            <dt className="text-[#5F5875]">Nationality</dt>
+            <dd className="text-right font-medium text-[#1E1633]">
+              {creator.nationality}
+            </dd>
+          </div>
+          {creator.org && (
+            <div className="flex justify-between gap-3 py-2.5">
+              <dt className="text-[#5F5875]">Organisation</dt>
+              <dd className="text-right font-semibold">
+                <Link
+                  href={`/orgs/${creator.org.slug}`}
+                  className="text-[#5B2FA3] hover:underline"
+                >
+                  {creator.org.name}
+                </Link>
+              </dd>
+            </div>
+          )}
+          {creator.game && (
+            <div className="flex justify-between gap-3 py-2.5">
+              <dt className="text-[#5F5875]">Primary game</dt>
+              <dd className="text-right font-semibold">
+                <Link
+                  href={`/${creator.game.slug}`}
+                  className="text-[#5B2FA3] hover:underline"
+                >
+                  {creator.game.shortName}
+                </Link>
+              </dd>
+            </div>
+          )}
+          {creator.joinedAt && (
+            <div className="flex justify-between gap-3 py-2.5">
+              <dt className="text-[#5F5875]">Joined</dt>
+              <dd className="text-right font-medium text-[#1E1633]">
+                {formatDateShort(creator.joinedAt)}
+              </dd>
+            </div>
+          )}
+          {creator.leftAt && (
+            <div className="flex justify-between gap-3 py-2.5">
+              <dt className="text-[#5F5875]">Left</dt>
+              <dd className="text-right font-medium text-[#1E1633]">
+                {formatDateShort(creator.leftAt)}
+              </dd>
+            </div>
+          )}
+          {creator.sourceUrl && (
+            <div className="flex justify-between gap-3 py-2.5">
+              <dt className="text-[#5F5875]">Source</dt>
+              <dd className="text-right">
+                <a
+                  href={creator.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#5B2FA3] hover:underline"
+                >
+                  Reference →
+                </a>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'Creators', href: '/creators' },
           { label: creator.name },
         ]}
       />
 
-      {/* 2-Column Creator Profile Hero matching design */}
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
-        <div className="md:col-span-4">
-          <Media
-            src={creator.photoUrl}
-            alt={creator.name}
-            slug={creator.slug}
-            fallbackText={creator.name}
-            variant="photo"
-            className="aspect-[4/3] w-full rounded-[14px]"
-            sizes="(max-width: 768px) 100vw, 380px"
-            priority
+      <header className="mb-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+            {creator.name}
+          </h1>
+          <StatusPill status={creator.status} />
+        </div>
+        <p className="mt-1.5 text-sm capitalize text-[#5F5875]">
+          {[creator.category, creator.org?.name, creator.nationality]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </header>
+
+      <WikiLayout
+        toc={toc}
+        infobox={infobox}
+        inShort={
+          <InShort
+            clauses={[
+              `${creator.name} is a ${creator.nationality} ${creator.category}.`,
+              creator.org ? `Associated with ${creator.org.name}.` : null,
+              creator.game ? `Primary game: ${creator.game.name}.` : null,
+            ]}
           />
-        </div>
-
-        <div className="space-y-4 md:col-span-8">
-          <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-              {creator.name}
-            </h1>
-            <p className="mt-1 text-sm text-[#9AA6BF]">
-              {subtitleParts.join(' · ')}
+        }
+      >
+        <section id="about" className="scroll-mt-24 space-y-3">
+          <h2 className="text-xl font-bold text-[#2A1556]">About</h2>
+          <div className="et-card p-5">
+            <p className="leading-relaxed text-[#1E1633]">
+              {creator.bio || `${creator.name} is an esports ${creator.category}.`}
             </p>
-          </div>
-
-          {creator.bio && (
-            <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-[#E8ECF4]/90">
-              {creator.bio}
-            </p>
-          )}
-
-          {/* Key-Value Table: Org, Primary game, Joined, Left */}
-          <div className="divide-y divide-[#232B3D] border-y border-[#232B3D] text-sm">
-            <div className="grid grid-cols-3 py-3">
-              <span className="text-[#9AA6BF]">Org</span>
-              <span className="col-span-2 font-medium text-[#E8ECF4]">
-                {creator.org ? (
-                  <Link
-                    href={`/orgs/${creator.org.slug}`}
-                    className="text-[#C6F135] hover:underline"
-                  >
-                    {creator.org.name} [{creator.org.shortCode}]
-                  </Link>
-                ) : (
-                  'Independent'
-                )}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 py-3">
-              <span className="text-[#9AA6BF]">Primary game</span>
-              <span className="col-span-2 font-medium text-[#E8ECF4]">
-                {creator.game ? (
-                  <Link
-                    href={`/${creator.game.slug}`}
-                    className="hover:text-[#C6F135] hover:underline"
-                  >
-                    {creator.game.name}
-                  </Link>
-                ) : (
-                  'All / Variety'
-                )}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 py-3">
-              <span className="text-[#9AA6BF]">Joined</span>
-              <span className="col-span-2 font-mono text-xs text-[#E8ECF4]">
-                {joined}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 py-3">
-              <span className="text-[#9AA6BF]">Left</span>
-              <span className="col-span-2 font-mono text-xs text-[#E8ECF4]">
-                {left}
-              </span>
-            </div>
-          </div>
-
-          {/* Social Links & Source */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <SocialPills socials={creator.socials} />
-            {creator.sourceUrl && (
-              <a
-                href={creator.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#232B3D] bg-[#1C2333] px-3.5 text-xs font-medium text-[#E8ECF4] hover:border-[#C6F135]"
-              >
-                <span>Source</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* More Talent at Org */}
-      {creator.org && creator.otherOrgCreators.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="font-display text-lg font-bold text-[#E8ECF4]">
-            More Talent at {creator.org.name}
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {creator.otherOrgCreators.map((other) => (
-              <Link
-                key={other.id}
-                href={`/creators/${other.slug}`}
-                className="group block"
-              >
-                <Card hover className="flex items-center gap-3 p-4">
-                  <Media
-                    src={other.photoUrl}
-                    alt={other.name}
-                    slug={other.slug}
-                    fallbackText={other.name}
-                    variant="photo"
-                    className="h-12 w-12 shrink-0"
-                    sizes="48px"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-[#E8ECF4] group-hover:text-[#C6F135]">
-                      {other.name}
-                    </p>
-                    <p className="truncate text-xs text-[#9AA6BF]">
-                      {other.category} · {other.nationality}
-                    </p>
-                  </div>
-                </Card>
-              </Link>
-            ))}
           </div>
         </section>
-      )}
+
+        <section id="channels" className="scroll-mt-24 space-y-3">
+          <h2 className="text-xl font-bold text-[#2A1556]">Channels</h2>
+          <div className="et-card flex flex-wrap gap-2 p-5">
+            {creator.socials && Object.values(creator.socials).some(Boolean) ? (
+              Object.entries(creator.socials).map(([platform, url]) =>
+                url ? (
+                  <a
+                    key={platform}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#E4DCF4] bg-[#F6F3FC] px-4 py-2 text-sm font-semibold capitalize text-[#5B2FA3] hover:border-[#5B2FA3]"
+                  >
+                    {platform}
+                  </a>
+                ) : null
+              )
+            ) : (
+              <p className="text-sm text-[#5F5875]">No channels linked yet.</p>
+            )}
+          </div>
+        </section>
+
+        <section id="career" className="scroll-mt-24 space-y-3">
+          <h2 className="text-xl font-bold text-[#2A1556]">Career</h2>
+          <div className="et-card p-5 text-sm">
+            {creator.org ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <Link
+                    href={`/orgs/${creator.org.slug}`}
+                    className="font-bold text-[#2A1556] hover:text-[#5B2FA3] hover:underline"
+                  >
+                    {creator.org.name}
+                  </Link>
+                  <p className="text-xs capitalize text-[#5F5875]">
+                    {creator.category}
+                  </p>
+                </div>
+                <span className="text-xs text-[#5F5875]">
+                  {creator.joinedAt ? formatDateShort(creator.joinedAt) : '—'} –{' '}
+                  {creator.leftAt ? formatDateShort(creator.leftAt) : 'Present'}
+                </span>
+              </div>
+            ) : (
+              <p className="text-[#5F5875]">Independent creator.</p>
+            )}
+          </div>
+        </section>
+      </WikiLayout>
     </div>
   )
 }

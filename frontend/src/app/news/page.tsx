@@ -1,272 +1,159 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Newspaper } from 'lucide-react'
-import { getPublicShellData, getPublishedArticles } from '@esportstalks/backend'
-import { SectionEmblemIllustration } from '@/components/esports-illustrations'
-import { Media } from '@/components/ui/media'
-import {
-  Breadcrumbs,
-  Card,
-  Chip,
-  EmptyState,
-  Pagination,
-} from '@/components/ui/primitives'
-import { formatDate } from '@/lib/format'
+import { cachedPublishedArticles, cachedShellData } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { Media } from '@/components/ui/Media'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Pagination } from '@/components/ui/Pagination'
+import { formatDateShort, paginate } from '@/lib/format'
 
 export const revalidate = 60
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { settings } = await getPublicShellData()
-  return {
-    title: 'Newsroom',
-    description: `Breaking esports news, match recaps, and Rostermania analysis on ${settings.siteName}.`,
-  }
+export const metadata: Metadata = {
+  title: 'News',
+  description: 'Latest esports news, match recaps, roster updates, and explainers.',
 }
 
 export default async function NewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ game?: string; category?: string; page?: string }>
+  searchParams: Promise<{ category?: string; game?: string; page?: string }>
 }) {
-  const sp = await searchParams
-  const activeGame = sp.game || 'all'
-  const activeCategory = sp.category || 'all'
-  const page = Math.max(1, Number(sp.page) || 1)
-  const pageSize = 12
-
-  const [shell, allArticles] = await Promise.all([
-    getPublicShellData(),
-    getPublishedArticles(),
+  const { category, game, page } = await searchParams
+  const [articles, shell] = await Promise.all([
+    cachedPublishedArticles(),
+    cachedShellData(),
   ])
 
   const categories = Array.from(
-    new Set(allArticles.map((a) => a.category).filter(Boolean))
-  ).sort()
+    new Set(articles.map((a) => a.category).filter(Boolean))
+  )
 
-  const filtered = allArticles.filter((a) => {
-    if (activeGame !== 'all' && a.gameSlug !== activeGame) return false
-    if (activeCategory !== 'all' && a.category !== activeCategory) return false
+  const filtered = articles.filter((a) => {
+    if (category && a.category.toLowerCase() !== category.toLowerCase()) return false
+    if (game && a.gameSlug !== game) return false
     return true
   })
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const safePage = Math.min(page, totalPages)
-  const paginated = filtered.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  )
+  const { items, currentPage, totalPages } = paginate(filtered, page)
 
-  function buildUrl(next: {
-    game?: string
-    category?: string
-    page?: number
-  }) {
-    const params = new URLSearchParams()
-    const g = next.game ?? activeGame
-    const c = next.category ?? activeCategory
-    const p = next.page ?? 1
-    if (g && g !== 'all') params.set('game', g)
-    if (c && c !== 'all') params.set('category', c)
-    if (p > 1) params.set('page', String(p))
-    const qs = params.toString()
+  const buildFilterHref = (nextCat?: string, nextGame?: string) => {
+    const p = new URLSearchParams()
+    if (nextCat) p.set('category', nextCat)
+    if (nextGame) p.set('game', nextGame)
+    const qs = p.toString()
     return qs ? `/news?${qs}` : '/news'
   }
 
   return (
-    <div className="space-y-6">
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Newsroom' }]} />
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <Breadcrumbs items={[{ label: 'News' }]} />
 
-      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#141A28] to-[#0B0E14] p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <SectionEmblemIllustration kind="news" className="h-12 w-12 shrink-0" />
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#C6F135]">
-                <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Editorial Desk</span>
-              </div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-                Esports News &amp; Analysis
-              </h1>
-              <p className="max-w-2xl text-xs text-[#9AA6BF] sm:text-sm">
-                Breaking updates, tournament recaps, Rostermania coverage, and editorial features.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/contribute"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[12px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] transition hover:border-[#C6F135]"
-          >
-            <span>Pitch a Story →</span>
-          </Link>
-        </div>
+      <header className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          News
+        </h1>
+        <p className="mt-1.5 text-sm text-[#5F5875]">
+          Tournament recaps, roster moves, and plain-language explainers.
+        </p>
       </header>
 
-      {/* Filters */}
-      <div className="space-y-3 rounded-[14px] border border-[#232B3D] bg-[#141925] p-4">
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
-          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#9AA6BF]">
-            Game:
-          </span>
-          <Chip
-            href={buildUrl({ game: 'all', page: 1 })}
-            active={activeGame === 'all'}
-          >
-            All Games
-          </Chip>
-          {shell.games.map((g) => (
-            <Chip
+      {/* Filter chips */}
+      <div className="no-scrollbar -mx-4 mb-6 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        <Link
+          href="/news"
+          className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+            !category && !game
+              ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
+              : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+          }`}
+        >
+          All
+        </Link>
+        {categories.map((cat) => {
+          const active = category?.toLowerCase() === cat.toLowerCase()
+          return (
+            <Link
+              key={cat}
+              href={buildFilterHref(active ? undefined : cat, game)}
+              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+                active
+                  ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
+                  : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+              }`}
+            >
+              {cat}
+            </Link>
+          )
+        })}
+        {shell.games.map((g) => {
+          const active = game === g.slug
+          return (
+            <Link
               key={g.id}
-              href={buildUrl({ game: g.slug, page: 1 })}
-              active={activeGame === g.slug}
+              href={buildFilterHref(category, active ? undefined : g.slug)}
+              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+                active
+                  ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
+                  : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+              }`}
             >
               {g.shortName}
-            </Chip>
-          ))}
-        </div>
-
-        {categories.length > 0 && (
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-[#232B3D] pt-3">
-            <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#9AA6BF]">
-              Category:
-            </span>
-            <Chip
-              href={buildUrl({ category: 'all', page: 1 })}
-              active={activeCategory === 'all'}
-            >
-              All
-            </Chip>
-            {categories.map((cat) => (
-              <Chip
-                key={cat}
-                href={buildUrl({ category: cat, page: 1 })}
-                active={activeCategory === cat}
-              >
-                {cat}
-              </Chip>
-            ))}
-          </div>
-        )}
+            </Link>
+          )
+        })}
       </div>
 
-      {/* Articles Grid (Lead Hero Card when Unfiltered Page 1) */}
-      {paginated.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
-          title="No articles found"
-          description="Try clearing your game or category filter to view all stories."
+          title="No articles match this filter"
+          description="Try clearing your filter or check back soon for new stories."
+          actionLabel="View all news"
           actionHref="/news"
-          actionLabel="Reset filters"
         />
       ) : (
-        <div className="space-y-6">
-          {safePage === 1 &&
-            activeGame === 'all' &&
-            activeCategory === 'all' &&
-            paginated[0] && (
+        <>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((article, idx) => (
               <Link
-                href={`/news/${paginated[0].slug}`}
-                className="group block"
+                key={article.id}
+                href={`/news/${article.slug}`}
+                className="et-card group flex flex-col overflow-hidden transition hover:border-[#5B2FA3]"
               >
-                <Card hover className="grid grid-cols-1 overflow-hidden lg:grid-cols-12">
-                  <Media
-                    src={paginated[0].coverImageUrl}
-                    alt={paginated[0].title}
-                    slug={paginated[0].slug}
-                    fallbackText={paginated[0].category}
-                    variant="cover"
-                    className="aspect-[16/9] w-full rounded-none lg:col-span-7"
-                    sizes="(max-width: 1024px) 100vw, 60vw"
-                    priority
-                  />
-                  <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-5">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Chip tone="accent">Featured Story</Chip>
-                        <Chip>{paginated[0].category}</Chip>
-                        {paginated[0].gameSlug && (
-                          <Chip>{paginated[0].gameSlug.toUpperCase()}</Chip>
-                        )}
-                      </div>
-                      <h2 className="font-display text-2xl font-bold leading-snug text-[#E8ECF4] group-hover:text-[#C6F135] sm:text-3xl">
-                        {paginated[0].title}
-                      </h2>
-                      {paginated[0].excerpt && (
-                        <p className="line-clamp-3 text-sm leading-relaxed text-[#9AA6BF]">
-                          {paginated[0].excerpt}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between border-t border-[#232B3D] pt-3 text-xs text-[#9AA6BF]">
-                      <span>
-                        {paginated[0].authorName || 'Esports Talks Editorial'}
-                      </span>
-                      <span className="font-semibold text-[#C6F135]">
-                        Read Article →
-                      </span>
-                    </div>
+                <Media
+                  src={article.coverImageUrl}
+                  alt={article.title}
+                  fallbackText={article.category}
+                  priority={idx === 0}
+                  className="aspect-video w-full"
+                  imgClassName="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                  rounded="none"
+                />
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#EDE6FA] px-2.5 py-0.5 text-xs font-semibold text-[#5B2FA3]">
+                      {article.category}
+                    </span>
+                    <h2 className="mt-2.5 line-clamp-2 font-heading text-lg font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+                      {article.title}
+                    </h2>
                   </div>
-                </Card>
-              </Link>
-            )}
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {(safePage === 1 && activeGame === 'all' && activeCategory === 'all'
-              ? paginated.slice(1)
-              : paginated
-            ).map((a) => (
-              <Link key={a.id} href={`/news/${a.slug}`} className="group block">
-                <Card hover className="flex h-full flex-col overflow-hidden">
-                  <Media
-                    src={a.coverImageUrl}
-                    alt={a.title}
-                    slug={a.slug}
-                    fallbackText={a.category}
-                    variant="cover"
-                    className="aspect-[16/9] w-full rounded-none"
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                  />
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9AA6BF]">
-                        <span className="font-semibold uppercase tracking-wider text-[#C6F135]">
-                          {a.category}
-                        </span>
-                        {a.gameSlug && (
-                          <>
-                            <span>·</span>
-                            <span>{a.gameSlug.toUpperCase()}</span>
-                          </>
-                        )}
-                      </div>
-                      <h2 className="mt-2 line-clamp-2 font-display text-lg font-bold text-[#E8ECF4] transition group-hover:text-[#C6F135]">
-                        {a.title}
-                      </h2>
-                      {a.excerpt && (
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#9AA6BF]">
-                          {a.excerpt}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-[#232B3D] pt-3 text-xs text-[#9AA6BF]">
-                      <span className="truncate">
-                        {a.authorName || 'Esports Talks Editorial'}
-                      </span>
-                      <span className="shrink-0">{formatDate(a.publishedAt)}</span>
-                    </div>
-                  </div>
-                </Card>
+                  <p className="mt-4 text-xs text-[#5F5875]">
+                    {article.authorName} · {formatDateShort(article.publishedAt)}
+                  </p>
+                </div>
               </Link>
             ))}
           </div>
-        </div>
-      )}
 
-      <Pagination
-        page={safePage}
-        totalPages={totalPages}
-        buildHref={(p) => buildUrl({ page: p })}
-      />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            basePath="/news"
+            searchParams={{ category, game }}
+          />
+        </>
+      )}
     </div>
   )
 }

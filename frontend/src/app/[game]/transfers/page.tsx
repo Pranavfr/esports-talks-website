@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRightLeft, ExternalLink } from 'lucide-react'
-import { getPlayersList, getTransfersList } from '@esportstalks/backend'
-import { Media } from '@/components/ui/media'
-import { Card, Chip, EmptyState } from '@/components/ui/primitives'
-import { formatDate } from '@/lib/format'
+import { cachedTransfersList, cachedShellData } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { HowItWorks } from '@/components/ui/HowItWorks'
+import { Term } from '@/components/ui/Term'
+import { StatusPill } from '@/components/ui/StatusPill'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Pagination } from '@/components/ui/Pagination'
+import { formatDateShort, paginate } from '@/lib/format'
+import { playerProfileHref } from '@/lib/player-profile'
 
 export const revalidate = 60
 
@@ -15,134 +19,158 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { game } = await params
   return {
-    title: 'Transfers Wire',
-    description: `Rostermania signings, releases, and loans for ${game.toUpperCase()}.`,
+    title: `${game.toUpperCase()} Transfers`,
+    description: `Rostermania: signed, released, and rumoured transfers in ${game.toUpperCase()}.`,
   }
 }
+
+const TYPE_TABS = [
+  { label: 'All', value: '' },
+  { label: 'Signed', value: 'signed' },
+  { label: 'Released', value: 'released' },
+  { label: 'Rumour', value: 'rumour' },
+]
 
 export default async function GameTransfersPage({
   params,
   searchParams,
 }: {
   params: Promise<{ game: string }>
-  searchParams: Promise<{ type?: string }>
+  searchParams: Promise<{ type?: string; page?: string }>
 }) {
   const { game: gameSlug } = await params
-  const sp = await searchParams
-  const typeFilter = sp.type || 'all'
-
-  const [all, players] = await Promise.all([
-    getTransfersList(gameSlug),
-    getPlayersList(gameSlug),
+  const { type, page } = await searchParams
+  const [transfers, shell] = await Promise.all([
+    cachedTransfersList(gameSlug),
+    cachedShellData(),
   ])
-  const playerPhotoMap = new Map(players.map((p) => [p.slug, p.photoUrl]))
-  const types = Array.from(new Set(all.map((t) => t.transferType))).sort()
-  const filtered =
-    typeFilter === 'all'
-      ? all
-      : all.filter((t) => t.transferType === typeFilter)
+
+  const gameObj = shell.games.find((g) => g.slug === gameSlug)
+  const gameName = gameObj?.shortName || gameSlug.toUpperCase()
+
+  const filtered = transfers.filter((tr) => {
+    if (!type) return true
+    if (type === 'rumour') return tr.credibility.toLowerCase().includes('rumo')
+    return tr.transferType.toLowerCase() === type
+  })
+
+  const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <ArrowRightLeft className="h-5 w-5 text-[var(--game-accent,#C6F135)]" aria-hidden="true" />
-          <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-            Rostermania Transfers ({filtered.length})
-          </h2>
-        </div>
+    <div className="mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+      <Breadcrumbs
+        items={[
+          { label: gameName, href: `/${gameSlug}` },
+          { label: 'Transfers' },
+        ]}
+      />
 
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
-          <Chip href={`/${gameSlug}/transfers`} active={typeFilter === 'all'}>
-            All
-          </Chip>
-          {types.map((t) => (
-            <Chip
-              key={t}
-              href={`/${gameSlug}/transfers?type=${encodeURIComponent(t)}`}
-              active={typeFilter === t}
+      <header>
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          {gameName} Transfers
+        </h1>
+        <p className="mt-1.5 text-sm text-[#5F5875]">
+          <Term term="Rostermania">Rostermania</Term>: who is joining and leaving teams.
+        </p>
+      </header>
+
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        {TYPE_TABS.map((tab) => {
+          const active = (type ?? '') === tab.value
+          return (
+            <Link
+              key={tab.label}
+              href={
+                tab.value
+                  ? `/${gameSlug}/transfers?type=${tab.value}`
+                  : `/${gameSlug}/transfers`
+              }
+              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold ${
+                active
+                  ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
+                  : 'border-[#E4DCF4] bg-white text-[#2A1556]'
+              }`}
             >
-              {t}
-            </Chip>
-          ))}
-        </div>
+              {tab.label}
+            </Link>
+          )
+        })}
       </div>
 
-      {filtered.length === 0 ? (
+      <HowItWorks title="Confirmed vs Rumour">
+        <Term term="Confirmed">Confirmed</Term> moves are officially announced by
+        the team or player. <Term term="Rumour">Rumour</Term> entries are reported
+        moves awaiting official confirmation.
+      </HowItWorks>
+
+      {items.length === 0 ? (
         <EmptyState
           title="No transfers found"
-          description="No roster moves match this filter yet."
+          description="Try viewing all transfer activity."
+          actionLabel="All transfers"
+          actionHref={`/${gameSlug}/transfers`}
         />
       ) : (
-        <Card className="divide-y divide-[#232B3D]">
-          {filtered.map((tr) => (
-            <div
-              key={tr.id}
-              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-            >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <Media
-                  src={playerPhotoMap.get(tr.playerSlug) ?? null}
-                  alt={tr.playerIgn}
-                  slug={tr.playerSlug || tr.id}
-                  fallbackText={tr.playerIgn}
-                  variant="photo"
-                  className="h-11 w-11 shrink-0"
-                  sizes="44px"
-                />
-                <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  {tr.playerSlug ? (
-                    <Link
-                      href={`/${gameSlug}/players/${tr.playerSlug}`}
-                      className="font-display text-base font-bold text-[#E8ECF4] hover:text-[var(--game-accent,#C6F135)]"
-                    >
-                      {tr.playerIgn}
-                    </Link>
-                  ) : (
-                    <span className="font-display text-base font-bold text-[#E8ECF4]">
-                      {tr.playerIgn}
-                    </span>
-                  )}
-                  <Chip>{tr.transferType}</Chip>
-                  <Chip
-                    tone={tr.credibility === 'official' ? 'success' : 'warning'}
-                  >
-                    {tr.credibility}
-                  </Chip>
-                </div>
+        <>
+          <div className="et-card overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+                <tr>
+                  <th className="px-4 py-3">Player</th>
+                  <th className="px-4 py-3">Move</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3 text-right">Source</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4DCF4]">
+                {items.map((tr) => (
+                  <tr key={tr.id} className="hover:bg-[#F6F3FC]/60">
+                    <td className="px-4 py-3 font-bold text-[#2A1556]">
+                      <Link
+                        href={playerProfileHref(gameSlug, tr.playerSlug)}
+                        className="hover:text-[#5B2FA3] hover:underline"
+                      >
+                        {tr.playerIgn}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-[#1E1633]">
+                      {tr.fromTeamName ?? 'Free Agent'} →{' '}
+                      <strong>{tr.toTeamName ?? 'Free Agent'}</strong>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill status={tr.credibility} />
+                    </td>
+                    <td className="px-4 py-3 text-[#5F5875]">
+                      {formatDateShort(tr.announcedAt)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {tr.sourceUrl ? (
+                        <a
+                          href={tr.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-[#5B2FA3] hover:underline"
+                        >
+                          Link →
+                        </a>
+                      ) : (
+                        <span className="text-[#5F5875]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-                <p className="text-sm text-[#9AA6BF]">
-                  {tr.fromTeamName ?? 'Free Agent'} →{' '}
-                  <strong className="text-[#E8ECF4]">
-                    {tr.toTeamName ?? 'Free Agent'}
-                  </strong>
-                </p>
-
-                {tr.summary && (
-                  <p className="text-xs text-[#9AA6BF]">{tr.summary}</p>
-                )}
-              </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-3 text-xs text-[#9AA6BF]">
-                <span>{formatDate(tr.announcedAt)}</span>
-                {tr.sourceUrl && (
-                  <a
-                    href={tr.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Source for ${tr.playerIgn} transfer`}
-                    className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-[var(--game-accent,#C6F135)] hover:underline"
-                  >
-                    <span>Source</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            </div>
-          ))}
-        </Card>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            basePath={`/${gameSlug}/transfers`}
+            searchParams={{ type }}
+          />
+        </>
       )}
     </div>
   )

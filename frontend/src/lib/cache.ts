@@ -1,0 +1,231 @@
+import { unstable_cache } from 'next/cache'
+import {
+  getPublicShellData,
+  getHomeSectionsData,
+  getPublishedArticles,
+  getArticleBySlug,
+  getTournamentsList,
+  getPublicTournamentDetail,
+  getTeamsList,
+  getPlayersList,
+  getPublicPlayerProfile,
+  getTransfersList,
+  getTeamRankings,
+  getPlayerRankings,
+  getLiveStreamsList,
+  getPublicOrgsList,
+  getPublicOrgBySlug,
+  getPublicCreatorsList,
+  getPublicCreatorBySlug,
+  getPublicContributorsList,
+  getPublicContributorByHandle,
+  getPublicEntityCredits,
+  getPageBySlug,
+  getPublicCodexByGame,
+} from '@esportstalks/backend'
+import {
+  getPublicPlayerSummaryBySlug,
+  getPublicTeamBySlug,
+  getPublicTournamentSummaryBySlug,
+} from '@/lib/direct-queries'
+
+export const CACHE_TAGS = {
+  shell: 'shell',
+  home: 'home',
+  articles: 'articles',
+  tournaments: 'tournaments',
+  teams: 'teams',
+  players: 'players',
+  orgs: 'orgs',
+  creators: 'creators',
+  contributors: 'contributors',
+  credits: 'credits',
+  transfers: 'transfers',
+  rankings: 'rankings',
+  codex: 'codex',
+  live: 'live',
+  pages: 'pages',
+} as const
+
+export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS]
+
+const DEFAULT_REVALIDATE = 3600
+
+export const cachedShellData = unstable_cache(
+  () => getPublicShellData(),
+  ['public-shell-data'],
+  { tags: [CACHE_TAGS.shell], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedHomeSections = unstable_cache(
+  () => getHomeSectionsData(),
+  ['home-sections-data'],
+  { tags: [CACHE_TAGS.home], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedPublishedArticles = (gameSlug?: string) =>
+  unstable_cache(
+    () => getPublishedArticles(gameSlug),
+    ['published-articles', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.articles], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedArticleBySlug = (slug: string) =>
+  unstable_cache(
+    () => getArticleBySlug(slug),
+    ['article-by-slug', slug],
+    { tags: [CACHE_TAGS.articles, `article:${slug}`], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedTournamentsList = (gameSlug?: string) =>
+  unstable_cache(
+    () => getTournamentsList(gameSlug),
+    ['tournaments-list', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.tournaments], revalidate: 30 }
+  )()
+
+export const cachedTournamentDetail = (gameSlug: string, slug: string) =>
+  unstable_cache(
+    () => getPublicTournamentDetail(gameSlug, slug),
+    ['tournament-detail', gameSlug, slug],
+    {
+      tags: [CACHE_TAGS.tournaments, `tournament:${gameSlug}:${slug}`],
+      revalidate: 30,
+    }
+  )()
+
+export const cachedTeamsList = (gameSlug?: string) =>
+  unstable_cache(
+    () => getTeamsList(gameSlug),
+    ['teams-list', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.teams], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedPlayersList = (gameSlug?: string) =>
+  unstable_cache(
+    () => getPlayersList(gameSlug),
+    ['players-list', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedPlayerProfile = (gameSlug: string, playerSlug: string) =>
+  unstable_cache(
+    () => getPublicPlayerProfile(gameSlug, playerSlug),
+    ['player-profile', gameSlug, playerSlug],
+    {
+      tags: [CACHE_TAGS.players, `player:${gameSlug}:${playerSlug}`],
+      revalidate: DEFAULT_REVALIDATE,
+    }
+  )()
+
+export const cachedTransfersList = (gameSlug?: string) =>
+  unstable_cache(
+    () => getTransfersList(gameSlug),
+    ['transfers-list', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.transfers], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedTeamRankings = (gameSlug = 'bgmi') =>
+  unstable_cache(
+    () => getTeamRankings(gameSlug),
+    ['team-rankings', gameSlug],
+    { tags: [CACHE_TAGS.rankings], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedPlayerRankings = (gameSlug = 'bgmi') =>
+  unstable_cache(
+    () => getPlayerRankings(gameSlug),
+    ['player-rankings', gameSlug],
+    { tags: [CACHE_TAGS.rankings], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedLiveStreams = unstable_cache(
+  () => getLiveStreamsList(),
+  ['live-streams'],
+  { tags: [CACHE_TAGS.live], revalidate: 15 }
+)
+
+export const cachedOrgsList = unstable_cache(
+  () => getPublicOrgsList(),
+  ['orgs-list'],
+  { tags: [CACHE_TAGS.orgs], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedOrgBySlug = (slugOrId: string) =>
+  unstable_cache(
+    () => getPublicOrgBySlug(slugOrId),
+    ['org-by-slug', slugOrId],
+    { tags: [CACHE_TAGS.orgs, `org:${slugOrId}`], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedCreatorsList = (orgSlug?: string) =>
+  unstable_cache(
+    () => getPublicCreatorsList(orgSlug),
+    ['creators-list', orgSlug ?? 'all'],
+    { tags: [CACHE_TAGS.creators], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedCreatorBySlug = (slug: string) =>
+  unstable_cache(
+    () => getPublicCreatorBySlug(slug),
+    ['creator-by-slug', slug],
+    { tags: [CACHE_TAGS.creators, `creator:${slug}`], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedContributorsList = unstable_cache(
+  () => getPublicContributorsList(),
+  ['contributors-list'],
+  { tags: [CACHE_TAGS.contributors], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedContributorByHandle = (handle: string) =>
+  unstable_cache(
+    () => getPublicContributorByHandle(handle),
+    ['contributor-by-handle', handle],
+    { tags: [CACHE_TAGS.contributors, `contributor:${handle}`], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedEntityCredits = (
+  entityType: 'org' | 'player' | 'tournament',
+  entityId: string
+) =>
+  unstable_cache(
+    () => getPublicEntityCredits(entityType, entityId),
+    ['entity-credits', entityType, entityId],
+    { tags: [CACHE_TAGS.credits], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedPageBySlug = (slug: string) =>
+  unstable_cache(
+    () => getPageBySlug(slug),
+    ['page-by-slug', slug],
+    { tags: [CACHE_TAGS.pages, `page:${slug}`], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedCodexByGame = (gameSlug: string, categorySlug?: string) =>
+  unstable_cache(
+    () => getPublicCodexByGame(gameSlug, categorySlug),
+    ['codex-by-game', gameSlug, categorySlug ?? 'all'],
+    { tags: [CACHE_TAGS.codex], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedPlayerSummaryBySlug = (slug: string, gameSlug?: string) =>
+  unstable_cache(
+    () => getPublicPlayerSummaryBySlug(slug, gameSlug),
+    ['player-summary-by-slug', slug, gameSlug ?? 'any'],
+    { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedTeamBySlug = (slug: string, gameSlug?: string) =>
+  unstable_cache(
+    () => getPublicTeamBySlug(slug, gameSlug),
+    ['team-by-slug', slug, gameSlug ?? 'any'],
+    { tags: [CACHE_TAGS.teams], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedTournamentSummaryBySlug = (slug: string, gameSlug?: string) =>
+  unstable_cache(
+    () => getPublicTournamentSummaryBySlug(slug, gameSlug),
+    ['tournament-summary-by-slug', slug, gameSlug ?? 'any'],
+    { tags: [CACHE_TAGS.tournaments], revalidate: 30 }
+  )()

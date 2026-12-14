@@ -1,96 +1,82 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getPublicShellData,
-  getTeamsList,
-  getPlayersList,
-  getTournamentsList,
-  getPublishedArticles,
-  getPublicOrgsList,
-  getPublicCreatorsList,
-} from '@esportstalks/backend'
+import { searchPublicEntities } from '@/lib/direct-queries'
+import { playerProfileHref } from '@/lib/player-profile'
+import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
+
+interface SearchHit {
+  id: string
+  title: string
+  subtitle?: string
+  href: string
+  group: 'Games' | 'Players' | 'Teams' | 'Orgs' | 'Tournaments' | 'Articles'
+}
 
 export async function GET(request: NextRequest) {
-  const q = (request.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase()
-  const gameFilter = (request.nextUrl.searchParams.get('game') ?? '').trim().toLowerCase()
+  const q = (request.nextUrl.searchParams.get('q') ?? '').trim()
 
-  const [shell, teams, players, tournaments, articles, orgs, creators] =
-    await Promise.all([
-      getPublicShellData(),
-      getTeamsList(gameFilter || undefined),
-      getPlayersList(gameFilter || undefined),
-      getTournamentsList(gameFilter || undefined),
-      getPublishedArticles(gameFilter || undefined),
-      getPublicOrgsList(),
-      getPublicCreatorsList(),
-    ])
+  try {
+    const data = await searchPublicEntities(q)
+    if (!data) {
+      return NextResponse.json({ results: [] }, { status: 200 })
+    }
 
-  const match = (text: string | null | undefined) =>
-    !q || (text ?? '').toLowerCase().includes(q)
-
-  const filteredGames = gameFilter
-    ? shell.games.filter((g) => g.slug.toLowerCase() === gameFilter)
-    : shell.games
-
-  const filteredCreators = gameFilter
-    ? creators.filter((c) => (c.gameSlug ?? '').toLowerCase() === gameFilter)
-    : creators
-
-  return NextResponse.json({
-    games: filteredGames
-      .filter((g) => match(g.name) || match(g.shortName) || match(g.slug))
-      .slice(0, 6)
-      .map((g) => ({
+    const results: SearchHit[] = [
+      ...data.games.map((g) => ({
+        id: g.id,
         title: g.name,
-        subtitle: `${g.shortName} · ${g.regionFocus}`,
+        subtitle: g.shortName,
         href: `/${g.slug}`,
+        group: 'Games' as const,
       })),
-    orgs: orgs
-      .filter((o) => match(o.name) || match(o.shortCode))
-      .slice(0, 5)
-      .map((o) => ({
-        title: o.name,
-        subtitle: `[${o.shortCode}] · ${o.playersCount} players · ${o.creatorsCount} creators`,
-        href: `/orgs/${o.slug}`,
+      ...data.players.map((p) => ({
+        id: p.id,
+        title: p.ign,
+        subtitle: [p.teamName, p.role, p.gameSlug.toUpperCase()]
+          .filter(Boolean)
+          .join(' · '),
+        href: playerProfileHref(p.gameSlug, p.slug),
+        group: 'Players' as const,
       })),
-    creators: filteredCreators
-      .filter((c) => match(c.name) || match(c.orgName) || match(c.category))
-      .slice(0, 5)
-      .map((c) => ({
-        title: c.name,
-        subtitle: `${c.category}${c.orgShortCode ? ` · [${c.orgShortCode}]` : ' · Independent'}`,
-        href: `/creators/${c.slug}`,
-      })),
-    teams: teams
-      .filter((t) => match(t.name) || match(t.tag))
-      .slice(0, 6)
-      .map((t) => ({
+      ...data.teams.map((t) => ({
+        id: t.id,
         title: t.name,
         subtitle: `${t.tag} · ${t.gameSlug.toUpperCase()}`,
-        href: `/${t.gameSlug}/teams/${t.slug}`,
+        href: teamProfileHref(t.gameSlug, t.slug),
+        group: 'Teams' as const,
       })),
-    players: players
-      .filter((p) => match(p.ign) || match(p.realName))
-      .slice(0, 6)
-      .map((p) => ({
-        title: p.ign,
-        subtitle: `${p.role} · ${p.teamTag ?? p.gameSlug.toUpperCase()}`,
-        href: `/${p.gameSlug}/players/${p.slug}`,
+      ...data.orgs.map((o) => ({
+        id: o.id,
+        title: o.name,
+        subtitle: [o.shortCode, o.country].filter(Boolean).join(' · '),
+        href: `/orgs/${o.slug}`,
+        group: 'Orgs' as const,
       })),
-    tournaments: tournaments
-      .filter((t) => match(t.name) || match(t.shortName))
-      .slice(0, 5)
-      .map((t) => ({
-        title: t.shortName,
-        subtitle: `${t.tier} · ${t.status.toUpperCase()}`,
-        href: `/${t.gameSlug}/tournaments/${t.slug}`,
+      ...data.tournaments.map((tr) => ({
+        id: tr.id,
+        title: tr.name,
+        subtitle: `${tr.gameSlug.toUpperCase()} · ${tr.tier}`,
+        href: tournamentProfileHref(tr.gameSlug, tr.slug),
+        group: 'Tournaments' as const,
       })),
-    articles: articles
-      .filter((a) => match(a.title) || match(a.category))
-      .slice(0, 5)
-      .map((a) => ({
+      ...data.articles.map((a) => ({
+        id: a.id,
         title: a.title,
         subtitle: a.category,
         href: `/news/${a.slug}`,
+        group: 'Articles' as const,
       })),
-  })
+    ]
+
+    return NextResponse.json(
+      { results },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      }
+    )
+  } catch (err) {
+    console.error('[api/search] failed:', err)
+    return NextResponse.json({ results: [] }, { status: 200 })
+  }
 }

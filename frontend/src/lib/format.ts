@@ -1,74 +1,98 @@
-export function formatDate(
-  input: Date | string | null | undefined,
-  opts: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+export const PAGE_SIZE = 24
+
+export function formatPrizePool(inr?: number | null, usd?: number | null): string | null {
+  if (inr && inr > 0) {
+    if (inr >= 10_000_000) {
+      return `₹${(inr / 10_000_000).toFixed(2).replace(/\.00$/, '')} Cr`
+    }
+    if (inr >= 100_000) {
+      return `₹${(inr / 100_000).toFixed(2).replace(/\.00$/, '')} L`
+    }
+    return `₹${inr.toLocaleString('en-IN')}`
   }
-): string {
-  if (!input) return '—'
-  const date = typeof input === 'string' ? new Date(input) : input
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('en-IN', opts).format(date)
+  if (usd && usd > 0) {
+    return `$${usd.toLocaleString('en-US')}`
+  }
+  return null
 }
 
-export function formatDateTime(input: Date | string | null | undefined): string {
-  return formatDate(input, {
+export function formatDateShort(value?: string | Date | null): string | null {
+  if (!value) return null
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   })
 }
 
-export function formatNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '0'
-  return new Intl.NumberFormat('en-IN').format(value)
+export function formatDateRange(start?: string | null, end?: string | null): string | null {
+  const s = formatDateShort(start)
+  const e = formatDateShort(end)
+  if (s && e) return `${s} – ${e}`
+  return s ?? e ?? null
 }
 
-export function formatPrizePool(
-  amount: number | string | null | undefined,
-  currency = 'INR'
-): string {
-  if (amount === null || amount === undefined || amount === '') return 'TBA'
-  const numeric = typeof amount === 'string' ? Number(amount) : amount
-  if (Number.isNaN(numeric)) return String(amount)
-  if (numeric <= 0) return 'TBA'
+export function estimateReadTime(markdown?: string | null): string {
+  if (!markdown) return '1 min read'
+  const words = markdown.trim().split(/\s+/).filter(Boolean).length
+  const mins = Math.max(1, Math.round(words / 200))
+  return `${mins} min read`
+}
+
+export function paginate<T>(items: T[], pageParam?: string | string[], pageSize = PAGE_SIZE) {
+  const raw = Array.isArray(pageParam) ? pageParam[0] : pageParam
+  const parsed = Number.parseInt(raw ?? '1', 10)
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize))
+  const currentPage = Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, totalPages) : 1
+  const start = (currentPage - 1) * pageSize
+  return {
+    items: items.slice(start, start + pageSize),
+    currentPage,
+    totalPages,
+    totalItems: items.length,
+  }
+}
+
+export function getInitials(name?: string | null): string {
+  if (!name) return 'ET'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'ET'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[1][0]).toUpperCase()
+}
+
+export function toEmbedUrl(rawUrl?: string | null, platform?: string | null): string | null {
+  if (!rawUrl) return null
   try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: currency || 'INR',
-      maximumFractionDigits: 0,
-    }).format(numeric)
+    const url = new URL(rawUrl)
+    const host = url.hostname.toLowerCase()
+    if (host.includes('youtube.com')) {
+      if (url.pathname.startsWith('/embed/')) return rawUrl
+      const v = url.searchParams.get('v')
+      if (v) return `https://www.youtube.com/embed/${v}`
+      if (url.pathname.startsWith('/live/')) {
+        const id = url.pathname.split('/live/')[1]?.split('/')[0]
+        if (id) return `https://www.youtube.com/embed/${id}`
+      }
+    }
+    if (host === 'youtu.be') {
+      const id = url.pathname.replace('/', '')
+      if (id) return `https://www.youtube.com/embed/${id}`
+    }
+    if (host.includes('twitch.tv')) {
+      if (host === 'player.twitch.tv') return rawUrl
+      const channel = url.pathname.replace('/', '').split('/')[0]
+      if (channel) {
+        return `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=localhost`
+      }
+    }
+    if (platform?.toLowerCase() === 'youtube' && !rawUrl.includes('/embed/')) {
+      return rawUrl
+    }
+    return rawUrl
   } catch {
-    return `${currency} ${formatNumber(numeric)}`
+    return null
   }
-}
-
-const MONOGRAM_PALETTES = [
-  { bg: '#1D2939', text: '#C6F135', border: '#344054' },
-  { bg: '#1A2438', text: '#7DD3FC', border: '#2D3C59' },
-  { bg: '#251D38', text: '#D8B4FE', border: '#3E2F61' },
-  { bg: '#2B1F1D', text: '#FCA5A5', border: '#4A312D' },
-  { bg: '#182B26', text: '#6EE7B7', border: '#27473E' },
-  { bg: '#2B2518', text: '#FDE047', border: '#4A3F26' },
-]
-
-export function getMonogramStyle(slug: string) {
-  let hash = 0
-  for (let i = 0; i < slug.length; i += 1) {
-    hash = (hash * 31 + slug.charCodeAt(i)) >>> 0
-  }
-  return MONOGRAM_PALETTES[hash % MONOGRAM_PALETTES.length]!
-}
-
-export function getInitials(label: string): string {
-  const clean = label.trim()
-  if (!clean) return 'ET'
-  const parts = clean.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase()
-  }
-  return clean.slice(0, 2).toUpperCase()
 }

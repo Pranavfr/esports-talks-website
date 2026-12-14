@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Users } from 'lucide-react'
-import { getPlayersList } from '@esportstalks/backend'
-import { Media } from '@/components/ui/media'
-import { Card, Chip, EmptyState } from '@/components/ui/primitives'
-import { formatNumber } from '@/lib/format'
+import { cachedPlayersList, cachedTeamsList, cachedShellData } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { Media } from '@/components/ui/Media'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Pagination } from '@/components/ui/Pagination'
+import { paginate } from '@/lib/format'
+import { playerProfileHref } from '@/lib/player-profile'
 
 export const revalidate = 60
 
@@ -15,88 +17,151 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { game } = await params
   return {
-    title: 'Players',
-    description: `Pro players, roles, and career stats for ${game.toUpperCase()}.`,
+    title: `${game.toUpperCase()} Players`,
+    description: `Pro players, roles, and sensitivity settings for ${game.toUpperCase()}.`,
   }
 }
 
 export default async function GamePlayersPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ game: string }>
+  searchParams: Promise<{ q?: string; role?: string; team?: string; page?: string }>
 }) {
   const { game: gameSlug } = await params
-  const rawPlayers = await getPlayersList(gameSlug)
-  const players = [...rawPlayers].sort((a, b) => {
-    if (b.totalElims !== a.totalElims) return b.totalElims - a.totalElims
-    return (b.photoUrl ? 1 : 0) - (a.photoUrl ? 1 : 0)
+  const { q, role, team, page } = await searchParams
+  const [players, teams, shell] = await Promise.all([
+    cachedPlayersList(gameSlug),
+    cachedTeamsList(gameSlug),
+    cachedShellData(),
+  ])
+
+  const gameObj = shell.games.find((g) => g.slug === gameSlug)
+  const gameName = gameObj?.shortName || gameSlug.toUpperCase()
+  const roles = Array.from(new Set(players.map((p) => p.role).filter(Boolean)))
+  const query = (q ?? '').trim().toLowerCase()
+
+  const filtered = players.filter((p) => {
+    if (role && p.role !== role) return false
+    if (team && p.currentTeamId !== team) return false
+    if (
+      query &&
+      !p.ign.toLowerCase().includes(query) &&
+      !(p.realName ?? '').toLowerCase().includes(query)
+    ) {
+      return false
+    }
+    return true
   })
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Users className="h-5 w-5 text-[var(--game-accent,#C6F135)]" aria-hidden="true" />
-        <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-          Players ({players.length})
-        </h2>
-      </div>
+  const { items, currentPage, totalPages } = paginate(filtered, page)
 
-      {players.length === 0 ? (
-        <EmptyState title="No players tracked for this game yet" />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {players.map((p) => (
-            <Link
-              key={p.id}
-              href={`/${gameSlug}/players/${p.slug}`}
-              className="group block"
-            >
-              <Card hover className="flex h-full flex-col justify-between gap-4 p-4">
-                <div className="flex items-center gap-3.5">
-                  <Media
-                    src={p.photoUrl}
-                    alt={p.ign}
-                    slug={p.slug}
-                    fallbackText={p.ign}
-                    variant="photo"
-                    className="h-14 w-14 shrink-0"
-                    sizes="56px"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="truncate font-display text-base font-bold text-[#E8ECF4] group-hover:text-[var(--game-accent,#C6F135)]">
-                        {p.ign}
-                      </h3>
-                      <Chip>{p.status}</Chip>
-                    </div>
-                    <p className="truncate text-xs text-[#9AA6BF]">
-                      {p.realName ? `${p.realName} · ` : ''}
-                      {p.nationality}
-                    </p>
-                    <p className="mt-1 truncate text-xs font-medium text-[var(--game-accent,#C6F135)]">
-                      {p.role}
-                      {p.teamTag ? ` · [${p.teamTag}]` : ' · Free Agent'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between border-t border-[#232B3D] pt-3 text-xs text-[#9AA6BF]">
-                  <span>
-                    Finishes:{' '}
-                    <strong className="font-mono text-[#E8ECF4]">
-                      {formatNumber(p.totalElims)}
-                    </strong>
-                  </span>
-                  <span>
-                    Matches:{' '}
-                    <strong className="font-mono text-[#E8ECF4]">
-                      {formatNumber(p.matchesPlayed)}
-                    </strong>
-                  </span>
-                </div>
-              </Card>
-            </Link>
+  return (
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <Breadcrumbs
+        items={[
+          { label: gameName, href: `/${gameSlug}` },
+          { label: 'Players' },
+        ]}
+      />
+
+      <header className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          {gameName} Players
+        </h1>
+      </header>
+
+      <form
+        method="GET"
+        action={`/${gameSlug}/players`}
+        className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+      >
+        <input
+          type="search"
+          name="q"
+          defaultValue={q ?? ''}
+          placeholder="Search players…"
+          aria-label="Search players"
+          className="h-11 w-full min-w-[180px] flex-1 rounded-xl border border-[#E4DCF4] bg-white px-4 text-sm text-[#1E1633]"
+        />
+        <select
+          name="role"
+          defaultValue={role ?? ''}
+          aria-label="Filter by role"
+          className="h-11 w-full rounded-xl border border-[#E4DCF4] bg-white px-4 text-sm text-[#1E1633] sm:w-auto"
+        >
+          <option value="">All roles</option>
+          {roles.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
           ))}
-        </div>
+        </select>
+        <select
+          name="team"
+          defaultValue={team ?? ''}
+          aria-label="Filter by team"
+          className="h-11 w-full rounded-xl border border-[#E4DCF4] bg-white px-4 text-sm text-[#1E1633] sm:w-auto"
+        >
+          <option value="">All teams</option>
+          {teams.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          className="h-11 w-full rounded-xl bg-[#5B2FA3] px-5 text-sm font-semibold text-white sm:w-auto"
+        >
+          Filter
+        </button>
+      </form>
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="No players match this filter"
+          description="Try clearing your filters."
+          actionLabel="All players"
+          actionHref={`/${gameSlug}/players`}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {items.map((p) => (
+              <Link
+                key={p.id}
+                href={playerProfileHref(gameSlug, p.slug)}
+                className="et-card group overflow-hidden text-center transition hover:-translate-y-0.5 hover:border-[#5B2FA3] hover:shadow-md"
+              >
+                <Media
+                  src={p.photoUrl}
+                  alt={p.ign}
+                  fallbackText={p.ign}
+                  className="aspect-square w-full border-b border-[#E4DCF4]"
+                  imgClassName="h-full w-full object-cover object-top"
+                  rounded="none"
+                />
+                <div className="p-4">
+                  <h2 className="line-clamp-1 font-heading text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+                    {p.ign}
+                  </h2>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#5F5875]">
+                    {[p.teamName ?? 'Free Agent', p.role].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            basePath={`/${gameSlug}/players`}
+            searchParams={{ q, role, team }}
+          />
+        </>
       )}
     </div>
   )

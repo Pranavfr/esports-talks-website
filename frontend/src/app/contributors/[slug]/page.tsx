@@ -1,18 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Award, ExternalLink, Gamepad2, ShieldCheck } from 'lucide-react'
-import { getPublicContributorByHandle } from '@esportstalks/backend'
-import { Media } from '@/components/ui/media'
-import {
-  Breadcrumbs,
-  Card,
-  Chip,
-  DataTable,
-  EmptyState,
-  StatCard,
-} from '@/components/ui/primitives'
-import { formatDate, formatNumber } from '@/lib/format'
+import { cachedContributorByHandle } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { WikiLayout } from '@/components/wiki/WikiLayout'
+import { InShort } from '@/components/wiki/InShort'
+import { Media } from '@/components/ui/Media'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { formatDateShort } from '@/lib/format'
 
 export const revalidate = 60
 
@@ -22,166 +17,142 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const contributor = await getPublicContributorByHandle(slug)
-  if (!contributor) return { title: 'Contributor Not Found' }
+  const contributor = await cachedContributorByHandle(slug)
+  if (!contributor) return { title: 'Contributor not found' }
+
   return {
-    title: `${contributor.displayName} · Contributor Portfolio`,
-    description: `${contributor.displayName} (${contributor.roleLabel}) — ${contributor.totalEdits} verified esports wiki contributions on EsportsTalks.`,
+    title: `@${contributor.handle} — Contributor`,
+    description: `${contributor.displayName} has ${contributor.totalEdits} credits on EsportsTalks.`,
   }
 }
 
-export default async function ContributorPortfolioPage({
+export default async function ContributorProfilePage({
   params,
 }: {
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const contributor = await getPublicContributorByHandle(slug)
+  const contributor = await cachedContributorByHandle(slug)
   if (!contributor) notFound()
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', href: '/' },
-            { label: 'Contributors', href: '/contributors' },
-            { label: contributor.displayName },
-          ]}
+  const pagesCount = new Set(contributor.recentActivity.map((a) => a.label)).size
+
+  const toc = [{ id: 'portfolio', label: 'Portfolio' }]
+
+  const infobox = (
+    <div className="et-card overflow-hidden">
+      <div className="border-b border-[#E4DCF4] bg-[#F6F3FC] px-5 py-3">
+        <h2 className="text-sm font-bold text-[#2A1556]">Quick facts</h2>
+      </div>
+      <div className="p-5">
+        <Media
+          src={null}
+          alt={contributor.displayName}
+          fallbackText={contributor.displayName}
+          className="mx-auto h-28 w-28 border border-[#E4DCF4]"
+          rounded="full"
         />
-        <Link
-          href="/contributors"
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#C6F135] hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>All contributors</span>
-        </Link>
+        <dl className="mt-5 divide-y divide-[#E4DCF4] text-sm">
+          <div className="flex justify-between gap-3 py-2.5">
+            <dt className="text-[#5F5875]">Role</dt>
+            <dd className="font-semibold text-[#2A1556]">
+              {contributor.roleLabel}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3 py-2.5">
+            <dt className="text-[#5F5875]">Credits</dt>
+            <dd className="font-bold tabular-nums text-[#5B2FA3]">
+              {contributor.totalEdits}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3 py-2.5">
+            <dt className="text-[#5F5875]">Last active</dt>
+            <dd className="font-medium text-[#1E1633]">
+              {formatDateShort(contributor.lastActiveAt) ?? '—'}
+            </dd>
+          </div>
+        </dl>
       </div>
+    </div>
+  )
 
-      {/* Portfolio Hero */}
-      <Card className="p-6 sm:p-8">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <Media
-              src={null}
-              alt={contributor.displayName}
-              slug={contributor.handle}
-              fallbackText={contributor.displayName}
-              variant="photo"
-              className="h-20 w-20 shrink-0"
-              sizes="80px"
-            />
-            <div className="space-y-1.5">
-              <Chip tone="success">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Verified Contributor
-              </Chip>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-                {contributor.displayName}
-              </h1>
-              <p className="text-sm text-[#9AA6BF]">
-                {contributor.roleLabel} · {contributor.country}
-              </p>
-            </div>
-          </div>
+  return (
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <Breadcrumbs
+        items={[
+          { label: 'Contributors', href: '/contributors' },
+          { label: `@${contributor.handle}` },
+        ]}
+      />
 
-          <div className="flex flex-wrap items-center gap-3">
-            {contributor.socialOrPortfolioUrl && (
-              <a
-                href={contributor.socialOrPortfolioUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] hover:border-[#C6F135]"
-              >
-                <span>Social / Portfolio</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            )}
-            <StatCard
-              label="Total Edits"
-              value={formatNumber(contributor.totalEdits)}
-              highlight
-            />
-          </div>
-        </div>
+      <header className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          @{contributor.handle}
+        </h1>
+        <p className="mt-1 text-sm text-[#5F5875]">
+          {contributor.displayName} · {contributor.roleLabel}
+        </p>
+      </header>
 
-        {/* Game Scope */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#232B3D] pt-4 text-xs text-[#9AA6BF]">
-          <Gamepad2 className="h-4 w-4 text-[#C6F135]" aria-hidden="true" />
-          <span className="font-semibold">Game Scope:</span>
-          {contributor.allGamesAccess ? (
-            <Chip tone="accent">All Games</Chip>
-          ) : contributor.games.length > 0 ? (
-            contributor.games.map((g) => (
-              <Chip key={g.id} href={`/${g.slug}`}>
-                {g.shortName}
-              </Chip>
-            ))
-          ) : (
-            <span>General Desk</span>
-          )}
-        </div>
-      </Card>
-
-      {/* Breakdown Metrics */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label="Orgs & Rosters" value={contributor.breakdown.orgs} />
-        <StatCard label="Players & Stats" value={contributor.breakdown.players} />
-        <StatCard label="Tournaments" value={contributor.breakdown.tournaments} />
-        <StatCard label="Rostermania" value={contributor.breakdown.transfers} />
-        <StatCard label="Game Codex" value={contributor.breakdown.codex} />
-        <StatCard label="News & Pages" value={contributor.breakdown.articles} />
-      </div>
-
-      {/* Recent Verified Credits */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#C6F135]" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold text-[#E8ECF4]">
-              Recent Proof-of-Work Contributions
-            </h2>
-          </div>
-          <span className="text-xs text-[#9AA6BF]">
-            Latest {contributor.recentActivity.length} logged actions
-          </span>
-        </div>
-
-        {contributor.recentActivity.length === 0 ? (
-          <EmptyState title="Verified database contributions will appear here automatically" />
-        ) : (
-          <DataTable
-            headers={[
-              { label: 'Action' },
-              { label: 'Entity' },
-              { label: 'Date', align: 'right' },
+      <WikiLayout
+        toc={toc}
+        infobox={infobox}
+        inShort={
+          <InShort
+            clauses={[
+              `@${contributor.handle} has ${contributor.totalEdits} credits across ${pagesCount} pages.`,
             ]}
-          >
-            {contributor.recentActivity.map((item) => (
-              <tr key={item.id} className="hover:bg-[#1C2333]">
-                <td className="px-4 py-3">
-                  <Chip>{item.action}</Chip>
-                </td>
-                <td className="px-4 py-3 font-semibold text-[#E8ECF4]">
-                  {item.href ? (
-                    <Link
-                      href={item.href}
-                      className="hover:text-[#C6F135] hover:underline"
-                    >
-                      {item.label}
-                    </Link>
-                  ) : (
-                    <span className="capitalize">{item.label}</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right font-mono text-xs text-[#9AA6BF]">
-                  {formatDate(item.createdAt)}
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        )}
-      </section>
+          />
+        }
+      >
+        <section id="portfolio" className="scroll-mt-24 space-y-3">
+          <h2 className="text-xl font-bold text-[#2A1556]">Portfolio</h2>
+          {contributor.recentActivity.length === 0 ? (
+            <EmptyState
+              title="No recent edits recorded"
+              description="Contributions will appear here as pages are updated."
+              actionLabel="All contributors"
+              actionHref="/contributors"
+            />
+          ) : (
+            <div className="et-card overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+                  <tr>
+                    <th className="px-4 py-3">Page</th>
+                    <th className="px-4 py-3">Entity type</th>
+                    <th className="px-4 py-3 text-right">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4DCF4]">
+                  {contributor.recentActivity.map((act) => (
+                    <tr key={act.id} className="hover:bg-[#F6F3FC]/60">
+                      <td className="px-4 py-3 font-semibold text-[#2A1556]">
+                        {act.href ? (
+                          <Link
+                            href={act.href}
+                            className="text-[#5B2FA3] hover:underline"
+                          >
+                            {act.label}
+                          </Link>
+                        ) : (
+                          act.label
+                        )}
+                      </td>
+                      <td className="px-4 py-3 capitalize text-[#5F5875]">
+                        {act.entityType.replace(/_/g, ' ')}
+                      </td>
+                      <td className="px-4 py-3 text-right text-[#5F5875]">
+                        {formatDateShort(act.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </WikiLayout>
     </div>
   )
 }

@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { MapPin, Trophy } from 'lucide-react'
-import { getTournamentsList } from '@esportstalks/backend'
-import { Media } from '@/components/ui/media'
-import { Card, Chip, EmptyState, LiveBadge } from '@/components/ui/primitives'
-import { formatDate, formatPrizePool } from '@/lib/format'
+import { cachedTournamentsList, cachedShellData } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { Media } from '@/components/ui/Media'
+import { StatusPill } from '@/components/ui/StatusPill'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Pagination } from '@/components/ui/Pagination'
+import { formatDateRange, formatPrizePool, paginate } from '@/lib/format'
+import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 60
+export const revalidate = 30
 
 export async function generateMetadata({
   params,
@@ -15,134 +18,140 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { game } = await params
   return {
-    title: 'Tournaments',
-    description: `Live, upcoming, and completed ${game.toUpperCase()} tournaments and prize pools.`,
+    title: `${game.toUpperCase()} Tournaments`,
+    description: `Live, upcoming, and completed ${game.toUpperCase()} tournaments.`,
   }
 }
+
+const STATUS_TABS = [
+  { label: 'All', value: '' },
+  { label: 'Live', value: 'live' },
+  { label: 'Upcoming', value: 'upcoming' },
+  { label: 'Completed', value: 'completed' },
+]
 
 export default async function GameTournamentsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ game: string }>
-  searchParams: Promise<{ status?: string }>
+  searchParams: Promise<{ status?: string; page?: string }>
 }) {
   const { game: gameSlug } = await params
-  const sp = await searchParams
-  const statusFilter = sp.status || 'all'
+  const { status, page } = await searchParams
+  const [tournaments, shell] = await Promise.all([
+    cachedTournamentsList(gameSlug),
+    cachedShellData(),
+  ])
 
-  const all = await getTournamentsList(gameSlug)
-  const filtered =
-    statusFilter === 'all' ? all : all.filter((t) => t.status === statusFilter)
+  const gameObj = shell.games.find((g) => g.slug === gameSlug)
+  const gameName = gameObj?.shortName || gameSlug.toUpperCase()
 
-  const chips = [
-    { key: 'all', label: `All (${all.length})` },
-    {
-      key: 'live',
-      label: `Live (${all.filter((t) => t.status === 'live').length})`,
-    },
-    {
-      key: 'upcoming',
-      label: `Upcoming (${all.filter((t) => t.status === 'upcoming').length})`,
-    },
-    {
-      key: 'completed',
-      label: `Completed (${all.filter((t) => t.status === 'completed').length})`,
-    },
-  ]
+  const filtered = tournaments
+    .filter((t) => !status || t.status === status)
+    .sort((a, b) => {
+      const order = { live: 0, upcoming: 1, completed: 2 }
+      const diff = order[a.status] - order[b.status]
+      if (diff !== 0) return diff
+      if (a.status === 'upcoming') {
+        return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+      }
+      return new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()
+    })
+
+  const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Trophy className="h-5 w-5 text-[var(--game-accent,#C6F135)]" aria-hidden="true" />
-          <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-            Tournaments
-          </h2>
-        </div>
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <Breadcrumbs
+        items={[
+          { label: gameName, href: `/${gameSlug}` },
+          { label: 'Tournaments' },
+        ]}
+      />
 
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
-          {chips.map((c) => (
-            <Chip
-              key={c.key}
+      <header className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          {gameName} Tournaments
+        </h1>
+      </header>
+
+      <div className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        {STATUS_TABS.map((tab) => {
+          const active = (status ?? '') === tab.value
+          return (
+            <Link
+              key={tab.label}
               href={
-                c.key === 'all'
-                  ? `/${gameSlug}/tournaments`
-                  : `/${gameSlug}/tournaments?status=${c.key}`
+                tab.value
+                  ? `/${gameSlug}/tournaments?status=${tab.value}`
+                  : `/${gameSlug}/tournaments`
               }
-              active={statusFilter === c.key}
+              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+                active
+                  ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
+                  : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+              }`}
             >
-              {c.label}
-            </Chip>
-          ))}
-        </div>
+              {tab.label}
+            </Link>
+          )
+        })}
       </div>
 
-      {filtered.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
-          title="No tournaments found"
-          description="No events match this status filter right now."
+          title="No tournaments match this status"
+          description="Try viewing all tournaments for this game."
+          actionLabel="All tournaments"
           actionHref={`/${gameSlug}/tournaments`}
-          actionLabel="Show all tournaments"
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((t) => (
-            <Link
-              key={t.id}
-              href={`/${gameSlug}/tournaments/${t.slug}`}
-              className="group block"
-            >
-              <Card hover className="flex h-full flex-col justify-between gap-4 p-5">
-                <div className="flex items-start gap-3.5">
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((t) => {
+              const prize = formatPrizePool(t.prizePoolInr, t.prizePoolUsd)
+              return (
+                <Link
+                  key={t.id}
+                  href={tournamentProfileHref(gameSlug, t.slug)}
+                  className="et-card group overflow-hidden transition hover:border-[#5B2FA3]"
+                >
                   <Media
-                    src={t.logoUrl}
+                    src={t.bannerUrl || t.logoUrl}
                     alt={t.name}
-                    slug={t.slug}
-                    fallbackText={t.shortName}
-                    variant="logo"
-                    className="h-12 w-12 shrink-0"
-                    sizes="48px"
+                    fallbackText={t.shortName || t.name}
+                    className="aspect-video w-full"
+                    rounded="none"
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {t.status === 'live' ? (
-                        <LiveBadge />
-                      ) : (
-                        <Chip
-                          tone={t.status === 'upcoming' ? 'warning' : 'default'}
-                        >
-                          {t.status}
-                        </Chip>
-                      )}
-                      <Chip>{t.tier}</Chip>
+                  <div className="p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusPill status={t.status} />
+                      <span className="rounded-full bg-[#EDE6FA] px-2.5 py-0.5 text-xs font-bold text-[#3B1D6E]">
+                        {t.tier}
+                      </span>
                     </div>
-                    <h3 className="mt-2 line-clamp-2 font-display text-base font-bold text-[#E8ECF4] group-hover:text-[var(--game-accent,#C6F135)]">
+                    <h2 className="mt-3 font-heading text-lg font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
                       {t.name}
-                    </h3>
-                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-[#9AA6BF]">
-                      <MapPin className="h-3 w-3" aria-hidden="true" />
-                      <span>{t.venue || t.region}</span>
+                    </h2>
+                    <p className="mt-1.5 text-xs text-[#5F5875]">
+                      {[prize, formatDateRange(t.startsAt, t.endsAt)]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                   </div>
-                </div>
+                </Link>
+              )
+            })}
+          </div>
 
-                <div className="flex items-center justify-between border-t border-[#232B3D] pt-3 text-xs text-[#9AA6BF]">
-                  <span className="font-semibold text-[#E8ECF4]">
-                    {t.prizePoolInr > 0
-                      ? formatPrizePool(t.prizePoolInr, 'INR')
-                      : t.prizePoolUsd > 0
-                        ? formatPrizePool(t.prizePoolUsd, 'USD')
-                        : 'TBA'}
-                  </span>
-                  <span>
-                    {formatDate(t.startsAt)} – {formatDate(t.endsAt)}
-                  </span>
-                </div>
-              </Card>
-            </Link>
-          ))}
-        </div>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            basePath={`/${gameSlug}/tournaments`}
+            searchParams={{ status }}
+          />
+        </>
       )}
     </div>
   )

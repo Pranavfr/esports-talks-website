@@ -1,242 +1,81 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Radio } from 'lucide-react'
-import { getLiveStreamsList } from '@esportstalks/backend'
-import { SectionEmblemIllustration } from '@/components/esports-illustrations'
-import {
-  Breadcrumbs,
-  Card,
-  Chip,
-  EmptyState,
-  LiveBadge,
-  StatCard,
-} from '@/components/ui/primitives'
-import { formatNumber } from '@/lib/format'
+import { cachedLiveStreams, cachedTournamentsList } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { StatusPill } from '@/components/ui/StatusPill'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { LivePlayerClient } from '@/components/live/LivePlayerClient'
+import { formatDateShort } from '@/lib/format'
+import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 30
+export const revalidate = 15
 
 export const metadata: Metadata = {
-  title: 'Live Broadcasts',
-  description: 'Watch live esports broadcasts, official streams, and upcoming matches.',
+  title: 'Live',
+  description: 'Watch live esports broadcasts and upcoming tournament schedules.',
 }
 
-function toEmbedUrl(platform: string, streamUrl: string): string | null {
-  try {
-    const url = new URL(streamUrl)
-    const p = platform.toLowerCase()
-    if (p.includes('youtube') || url.hostname.includes('youtube.com')) {
-      const v = url.searchParams.get('v')
-      if (v) return `https://www.youtube.com/embed/${v}`
-      if (url.pathname.startsWith('/live/')) {
-        const id = url.pathname.split('/')[2]
-        if (id) return `https://www.youtube.com/embed/${id}`
-      }
-    }
-    if (url.hostname === 'youtu.be') {
-      const id = url.pathname.slice(1)
-      if (id) return `https://www.youtube.com/embed/${id}`
-    }
-    if (p.includes('twitch') || url.hostname.includes('twitch.tv')) {
-      const channel = url.pathname.split('/').filter(Boolean)[0]
-      if (channel) {
-        return `https://player.twitch.tv/?channel=${channel}&parent=localhost&parent=www.esportstalks.in`
-      }
-    }
-    if (p.includes('kick') || url.hostname.includes('kick.com')) {
-      const channel = url.pathname.split('/').filter(Boolean)[0]
-      if (channel) return `https://player.kick.com/${channel}`
-    }
-  } catch {
-    return null
-  }
-  return null
-}
+export default async function LivePage() {
+  const [streams, tournaments] = await Promise.all([
+    cachedLiveStreams(),
+    cachedTournamentsList(),
+  ])
 
-export default async function LiveCenterPage() {
-  const streams = await getLiveStreamsList()
-  const liveNow = streams.filter((s) => s.isLive)
-  const upcomingOrOffline = streams.filter((s) => !s.isLive)
-  const featured = liveNow[0] ?? null
-  const otherLive = liveNow.slice(1)
-  const totalViewers = liveNow.reduce((sum, s) => sum + s.currentViewers, 0)
-  const featuredEmbed = featured
-    ? toEmbedUrl(featured.platform, featured.streamUrl)
-    : null
+  const liveStreams = streams.filter((s) => s.isLive)
+  const upcoming = tournaments
+    .filter((t) => t.status === 'upcoming')
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+    .slice(0, 3)
 
   return (
-    <div className="space-y-8">
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Live' }]} />
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <Breadcrumbs items={[{ label: 'Live' }]} />
 
-      <header className="relative overflow-hidden rounded-[20px] border border-[#232B3D] bg-gradient-to-br from-[#1A1624] via-[#141925] to-[#0B0E14] p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <SectionEmblemIllustration kind="creators" className="h-12 w-12 shrink-0" />
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF876C]">
-                <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-                <span>Broadcast Hub · {liveNow.length} Live Now</span>
-              </div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-[#E8ECF4] sm:text-4xl">
-                Live Streams &amp; Viewership
-              </h1>
-              <p className="max-w-xl text-xs text-[#9AA6BF] sm:text-sm">
-                Watch official tournament broadcasts across YouTube, Twitch, Kick, and Loco.
-              </p>
-            </div>
-          </div>
-
-          <div className="w-full sm:w-56">
-            <StatCard
-              label="Live Viewers"
-              value={formatNumber(totalViewers)}
-              hint={`${liveNow.length} live broadcast${liveNow.length === 1 ? '' : 's'}`}
-              highlight
-            />
-          </div>
-        </div>
+      <header className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          Live
+        </h1>
+        <StatusPill status="live" />
       </header>
 
-      {/* Featured Live Embed */}
-      {featured ? (
-        <section className="space-y-4">
-          <Card className="overflow-hidden">
-            {featuredEmbed ? (
-              <div className="aspect-video w-full bg-black">
-                <iframe
-                  src={featuredEmbed}
-                  title={`${featured.title} (${featured.platform})`}
-                  loading="lazy"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
-              </div>
-            ) : (
-              <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-[#0B0E14] p-6 text-center">
-                <LiveBadge label="LIVE STREAM" />
-                <p className="font-display text-lg font-bold text-[#E8ECF4]">
-                  {featured.title}
-                </p>
-                <a
-                  href={featured.streamUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-[#C6F135] px-5 text-sm font-semibold text-[#0B0E14]"
-                >
-                  <span>Watch on {featured.platform}</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <LiveBadge />
-                  <Chip>{featured.platform}</Chip>
-                  {featured.isOfficial && <Chip tone="accent">Official</Chip>}
-                </div>
-                <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-                  {featured.title}
-                </h2>
-                <p className="text-xs text-[#9AA6BF]">
-                  {featured.channelName}
-                  {featured.tournamentName ? ` · ${featured.tournamentName}` : ''}
-                </p>
-              </div>
-              <a
-                href={featured.streamUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[#2A3142] bg-[#1C2333] px-4 text-xs font-semibold text-[#E8ECF4] hover:border-[#C6F135]"
-              >
-                <span>Open Stream</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          </Card>
-        </section>
+      {liveStreams.length > 0 ? (
+        <LivePlayerClient streams={liveStreams} />
       ) : (
         <EmptyState
-          title="No broadcasts live right now"
-          description="Check back during match hours or browse upcoming streams below."
+          title="No live streams right now"
+          description="Official broadcasts will appear here as soon as matches go live."
+          actionLabel="Browse tournaments"
+          actionHref="/bgmi/tournaments"
         />
       )}
 
-      {/* Other Live Streams */}
-      {otherLive.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-            More Live Broadcasts ({otherLive.length})
+      {upcoming.length > 0 && (
+        <section aria-label="Starting soon" className="mt-10">
+          <h2 className="mb-4 text-xl font-bold text-[#2A1556]">
+            Starting soon
           </h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {otherLive.map((s) => (
-              <Card key={s.id} hover className="flex flex-col justify-between gap-4 p-5">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <LiveBadge />
-                      <Chip>{s.platform}</Chip>
-                    </div>
-                    <span className="font-mono text-xs text-[#9AA6BF]">
-                      {formatNumber(s.currentViewers)} watching
-                    </span>
-                  </div>
-                  <h3 className="font-display text-lg font-bold text-[#E8ECF4]">
-                    {s.title}
-                  </h3>
-                  <p className="text-xs text-[#9AA6BF]">
-                    {s.channelName}
-                    {s.tournamentName ? ` · ${s.tournamentName}` : ''}
-                  </p>
-                </div>
-                <Link
-                  href={s.streamUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#C6F135] hover:underline"
-                >
-                  <span>Watch Broadcast</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Upcoming / Offline Streams */}
-      {upcomingOrOffline.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-            Scheduled &amp; Offline Channels ({upcomingOrOffline.length})
-          </h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {upcomingOrOffline.map((s) => (
-              <Card key={s.id} className="flex flex-col justify-between gap-3 p-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {upcoming.map((t) => (
+              <Link
+                key={t.id}
+                href={tournamentProfileHref(t.gameSlug, t.slug)}
+                className="et-card flex flex-col justify-between p-5 transition hover:border-[#5B2FA3]"
+              >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <Chip>{s.platform}</Chip>
-                    <span className="font-mono text-xs text-[#9AA6BF]">
-                      Peak {formatNumber(s.peakViewers)}
+                    <StatusPill status={t.status} />
+                    <span className="text-xs font-semibold uppercase text-[#5F5875]">
+                      {t.gameSlug}
                     </span>
                   </div>
-                  <h3 className="mt-2 font-display text-base font-bold text-[#E8ECF4]">
-                    {s.title}
+                  <h3 className="mt-3 font-heading text-base font-bold text-[#2A1556]">
+                    {t.name}
                   </h3>
-                  <p className="mt-1 text-xs text-[#9AA6BF]">
-                    {s.channelName}
-                    {s.tournamentName ? ` · ${s.tournamentName}` : ''}
-                  </p>
                 </div>
-                <a
-                  href={s.streamUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#9AA6BF] hover:text-[#E8ECF4]"
-                >
-                  <span>Channel Link</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              </Card>
+                <p className="mt-3 text-xs text-[#5F5875]">
+                  Starts {formatDateShort(t.startsAt) ?? 'TBA'}
+                </p>
+              </Link>
             ))}
           </div>
         </section>

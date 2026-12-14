@@ -1,273 +1,78 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-graphic: var(--font-barlow), var(--font-space-grotesk), sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+@theme {
+  --color-purple-primary: #5B2FA3;
+  --color-purple-deep: #3B1D6E;
+  --color-purple-heading: #2A1556;
+  --color-bg-page: #F6F3FC;
+  --color-bg-card: #FFFFFF;
+  --color-border-card: #E4DCF4;
+  --color-text-main: #1E1633;
+  --color-text-muted: #5F5875;
 
-  --color-bg: #0B0E14;
-  --color-surface: #141925;
-  --color-surface-2: #1C2333;
-  --color-border: #232B3D;
-  --color-input-border: #2A3142;
-  --color-text: #E8ECF4;
-  --color-muted: #9AA6BF;
-  --color-accent: #C6F135;
-  --color-accent-fg: #0B0E14;
-  --color-live: #FF5A36;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 :root {
-  color-scheme: dark;
-  --game-accent: #C6F135;
+  --et-purple: #5B2FA3;
+  --et-purple-deep: #3B1D6E;
+  --et-heading: #2A1556;
+  --et-bg: #F6F3FC;
+  --et-card: #FFFFFF;
+  --et-border: #E4DCF4;
+  --et-text: #1E1633;
+  --et-muted: #5F5875;
+  --game-accent: #5B2FA3;
 }
 
 @layer base {
-  html,
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--et-bg);
+    color: var(--et-text);
+    overflow-x: clip;
+  }
+
   body {
-    background-color: #0B0E14;
-    color: #E8ECF4;
-    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
+    background-color: var(--et-bg);
+    color: var(--et-text);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  .font-display {
-    font-family: var(--font-space-grotesk), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: var(--et-heading);
+    letter-spacing: -0.02em;
   }
 
-  .font-graphic {
-    font-family: var(--font-barlow), var(--font-space-grotesk), sans-serif;
-  }
-
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  [tabindex]:focus-visible {
-    outline: 2px solid var(--game-accent, #C6F135);
+  :focus-visible {
+    outline: 2px solid #5B2FA3;
     outline-offset: 2px;
   }
 }
 
-@keyframes floatSlow {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+/* Card utility */
+.et-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E4DCF4;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(42, 21, 86, 0.04);
 }
 
-@keyframes gradientFlow {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
+/* Tabular numbers for standings, rankings, stats */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes fadeUpIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0px);
-  }
+/* Hide scrollbars on horizontal scrollable tab bars while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-
-@keyframes marqueeScroll {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.tactical-grid {
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(198, 241, 53, 0.08) 1px, transparent 0);
-  background-size: 24px 24px;
-}
-
-.text-gradient-kinetic {
-  background: linear-gradient(95deg, #E8ECF4 0%, #C6F135 45%, #38BDF8 85%, #C6F135 100%);
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: gradientFlow 7s ease infinite;
-}
-
-.animate-float-slow {
-  animation: floatSlow 5.5s ease-in-out infinite;
-}
-
-.animate-fade-up {
-  animation: fadeUpIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 28s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-@keyframes warpRing {
-  0% {
-    transform: scale(0.45);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(2.8);
-    opacity: 0;
-  }
-}
-
-@keyframes portalSpin {
-  0% {
-    transform: rotate(0deg) scale(0.75);
-    opacity: 0.25;
-  }
-  50% {
-    transform: rotate(180deg) scale(1.1);
-    opacity: 0.85;
-  }
-  100% {
-    transform: rotate(360deg) scale(1.45);
-    opacity: 0;
-  }
-}
-
-@keyframes sliceSwipe {
-  0% {
-    transform: translateX(-80%) skewX(-12deg);
-    opacity: 0;
-  }
-  40% {
-    opacity: 0.35;
-  }
-  100% {
-    transform: translateX(260%) skewX(-12deg);
-    opacity: 0;
-  }
-}
-
-@keyframes centerPopIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.86) translateY(14px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes progressFill {
-  0% {
-    width: 0%;
-  }
-  100% {
-    width: 100%;
-  }
-}
-
-@keyframes glitchJitter {
-  0%, 100% {
-    transform: translate(0);
-  }
-  20% {
-    transform: translate(-3px, 2px);
-  }
-  40% {
-    transform: translate(3px, -2px);
-  }
-  60% {
-    transform: translate(-2px, -1px);
-  }
-  80% {
-    transform: translate(2px, 1px);
-  }
-}
-
-.transition-warp-ring {
-  animation: warpRing 0.85s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.transition-warp-ring-delayed {
-  animation: warpRing 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.25s infinite;
-}
-
-.transition-portal-spin {
-  animation: portalSpin 1.1s linear infinite;
-}
-
-.transition-slice-bar {
-  animation: sliceSwipe 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.transition-center-pop {
-  animation: centerPopIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.transition-progress-fill {
-  animation: progressFill 0.82s linear forwards;
-}
-
-.transition-overlay-video .transition-progress-fill {
-  animation-duration: 2.15s;
-}
-
-.transition-overlay-glitch .transition-center-pop {
-  animation: glitchJitter 0.22s steps(2) 3, centerPopIn 0.35s ease-out both;
-}
-
-@keyframes fullscreenPortalIn {
-  0% {
-    opacity: 0;
-    transform: scale(1.06);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.transition-fullscreen-enter {
-  animation: fullscreenPortalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
 }

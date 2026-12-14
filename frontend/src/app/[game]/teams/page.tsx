@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Shield } from 'lucide-react'
-import { getTeamsList } from '@esportstalks/backend'
-import { Media } from '@/components/ui/media'
-import { Card, Chip, EmptyState } from '@/components/ui/primitives'
-import { formatNumber } from '@/lib/format'
+import { cachedTeamsList, cachedShellData, cachedOrgsList } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { Media } from '@/components/ui/Media'
+import { StatusPill } from '@/components/ui/StatusPill'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Pagination } from '@/components/ui/Pagination'
+import { paginate } from '@/lib/format'
+import { resolveTeamOrg, teamProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 60
 
@@ -15,75 +18,141 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { game } = await params
   return {
-    title: 'Teams',
-    description: `Active ${game.toUpperCase()} rosters, power ratings, and team profiles.`,
+    title: `${game.toUpperCase()} Teams`,
+    description: `Active and historic ${game.toUpperCase()} esports teams.`,
   }
 }
 
 export default async function GameTeamsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ game: string }>
+  searchParams: Promise<{ q?: string; region?: string; page?: string }>
 }) {
   const { game: gameSlug } = await params
-  const teams = await getTeamsList(gameSlug)
+  const { q, region, page } = await searchParams
+  const [teams, shell, orgs] = await Promise.all([
+    cachedTeamsList(gameSlug),
+    cachedShellData(),
+    cachedOrgsList(),
+  ])
+
+  const gameObj = shell.games.find((g) => g.slug === gameSlug)
+  const gameName = gameObj?.shortName || gameSlug.toUpperCase()
+  const regions = Array.from(new Set(teams.map((t) => t.region).filter(Boolean)))
+  const query = (q ?? '').trim().toLowerCase()
+
+  const filtered = teams.filter((t) => {
+    if (region && t.region !== region) return false
+    if (
+      query &&
+      !t.name.toLowerCase().includes(query) &&
+      !t.tag.toLowerCase().includes(query)
+    ) {
+      return false
+    }
+    return true
+  })
+
+  const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Shield className="h-5 w-5 text-[var(--game-accent,#C6F135)]" aria-hidden="true" />
-        <h2 className="font-display text-xl font-bold text-[#E8ECF4]">
-          Teams ({teams.length})
-        </h2>
-      </div>
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <Breadcrumbs
+        items={[
+          { label: gameName, href: `/${gameSlug}` },
+          { label: 'Teams' },
+        ]}
+      />
 
-      {teams.length === 0 ? (
-        <EmptyState title="No teams registered for this game yet" />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {teams.map((t) => (
-            <Link
-              key={t.id}
-              href={`/${gameSlug}/teams/${t.slug}`}
-              className="group block"
-            >
-              <Card hover className="flex h-full flex-col justify-between gap-4 p-5">
-                <div className="flex items-center gap-3.5">
-                  <Media
-                    src={t.logoUrl}
-                    alt={t.name}
-                    slug={t.slug}
-                    fallbackText={t.tag}
-                    variant="logo"
-                    className="h-12 w-12 shrink-0"
-                    sizes="48px"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="truncate font-display text-base font-bold text-[#E8ECF4] group-hover:text-[var(--game-accent,#C6F135)]">
-                        {t.name}
-                      </h3>
-                      <Chip>{t.tag}</Chip>
-                    </div>
-                    <p className="mt-1 text-xs text-[#9AA6BF]">{t.region}</p>
-                  </div>
-                </div>
+      <header className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          {gameName} Teams
+        </h1>
+      </header>
 
-                <div className="flex items-center justify-between border-t border-[#232B3D] pt-3 text-xs text-[#9AA6BF]">
-                  <span>
-                    Power Rating:{' '}
-                    <strong className="font-mono text-[#E8ECF4]">
-                      {formatNumber(t.powerRating)}
-                    </strong>
-                  </span>
-                  <span className="font-semibold text-[var(--game-accent,#C6F135)]">
-                    View roster →
-                  </span>
-                </div>
-              </Card>
-            </Link>
+      <form
+        method="GET"
+        action={`/${gameSlug}/teams`}
+        className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+      >
+        <input
+          type="search"
+          name="q"
+          defaultValue={q ?? ''}
+          placeholder="Search teams…"
+          aria-label="Search teams"
+          className="h-11 w-full min-w-[200px] flex-1 rounded-xl border border-[#E4DCF4] bg-white px-4 text-sm text-[#1E1633]"
+        />
+        <select
+          name="region"
+          defaultValue={region ?? ''}
+          aria-label="Filter by region"
+          className="h-11 w-full rounded-xl border border-[#E4DCF4] bg-white px-4 text-sm text-[#1E1633] sm:w-auto"
+        >
+          <option value="">All regions</option>
+          {regions.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
           ))}
-        </div>
+        </select>
+        <button
+          type="submit"
+          className="h-11 w-full rounded-xl bg-[#5B2FA3] px-5 text-sm font-semibold text-white sm:w-auto"
+        >
+          Filter
+        </button>
+      </form>
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="No teams found"
+          description="Try clearing your search or region filter."
+          actionLabel="All teams"
+          actionHref={`/${gameSlug}/teams`}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {items.map((team) => {
+              const { logoUrl } = resolveTeamOrg(team, orgs)
+              return (
+                <Link
+                  key={team.id}
+                  href={teamProfileHref(gameSlug, team.slug)}
+                  className="et-card p-5 transition hover:border-[#5B2FA3]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <Media
+                      src={logoUrl}
+                      alt={team.name}
+                      fallbackText={team.tag || team.name}
+                      className="h-16 w-16 shrink-0 border border-[#E4DCF4]"
+                      imgClassName="h-full w-full object-contain p-1.5"
+                      rounded="xl"
+                    />
+                    <StatusPill status={team.status} />
+                  </div>
+                  <h2 className="mt-3 font-heading text-base font-bold text-[#2A1556]">
+                    {team.name}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#5F5875]">
+                    {team.tag} · {team.region}
+                  </p>
+                </Link>
+              )
+            })}
+          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            basePath={`/${gameSlug}/teams`}
+            searchParams={{ q, region }}
+          />
+        </>
       )}
     </div>
   )

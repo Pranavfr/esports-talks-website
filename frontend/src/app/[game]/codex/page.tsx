@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
-import { BookOpen } from 'lucide-react'
-import { getPublicCodexByGame } from '@esportstalks/backend'
-import { GameCodexClient } from '@/components/game-codex-client'
-import { Card } from '@/components/ui/primitives'
+import Link from 'next/link'
+import { cachedCodexByGame, cachedShellData } from '@/lib/cache'
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { HowItWorks } from '@/components/ui/HowItWorks'
+import { Media } from '@/components/ui/Media'
+import { EmptyState } from '@/components/ui/EmptyState'
 
 export const revalidate = 60
 
@@ -14,68 +15,245 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { game } = await params
   return {
-    title: 'Codex & Wiki',
-    description: `Structured encyclopedia, competitive reference, and codex for ${game.toUpperCase()}.`,
+    title: `${game.toUpperCase()} Codex`,
+    description: `Plain-language guide to weapons, maps, and mechanics in ${game.toUpperCase()}.`,
   }
 }
 
-export default async function PublicGameCodexPage({
+export default async function GameCodexPage({
   params,
   searchParams,
 }: {
   params: Promise<{ game: string }>
-  searchParams: Promise<{ entry?: string }>
+  searchParams: Promise<{ category?: string; entry?: string; q?: string }>
 }) {
-  const { game } = await params
-  const sp = await searchParams
-  const data = await getPublicCodexByGame(game)
-  if (!data.game) notFound()
+  const { game: gameSlug } = await params
+  const { category, entry: entrySlug, q } = await searchParams
+  const [codex, shell] = await Promise.all([
+    cachedCodexByGame(gameSlug, category),
+    cachedShellData(),
+  ])
 
-  const categorySummary =
-    data.categories.length > 0
-      ? `Browse ${data.categories.map((c) => c.name.toLowerCase()).join(', ')} for ${data.game.name}.`
-      : `Structured encyclopedia and competitive reference for ${data.game.name}.`
+  const gameObj = shell.games.find((g) => g.slug === gameSlug)
+  const gameName = gameObj?.shortName || gameSlug.toUpperCase()
+  const query = (q ?? '').trim().toLowerCase()
+
+  const filteredEntries = codex.entries.filter((e) => {
+    if (!query) return true
+    return (
+      e.name.toLowerCase().includes(query) ||
+      (e.summary ?? '').toLowerCase().includes(query)
+    )
+  })
+
+  const selectedEntry =
+    (entrySlug && filteredEntries.find((e) => e.slug === entrySlug)) ||
+    filteredEntries[0] ||
+    null
+
+  const buildHref = (opts: { cat?: string; entry?: string }) => {
+    const p = new URLSearchParams()
+    if (opts.cat) p.set('category', opts.cat)
+    if (opts.entry) p.set('entry', opts.entry)
+    if (q) p.set('q', q)
+    const qs = p.toString()
+    return qs ? `/${gameSlug}/codex?${qs}` : `/${gameSlug}/codex`
+  }
 
   return (
-    <div className="space-y-6">
-      <Card className="p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <BookOpen
-                className="h-5 w-5 text-[var(--game-accent,#C6F135)]"
-                aria-hidden="true"
-              />
-              <h2 className="font-display text-2xl font-bold text-[#E8ECF4]">
-                {data.game.name} Codex &amp; Wiki
-              </h2>
-            </div>
-            <p className="mt-1.5 text-sm text-[#9AA6BF]">{categorySummary}</p>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-[#9AA6BF]">
-            <span>
-              <strong className="font-mono text-[#E8ECF4]">
-                {data.categories.length}
-              </strong>{' '}
-              categories
-            </span>
-            <span>
-              <strong className="font-mono text-[#E8ECF4]">
-                {data.entries.length}
-              </strong>{' '}
-              entries
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      <GameCodexClient
-        gameName={data.game.name}
-        gameShortName={data.game.shortName}
-        categories={data.categories}
-        entries={data.entries}
-        initialEntrySlug={sp.entry}
+    <div className="mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+      <Breadcrumbs
+        items={[
+          { label: gameName, href: `/${gameSlug}` },
+          { label: 'Codex' },
+        ]}
       />
+
+      <header>
+        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+          {gameName} Codex
+        </h1>
+      </header>
+
+      <HowItWorks title="Plain-language guide">
+        The Codex explains every weapon, map and agent in plain language.
+      </HowItWorks>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+        {/* Left: search + category list */}
+        <aside className="et-card space-y-4 p-4">
+          <form method="GET" action={`/${gameSlug}/codex`}>
+            {category && <input type="hidden" name="category" value={category} />}
+            <input
+              type="search"
+              name="q"
+              defaultValue={q ?? ''}
+              placeholder="Search Codex…"
+              aria-label="Search Codex entries"
+              className="h-11 w-full rounded-xl border border-[#E4DCF4] bg-[#F6F3FC] px-3 text-sm text-[#1E1633]"
+            />
+          </form>
+
+          <nav aria-label="Codex categories">
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:pb-0">
+              <li className="shrink-0">
+                <Link
+                  href={buildHref({})}
+                  className={`flex min-h-[44px] items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-semibold ${
+                    !category
+                      ? 'bg-[#EDE6FA] text-[#5B2FA3]'
+                      : 'text-[#2A1556] hover:bg-[#F6F3FC]'
+                  }`}
+                >
+                  <span>All categories</span>
+                  <span className="text-xs text-[#5F5875]">
+                    {codex.entries.length}
+                  </span>
+                </Link>
+              </li>
+              {codex.categories.map((cat) => {
+                const active = category === cat.slug
+                return (
+                  <li key={cat.id} className="shrink-0">
+                    <Link
+                      href={buildHref({ cat: cat.slug })}
+                      className={`flex min-h-[44px] items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-semibold ${
+                        active
+                          ? 'bg-[#EDE6FA] text-[#5B2FA3]'
+                          : 'text-[#2A1556] hover:bg-[#F6F3FC]'
+                      }`}
+                    >
+                      <span>{cat.name}</span>
+                      <span className="text-xs text-[#5F5875]">
+                        {cat.entryCount}
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        </aside>
+
+        {/* Right: entry grid + detail panel */}
+        <div className="space-y-6">
+          {filteredEntries.length === 0 ? (
+            <EmptyState
+              title="No Codex entries in this category"
+              description="Try another category or clear your search."
+              actionLabel="All Codex entries"
+              actionHref={`/${gameSlug}/codex`}
+            />
+          ) : (
+            <>
+              {selectedEntry && (
+                <section
+                  aria-label={selectedEntry.name}
+                  className="et-card p-6"
+                >
+                  <div className="flex items-start gap-4">
+                    <Media
+                      src={selectedEntry.imageUrl}
+                      alt={selectedEntry.name}
+                      fallbackText={selectedEntry.name}
+                      className="h-16 w-16 shrink-0 border border-[#E4DCF4]"
+                      rounded="xl"
+                    />
+                    <div>
+                      <h2 className="text-2xl font-extrabold text-[#2A1556]">
+                        {selectedEntry.name}
+                      </h2>
+                      {(selectedEntry.subCategory || selectedEntry.rarityOrTier) && (
+                        <p className="text-sm font-medium text-[#5B2FA3]">
+                          {[selectedEntry.subCategory, selectedEntry.rarityOrTier]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {selectedEntry.summary && (
+                    <p className="mt-4 leading-relaxed text-[#1E1633]">
+                      {selectedEntry.summary}
+                    </p>
+                  )}
+
+                  {selectedEntry.attributes &&
+                    Object.keys(selectedEntry.attributes).length > 0 && (
+                      <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-[#E4DCF4] pt-4 sm:grid-cols-2">
+                        {Object.entries(selectedEntry.attributes).map(([k, v]) => {
+                          const num = typeof v === 'number' ? v : null
+                          return (
+                            <div
+                              key={k}
+                              className="rounded-xl bg-[#F6F3FC] p-3 text-sm"
+                            >
+                              <div className="flex justify-between gap-2">
+                                <dt className="font-semibold capitalize text-[#5F5875]">
+                                  {k.replace(/_/g, ' ')}
+                                </dt>
+                                <dd className="font-bold text-[#2A1556]">
+                                  {String(v)}
+                                </dd>
+                              </div>
+                              {num !== null && num >= 0 && num <= 100 && (
+                                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E4DCF4]">
+                                  <div
+                                    className="h-full rounded-full bg-[#5B2FA3]"
+                                    style={{ width: `${num}%` }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </dl>
+                    )}
+                </section>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredEntries.map((entry) => {
+                  const isSelected = selectedEntry?.id === entry.id
+                  const firstStat = entry.attributes
+                    ? Object.entries(entry.attributes)[0]
+                    : null
+                  return (
+                    <Link
+                      key={entry.id}
+                      href={buildHref({ cat: category, entry: entry.slug })}
+                      className={`et-card flex items-center gap-3 p-4 transition ${
+                        isSelected
+                          ? 'border-[#5B2FA3] bg-[#F3EDFC]'
+                          : 'hover:border-[#5B2FA3]'
+                      }`}
+                    >
+                      <Media
+                        src={entry.imageUrl}
+                        alt={entry.name}
+                        fallbackText={entry.name}
+                        className="h-11 w-11 shrink-0"
+                        rounded="lg"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-[#2A1556]">
+                          {entry.name}
+                        </p>
+                        {firstStat && (
+                          <p className="truncate text-xs text-[#5F5875]">
+                            {firstStat[0]}: {String(firstStat[1])}
+                          </p>
+                        )}
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
