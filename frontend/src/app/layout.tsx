@@ -1,22 +1,29 @@
 import type { Metadata } from 'next'
-import { Plus_Jakarta_Sans, Inter } from 'next/font/google'
+import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { cachedShellData } from '@/lib/cache'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 
-const plusJakarta = Plus_Jakarta_Sans({
+const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
   weight: ['500', '600', '700', '800'],
-  variable: '--font-plus-jakarta',
+  variable: '--font-bricolage',
   display: 'swap',
 })
 
-const inter = Inter({
+const dmSans = DM_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-inter',
+  variable: '--font-dm-sans',
+  display: 'swap',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-jetbrains-mono',
   display: 'swap',
 })
 
@@ -46,7 +53,10 @@ export default async function RootLayout({
   const shell = await cachedShellData()
 
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${inter.variable}`}>
+    <html
+      lang="en"
+      className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="flex min-h-screen flex-col bg-[#F6F3FC] text-[#1E1633]">
         <a
           href="#main-content"

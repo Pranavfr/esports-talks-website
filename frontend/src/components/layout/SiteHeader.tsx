@@ -14,13 +14,28 @@ interface SiteHeaderProps {
 }
 
 const FALLBACK_NAV = [
-  { id: 'news', label: 'News', href: '/news' },
-  { id: 'players', label: 'Players', href: '/players' },
+  { id: 'stories', label: 'Stories', href: '/news' },
+  { id: 'pro-index', label: 'Pro Index', href: '/players' },
   { id: 'orgs', label: 'Orgs', href: '/orgs' },
-  { id: 'creators', label: 'Creators', href: '/creators' },
-  { id: 'live', label: 'Live', href: '/live' },
-  { id: 'glossary', label: 'Glossary', href: '/glossary' },
+  { id: 'power-index', label: 'Power Index', href: '/bgmi/rankings' },
+  { id: 'matchday', label: 'Matchday', href: '/live' },
+  { id: 'predictions', label: 'Predictions', href: '/pickem' },
 ]
+
+function resolveEtNavLabel(href: string, originalLabel: string): string {
+  const path = href.toLowerCase()
+  if (path === '/news') return 'Stories'
+  if (path === '/players') return 'Pro Index'
+  if (path === '/orgs') return 'Orgs'
+  if (path === '/live') return 'Matchday'
+  if (path === '/pickem') return 'Predictions'
+  if (path === '/creators') return 'Creators'
+  if (path === '/glossary') return 'Wiki'
+  if (path.endsWith('/rankings')) return 'Power Index'
+  if (path.endsWith('/tournaments')) return 'Events'
+  if (path.endsWith('/transfers')) return 'Rostermania'
+  return originalLabel
+}
 
 export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -53,14 +68,14 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
           isVisible: true,
           openInNewTab: false,
         }))
-  const linksWithPlayers =
+  const linksWithPlayers = (
     links.some((item) => item.href === '/players')
       ? links
       : [
           ...links.slice(0, 1),
           {
             id: 'players-directory',
-            label: 'Players',
+            label: 'Pro Index',
             href: '/players',
             location: 'header' as const,
             badgeText: null,
@@ -70,6 +85,10 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
           },
           ...links.slice(1),
         ]
+  ).map((item) => ({
+    ...item,
+    label: resolveEtNavLabel(item.href, item.label),
+  }))
 
   return (
     <header
@@ -78,20 +97,9 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
       } z-40 border-b text-white transition-all duration-200 ${
         isTransparent
           ? 'border-white/15 bg-black/20 backdrop-blur-xs'
-          : 'border-white/10 bg-[#5B2FA3] shadow-sm'
+          : 'border-white/10 bg-[#2A1556]/95 backdrop-blur-md shadow-sm'
       }`}
     >
-      {settings.announcementActive && settings.announcementText && (
-        <div className="bg-[#3B1D6E] px-4 py-1.5 text-center text-xs font-medium text-white">
-          {settings.announcementUrl ? (
-            <Link href={settings.announcementUrl} className="underline-offset-2 hover:underline">
-              {settings.announcementText}
-            </Link>
-          ) : (
-            <span>{settings.announcementText}</span>
-          )}
-        </div>
-      )}
 
       <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3 sm:gap-6">
@@ -119,8 +127,14 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                 rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:px-3"
               >
+                {item.href === '/live' && (
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="et-pulse-ring absolute inline-flex h-full w-full rounded-full bg-rose-400" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
+                  </span>
+                )}
                 <span>{item.label}</span>
-                {item.badgeText && (
+                {item.badgeText && item.href !== '/live' && (
                   <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase">
                     {item.badgeText}
                   </span>

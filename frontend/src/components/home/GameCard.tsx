@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Media } from '@/components/ui/Media'
 
 interface GameCardData {
@@ -13,24 +13,32 @@ export function GameCard({ game }: { game: GameCardData }) {
   return (
     <Link
       href={`/${game.slug}`}
-      className="et-card group overflow-hidden p-0 transition hover:-translate-y-0.5 hover:border-[#5B2FA3] hover:shadow-md"
+      className="et-surface-interactive group relative flex flex-col overflow-hidden p-0"
     >
-      <div className="aspect-[4/3] overflow-hidden bg-[#F6F3FC]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#190D33]">
         <Media
           src={game.logoUrl}
           alt={game.name}
           fallbackText={game.shortName || game.name}
           className="h-full w-full"
-          imgClassName="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          imgClassName="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-108"
           rounded="none"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#190D33]/75 via-transparent to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-60"
+        />
+        <span className="absolute bottom-2.5 left-2.5 rounded-md border border-white/20 bg-black/45 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-white uppercase backdrop-blur-xs">
+          {game.shortName || game.slug}
+        </span>
       </div>
-      <div className="flex min-h-[64px] items-center justify-between gap-2 border-t border-[#E4DCF4] bg-white px-3 py-3">
-        <span className="line-clamp-2 text-sm font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+
+      <div className="flex min-h-[60px] items-center justify-between gap-2 bg-white px-3.5 py-3">
+        <span className="line-clamp-2 font-heading text-sm font-bold tracking-tight text-[#190D33] transition-colors group-hover:text-[#5B2FA3]">
           {game.name}
         </span>
-        <span className="shrink-0 rounded-full bg-[#F6F3FC] p-1.5 text-[#5B2FA3] transition group-hover:bg-[#5B2FA3] group-hover:text-white">
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2DAF2] bg-[#F5F2FB] text-[#5B2FA3] transition-all duration-200 group-hover:border-[#5B2FA3] group-hover:bg-[#5B2FA3] group-hover:text-white">
+          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
         </span>
       </div>
     </Link>
