@@ -1,6 +1,10 @@
 import { Hono, type Context } from 'hono'
 import { deleteCookie, setCookie } from 'hono/cookie'
 import { eq } from 'drizzle-orm'
+import {
+  listCommunitySubmissions,
+  reviewCommunitySubmission,
+} from '../../services/community-submissions'
 import { getDb, isDatabaseConfigured } from '../../db/client'
 import {
   homeSections,
@@ -1774,6 +1778,44 @@ cmsApi.post('/alerts/trigger', async (c) => {
     return c.json(res)
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to trigger rule'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.get('/community-submissions', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const status = c.req.query('status') || undefined
+    const items = await listCommunitySubmissions(actor, status)
+    return c.json({ items })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load community submissions'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/community-submissions/:id/review', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const id = c.req.param('id')
+  try {
+    const body = (await c.req.json()) as {
+      decision?: 'approved' | 'rejected'
+      reviewNote?: string
+    }
+    if (body.decision !== 'approved' && body.decision !== 'rejected') {
+      return c.json({ error: 'Decision must be approved or rejected' }, 400)
+    }
+    const item = await reviewCommunitySubmission(
+      actor,
+      id,
+      body.decision,
+      body.reviewNote
+    )
+    return c.json({ ok: true, item })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to review submission'
     return c.json({ error: msg }, errStatus(msg))
   }
 })

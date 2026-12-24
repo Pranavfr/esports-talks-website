@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Trophy, BarChart3, BookOpen, GitCompare } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Trophy, BarChart3, BookOpen, GitCompare } from 'lucide-react'
 import {
   cachedShellData,
   cachedTournamentsList,
@@ -10,14 +10,12 @@ import {
   cachedPublishedArticles,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { InShort } from '@/components/wiki/InShort'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDateShort, formatPrizePool } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
-import { getGameEngineMeta } from '@esportstalks/backend'
 
 export const revalidate = 60
 
@@ -64,205 +62,364 @@ export default async function GameOverviewPage({
   const game = shell.games.find((g) => g.slug === gameSlug)
   if (!game) notFound()
 
-  const engineMeta = getGameEngineMeta(game.engineType)
-  const liveCount = tournaments.filter((t) => t.status === 'live').length
-  const topTeam = rankings[0]?.teamName ?? null
-
   const featuredTournaments = [
     ...tournaments.filter((t) => t.isFeatured),
     ...tournaments.filter((t) => !t.isFeatured),
-  ].slice(0, 3)
+  ]
+  const leadTournament = featuredTournaments[0] ?? null
+  const moreTournaments = featuredTournaments.slice(1, 4)
+
+  const maxTeamPoints = rankings[0]?.points ? Math.max(rankings[0].points, 1) : 1
 
   return (
-    <div className="mx-auto max-w-[1240px] space-y-8 px-4 py-8 sm:px-6">
-      <Breadcrumbs items={[{ label: game.shortName || game.name }]} />
+    <div className="relative z-0 mx-auto max-w-[1240px] space-y-8 px-4 py-6 sm:px-6">
+      <PageBackdrop src="/Futuristic Purple Esports Arena.png" />
 
-      {/* 1. InShort */}
-      <InShort
-        clauses={[
-          `${game.name} is a ${engineMeta.shortLabel} game.`,
-          liveCount > 0
-            ? `${liveCount} tournament${liveCount > 1 ? 's are' : ' is'} running.`
-            : `${tournaments.length} tournaments tracked.`,
-          topTeam ? `${topTeam} is ranked #1.` : null,
-        ]}
-      />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs items={[{ label: game.shortName || game.name }]} />
+      </div>
 
-      {/* 3. Four quick-link tiles */}
-      <section aria-label="Quick links" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Link
-          href={`/${gameSlug}/tournaments`}
-          className="et-card group p-5 transition hover:border-[#5B2FA3]"
-        >
-          <Trophy className="h-5 w-5 text-[#5B2FA3]" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
-            Tournaments
-          </h2>
-          <p className="mt-1 text-xs text-[#5F5875]">
-            Live scores, brackets, and schedules
-          </p>
-        </Link>
+      {/* 1. Asymmetric Spotlight Row: Lead Tournament (Left) + 2x2 Game Command Tiles (Right) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
+        {leadTournament ? (
+          <Link
+            href={tournamentProfileHref(gameSlug, leadTournament.slug)}
+            className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white shadow-xl backdrop-blur-xl transition hover:border-[#A855F7]"
+          >
+            {leadTournament.bannerUrl &&
+            leadTournament.bannerUrl !== '/hero-banner.png' ? (
+              <Media
+                src={leadTournament.bannerUrl}
+                alt={leadTournament.name}
+                fallbackText={leadTournament.shortName || leadTournament.name}
+                priority
+                className="aspect-[16/7] w-full border-b border-white/10"
+                imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-103"
+                rounded="none"
+              />
+            ) : leadTournament.logoUrl ? (
+              <div className="flex aspect-[16/7] w-full items-center justify-center border-b border-white/10 bg-[#120926] p-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={leadTournament.logoUrl}
+                  alt={leadTournament.name}
+                  className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+            ) : (
+              <Media
+                src="/Tournament Pass and Trophy.jpg"
+                alt={leadTournament.name}
+                fallbackText={leadTournament.shortName || leadTournament.name}
+                priority
+                className="aspect-[16/7] w-full border-b border-white/10"
+                imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-103"
+                rounded="none"
+              />
+            )}
 
-        <Link
-          href={`/${gameSlug}/rankings`}
-          className="et-card group p-5 transition hover:border-[#5B2FA3]"
-        >
-          <BarChart3 className="h-5 w-5 text-[#5B2FA3]" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
-            Rankings
-          </h2>
-          <p className="mt-1 text-xs text-[#5F5875]">
-            Top teams and players by recent points
-          </p>
-        </Link>
+            <div className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <StatusPill status={leadTournament.status} />
+                  <span className="rounded-md bg-[#5B2FA3] px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase">
+                    {leadTournament.tier}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-white/65">
+                  {formatPrizePool(
+                    leadTournament.prizePoolInr,
+                    leadTournament.prizePoolUsd
+                  ) ??
+                    formatDateShort(leadTournament.startsAt) ??
+                    'Featured Event'}
+                </span>
+              </div>
+              <h2 className="mt-3 font-heading text-xl font-extrabold text-white group-hover:text-[#C4A8FF] sm:text-2xl">
+                {leadTournament.name}
+              </h2>
+              {leadTournament.formatSummary && (
+                <p className="mt-1 line-clamp-1 text-xs text-white/70">
+                  {leadTournament.formatSummary}
+                </p>
+              )}
+              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 font-mono text-xs font-bold text-[#C4A8FF]">
+                <span>Open Standings &amp; Brackets</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </div>
+            </div>
+          </Link>
+        ) : (
+          <div className="flex flex-col justify-center rounded-2xl border border-white/15 bg-[#0B0814]/65 p-8 text-white backdrop-blur-xl">
+            <span className="font-mono text-xs font-bold tracking-widest text-[#C4A8FF] uppercase">
+              {game.shortName} Hub
+            </span>
+            <h2 className="mt-2 font-heading text-2xl font-extrabold text-white">
+              {game.name} Command Center
+            </h2>
+            <p className="mt-2 text-sm text-white/75">
+              Explore live rosters, power rankings, codex guides, and player comparisons.
+            </p>
+          </div>
+        )}
 
-        <Link
-          href={`/${gameSlug}/codex`}
-          className="et-card group p-5 transition hover:border-[#5B2FA3]"
-        >
-          <BookOpen className="h-5 w-5 text-[#5B2FA3]" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
-            Codex
-          </h2>
-          <p className="mt-1 text-xs text-[#5F5875]">
-            Weapons, maps, and terms explained simply
-          </p>
-        </Link>
-
-        <Link
-          href={`/${gameSlug}/compare`}
-          className="et-card group p-5 transition hover:border-[#5B2FA3]"
-        >
-          <GitCompare className="h-5 w-5 text-[#5B2FA3]" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
-            Compare
-          </h2>
-          <p className="mt-1 text-xs text-[#5F5875]">
-            Side-by-side head-to-head player stats
-          </p>
-        </Link>
-      </section>
-
-      {/* 4. Featured tournaments */}
-      <section aria-label="Featured tournaments">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-[#2A1556]">
-            Featured tournaments
-          </h2>
+        {/* Right: 2x2 Compact Game Command Tiles */}
+        <div className="grid grid-cols-2 gap-3.5">
           <Link
             href={`/${gameSlug}/tournaments`}
-            className="text-sm font-semibold text-[#5B2FA3] hover:underline"
+            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
           >
-            All tournaments →
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5B2FA3]/30 text-[#C4A8FF]">
+                <Trophy className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="font-mono text-xs font-bold text-white/60 tabular-nums">
+                {tournaments.length}
+              </span>
+            </div>
+            <div className="mt-4">
+              <h2 className="font-heading text-base font-extrabold text-white group-hover:text-[#C4A8FF]">
+                Tournaments
+              </h2>
+              <p className="mt-0.5 text-xs text-white/65">
+                Brackets &amp; standings
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href={`/${gameSlug}/rankings`}
+            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5B2FA3]/30 text-[#C4A8FF]">
+                <BarChart3 className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="font-mono text-xs font-bold text-white/60 tabular-nums">
+                {rankings.length}
+              </span>
+            </div>
+            <div className="mt-4">
+              <h2 className="font-heading text-base font-extrabold text-white group-hover:text-[#C4A8FF]">
+                Power Rankings
+              </h2>
+              <p className="mt-0.5 text-xs text-white/65">
+                Teams &amp; fraggers
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href={`/${gameSlug}/codex`}
+            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
+                <BookOpen className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <ArrowUpRight className="h-4 w-4 text-white/40 group-hover:text-white" />
+            </div>
+            <div className="mt-4">
+              <h2 className="font-heading text-base font-extrabold text-white group-hover:text-[#C4A8FF]">
+                Game Codex
+              </h2>
+              <p className="mt-0.5 text-xs text-white/65">
+                Weapons, maps &amp; rules
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href={`/${gameSlug}/compare`}
+            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5B2FA3]/30 text-[#C4A8FF]">
+                <GitCompare className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <ArrowUpRight className="h-4 w-4 text-white/40 group-hover:text-white" />
+            </div>
+            <div className="mt-4">
+              <h2 className="font-heading text-base font-extrabold text-white group-hover:text-[#C4A8FF]">
+                Compare Pros
+              </h2>
+              <p className="mt-0.5 text-xs text-white/65">
+                1v1 stats &amp; sensitivity
+              </p>
+            </div>
           </Link>
         </div>
-        {featuredTournaments.length === 0 ? (
-          <EmptyState
-            title="No tournaments yet"
-            description="Tournaments for this game will appear here."
-            actionLabel="Browse News"
-            actionHref="/news"
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {featuredTournaments.map((t) => {
-              const prize = formatPrizePool(t.prizePoolInr, t.prizePoolUsd)
+      </div>
+
+      {/* 2. More Tournaments Row (if > 1) */}
+      {moreTournaments.length > 0 && (
+        <section aria-label="More tournaments">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-xl font-extrabold text-white">
+              More {game.shortName} Tournaments
+            </h2>
+            <Link
+              href={`/${gameSlug}/tournaments`}
+              className="text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
+            >
+              All tournaments →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {moreTournaments.map((t) => {
+              const hasRealBanner = Boolean(
+                t.bannerUrl && t.bannerUrl !== '/hero-banner.png'
+              )
               return (
                 <Link
                   key={t.id}
                   href={tournamentProfileHref(gameSlug, t.slug)}
-                  className="et-card group overflow-hidden transition hover:border-[#5B2FA3]"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7]"
                 >
-                  <Media
-                    src={t.bannerUrl || t.logoUrl}
-                    alt={t.name}
-                    fallbackText={t.shortName || t.name}
-                    className="aspect-video w-full"
-                    rounded="none"
-                  />
+                  {hasRealBanner ? (
+                    <Media
+                      src={t.bannerUrl}
+                      alt={t.name}
+                      fallbackText={t.shortName || t.name}
+                      className="aspect-video w-full border-b border-white/10"
+                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                  ) : t.logoUrl ? (
+                    <div className="flex aspect-video w-full items-center justify-center border-b border-white/10 bg-[#120926] p-6">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={t.logoUrl}
+                        alt={t.name}
+                        className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <Media
+                      src="/Tournament Pass and Trophy.jpg"
+                      alt={t.name}
+                      fallbackText={t.shortName || t.name}
+                      className="aspect-video w-full border-b border-white/10"
+                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                  )}
                   <div className="p-4">
-                    <StatusPill status={t.status} />
-                    <h3 className="mt-2 font-heading text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusPill status={t.status} />
+                      <span className="font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                        {t.tier}
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 line-clamp-1 font-heading text-base font-extrabold text-white group-hover:text-[#C4A8FF]">
                       {t.name}
                     </h3>
-                    <p className="mt-1 text-xs text-[#5F5875]">
-                      {[t.tier, prize].filter(Boolean).join(' · ')}
+                    <p className="mt-1 font-mono text-xs text-white/65">
+                      {formatPrizePool(t.prizePoolInr, t.prizePoolUsd) ??
+                        formatDateShort(t.startsAt) ??
+                        'Schedule TBA'}
                     </p>
                   </div>
                 </Link>
               )
             })}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* 5. Two columns: Top teams | Recent transfers */}
+      {/* 3. Rankings (with momentum bars) + Rostermania */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section aria-label="Top teams" className="et-card p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#2A1556]">Top teams</h2>
+        <section
+          aria-label="Top ranked teams"
+          className="rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl"
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-lg font-extrabold text-white">
+              Top Ranked Teams
+            </h2>
             <Link
               href={`/${gameSlug}/rankings`}
-              className="text-xs font-semibold text-[#5B2FA3] hover:underline"
+              className="text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
             >
-              Full rankings →
+              Full board →
             </Link>
           </div>
           {rankings.length === 0 ? (
-            <p className="text-sm text-[#5F5875]">No rankings published yet.</p>
+            <p className="text-sm text-white/65">Rankings updating soon.</p>
           ) : (
-            <ul className="divide-y divide-[#E4DCF4]">
-              {rankings.slice(0, 4).map((r) => (
-                <li key={r.teamId} className="flex items-center justify-between py-2.5 text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className="w-5 font-bold tabular-nums text-[#5F5875]">
-                      #{r.rank}
-                    </span>
-                    <Link
-                      href={teamProfileHref(gameSlug, r.teamSlug)}
-                      className="font-bold text-[#2A1556] hover:text-[#5B2FA3]"
-                    >
-                      {r.teamName}
-                    </Link>
-                  </div>
-                  <span className="font-bold tabular-nums text-[#5B2FA3]">
-                    {r.points} pts
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-3">
+              {rankings.slice(0, 5).map((r) => {
+                const pct = Math.max(12, Math.round((r.points / maxTeamPoints) * 100))
+                return (
+                  <Link
+                    key={r.teamId}
+                    href={teamProfileHref(gameSlug, r.teamSlug)}
+                    className="group block rounded-xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-[#A855F7]"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`inline-flex h-6 w-7 items-center justify-center rounded-md font-mono text-xs font-extrabold tabular-nums ${
+                            r.rank === 1
+                              ? 'bg-amber-400 text-[#190D33]'
+                              : 'bg-white/10 text-[#C4A8FF]'
+                          }`}
+                        >
+                          #{r.rank}
+                        </span>
+                        <span className="truncate font-heading font-bold text-white group-hover:text-[#C4A8FF]">
+                          {r.teamName}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-emerald-300">
+                        {r.points} pts
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#C084FC]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
           )}
         </section>
 
-        <section aria-label="Recent transfers" className="et-card p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#2A1556]">
-              Recent transfers
+        <section
+          aria-label="Recent transfers"
+          className="rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl"
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-lg font-extrabold text-white">
+              Rostermania Moves
             </h2>
             <Link
               href={`/${gameSlug}/transfers`}
-              className="text-xs font-semibold text-[#5B2FA3] hover:underline"
+              className="text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
             >
               All transfers →
             </Link>
           </div>
           {transfers.length === 0 ? (
-            <p className="text-sm text-[#5F5875]">No recent transfers.</p>
+            <p className="text-sm text-white/65">No recent transfers.</p>
           ) : (
-            <ul className="divide-y divide-[#E4DCF4]">
+            <ul className="divide-y divide-white/10">
               {transfers.slice(0, 4).map((tr) => (
-                <li key={tr.id} className="py-2.5 text-sm">
+                <li key={tr.id} className="py-3 first:pt-1 last:pb-1">
                   <div className="flex items-center justify-between gap-2">
                     <Link
-                      href={playerProfileHref(gameSlug, tr.playerSlug)}
-                      className="font-bold text-[#2A1556] hover:text-[#5B2FA3]"
+                      href={playerProfileHref(tr.gameSlug, tr.playerSlug)}
+                      className="truncate font-heading text-sm font-bold text-white hover:text-[#C4A8FF]"
                     >
                       {tr.playerIgn}
                     </Link>
                     <StatusPill status={tr.credibility} />
                   </div>
-                  <p className="mt-0.5 text-xs text-[#5F5875]">
-                    {tr.fromTeamName ?? 'Free Agent'} → {tr.toTeamName ?? 'Free Agent'}
+                  <p className="mt-1 truncate text-xs text-white/70">
+                    {tr.fromTeamName ?? 'Free Agent'} ➔ {tr.toTeamName ?? 'Free Agent'}
                   </p>
                 </li>
               ))}
@@ -271,57 +428,48 @@ export default async function GameOverviewPage({
         </section>
       </div>
 
-      {/* 6. Latest news for this game */}
-      <section aria-label="Latest news">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-[#2A1556]">
-            Latest {game.shortName} news
-          </h2>
-          <Link
-            href={`/news?game=${gameSlug}`}
-            className="text-sm font-semibold text-[#5B2FA3] hover:underline"
-          >
-            All news →
-          </Link>
-        </div>
-        {articles.length === 0 ? (
-          <EmptyState
-            title="No articles for this game yet"
-            description="Check out all news across EsportsTalks."
-            actionLabel="All news"
-            actionHref="/news"
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {/* 4. Game News */}
+      {articles.length > 0 && (
+        <section aria-label={`${game.shortName} news`}>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-xl font-extrabold text-white">
+              Latest {game.shortName} Stories
+            </h2>
+            <Link
+              href={`/news?game=${gameSlug}`}
+              className="text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
+            >
+              All news →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {articles.slice(0, 3).map((a) => (
               <Link
                 key={a.id}
                 href={`/news/${a.slug}`}
-                className="et-card group overflow-hidden transition hover:border-[#5B2FA3]"
+                className="group overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white backdrop-blur-xl transition hover:border-[#A855F7]"
               >
                 <Media
                   src={a.coverImageUrl}
                   alt={a.title}
                   fallbackText={a.category}
-                  className="aspect-video w-full"
+                  className="aspect-video w-full border-b border-white/10"
+                  imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   rounded="none"
                 />
                 <div className="p-4">
-                  <span className="text-xs font-semibold text-[#5B2FA3]">
+                  <span className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
                     {a.category}
                   </span>
-                  <h3 className="mt-1 line-clamp-2 font-heading text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+                  <h3 className="mt-1 line-clamp-2 font-heading text-sm font-bold text-white group-hover:text-[#C4A8FF]">
                     {a.title}
                   </h3>
-                  <p className="mt-2 text-xs text-[#5F5875]">
-                    {formatDateShort(a.publishedAt)}
-                  </p>
                 </div>
               </Link>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   )
 }

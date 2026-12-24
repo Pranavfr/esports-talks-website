@@ -1,7 +1,12 @@
 import { redirect } from 'next/navigation'
-import { hasPermission, listReviewQueue } from '@esportstalks/backend'
+import {
+  hasPermission,
+  listCommunitySubmissions,
+  listReviewQueue,
+} from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { ReviewsManager } from '@/components/reviews-manager'
+import { CommunitySubmissionsReviewer } from '@/components/community-submissions-reviewer'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +23,10 @@ export default async function CmsReviewsPage() {
     )
   }
 
-  const items = await listReviewQueue(actor)
+  const [items, communityItems] = await Promise.all([
+    listReviewQueue(actor),
+    listCommunitySubmissions(actor),
+  ])
 
   return (
     <div className="space-y-6">
@@ -34,6 +42,7 @@ export default async function CmsReviewsPage() {
           direct publish permissions.
         </p>
       </div>
+      <CommunitySubmissionsReviewer initialItems={communityItems} />
       <ReviewsManager
         initialItems={items}
         canDelete={hasPermission(actor, 'hard_delete')}

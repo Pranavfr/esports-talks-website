@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { cachedTournamentDetail, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { SuggestDataButton } from '@/components/contribute/SuggestDataModal'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { InShort } from '@/components/wiki/InShort'
@@ -278,9 +279,26 @@ export default async function TournamentProfileContent({
             </div>
 
             <div className="et-card p-5">
-              <h2 className="text-sm font-bold text-[#2A1556]">
-                Participants ({tournament.participants.length})
-              </h2>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#2A1556]">
+                  Participants ({tournament.participants.length})
+                </h2>
+                <SuggestDataButton
+                  entityType="tournament"
+                  entityId={tournament.id}
+                  entitySlug={tournament.slug}
+                  entityName={tournament.name}
+                  gameSlug={gameSlug}
+                  locked={tournament.verifiedLocked}
+                  baseSnapshot={{
+                    prizePoolInr: tournament.prizePoolInr,
+                    formatSummary: tournament.formatSummary ?? '',
+                    venue: tournament.venue ?? '',
+                    organizer: tournament.organizer ?? '',
+                  }}
+                  variant="compact"
+                />
+              </div>
               {tournament.participants.length === 0 ? (
                 <p className="mt-2 text-xs text-[#5F5875]">
                   Teams will be listed once confirmed.

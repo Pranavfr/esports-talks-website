@@ -1,12 +1,16 @@
-import { Sparkles } from 'lucide-react'
-
 interface InShortProps {
   clauses: (string | null | undefined | false)[]
   text?: string | null
   label?: string
+  variant?: 'light' | 'dark'
 }
 
-export function InShort({ clauses = [], text, label = 'In short' }: InShortProps) {
+export function InShort({
+  clauses = [],
+  text,
+  label = 'Summary',
+  variant = 'light',
+}: InShortProps) {
   const validClauses = clauses.filter(
     (c): c is string => typeof c === 'string' && c.trim().length > 0
   )
@@ -17,24 +21,19 @@ export function InShort({ clauses = [], text, label = 'In short' }: InShortProps
 
   if (!content) return null
 
+  const surfaceClass =
+    variant === 'dark'
+      ? 'border-white/15 bg-[#0B0814]/45 text-[#F4F1FA] backdrop-blur-xl shadow-lg'
+      : 'border-[#E2DAF2] bg-white text-[#190D33] shadow-xs'
+
   return (
     <section
       aria-label={label}
-      className="rounded-2xl border border-[#D8C8F6] bg-[#F3EDFC] p-4 sm:p-5"
+      className={`relative overflow-hidden rounded-2xl border px-5 py-4 before:absolute before:top-0 before:bottom-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-[#7C3AED] before:to-[#C084FC] sm:px-6 sm:py-4 ${surfaceClass}`}
     >
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5B2FA3] text-white">
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-        </div>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#5B2FA3]">
-            {label}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed font-medium text-[#1E1633] sm:text-[15px]">
-            {content}
-          </p>
-        </div>
-      </div>
+      <p className="text-sm leading-relaxed font-medium sm:text-[15px]">
+        {content}
+      </p>
     </section>
   )
 }

@@ -3,41 +3,84 @@ import remarkGfm from 'remark-gfm'
 
 interface MarkdownBodyProps {
   content: string
+  className?: string
+  theme?: 'light' | 'dark'
 }
 
-export function MarkdownBody({ content }: MarkdownBodyProps) {
+export function MarkdownBody({
+  content,
+  className = '',
+  theme = 'light',
+}: MarkdownBodyProps) {
+  const isDark = theme === 'dark'
   return (
-    <div className="prose-esports space-y-4 text-[16px] leading-relaxed text-[#1E1633]">
+    <div
+      className={`prose-esports space-y-5 text-[16px] leading-relaxed ${
+        isDark ? 'text-[#E8E2F5]' : 'text-[#1E1633]'
+      } ${className}`}
+    >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ children }) => (
-            <h1 className="mt-8 mb-3 text-2xl font-bold text-[#2A1556] sm:text-3xl">
+            <h1
+              className={`mt-8 mb-3 text-2xl font-bold sm:text-3xl ${
+                isDark ? 'text-white' : 'text-[#2A1556]'
+              }`}
+            >
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mt-7 mb-2.5 text-xl font-bold text-[#2A1556] sm:text-2xl">
+            <h2
+              className={`mt-7 mb-2.5 text-xl font-bold sm:text-2xl ${
+                isDark ? 'text-white' : 'text-[#2A1556]'
+              }`}
+            >
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-5 mb-2 text-lg font-bold text-[#2A1556]">
+            <h3
+              className={`mt-5 mb-2 text-lg font-bold ${
+                isDark ? 'text-[#C4A8FF]' : 'text-[#2A1556]'
+              }`}
+            >
               {children}
             </h3>
           ),
-          p: ({ children }) => <p className="leading-7 text-[#1E1633]">{children}</p>,
+          p: ({ children }) => (
+            <p className={`leading-8 ${isDark ? 'text-[#E8E2F5]' : 'text-[#1E1633]'}`}>
+              {children}
+            </p>
+          ),
           ul: ({ children }) => (
-            <ul className="list-disc space-y-1.5 pl-6 text-[#1E1633]">{children}</ul>
+            <ul
+              className={`list-disc space-y-1.5 pl-6 ${
+                isDark ? 'text-[#E8E2F5]' : 'text-[#1E1633]'
+              }`}
+            >
+              {children}
+            </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal space-y-1.5 pl-6 text-[#1E1633]">
+            <ol
+              className={`list-decimal space-y-1.5 pl-6 ${
+                isDark ? 'text-[#E8E2F5]' : 'text-[#1E1633]'
+              }`}
+            >
               {children}
             </ol>
           ),
-          li: ({ children }) => <li className="leading-7">{children}</li>,
+          li: ({ children }) => <li className="leading-8">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="rounded-r-xl border-l-4 border-[#5B2FA3] bg-[#F6F3FC] px-4 py-3 text-[#2A1556] italic">
+            <blockquote
+              className={`rounded-r-xl border-l-4 border-[#8E5CF6] px-4 py-3 italic ${
+                isDark
+                  ? 'bg-white/5 text-[#E8E2F5]'
+                  : 'bg-[#F6F3FC] text-[#2A1556]'
+              }`}
+            >
               {children}
             </blockquote>
           ),
@@ -46,7 +89,11 @@ export function MarkdownBody({ content }: MarkdownBodyProps) {
               href={href}
               target={href?.startsWith('http') ? '_blank' : undefined}
               rel={href?.startsWith('http') ? 'noopener noreferrer' : undefined}
-              className="font-medium text-[#5B2FA3] underline decoration-[#C4B5FD] underline-offset-2 hover:decoration-[#5B2FA3]"
+              className={`font-medium underline underline-offset-2 ${
+                isDark
+                  ? 'text-[#C4A8FF] decoration-[#8E5CF6] hover:text-white'
+                  : 'text-[#5B2FA3] decoration-[#C4B5FD] hover:decoration-[#5B2FA3]'
+              }`}
             >
               {children}
             </a>

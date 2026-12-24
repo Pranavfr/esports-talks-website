@@ -282,3 +282,40 @@ export const contributorApplications = pgTable('contributor_applications', {
     .notNull()
     .defaultNow(),
 })
+
+/**
+ * Public crowdsourced data submissions ("Suggest Edit / Add Missing Data").
+ * Anyone on the public website can submit structured field diffs with proof URLs;
+ * CMS reviewers inspect diffs + conflict checks and 1-click merge.
+ */
+export const communitySubmissions = pgTable('community_submissions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  trackingCode: text('tracking_code').notNull().unique(),
+  entityType: text('entity_type').notNull(), // player | org | team | tournament | transfer
+  entityId: text('entity_id'),
+  entitySlug: text('entity_slug'),
+  entityName: text('entity_name').notNull(),
+  gameSlug: text('game_slug'),
+  action: text('action').notNull().default('update'), // update | create | report_error
+  groupKey: text('group_key').notNull(),
+  baseSnapshot: jsonb('base_snapshot')
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default({}),
+  proposedChanges: jsonb('proposed_changes')
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default({}),
+  proofUrl: text('proof_url').notNull(),
+  note: text('note'),
+  submitterHandle: text('submitter_handle').notNull(),
+  submitterContact: text('submitter_contact'),
+  submitterIpHash: text('submitter_ip_hash'),
+  status: text('status').notNull().default('pending'), // pending | approved | rejected
+  reviewedByEmail: text('reviewed_by_email'),
+  reviewNote: text('review_note'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})

@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Calendar, Clock, User } from 'lucide-react'
 import { cachedArticleBySlug, cachedPublishedArticles } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { InShort } from '@/components/wiki/InShort'
 import { Media } from '@/components/ui/Media'
-import { MarkdownBody } from '@/components/ui/MarkdownBody'
+import { ArticleReaderShell } from '@/components/news/ArticleReaderShell'
 import { estimateReadTime, formatDateShort } from '@/lib/format'
 
 export const revalidate = 60
@@ -45,13 +47,17 @@ export default async function ArticleDetailPage({
   if (!article) notFound()
 
   const related = allArticles
-    .filter(
-      (a) =>
-        a.slug !== article.slug &&
-        ((article.gameSlug && a.gameSlug === article.gameSlug) ||
-          a.category === article.category)
-    )
-    .slice(0, 2)
+    .filter((a) => a.slug !== article.slug)
+    .sort((a, b) => {
+      const aMatch =
+        (article.gameSlug && a.gameSlug === article.gameSlug ? 2 : 0) +
+        (a.category === article.category ? 1 : 0)
+      const bMatch =
+        (article.gameSlug && b.gameSlug === article.gameSlug ? 2 : 0) +
+        (b.category === article.category ? 1 : 0)
+      return bMatch - aMatch
+    })
+    .slice(0, 4)
 
   const readTime = estimateReadTime(article.contentMarkdown)
 
@@ -69,49 +75,74 @@ export default async function ArticleDetailPage({
   }
 
   return (
-    <article className="mx-auto max-w-[780px] px-4 py-8 sm:px-6">
+    <article className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Esports Arena Collage Banner.png" />
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <Breadcrumbs
-        items={[
-          { label: 'News', href: '/news' },
-          { label: article.category, href: `/news?category=${encodeURIComponent(article.category)}` },
-          { label: article.title },
-        ]}
-      />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs
+          items={[
+            { label: 'Stories', href: '/news' },
+            {
+              label: article.category,
+              href: `/news?category=${encodeURIComponent(article.category)}`,
+            },
+            { label: article.title },
+          ]}
+        />
+      </div>
 
-      <header className="mb-6">
-        <span className="inline-block rounded-full bg-[#EDE6FA] px-3 py-1 text-xs font-bold text-[#5B2FA3]">
-          {article.category}
-        </span>
-        <h1 className="mt-3 text-3xl font-extrabold leading-tight text-[#2A1556] sm:text-4xl">
+      {/* 1. Full-width Headline & Author Byline */}
+      <header className="mb-8">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="rounded-md bg-[#5B2FA3] px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-white uppercase shadow-xs">
+            {article.category}
+          </span>
+          {article.gameSlug && (
+            <Link
+              href={`/${article.gameSlug}`}
+              className="rounded-md border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-[#C4A8FF] uppercase backdrop-blur-xs hover:bg-white/20"
+            >
+              {article.gameSlug}
+            </Link>
+          )}
+        </div>
+
+        <h1 className="mt-4 font-heading text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
           {article.title}
         </h1>
-        <p className="mt-3 text-sm text-[#5F5875]">
-          By <strong className="text-[#1E1633]">{article.authorName}</strong> ·{' '}
-          {formatDateShort(article.publishedAt)} · {readTime}
-        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-white/80 sm:text-sm">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <User className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
+            Written by <strong className="text-white">{article.authorName}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs">
+            <Calendar className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+            {formatDateShort(article.publishedAt)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs">
+            <Clock className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+            {readTime}
+          </span>
+        </div>
       </header>
 
+      {/* 2. Full-Width Article Content (Image + Enlarged Text across 1240px) */}
       <div className="space-y-6">
-        <InShort clauses={[]} text={article.excerpt} />
+        <InShort clauses={[]} text={article.excerpt} variant="dark" />
 
-        {article.coverImageUrl && (
-          <Media
-            src={article.coverImageUrl}
-            alt={article.title}
-            fallbackText={article.category}
-            priority
-            className="aspect-video w-full border border-[#E4DCF4]"
-            rounded="2xl"
+        <div className="[&_.prose-esports]:text-[17px] [&_.prose-esports]:leading-8 sm:[&_.prose-esports]:text-[18px]">
+          <ArticleReaderShell
+            content={article.contentMarkdown}
+            coverImageUrl={article.coverImageUrl}
+            title={article.title}
+            category={article.category}
           />
-        )}
-
-        <div className="et-card p-6 sm:p-8">
-          <MarkdownBody content={article.contentMarkdown} />
         </div>
 
         {article.tags.length > 0 && (
@@ -119,7 +150,7 @@ export default async function ArticleDetailPage({
             {article.tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-[#E4DCF4] bg-white px-3 py-1 text-xs font-semibold text-[#5F5875]"
+                className="rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-xs font-semibold text-white/90 backdrop-blur-xs"
               >
                 #{tag}
               </span>
@@ -128,29 +159,40 @@ export default async function ArticleDetailPage({
         )}
 
         {related.length > 0 && (
-          <section aria-label="Related stories" className="pt-4">
-            <h2 className="mb-4 text-xl font-bold text-[#2A1556]">
-              Related stories
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <section aria-label="More stories" className="pt-6">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="font-heading text-2xl font-extrabold text-white">
+                More Stories
+              </h2>
+              <Link
+                href="/news"
+                className="text-xs font-bold tracking-wide text-[#C4A8FF] uppercase hover:text-white hover:underline"
+              >
+                All stories →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {related.map((r) => (
                 <Link
                   key={r.id}
                   href={`/news/${r.slug}`}
-                  className="et-card group overflow-hidden transition hover:border-[#5B2FA3]"
+                  className="et-surface-interactive group overflow-hidden bg-white"
                 >
-                  <Media
-                    src={r.coverImageUrl}
-                    alt={r.title}
-                    fallbackText={r.category}
-                    className="aspect-video w-full"
-                    rounded="none"
-                  />
+                  <div className="aspect-video w-full overflow-hidden bg-[#F5F2FB]">
+                    <Media
+                      src={r.coverImageUrl}
+                      alt={r.title}
+                      fallbackText={r.category}
+                      className="h-full w-full"
+                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                  </div>
                   <div className="p-4">
-                    <span className="text-xs font-semibold text-[#5B2FA3]">
+                    <span className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
                       {r.category}
                     </span>
-                    <h3 className="mt-1 line-clamp-2 font-heading text-base font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+                    <h3 className="mt-1 line-clamp-2 font-heading text-sm font-extrabold leading-snug text-[#190D33] group-hover:text-[#5B2FA3]">
                       {r.title}
                     </h3>
                   </div>

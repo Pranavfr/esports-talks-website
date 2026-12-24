@@ -158,11 +158,25 @@ export function CommandPalette() {
               Searching…
             </p>
           ) : flatList.length === 0 ? (
-            <p className="px-3 py-8 text-center text-sm text-[#5F5875]">
-              {query.trim()
-                ? `No matches for "${query.trim()}". Try another name or game.`
-                : 'Type to search across games, players, teams, orgs, tournaments, and news.'}
-            </p>
+            <div className="px-3 py-8 text-center">
+              <p className="text-sm text-[#5F5875]">
+                {query.trim()
+                  ? `No matches for "${query.trim()}".`
+                  : 'Type to search across games, players, teams, orgs, tournaments, and news.'}
+              </p>
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateTo(`/submit?name=${encodeURIComponent(query.trim())}`)
+                  }
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#3B1D6E]"
+                >
+                  <span>Missing from EsportsTalks? Submit &ldquo;{query.trim()}&rdquo;</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           ) : (
             <div className="space-y-4">
               {grouped.map(([group, items]) => (

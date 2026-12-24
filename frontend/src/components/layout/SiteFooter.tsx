@@ -226,6 +226,14 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   </li>
                   <li>
                     <Link
+                      href="/submit"
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Submit Missing Data
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
                       href="/contribute"
                       className="font-semibold text-[#C4A8FF] transition hover:text-white"
                     >

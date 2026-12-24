@@ -39,10 +39,10 @@ export function GameTabs({ gameSlug }: GameTabsProps) {
             key={tab.label}
             href={href}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex min-h-[44px] shrink-0 snap-start items-center border-b-[3px] px-3 py-2.5 text-xs font-semibold whitespace-nowrap transition sm:px-3.5 sm:text-sm ${
+            className={`inline-flex min-h-[44px] shrink-0 snap-start items-center border-b-[3px] px-3 py-2.5 text-xs font-bold whitespace-nowrap transition sm:px-3.5 sm:text-sm ${
               isActive
-                ? 'border-[#5B2FA3] text-[#5B2FA3]'
-                : 'border-transparent text-[#5F5875] hover:text-[#2A1556]'
+                ? 'border-[#A855F7] text-white'
+                : 'border-transparent text-white/65 hover:text-white'
             }`}
           >
             {tab.label}

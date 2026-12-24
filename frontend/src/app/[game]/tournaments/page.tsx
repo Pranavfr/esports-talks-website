@@ -91,10 +91,10 @@ export default async function GameTournamentsPage({
                   ? `/${gameSlug}/tournaments?status=${tab.value}`
                   : `/${gameSlug}/tournaments`
               }
-              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition ${
                 active
-                  ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
-                  : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+                  ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
+                  : 'border-white/20 bg-white/10 text-white/90 backdrop-blur-xs hover:bg-white/20'
               }`}
             >
               {tab.label}
@@ -115,30 +115,54 @@ export default async function GameTournamentsPage({
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((t) => {
               const prize = formatPrizePool(t.prizePoolInr, t.prizePoolUsd)
+              const hasRealBanner = Boolean(
+                t.bannerUrl && t.bannerUrl !== '/hero-banner.png'
+              )
               return (
                 <Link
                   key={t.id}
                   href={tournamentProfileHref(gameSlug, t.slug)}
-                  className="et-card group overflow-hidden transition hover:border-[#5B2FA3]"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white shadow-lg backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
                 >
-                  <Media
-                    src={t.bannerUrl || t.logoUrl}
-                    alt={t.name}
-                    fallbackText={t.shortName || t.name}
-                    className="aspect-video w-full"
-                    rounded="none"
-                  />
+                  {hasRealBanner ? (
+                    <Media
+                      src={t.bannerUrl}
+                      alt={t.name}
+                      fallbackText={t.shortName || t.name}
+                      className="aspect-video w-full border-b border-white/10"
+                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                  ) : t.logoUrl ? (
+                    <div className="flex aspect-video w-full items-center justify-center border-b border-white/10 bg-[#120926] p-6">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={t.logoUrl}
+                        alt={t.name}
+                        className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <Media
+                      src="/Tournament Pass and Trophy.jpg"
+                      alt={t.name}
+                      fallbackText={t.shortName || t.name}
+                      className="aspect-video w-full border-b border-white/10"
+                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                  )}
                   <div className="p-5">
                     <div className="flex items-center justify-between gap-2">
                       <StatusPill status={t.status} />
-                      <span className="rounded-full bg-[#EDE6FA] px-2.5 py-0.5 text-xs font-bold text-[#3B1D6E]">
+                      <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                         {t.tier}
                       </span>
                     </div>
-                    <h2 className="mt-3 font-heading text-lg font-bold text-[#2A1556] group-hover:text-[#5B2FA3]">
+                    <h2 className="mt-3 font-heading text-lg font-extrabold text-white group-hover:text-[#C4A8FF]">
                       {t.name}
                     </h2>
-                    <p className="mt-1.5 text-xs text-[#5F5875]">
+                    <p className="mt-1.5 font-mono text-xs text-white/65">
                       {[prize, formatDateRange(t.startsAt, t.endsAt)]
                         .filter(Boolean)
                         .join(' · ')}

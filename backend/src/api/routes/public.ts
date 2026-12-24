@@ -11,6 +11,11 @@ import {
 } from '../../services/store'
 import { submitContributorApplication } from '../../services/cms-ops'
 import { getPublicCodexByGame } from '../../services/codex-ops'
+import {
+  checkDuplicateEntities,
+  createCommunitySubmission,
+  getSubmissionByTrackingCode,
+} from '../../services/community-submissions'
 
 export const publicRoutes = new Hono()
 
@@ -59,6 +64,45 @@ publicRoutes.post('/contribute', async (c) => {
       400
     )
   }
+})
+
+publicRoutes.post('/submissions', async (c) => {
+  try {
+    const body = await c.req.json()
+    const ip =
+      c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ||
+      c.req.header('x-real-ip') ||
+      null
+    const created = await createCommunitySubmission(body, ip)
+    return c.json({ ok: true, submission: created }, 201)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Invalid submission payload' },
+      400
+    )
+  }
+})
+
+publicRoutes.get('/submissions/track/:code', async (c) => {
+  const code = c.req.param('code')
+  const item = await getSubmissionByTrackingCode(code)
+  if (!item) return c.json({ error: 'Tracking code not found' }, 404)
+  return c.json({ submission: item })
+})
+
+publicRoutes.get('/submissions/duplicates', async (c) => {
+  const type = c.req.query('type') as
+    | 'player'
+    | 'org'
+    | 'team'
+    | 'tournament'
+    | undefined
+  const q = c.req.query('q') ?? ''
+  if (!type || !['player', 'org', 'team', 'tournament'].includes(type)) {
+    return c.json({ matches: [] })
+  }
+  const matches = await checkDuplicateEntities(type, q)
+  return c.json({ matches })
 })
 
 publicRoutes.get('/codex', async (c) => {
