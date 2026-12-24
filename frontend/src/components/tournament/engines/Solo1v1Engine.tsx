@@ -1,13 +1,18 @@
 import { EmptyState } from '@/components/ui/EmptyState'
-import { StatusPill } from '@/components/ui/StatusPill'
+import { MatchVersusCard } from './MatchVersusCard'
 import type { TournamentMatchItem } from './BattleRoyaleEngine'
 
 interface Solo1v1EngineProps {
   gameSlug: string
   matches: TournamentMatchItem[]
+  teamLogos?: Record<string, string | null>
 }
 
-export function Solo1v1Engine({ gameSlug, matches }: Solo1v1EngineProps) {
+export function Solo1v1Engine({
+  gameSlug,
+  matches,
+  teamLogos = {},
+}: Solo1v1EngineProps) {
   if (matches.length === 0) {
     return (
       <EmptyState
@@ -20,28 +25,26 @@ export function Solo1v1Engine({ gameSlug, matches }: Solo1v1EngineProps) {
   }
 
   return (
-    <section aria-label="1v1 ladder" className="space-y-3">
-      <h2 className="text-xl font-bold text-[#2A1556]">1v1 Matchups</h2>
-      <div className="space-y-3">
+    <section aria-label="1v1 ladder" className="space-y-4">
+      <h2 className="text-xl font-bold text-white">1v1 Matchups</h2>
+      <div className="space-y-4">
         {matches.map((m) => (
-          <div
+          <MatchVersusCard
             key={m.id}
-            className="et-card flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-          >
-            <div>
-              <p className="text-xs text-[#5F5875]">
-                {m.title || `Match ${m.matchNumber}`}
-              </p>
-              <p className="mt-0.5 font-bold text-[#2A1556]">
-                {m.teamAName ?? 'Player A'}{' '}
-                <span className="mx-1.5 text-[#5B2FA3]">
-                  {m.teamAScore ?? 0} – {m.teamBScore ?? 0}
-                </span>{' '}
-                {m.teamBName ?? 'Player B'}
-              </p>
-            </div>
-            <StatusPill status={m.status} />
-          </div>
+            title={m.title || `Match ${m.matchNumber}`}
+            stageName={m.stageName}
+            status={m.status}
+            teamAName={m.teamAName ?? 'Player A'}
+            teamBName={m.teamBName ?? 'Player B'}
+            teamALogoUrl={
+              m.teamAName ? teamLogos[m.teamAName.toLowerCase()] : null
+            }
+            teamBLogoUrl={
+              m.teamBName ? teamLogos[m.teamBName.toLowerCase()] : null
+            }
+            teamAScore={m.teamAScore ?? 0}
+            teamBScore={m.teamBScore ?? 0}
+          />
         ))}
       </div>
     </section>

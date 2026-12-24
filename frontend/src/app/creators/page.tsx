@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cachedCreatorsList } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Pagination } from '@/components/ui/Pagination'
@@ -37,14 +38,17 @@ export default async function CreatorsPage({
   const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
-      <Breadcrumbs items={[{ label: 'Creators' }]} />
+    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Misty Violet Mountain Wave Landscape.png" />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs items={[{ label: 'Creators' }]} />
+      </div>
 
       <header className="mb-6">
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
           Creators
         </h1>
-        <p className="mt-1.5 text-sm text-[#5F5875]">
+        <p className="mt-1.5 text-sm text-white/80">
           Streamers, casters, coaches, and analysts shaping the scene.
         </p>
       </header>

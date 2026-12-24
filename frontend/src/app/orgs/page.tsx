@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cachedOrgsList } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -48,14 +49,17 @@ export default async function OrgsPage({
   const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
-      <Breadcrumbs items={[{ label: 'Organisations' }]} />
+    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Teams and Organizations Banner.jpg" />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs items={[{ label: 'Organisations' }]} />
+      </div>
 
       <header className="mb-6">
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
           Organisations
         </h1>
-        <p className="mt-1.5 text-sm text-[#5F5875]">
+        <p className="mt-1.5 text-sm text-white/80">
           Clubs, esports teams, and creator collectives across India and globally.
         </p>
       </header>

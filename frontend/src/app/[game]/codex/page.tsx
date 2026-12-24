@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cachedCodexByGame, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { HowItWorks } from '@/components/ui/HowItWorks'
 import { Media } from '@/components/ui/Media'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -61,16 +62,19 @@ export default async function GameCodexPage({
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
-      <Breadcrumbs
-        items={[
-          { label: gameName, href: `/${gameSlug}` },
-          { label: 'Codex' },
-        ]}
-      />
+    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.png" />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs
+          items={[
+            { label: gameName, href: `/${gameSlug}` },
+            { label: 'Codex' },
+          ]}
+        />
+      </div>
 
       <header>
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
           {gameName} Codex
         </h1>
       </header>

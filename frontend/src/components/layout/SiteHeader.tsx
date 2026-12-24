@@ -96,8 +96,8 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
         isHeroPage ? 'fixed top-0 right-0 left-0' : 'sticky top-0'
       } z-40 border-b text-white transition-all duration-200 ${
         isTransparent
-          ? 'border-white/15 bg-black/20 backdrop-blur-xs'
-          : 'border-white/10 bg-[#2A1556]/95 backdrop-blur-md shadow-sm'
+          ? 'border-white/15 bg-black/25 backdrop-blur-md'
+          : 'border-white/12 bg-[#0B0814]/45 backdrop-blur-xl shadow-lg'
       }`}
     >
 

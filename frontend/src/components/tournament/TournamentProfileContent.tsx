@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cachedTournamentDetail, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { InShort } from '@/components/wiki/InShort'
@@ -48,6 +49,12 @@ export default async function TournamentProfileContent({
     ? tournament.matches.filter((m) => m.stageName === activeStage)
     : tournament.matches
 
+  const teamLogos: Record<string, string | null> = {}
+  for (const p of tournament.participants) {
+    if (p.teamName) teamLogos[p.teamName.toLowerCase()] = p.teamLogoUrl ?? null
+    if (p.teamTag) teamLogos[p.teamTag.toLowerCase()] = p.teamLogoUrl ?? null
+  }
+
   const leader = tournament.standings?.[0]?.teamName ?? null
   const currentStageLabel =
     activeStage ?? tournament.stages[tournament.stages.length - 1]?.name ?? null
@@ -69,32 +76,33 @@ export default async function TournamentProfileContent({
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Tournament Trophy Podium.jpg" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <Breadcrumbs
-        items={[
-          { label: gameName, href: `/${gameSlug}` },
-          { label: 'Tournaments', href: `/${gameSlug}/tournaments` },
-          { label: tournament.shortName || tournament.name },
-        ]}
-      />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs
+          items={[
+            { label: gameName, href: `/${gameSlug}` },
+            { label: 'Tournaments', href: `/${gameSlug}/tournaments` },
+            { label: tournament.shortName || tournament.name },
+          ]}
+        />
+      </div>
 
       {/* Header with Tournament Poster */}
       <header className="et-card mb-6 overflow-hidden">
-        {tournament.bannerUrl && (
-          <div className="relative h-[160px] w-full overflow-hidden border-b border-[#E4DCF4] bg-[#2A1556] sm:h-[220px] md:h-[260px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={tournament.bannerUrl}
-              alt={`${tournament.name} poster`}
-              className="h-full w-full object-cover"
-            />
+        <div className="relative h-[160px] w-full overflow-hidden border-b border-[#E4DCF4] bg-[#2A1556] sm:h-[220px] md:h-[260px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={tournament.bannerUrl || '/Tournament Pass and Trophy.jpg'}
+            alt={`${tournament.name} poster`}
+            className="h-full w-full object-cover"
+          />
           </div>
-        )}
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
           <Media
             src={tournament.logoUrl || tournament.bannerUrl}
@@ -197,10 +205,15 @@ export default async function TournamentProfileContent({
                 gameSlug={gameSlug}
                 matches={filteredMatches}
                 playerStats={tournament.playerStats}
+                teamLogos={teamLogos}
               />
             )}
             {tournament.engineType === 'solo_1v1' && (
-              <Solo1v1Engine gameSlug={gameSlug} matches={filteredMatches} />
+              <Solo1v1Engine
+                gameSlug={gameSlug}
+                matches={filteredMatches}
+                teamLogos={teamLogos}
+              />
             )}
             {tournament.engineType === 'league_points' && (
               <LeaguePointsEngine

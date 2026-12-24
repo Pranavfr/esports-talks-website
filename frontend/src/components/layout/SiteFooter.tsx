@@ -10,53 +10,82 @@ interface SiteFooterProps {
 export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
   const footerNav = navItems.filter((n) => n.location === 'footer' && n.isVisible)
   const columns = settings.footerColumns ?? []
+  const defaultGameSlug =
+    games.find((g) => g.slug === 'bgmi')?.slug ?? games[0]?.slug ?? 'bgmi'
 
   return (
-    <footer className="mt-16 border-t border-[#E4DCF4] bg-white">
+    <footer className="relative z-10 mt-12 border-t border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
       <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="space-y-3 sm:col-span-2 lg:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={settings.logoUrl || '/logo.png'}
                 alt={settings.siteName || 'EsportsTalks'}
-                className="h-9 w-9 rounded-lg object-cover"
+                className="h-9 w-9 rounded-lg border border-white/20 object-cover"
               />
-              <span className="font-heading text-lg font-extrabold text-[#2A1556]">
+              <span className="font-heading text-lg font-extrabold text-white">
                 {settings.siteName || 'EsportsTalks'}
               </span>
             </Link>
-            <p className="text-sm leading-relaxed text-[#5F5875]">
-              {settings.tagline || 'Esports, explained simply. Tournaments, players, teams, and plain-language guides.'}
+            <p className="text-sm leading-relaxed text-white/70">
+              {settings.tagline ||
+                'Esports, explained simply. Tournaments, live standings, player profiles, and plain-language guides.'}
             </p>
           </div>
 
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-              Games
+            <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
+              Database &amp; Tools
             </p>
             <ul className="mt-3 space-y-2 text-sm">
-              {games.slice(0, 6).map((g) => (
-                <li key={g.id}>
-                  <Link
-                    href={`/${g.slug}`}
-                    className="text-[#5F5875] hover:text-[#5B2FA3]"
-                  >
-                    {g.name}
-                  </Link>
-                </li>
-              ))}
-              {games.length === 0 && (
-                <li className="text-[#5F5875]">Active games listed soon</li>
-              )}
+              <li>
+                <Link href="/games" className="text-white/75 transition hover:text-white">
+                  All Games
+                </Link>
+              </li>
+              <li>
+                <Link href="/orgs" className="text-white/75 transition hover:text-white">
+                  Organisations
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`/${defaultGameSlug}/teams`}
+                  className="text-white/75 transition hover:text-white"
+                >
+                  Teams &amp; Rosters
+                </Link>
+              </li>
+              <li>
+                <Link href="/players" className="text-white/75 transition hover:text-white">
+                  Players (Pro Index)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`/${defaultGameSlug}/codex`}
+                  className="text-white/75 transition hover:text-white"
+                >
+                  Game Codex
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`/${defaultGameSlug}/compare`}
+                  className="text-white/75 transition hover:text-white"
+                >
+                  Compare Pros
+                </Link>
+              </li>
             </ul>
           </div>
 
           {columns.length > 0 ? (
-            columns.slice(0, 2).map((col, idx) => (
+            columns.slice(0, 3).map((col, idx) => (
               <div key={`${col.title}-${idx}`}>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2A1556]">
+                <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
                   {col.title}
                 </p>
                 <ul className="mt-3 space-y-2 text-sm">
@@ -64,7 +93,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                     <li key={`${link.href}-${lIdx}`}>
                       <Link
                         href={link.href}
-                        className="text-[#5F5875] hover:text-[#5B2FA3]"
+                        className="text-white/75 transition hover:text-white"
                       >
                         {link.label}
                       </Link>
@@ -76,67 +105,138 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
           ) : (
             <>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                  Explore
+                <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
+                  Competitive
                 </p>
                 <ul className="mt-3 space-y-2 text-sm">
                   <li>
-                    <Link href="/news" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      News
+                    <Link href="/live" className="text-white/75 transition hover:text-white">
+                      Matchday Live
                     </Link>
                   </li>
                   <li>
-                    <Link href="/players" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Players
+                    <Link
+                      href={`/${defaultGameSlug}/tournaments`}
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Tournaments &amp; Brackets
                     </Link>
                   </li>
                   <li>
-                    <Link href="/orgs" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Organisations
+                    <Link
+                      href={`/${defaultGameSlug}/rankings`}
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Power Index (Teams)
                     </Link>
                   </li>
                   <li>
-                    <Link href="/creators" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Creators
+                    <Link
+                      href={`/${defaultGameSlug}/rankings?type=players`}
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Top Fraggers (Players)
                     </Link>
                   </li>
                   <li>
-                    <Link href="/live" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Live
+                    <Link
+                      href={`/${defaultGameSlug}/transfers`}
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Rostermania Transfers
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/pickem" className="text-white/75 transition hover:text-white">
+                      Predictions (Pick&apos;Em)
                     </Link>
                   </li>
                 </ul>
               </div>
+
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                  Community
+                <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
+                  Editorial &amp; Creators
                 </p>
                 <ul className="mt-3 space-y-2 text-sm">
                   <li>
-                    <Link href="/glossary" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Glossary
+                    <Link href="/news" className="text-white/75 transition hover:text-white">
+                      All Stories &amp; News
                     </Link>
                   </li>
                   <li>
-                    <Link href="/pickem" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Pick&apos;Em
+                    <Link
+                      href="/news?category=Tactics"
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Tactical Breakdowns
                     </Link>
                   </li>
                   <li>
-                    <Link href="/contributors" className="text-[#5F5875] hover:text-[#5B2FA3]">
+                    <Link
+                      href="/news?category=Rostermania"
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Rostermania Reports
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/creators" className="text-white/75 transition hover:text-white">
+                      Gaming Creators
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/creators?category=streamer"
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Streamers Directory
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/creators?category=caster"
+                      className="text-white/75 transition hover:text-white"
+                    >
+                      Casters &amp; Analysts
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
+                  Wiki &amp; Community
+                </p>
+                <ul className="mt-3 space-y-2 text-sm">
+                  <li>
+                    <Link href="/glossary" className="text-white/75 transition hover:text-white">
+                      Esports Glossary
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/${defaultGameSlug}`} className="text-white/75 transition hover:text-white">
+                      Game Hub Portal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/contributors" className="text-white/75 transition hover:text-white">
                       Contributors
                     </Link>
                   </li>
                   <li>
-                    <Link href="/contribute" className="text-[#5F5875] hover:text-[#5B2FA3]">
-                      Become a Contributor
+                    <Link
+                      href="/contribute"
+                      className="font-semibold text-[#C4A8FF] transition hover:text-white"
+                    >
+                      Become a Contributor →
                     </Link>
                   </li>
                   {footerNav.map((item) => (
                     <li key={item.id}>
                       <Link
                         href={item.href}
-                        className="text-[#5F5875] hover:text-[#5B2FA3]"
+                        className="text-white/75 transition hover:text-white"
                       >
                         {item.label}
                       </Link>
@@ -148,7 +248,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
           )}
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#E4DCF4] pt-6 text-xs text-[#5F5875] sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row sm:items-center">
           <p>
             © {new Date().getFullYear()} {settings.siteName || 'EsportsTalks'}. All rights reserved.
           </p>
@@ -160,7 +260,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-[#5F5875] hover:text-[#5B2FA3]"
+                  className="font-medium text-white/75 transition hover:text-white"
                 >
                   {s.label || s.platform}
                 </a>

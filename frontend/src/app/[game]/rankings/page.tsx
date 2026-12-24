@@ -6,6 +6,7 @@ import {
   cachedShellData,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { InShort } from '@/components/wiki/InShort'
 import { HowItWorks } from '@/components/ui/HowItWorks'
 import { RankDelta } from '@/components/ui/RankDelta'
@@ -50,19 +51,22 @@ export default async function GameRankingsPage({
   const updatedOn = formatDateShort(new Date())
 
   return (
-    <div className="mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
-      <Breadcrumbs
-        items={[
-          { label: gameName, href: `/${gameSlug}` },
-          { label: 'Rankings' },
-        ]}
-      />
+    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs
+          items={[
+            { label: gameName, href: `/${gameSlug}` },
+            { label: 'Rankings' },
+          ]}
+        />
+      </div>
 
       <header>
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
           {gameName} Rankings
         </h1>
-        <p className="mt-1 text-xs text-[#5F5875]">Updated on {updatedOn}</p>
+        <p className="mt-1 text-xs text-white/75">Updated on {updatedOn}</p>
       </header>
 
       <InShort

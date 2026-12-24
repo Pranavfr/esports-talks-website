@@ -1,17 +1,20 @@
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StatusPill } from '@/components/ui/StatusPill'
+import { MatchVersusCard } from './MatchVersusCard'
 import type { TournamentMatchItem, TournamentPlayerStatItem } from './BattleRoyaleEngine'
 
 interface TeamMatchEngineProps {
   gameSlug: string
   matches: TournamentMatchItem[]
   playerStats: TournamentPlayerStatItem[]
+  teamLogos?: Record<string, string | null>
 }
 
 export function TeamMatchEngine({
   gameSlug,
   matches,
   playerStats,
+  teamLogos = {},
 }: TeamMatchEngineProps) {
   if (matches.length === 0) {
     return (
@@ -24,8 +27,33 @@ export function TeamMatchEngine({
     )
   }
 
+  const featuredMatch =
+    matches.find((m) => m.status === 'live') ?? matches[0]
+
   return (
     <div className="space-y-6">
+      {featuredMatch && (
+        <MatchVersusCard
+          title={featuredMatch.title || `Match ${featuredMatch.matchNumber}`}
+          stageName={featuredMatch.stageName}
+          status={featuredMatch.status}
+          teamAName={featuredMatch.teamAName ?? 'TBD'}
+          teamBName={featuredMatch.teamBName ?? 'TBD'}
+          teamALogoUrl={
+            featuredMatch.teamAName
+              ? teamLogos[featuredMatch.teamAName.toLowerCase()]
+              : null
+          }
+          teamBLogoUrl={
+            featuredMatch.teamBName
+              ? teamLogos[featuredMatch.teamBName.toLowerCase()]
+              : null
+          }
+          teamAScore={featuredMatch.teamAScore ?? 0}
+          teamBScore={featuredMatch.teamBScore ?? 0}
+        />
+      )}
+
       <section aria-label="Matches" className="space-y-3">
         <h2 className="text-xl font-bold text-[#2A1556]">Matches</h2>
         <div className="space-y-3">

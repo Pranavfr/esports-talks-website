@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cachedTransfersList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { HowItWorks } from '@/components/ui/HowItWorks'
 import { Term } from '@/components/ui/Term'
 import { StatusPill } from '@/components/ui/StatusPill'
@@ -57,19 +58,22 @@ export default async function GameTransfersPage({
   const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
-      <Breadcrumbs
-        items={[
-          { label: gameName, href: `/${gameSlug}` },
-          { label: 'Transfers' },
-        ]}
-      />
+    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Futuristic Purple Esports Arena (1).png" />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs
+          items={[
+            { label: gameName, href: `/${gameSlug}` },
+            { label: 'Transfers' },
+          ]}
+        />
+      </div>
 
       <header>
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
           {gameName} Transfers
         </h1>
-        <p className="mt-1.5 text-sm text-[#5F5875]">
+        <p className="mt-1.5 text-sm text-white/80">
           <Term term="Rostermania">Rostermania</Term>: who is joining and leaving teams.
         </p>
       </header>

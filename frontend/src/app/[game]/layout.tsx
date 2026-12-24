@@ -27,7 +27,7 @@ export default async function GameLayout({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={game.bannerUrl || '/hero-banner.png'}
+          src={game.bannerUrl || '/Futuristic Purple Esports Arena.png'}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover object-center"

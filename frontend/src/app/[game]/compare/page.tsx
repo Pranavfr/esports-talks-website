@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cachedPlayersList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { playerProfileHref } from '@/lib/player-profile'
@@ -80,19 +81,22 @@ export default async function GameComparePage({
       : []
 
   return (
-    <div className="mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
-      <Breadcrumbs
-        items={[
-          { label: gameName, href: `/${gameSlug}` },
-          { label: 'Compare' },
-        ]}
-      />
+    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Purple Esports Arena Showdown.png" />
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs
+          items={[
+            { label: gameName, href: `/${gameSlug}` },
+            { label: 'Compare' },
+          ]}
+        />
+      </div>
 
       <header>
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+        <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
           Compare {gameName} Players
         </h1>
-        <p className="mt-1.5 text-sm text-[#5F5875]">
+        <p className="mt-1.5 text-sm text-white/80">
           Pick two players to compare their career stats side by side.
         </p>
       </header>

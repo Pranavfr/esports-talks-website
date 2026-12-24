@@ -88,7 +88,7 @@ const PREVIEW_TOURNAMENTS = [
     status: 'live' as const,
     formatSummary: '16-Squad Grand Finals · 18 Matches · Erangel / Miramar / Sanhok',
     startsAt: new Date().toISOString(),
-    bannerUrl: '/hero-banner.png',
+    bannerUrl: '/Neon Esports Championship Arena.png',
     logoUrl: '/logo.png',
     standings: [
       { rank: 1, teamId: 'p1', teamName: 'S8UL Esports', teamTag: 'S8UL', teamLogoUrl: null as string | null, matchesPlayed: 18, totalPoints: 180, elimPoints: 112, placementPoints: 68, bonusPoints: 0, wwcd: 4, lastMatchPoints: 23, lastMatchLabel: 'M18' },
@@ -193,7 +193,7 @@ const PREVIEW_ARTICLES = [
     title: 'Inside the Zone: How India’s Top IGLs Read Endgame Circles in 2026',
     excerpt:
       'A plain-language tactical breakdown of late-game rotations, vehicle splits, and utility timing across S-Tier lobbies.',
-    coverImageUrl: '/hero-banner.png',
+    coverImageUrl: '/Esports Arena Collage Banner.png',
     category: 'Tactics',
     publishedAt: new Date().toISOString(),
   },
@@ -375,27 +375,36 @@ export default async function HomePage() {
   )
 
   return (
-    <div className="pb-8">
-      {/* 1. HERO (Preserved exactly as requested) */}
+    <div className="relative z-0 min-h-screen pb-8">
+      {/* Full-page fixed background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[#0B0814]"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/Moody Purple Esports Arena Background.png"
+          alt=""
+          className="h-full w-full object-cover object-center opacity-75"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0814]/50 via-[#120926]/60 to-[#0B0814]/85" />
+      </div>
+      {/* 1. HERO (Seamlessly blended into the full-page background) */}
       <section
         aria-label="Welcome to EsportsTalks"
-        className="relative overflow-hidden bg-gradient-to-br from-[#5B2FA3] to-[#3B1D6E] pt-28 pb-20 text-white sm:pt-36 sm:pb-24"
+        className="relative overflow-hidden pt-28 pb-20 text-white sm:pt-36 sm:pb-24"
       >
-        {shell.settings.heroBannerUrl && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={shell.settings.heroBannerUrl}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-[#1E1633]/45 via-[#2A1556]/35 to-[#3B1D6E]/65"
-            />
-          </>
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/Championship Trophy Arena.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center [mask-image:linear-gradient(to_bottom,black_65%,transparent_100%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0814]/55 via-[#120926]/35 to-transparent"
+        />
         <div className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl">
@@ -416,34 +425,34 @@ export default async function HomePage() {
         className="mx-auto max-w-[1240px] px-4 pt-10 sm:px-6 sm:pt-12"
       >
         <div>
-          {/* Header Row */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#E2DAF2] pb-4">
+          {/* Header Row (Frosted glass over unified full-page background) */}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-[#0B0814]/55 p-5 text-white shadow-md backdrop-blur-md sm:p-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-300 backdrop-blur-xs">
                 <BroadcastSignalMark className="h-5 w-5" />
               </span>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
                     <span className="et-pulse-ring absolute inline-flex h-full w-full rounded-full bg-rose-500" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-600" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
                   </span>
-                  <span className="font-mono text-[11px] font-bold tracking-widest text-rose-600 uppercase">
+                  <span className="font-mono text-[11px] font-bold tracking-widest text-rose-300 uppercase">
                     Matchday Live
                   </span>
                   {usingPreviewTournaments && (
-                    <span className="rounded bg-[#F3EEFC] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#5B2FA3]">
+                    <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                       PREVIEW
                     </span>
                   )}
                 </div>
-                <h2 className="font-heading text-xl font-extrabold text-[#190D33] sm:text-2xl">
+                <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
                   {isLiveSpotlight ? 'Live Broadcasts & Standings' : 'Upcoming Major Events'}
                 </h2>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="relative z-10 flex items-center gap-2.5">
               <Link
                 href="/live"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-500"
@@ -453,7 +462,7 @@ export default async function HomePage() {
               </Link>
               <Link
                 href={`/${defaultGameSlug}/tournaments`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8CEF0] bg-white px-3.5 py-2 text-xs font-bold text-[#190D33] transition hover:border-[#5B2FA3] hover:text-[#5B2FA3]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
               >
                 All Tournaments
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -745,10 +754,10 @@ export default async function HomePage() {
       >
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="font-mono text-xs font-semibold tracking-widest text-[#5B2FA3] uppercase">
+            <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
               Database &amp; Analysis Tools
             </span>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-[#190D33]">
+            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
               Explore every player, rulebook, and matchup
             </h2>
           </div>
@@ -757,25 +766,27 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Link
             href="/players"
-            className="et-surface-interactive group flex flex-col justify-between p-6"
+            className="et-surface-interactive group flex flex-col justify-between overflow-hidden bg-white"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3EEFC] text-[#5B2FA3] transition-colors group-hover:bg-[#5B2FA3] group-hover:text-white">
-                  <RosterCrosshairMark className="h-6 w-6" />
-                </span>
-                <span className="font-mono text-[11px] font-bold text-[#5B2FA3] uppercase">
-                  Pro Index
-                </span>
+              <div className="aspect-[3/1] w-full overflow-hidden bg-[#120926]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/card-pro-index.jpg"
+                  alt="Pro Index — Players, Orgs & Gear"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <h3 className="mt-4 font-heading text-xl font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                Players, Orgs &amp; Gear
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#5B5373]">
-                Search verified pro careers, active org contracts, loan spells, and sensitivity setups.
-              </p>
+              <div className="p-5 pb-2">
+                <h3 className="font-heading text-lg font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
+                  Players, Orgs &amp; Gear
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5B5373]">
+                  Search verified pro careers, active org contracts, loan spells, and sensitivity setups.
+                </p>
+              </div>
             </div>
-            <div className="mt-5 flex items-center gap-1.5 text-xs font-bold text-[#5B2FA3]">
+            <div className="flex items-center gap-1.5 px-5 pt-2 pb-4 text-xs font-bold text-[#5B2FA3]">
               Open Pro Index
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </div>
@@ -783,25 +794,27 @@ export default async function HomePage() {
 
           <Link
             href={`/${defaultGameSlug}/codex`}
-            className="et-surface-interactive group flex flex-col justify-between p-6"
+            className="et-surface-interactive group flex flex-col justify-between overflow-hidden bg-white"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 transition-colors group-hover:bg-amber-600 group-hover:text-white">
-                  <CodexBlueprintMark className="h-6 w-6" />
-                </span>
-                <span className="font-mono text-[11px] font-bold text-amber-700 uppercase">
-                  Game Codex
-                </span>
+              <div className="aspect-[3/1] w-full overflow-hidden bg-[#120926]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/card-game-codex.jpg"
+                  alt="Game Codex — Weapons, Maps & Rules"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <h3 className="mt-4 font-heading text-xl font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                Weapons, Maps &amp; Rules
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#5B5373]">
-                Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules.
-              </p>
+              <div className="p-5 pb-2">
+                <h3 className="font-heading text-lg font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
+                  Weapons, Maps &amp; Rules
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5B5373]">
+                  Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules.
+                </p>
+              </div>
             </div>
-            <div className="mt-5 flex items-center gap-1.5 text-xs font-bold text-[#5B2FA3]">
+            <div className="flex items-center gap-1.5 px-5 pt-2 pb-4 text-xs font-bold text-[#5B2FA3]">
               Open Game Codex
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </div>
@@ -809,25 +822,27 @@ export default async function HomePage() {
 
           <Link
             href={`/${defaultGameSlug}/compare`}
-            className="et-surface-interactive group flex flex-col justify-between p-6"
+            className="et-surface-interactive group flex flex-col justify-between overflow-hidden bg-white"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#190D33] text-white transition-colors group-hover:bg-[#5B2FA3]">
-                  <CompareVersusMark className="h-6 w-6" />
-                </span>
-                <span className="font-mono text-[11px] font-bold text-[#190D33] uppercase">
-                  Compare Pros
-                </span>
+              <div className="aspect-[3/1] w-full overflow-hidden bg-[#120926]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/card-compare-pros.jpg"
+                  alt="Compare Pros — Head-to-Head Player Lab"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <h3 className="mt-4 font-heading text-xl font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                Head-to-Head Player Lab
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#5B5373]">
-                Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side.
-              </p>
+              <div className="p-5 pb-2">
+                <h3 className="font-heading text-lg font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
+                  Head-to-Head Player Lab
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5B5373]">
+                  Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side.
+                </p>
+              </div>
             </div>
-            <div className="mt-5 flex items-center gap-1.5 text-xs font-bold text-[#5B2FA3]">
+            <div className="flex items-center gap-1.5 px-5 pt-2 pb-4 text-xs font-bold text-[#5B2FA3]">
               Compare Players
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </div>
@@ -839,16 +854,16 @@ export default async function HomePage() {
       <section aria-label="Choose your battleground" className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="font-mono text-xs font-semibold tracking-widest text-[#5B2FA3] uppercase">
+            <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
               Game Hubs
             </span>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-[#190D33]">
+            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
               Choose your battleground
             </h2>
           </div>
           <Link
             href="/games"
-            className="inline-flex items-center gap-2 rounded-full bg-[#190D33] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-[#190D33]"
           >
             Browse all {shell.games.length} games
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1002,22 +1017,22 @@ export default async function HomePage() {
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-semibold tracking-widest text-[#5B2FA3] uppercase">
+              <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
                 Breaking &amp; Top Stories
               </span>
               {usingPreviewArticles && (
-                <span className="rounded bg-[#F3EEFC] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#5B2FA3]">
+                <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                   PREVIEW
                 </span>
               )}
             </div>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-[#190D33]">
+            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
               Stories &amp; deep dives
             </h2>
           </div>
           <Link
             href="/news"
-            className="text-xs font-bold tracking-wide text-[#5B2FA3] uppercase hover:underline"
+            className="text-xs font-bold tracking-wide text-[#C4A8FF] uppercase hover:text-white hover:underline"
           >
             All stories →
           </Link>
@@ -1114,7 +1129,18 @@ export default async function HomePage() {
 
       {/* 7. COMMUNITY & WIKI CALLOUT STRIP */}
       <section aria-label="Join EsportsTalks" className="mx-auto max-w-[1240px] px-4 pt-12 pb-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#190D33] via-[#2D165C] to-[#5B2FA3] p-8 text-white shadow-xl sm:p-10">
+        <div className="relative overflow-hidden rounded-3xl bg-[#190D33] p-8 text-white shadow-xl sm:p-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/Moody Purple Esports Arena Background.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0814]/90 via-[#190D33]/75 to-[#2D165C]/65"
+          />
           <div className="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#E2D4FF] uppercase">
