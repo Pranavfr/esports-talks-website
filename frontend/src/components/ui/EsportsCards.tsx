@@ -17,6 +17,7 @@ export function CyberFeatureCard({
   title,
   description,
   ctaLabel,
+  secondaryLinks,
   aspectClass = 'aspect-[3/1]',
   priority = false,
 }: {
@@ -29,9 +30,94 @@ export function CyberFeatureCard({
   title: string
   description?: string | null
   ctaLabel: string
+  secondaryLinks?: { label: string; href: string }[]
   aspectClass?: string
   priority?: boolean
 }) {
+  const hasSeparateLinks = Boolean(secondaryLinks && secondaryLinks.length > 0)
+
+  const mediaBlock = (
+    <div className={`w-full overflow-hidden bg-[#120926] ${aspectClass}`}>
+      {imageUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={imageUrl}
+          alt={imageAlt}
+          loading={priority ? 'eager' : 'lazy'}
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+        />
+      ) : (
+        <Media
+          src={imageUrl}
+          alt={imageAlt}
+          fallbackText={fallbackText || title}
+          priority={priority}
+          className="h-full w-full"
+          imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          rounded="none"
+        />
+      )}
+    </div>
+  )
+
+  const bodyBlock = (
+    <div className="p-5 pb-2 sm:p-6 sm:pb-3">
+      {(eyebrow || meta) && (
+        <div className="mb-2.5 flex flex-wrap items-center gap-2">
+          {eyebrow && (
+            <span className="rounded-md bg-[#5B2FA3] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
+              {eyebrow}
+            </span>
+          )}
+          {meta && (
+            <span className="font-mono text-xs text-white/55">{meta}</span>
+          )}
+        </div>
+      )}
+
+      <h3 className="font-heading text-lg font-extrabold leading-snug text-white transition-colors group-hover:text-[#C4A8FF] sm:text-xl">
+        {title}
+      </h3>
+
+      {description && (
+        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/70 sm:text-sm">
+          {description}
+        </p>
+      )}
+    </div>
+  )
+
+  if (hasSeparateLinks && secondaryLinks) {
+    return (
+      <div className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-[#8E5CF6]/70 hover:bg-[#120926]/90">
+        <div
+          aria-hidden="true"
+          className="h-[2px] w-full bg-gradient-to-r from-[#8E5CF6] via-[#C4A8FF] to-transparent opacity-70 transition-opacity group-hover:opacity-100"
+        />
+
+        <div>
+          <Link href={href} className="block">
+            {mediaBlock}
+            {bodyBlock}
+          </Link>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 px-5 pt-2 pb-5 sm:px-6 sm:pb-6">
+          {secondaryLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/25 px-3.5 py-1.5 text-xs font-bold text-[#C4A8FF] transition hover:border-[#C4A8FF] hover:bg-[#5B2FA3] hover:text-white"
+            >
+              <span>{item.label}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <Link
       href={href}
@@ -44,52 +130,8 @@ export function CyberFeatureCard({
       />
 
       <div>
-        <div className={`w-full overflow-hidden bg-[#120926] ${aspectClass}`}>
-          {imageUrl ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={imageUrl}
-              alt={imageAlt}
-              loading={priority ? 'eager' : 'lazy'}
-              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-            />
-          ) : (
-            <Media
-              src={imageUrl}
-              alt={imageAlt}
-              fallbackText={fallbackText || title}
-              priority={priority}
-              className="h-full w-full"
-              imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              rounded="none"
-            />
-          )}
-        </div>
-
-        <div className="p-5 pb-2 sm:p-6 sm:pb-3">
-          {(eyebrow || meta) && (
-            <div className="mb-2.5 flex flex-wrap items-center gap-2">
-              {eyebrow && (
-                <span className="rounded-md bg-[#5B2FA3] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
-                  {eyebrow}
-                </span>
-              )}
-              {meta && (
-                <span className="font-mono text-xs text-white/55">{meta}</span>
-              )}
-            </div>
-          )}
-
-          <h3 className="font-heading text-lg font-extrabold leading-snug text-white transition-colors group-hover:text-[#C4A8FF] sm:text-xl">
-            {title}
-          </h3>
-
-          {description && (
-            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/70 sm:text-sm">
-              {description}
-            </p>
-          )}
-        </div>
+        {mediaBlock}
+        {bodyBlock}
       </div>
 
       <div className="flex items-center gap-1.5 px-5 pt-2 pb-5 text-xs font-bold text-[#C4A8FF] sm:px-6 sm:pb-6">
