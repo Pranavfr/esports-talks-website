@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Search, Users } from 'lucide-react'
-import { cachedPlayersList, cachedShellData } from '@/lib/cache'
+import { Crosshair, Globe2, Shield, Trophy, Users } from 'lucide-react'
+import { cachedOrgsList, cachedPlayersList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { PlayerSearchBar } from '@/components/players/PlayerSearchBar'
 import { Media } from '@/components/ui/Media'
+import { StatusPill } from '@/components/ui/StatusPill'
 import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
-import { playerProfileHref } from '@/lib/player-profile'
+import { playerProfileHref, isNonElimGame } from '@/lib/player-profile'
 
 export const revalidate = 60
 
@@ -22,10 +24,15 @@ export default async function GlobalPlayersPage({
   searchParams: Promise<{ q?: string; game?: string; page?: string }>
 }) {
   const { q, game, page } = await searchParams
-  const [players, shell] = await Promise.all([
+  const [players, shell, orgs] = await Promise.all([
     cachedPlayersList(game || undefined),
     cachedShellData(),
+    cachedOrgsList(),
   ])
+
+  const gameBySlug = new Map(shell.games.map((g) => [g.slug.toLowerCase(), g]))
+  const orgByName = new Map(orgs.map((o) => [o.name.trim().toLowerCase(), o]))
+  const orgByTag = new Map(orgs.map((o) => [o.shortCode.trim().toLowerCase(), o]))
 
   const query = (q ?? '').trim().toLowerCase()
   const filtered = players.filter((p) => {
@@ -37,7 +44,19 @@ export default async function GlobalPlayersPage({
     )
   })
 
+  const quickGames = shell.games.slice(0, 8)
   const { items, currentPage, totalPages } = paginate(filtered, page)
+
+  const searchItems = players.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    gameSlug: p.gameSlug,
+    ign: p.ign,
+    realName: p.realName,
+    teamName: p.teamName,
+    role: p.role,
+    photoUrl: p.photoUrl,
+  }))
 
   return (
     <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
@@ -47,18 +66,22 @@ export default async function GlobalPlayersPage({
         <Breadcrumbs items={[{ label: 'Players' }]} />
       </div>
 
-      {/* HERO & FILTERS */}
-      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* HERO & SEARCH */}
+      <header className="relative z-20 mb-7 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+        >
+          <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl" />
+        </div>
+
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
-              Global Pro Index
-            </p>
-            <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
               Players
             </h1>
             <p className="mt-1 text-sm text-white/75">
-              Search pro players, rosters, career stats, and sensitivity settings across all titles.
+              Verified competitive athletes, active rosters, stats, and sensitivity setups.
             </p>
           </div>
           <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90">
@@ -71,22 +94,13 @@ export default async function GlobalPlayersPage({
         <form
           method="GET"
           action="/players"
-          className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+          className="relative mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
         >
-          <div className="relative sm:col-span-6">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/45"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              name="q"
-              defaultValue={q ?? ''}
-              placeholder="Search by IGN, real name, or team…"
-              aria-label="Search players"
-              className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-4 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
-            />
-          </div>
+          <PlayerSearchBar
+            players={searchItems}
+            initialQuery={q ?? ''}
+            game={game ?? ''}
+          />
           <select
             name="game"
             defaultValue={game ?? ''}
@@ -107,6 +121,41 @@ export default async function GlobalPlayersPage({
             Search
           </button>
         </form>
+
+        {/* Quick Game Pills */}
+        {quickGames.length > 0 && (
+          <div className="no-scrollbar -mx-1 mt-4 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+            <Link
+              href={q ? `/players?q=${encodeURIComponent(q)}` : '/players'}
+              className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition ${
+                !game
+                  ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
+                  : 'border-white/12 bg-white/[0.04] text-white/70 hover:border-white/30 hover:text-white'
+              }`}
+            >
+              ALL
+            </Link>
+            {quickGames.map((g) => {
+              const active = game?.toLowerCase() === g.slug.toLowerCase()
+              const qs = new URLSearchParams()
+              if (q) qs.set('q', q)
+              qs.set('game', g.slug)
+              return (
+                <Link
+                  key={g.id}
+                  href={`/players?${qs.toString()}`}
+                  className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase transition ${
+                    active
+                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
+                      : 'border-white/12 bg-white/[0.04] text-white/70 hover:border-white/30 hover:text-white'
+                  }`}
+                >
+                  {g.shortName || g.slug}
+                </Link>
+              )
+            })}
+          </div>
+        )}
       </header>
 
       {items.length === 0 ? (
@@ -116,7 +165,7 @@ export default async function GlobalPlayersPage({
             No players found
           </h2>
           <p className="mt-1 text-sm text-white/65">
-            Try another name or clear your game filter.
+            Try another IGN, real name, or clear your game filter.
           </p>
           <Link
             href="/players"
@@ -127,85 +176,132 @@ export default async function GlobalPlayersPage({
         </div>
       ) : (
         <>
-          {/* Mobile Cards */}
-          <div className="grid grid-cols-1 gap-3 sm:hidden">
-            {items.map((p) => (
-              <Link
-                key={p.id}
-                href={playerProfileHref(p.gameSlug, p.slug)}
-                className="flex items-center gap-3.5 rounded-2xl border border-white/12 bg-[#0B0814]/70 p-3.5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60"
-              >
-                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
-                  <Media
-                    src={p.photoUrl}
-                    alt={p.ign}
-                    fallbackText={p.ign}
-                    className="h-full w-full"
-                    imgClassName="h-full w-full object-cover object-top"
-                    rounded="none"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-heading text-base font-bold text-white">
-                      {p.ign}
-                    </p>
-                    <span className="shrink-0 rounded bg-[#5B2FA3]/40 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
-                      {p.gameSlug}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-white/65">
-                    {p.teamName ?? 'Free Agent'}
-                    {p.nationality ? ` · ${p.nationality}` : ''}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
+          {/* Pro Athlete Cards Grid */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {items.map((p) => {
+              const gameObj = gameBySlug.get(p.gameSlug.toLowerCase())
+              const orgObj =
+                (p.teamName ? orgByName.get(p.teamName.trim().toLowerCase()) : undefined) ??
+                (p.teamTag ? orgByTag.get(p.teamTag.trim().toLowerCase()) : undefined)
+              const isNonElim = isNonElimGame(p.gameSlug)
 
-          {/* Desktop Table */}
-          <div className="hidden overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/70 text-white backdrop-blur-xl sm:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
-                <tr>
-                  <th className="px-5 py-3.5">Player</th>
-                  <th className="px-5 py-3.5">Game</th>
-                  <th className="px-5 py-3.5">Team</th>
-                  <th className="px-5 py-3.5">Country</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                {items.map((p) => (
-                  <tr key={p.id} className="transition hover:bg-white/[0.04]">
-                    <td className="px-5 py-3.5">
-                      <Link
-                        href={playerProfileHref(p.gameSlug, p.slug)}
-                        className="flex items-center gap-3 font-heading font-bold text-white hover:text-[#C4A8FF]"
-                      >
-                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
-                          <Media
-                            src={p.photoUrl}
-                            alt={p.ign}
-                            fallbackText={p.ign}
-                            className="h-full w-full"
-                            imgClassName="h-full w-full object-cover object-top"
-                            rounded="none"
-                          />
+              return (
+                <Link
+                  key={p.id}
+                  href={playerProfileHref(p.gameSlug, p.slug)}
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/12 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-[#8E5CF6]/75 hover:bg-[#120926]/90"
+                >
+                  {/* Studio Portrait Stage */}
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-white/10 bg-[#120926]">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(142,92,246,0.28),transparent_70%)] opacity-80 transition-opacity group-hover:opacity-100"
+                    />
+                    <Media
+                      src={p.photoUrl}
+                      alt={p.ign}
+                      fallbackText={p.ign}
+                      className="h-full w-full"
+                      imgClassName="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814] via-transparent to-transparent"
+                    />
+
+                    {/* Top-left Game Logo + Tag */}
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/65 px-2 py-1 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase backdrop-blur-xs">
+                      {gameObj?.logoUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={gameObj.logoUrl}
+                          alt={gameObj.shortName || p.gameSlug}
+                          className="h-3.5 w-3.5 rounded-xs object-contain"
+                        />
+                      )}
+                      <span>{gameObj?.shortName || p.gameSlug}</span>
+                    </span>
+
+                    {/* Top-right Role Badge */}
+                    {p.role && (
+                      <span className="absolute top-2.5 right-2.5 hidden rounded-md border border-[#8E5CF6]/50 bg-[#5B2FA3]/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase backdrop-blur-xs sm:inline-block">
+                        {p.role}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+                    <div>
+                      <h2 className="line-clamp-1 font-heading text-base font-extrabold text-white transition-colors group-hover:text-[#C4A8FF] sm:text-lg">
+                        {p.ign}
+                      </h2>
+
+                      {p.realName && (
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-white/55 sm:text-xs">
+                          {p.realName}
+                        </p>
+                      )}
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-lg border border-white/12 bg-white/[0.04] px-2 py-1 text-[11px] font-semibold text-white/85">
+                          {(p.orgLogoUrl ?? orgObj?.logoUrl) ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={(p.orgLogoUrl ?? orgObj?.logoUrl)!}
+                              alt={p.orgName ?? orgObj?.name ?? p.teamName ?? 'Organization'}
+                              className="h-4 w-4 shrink-0 rounded-xs object-contain"
+                            />
+                          ) : (
+                            <Shield className="h-3.5 w-3.5 shrink-0 text-[#C4A8FF]" aria-hidden="true" />
+                          )}
+                          <span className="truncate">
+                            {p.orgName ?? orgObj?.name ?? p.teamName ?? 'Free Agent'}
+                          </span>
+                        </span>
+                        <StatusPill status={p.status} />
+                      </div>
+                    </div>
+
+                    {/* Bottom Stats Strip (Genre-Aware) */}
+                    <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+                      {isNonElim ? (
+                        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5 text-center">
+                          <div className="flex items-center justify-center gap-1 font-mono text-[9px] font-bold tracking-wider text-white/50 uppercase">
+                            <Globe2 className="h-2.5 w-2.5 text-[#C4A8FF]" aria-hidden="true" />
+                            <span>Country</span>
+                          </div>
+                          <p className="mt-0.5 truncate font-mono text-xs font-extrabold text-white sm:text-sm">
+                            {p.nationality || 'Global'}
+                          </p>
                         </div>
-                        <span>{p.ign}</span>
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#C4A8FF] uppercase">
-                      {p.gameSlug}
-                    </td>
-                    <td className="px-5 py-3.5 text-white/80">
-                      {p.teamName ?? 'Free Agent'}
-                    </td>
-                    <td className="px-5 py-3.5 text-white/60">{p.nationality}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      ) : (
+                        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5 text-center">
+                          <div className="flex items-center justify-center gap-1 font-mono text-[9px] font-bold tracking-wider text-white/50 uppercase">
+                            <Crosshair className="h-2.5 w-2.5 text-[#C4A8FF]" aria-hidden="true" />
+                            <span>Elims</span>
+                          </div>
+                          <p className="mt-0.5 font-mono text-xs font-extrabold tabular-nums text-white sm:text-sm">
+                            {p.totalElims.toLocaleString()}
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5 text-center">
+                        <div className="flex items-center justify-center gap-1 font-mono text-[9px] font-bold tracking-wider text-white/50 uppercase">
+                          <Trophy className="h-2.5 w-2.5 text-amber-300" aria-hidden="true" />
+                          <span>Matches</span>
+                        </div>
+                        <p className="mt-0.5 font-mono text-xs font-extrabold tabular-nums text-white sm:text-sm">
+                          {p.matchesPlayed.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              )
+            })}
           </div>
 
           <div className="mt-6">

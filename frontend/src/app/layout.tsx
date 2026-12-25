@@ -5,6 +5,7 @@ import { cachedShellData } from '@/lib/cache'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { CommandPalette } from '@/components/layout/CommandPalette'
+import { SplashLoader } from '@/components/layout/SplashLoader'
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -56,8 +57,17 @@ export default async function RootLayout({
     <html
       lang="en"
       className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem('et_splash_seen_v3')==='1'){document.documentElement.dataset.etSplash='done';}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="flex min-h-screen flex-col bg-[#0B0814] text-white">
+        <SplashLoader />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#2A1556] focus:shadow"

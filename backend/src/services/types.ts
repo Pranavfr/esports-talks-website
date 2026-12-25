@@ -104,6 +104,9 @@ export interface PlayerData {
   currentTeamId: string | null
   teamName: string | null
   teamTag: string | null
+  orgName?: string | null
+  orgSlug?: string | null
+  orgLogoUrl?: string | null
   slug: string
   ign: string
   realName: string | null
