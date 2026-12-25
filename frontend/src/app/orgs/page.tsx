@@ -44,6 +44,12 @@ export default async function OrgsPage({
       const aDis = a.status.toLowerCase() === 'disbanded' ? 1 : 0
       const bDis = b.status.toLowerCase() === 'disbanded' ? 1 : 0
       if (aDis !== bDis) return aDis - bDis
+      const aScore = a.teamsCount + a.creatorsCount
+      const bScore = b.teamsCount + b.creatorsCount
+      if (bScore !== aScore) return bScore - aScore
+      if (b.teamsCount !== a.teamsCount) return b.teamsCount - a.teamsCount
+      if (b.creatorsCount !== a.creatorsCount) return b.creatorsCount - a.creatorsCount
+      if (b.playersCount !== a.playersCount) return b.playersCount - a.playersCount
       return a.name.localeCompare(b.name)
     })
 
@@ -170,7 +176,7 @@ export default async function OrgsPage({
                     </p>
                   </div>
                   <p className="mt-4 border-t border-white/10 pt-3 font-mono text-[11px] text-white/65">
-                    {org.teamsCount} teams · {org.playersCount} players
+                    {org.teamsCount} teams · {org.creatorsCount} creators · {org.playersCount} players
                   </p>
                 </Link>
               )
