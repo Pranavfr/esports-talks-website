@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import {
   ArrowRight,
   Building2,
+  Crown,
   ExternalLink,
   Gamepad2,
   Sparkles,
@@ -111,7 +112,7 @@ export default async function CreatorDetailPage({
               {[creator.realName, creator.nationality].filter(Boolean).join(' · ')}
             </p>
 
-            {(creator.org || creator.linkedPlayer) && (
+            {(creator.org || creator.linkedPlayer || (creator.leadershipRoles && creator.leadershipRoles.length > 0)) && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 {creator.org && (
                   <Link
@@ -123,6 +124,19 @@ export default async function CreatorDetailPage({
                     <ArrowRight className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
                   </Link>
                 )}
+                {creator.leadershipRoles?.map((lr) => (
+                  <Link
+                    key={`${lr.orgId}-${lr.role}`}
+                    href={`/orgs/${lr.orgSlug}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
+                  >
+                    <Crown className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>
+                      {lr.role} · {lr.orgName}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                ))}
                 {creator.linkedPlayer && (
                   <Link
                     href={playerProfileHref(

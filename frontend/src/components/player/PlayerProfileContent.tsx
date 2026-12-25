@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ExternalLink, Shield, Sparkles, Trophy, Crosshair } from 'lucide-react'
+import { Crown, ExternalLink, Shield, Sparkles, Trophy, Crosshair } from 'lucide-react'
 import {
   cachedPlayerProfile,
   cachedEntityCredits,
@@ -219,6 +219,20 @@ export default async function PlayerProfileContent({
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </Link>
                 )}
+
+                {player.leadershipRoles?.map((lr) => (
+                  <Link
+                    key={`${lr.orgId}-${lr.role}`}
+                    href={`/orgs/${lr.orgSlug}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
+                  >
+                    <Crown className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>
+                      {lr.role} · {lr.orgName}
+                    </span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                ))}
               </div>
 
               {/* Social Links + Suggest Edit */}
