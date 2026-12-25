@@ -3,6 +3,7 @@ name: Auto Deploy to Vercel
 on:
   push:
     branches:
+      - main
       - dev
   workflow_dispatch:
 
@@ -19,7 +20,7 @@ jobs:
           fetch-depth: 2
       - id: filter
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.ref }}" = "refs/heads/main" ]; then
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             echo "cms=true" >> "$GITHUB_OUTPUT"
             echo "backend=true" >> "$GITHUB_OUTPUT"
@@ -55,7 +56,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g vercel@latest
-      - run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Deploy Frontend (Prod on main, Preview on dev)
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+          else
+            vercel deploy --yes --token="$VERCEL_TOKEN"
+          fi
 
   deploy-cms:
     needs: detect-changes
@@ -68,7 +75,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g vercel@latest
-      - run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Deploy CMS (Prod on main, Preview on dev)
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+          else
+            vercel deploy --yes --token="$VERCEL_TOKEN"
+          fi
 
   deploy-backend:
     needs: detect-changes
@@ -81,4 +94,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g vercel@latest
-      - run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Deploy Backend (Prod on main, Preview on dev)
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+          else
+            vercel deploy --yes --token="$VERCEL_TOKEN"
+          fi
