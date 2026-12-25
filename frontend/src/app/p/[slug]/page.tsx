@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cachedPageBySlug } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { MarkdownBody } from '@/components/ui/MarkdownBody'
 
 export const revalidate = 60
@@ -36,16 +37,28 @@ export default async function CmsPage({
   if (!page) notFound()
 
   return (
-    <article className="mx-auto max-w-[780px] px-4 py-8 sm:px-6">
-      <Breadcrumbs items={[{ label: page.title }]} />
+    <article className="relative z-0 mx-auto max-w-[880px] px-4 py-8 sm:px-6">
+      <PageBackdrop src="/Moody Purple Esports Arena Background.png" />
 
-      <header className="mb-6">
-        <h1 className="text-3xl font-extrabold text-[#2A1556] sm:text-4xl">
+      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+        <Breadcrumbs items={[{ label: page.title }]} />
+      </div>
+
+      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+        <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
+          EsportsTalks Info
+        </p>
+        <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           {page.title}
         </h1>
+        {page.metaDescription && (
+          <p className="mt-2 text-sm text-white/75 sm:text-base">
+            {page.metaDescription}
+          </p>
+        )}
       </header>
 
-      <div className="et-card p-6 sm:p-8">
+      <div className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white/90 shadow-xl backdrop-blur-xl sm:p-8 [&_a]:text-[#C4A8FF] [&_blockquote]:border-[#8E5CF6] [&_blockquote]:text-white/75 [&_code]:bg-white/10 [&_code]:text-[#C4A8FF] [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_hr]:border-white/15 [&_li]:text-white/85 [&_p]:text-white/85 [&_strong]:text-white">
         <MarkdownBody content={page.bodyMarkdown} />
       </div>
     </article>

@@ -13,9 +13,9 @@ export function GameCard({ game }: { game: GameCardData }) {
   return (
     <Link
       href={`/${game.slug}`}
-      className="et-surface-interactive group relative flex flex-col overflow-hidden p-0"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl transition duration-200 hover:-translate-y-1 hover:border-[#8E5CF6]/70 hover:bg-[#120926]/90"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#190D33]">
+      <div className="relative aspect-[4/3] overflow-hidden border-b border-white/10 bg-[#120926]">
         <Media
           src={game.logoUrl}
           alt={game.name}
@@ -26,19 +26,22 @@ export function GameCard({ game }: { game: GameCardData }) {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#190D33]/75 via-transparent to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-60"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814]/80 via-transparent to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-60"
         />
-        <span className="absolute bottom-2.5 left-2.5 rounded-md border border-white/20 bg-black/45 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-white uppercase backdrop-blur-xs">
+        <span className="absolute bottom-2.5 left-2.5 rounded-md border border-white/20 bg-black/55 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#C4A8FF] uppercase backdrop-blur-xs">
           {game.shortName || game.slug}
         </span>
       </div>
 
-      <div className="flex min-h-[60px] items-center justify-between gap-2 bg-white px-3.5 py-3">
-        <span className="line-clamp-2 font-heading text-sm font-bold tracking-tight text-[#190D33] transition-colors group-hover:text-[#5B2FA3]">
+      <div className="flex min-h-[60px] items-center justify-between gap-2 px-3.5 py-3">
+        <span className="line-clamp-2 font-heading text-sm font-bold tracking-tight text-white transition-colors group-hover:text-[#C4A8FF]">
           {game.name}
         </span>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2DAF2] bg-[#F5F2FB] text-[#5B2FA3] transition-all duration-200 group-hover:border-[#5B2FA3] group-hover:bg-[#5B2FA3] group-hover:text-white">
-          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] text-[#C4A8FF] transition-all duration-200 group-hover:border-[#8E5CF6] group-hover:bg-[#5B2FA3] group-hover:text-white">
+          <ArrowUpRight
+            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            aria-hidden="true"
+          />
         </span>
       </div>
     </Link>

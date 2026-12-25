@@ -5,6 +5,7 @@ import { cachedPublishedArticles, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
+import { CyberFeatureCard } from '@/components/ui/EsportsCards'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Pagination } from '@/components/ui/Pagination'
 import { estimateReadTime, formatDateShort, paginate } from '@/lib/format'
@@ -149,9 +150,9 @@ export default async function NewsPage({
           {leadArticle && (
             <Link
               href={`/news/${leadArticle.slug}`}
-              className="et-surface-interactive group grid grid-cols-1 overflow-hidden bg-white lg:grid-cols-[1.25fr_1fr]"
+              className="group relative grid grid-cols-1 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-[#8E5CF6]/70 hover:bg-[#120926]/90 lg:grid-cols-[1.25fr_1fr]"
             >
-              <div className="aspect-video w-full overflow-hidden bg-[#F5F2FB] lg:aspect-auto lg:min-h-[320px]">
+              <div className="aspect-video w-full overflow-hidden bg-[#120926] lg:aspect-auto lg:min-h-[320px]">
                 <Media
                   src={leadArticle.coverImageUrl}
                   alt={leadArticle.title}
@@ -169,29 +170,29 @@ export default async function NewsPage({
                     <span className="rounded-md bg-[#5B2FA3] px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
                       {leadArticle.category}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-xs text-[#5B5373]">
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                       {estimateReadTime(leadArticle.contentMarkdown)}
                     </span>
                   </div>
 
-                  <h2 className="mt-3 font-heading text-2xl font-extrabold leading-tight text-[#190D33] transition-colors group-hover:text-[#5B2FA3] sm:text-3xl">
+                  <h2 className="mt-3 font-heading text-2xl font-extrabold leading-tight text-white transition-colors group-hover:text-[#C4A8FF] sm:text-3xl">
                     {leadArticle.title}
                   </h2>
 
                   {leadArticle.excerpt && (
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#5B5373]">
+                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/75">
                       {leadArticle.excerpt}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-[#EFEAF9] pt-4 text-xs">
-                  <span className="text-[#5B5373]">
-                    By <strong className="text-[#190D33]">{leadArticle.authorName}</strong> ·{' '}
+                <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
+                  <span className="text-white/65">
+                    By <strong className="text-white">{leadArticle.authorName}</strong> ·{' '}
                     {formatDateShort(leadArticle.publishedAt)}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[#5B2FA3]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#C4A8FF]">
                     Read story
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
@@ -207,50 +208,19 @@ export default async function NewsPage({
           {gridArticles.length > 0 && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {gridArticles.map((article) => (
-                <Link
+                <CyberFeatureCard
                   key={article.id}
                   href={`/news/${article.slug}`}
-                  className="et-surface-interactive group flex flex-col overflow-hidden bg-white"
-                >
-                  <div className="aspect-video w-full overflow-hidden bg-[#F5F2FB]">
-                    <Media
-                      src={article.coverImageUrl}
-                      alt={article.title}
-                      fallbackText={article.category}
-                      className="h-full w-full"
-                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      rounded="none"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-[#F3EEFC] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
-                          {article.category}
-                        </span>
-                        <span className="font-mono text-[11px] text-[#5B5373]">
-                          {estimateReadTime(article.contentMarkdown)}
-                        </span>
-                      </div>
-                      <h2 className="mt-2.5 line-clamp-2 font-heading text-lg font-extrabold leading-snug text-[#190D33] transition-colors group-hover:text-[#5B2FA3]">
-                        {article.title}
-                      </h2>
-                      {article.excerpt && (
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#5B5373]">
-                          {article.excerpt}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#EFEAF9] pt-3 text-xs text-[#5B5373]">
-                      <span className="truncate font-medium">
-                        {article.authorName}
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px]">
-                        {formatDateShort(article.publishedAt)}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                  imageUrl={article.coverImageUrl}
+                  imageAlt={article.title}
+                  fallbackText={article.category}
+                  eyebrow={article.category}
+                  meta={`${estimateReadTime(article.contentMarkdown)} · ${formatDateShort(article.publishedAt)}`}
+                  title={article.title}
+                  description={article.excerpt}
+                  ctaLabel={`By ${article.authorName}`}
+                  aspectClass="aspect-video"
+                />
               ))}
             </div>
           )}

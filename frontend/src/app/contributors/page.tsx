@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ArrowRight, Award } from 'lucide-react'
 import { cachedContributorsList } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
-import { EmptyState } from '@/components/ui/EmptyState'
 
 export const revalidate = 60
 
@@ -19,75 +19,132 @@ export default async function ContributorsPage() {
   return (
     <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/EsportsTalks Admin Studio Dusk.png" />
+
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Contributors' }]} />
       </div>
 
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl font-extrabold text-white sm:text-4xl">
-            Contributors
-          </h1>
-          <p className="mt-1.5 text-sm text-white/80">
-            Editors, data researchers, and writers verified on EsportsTalks.
-          </p>
+      {/* HERO */}
+      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
+              Community Editors
+            </p>
+            <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Contributors
+            </h1>
+            <p className="mt-1 text-sm text-white/75">
+              Editors, data researchers, and writers verified on EsportsTalks.
+            </p>
+          </div>
+          <Link
+            href="/contribute"
+            className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl bg-[#5B2FA3] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6E3BC2]"
+          >
+            Become a contributor
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
-        <Link
-          href="/contribute"
-          className="inline-flex min-h-[44px] items-center rounded-xl bg-[#5B2FA3] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3B1D6E]"
-        >
-          Become a contributor
-        </Link>
       </header>
 
       {contributors.length === 0 ? (
-        <EmptyState
-          title="No contributors listed yet"
-          description="Want to help build EsportsTalks?"
-          actionLabel="Become a contributor"
-          actionHref="/contribute"
-        />
-      ) : (
-        <div className="et-card overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
-              <tr>
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Contributor</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3 text-right">Credits</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E4DCF4]">
-              {contributors.map((c, idx) => (
-                <tr key={c.id} className="hover:bg-[#F6F3FC]/60">
-                  <td className="px-4 py-3 font-bold tabular-nums text-[#5F5875]">
-                    {idx + 1}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/contributors/${encodeURIComponent(c.handle)}`}
-                      className="flex items-center gap-3 font-bold text-[#2A1556] hover:text-[#5B2FA3]"
-                    >
-                      <Media
-                        src={null}
-                        alt={c.displayName}
-                        fallbackText={c.displayName}
-                        className="h-9 w-9 shrink-0"
-                        rounded="full"
-                      />
-                      <span>@{c.handle}</span>
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-[#5F5875]">{c.roleLabel}</td>
-                  <td className="px-4 py-3 text-right font-bold tabular-nums text-[#5B2FA3]">
-                    {c.totalEdits}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+          <Award className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
+          <h2 className="mt-3 font-heading text-lg font-bold text-white">
+            No contributors listed yet
+          </h2>
+          <p className="mt-1 text-sm text-white/65">
+            Want to help build EsportsTalks?
+          </p>
+          <Link
+            href="/contribute"
+            className="mt-5 inline-flex items-center rounded-xl bg-[#5B2FA3] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#6E3BC2]"
+          >
+            Become a contributor
+          </Link>
         </div>
+      ) : (
+        <>
+          {/* Mobile Cards */}
+          <div className="space-y-3 sm:hidden">
+            {contributors.map((c, idx) => (
+              <Link
+                key={c.id}
+                href={`/contributors/${encodeURIComponent(c.handle)}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#0B0814]/70 p-4 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="w-6 shrink-0 font-mono text-xs font-bold tabular-nums text-white/50">
+                    #{idx + 1}
+                  </span>
+                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                    <Media
+                      src={null}
+                      alt={c.displayName}
+                      fallbackText={c.displayName}
+                      className="h-full w-full"
+                      rounded="none"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-heading text-sm font-bold text-white">
+                      @{c.handle}
+                    </p>
+                    <p className="truncate text-xs text-white/60">{c.roleLabel}</p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-lg border border-[#8E5CF6]/40 bg-[#5B2FA3]/25 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#C4A8FF]">
+                  {c.totalEdits}
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/70 text-white backdrop-blur-xl sm:block">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
+                <tr>
+                  <th className="px-5 py-3.5">#</th>
+                  <th className="px-5 py-3.5">Contributor</th>
+                  <th className="px-5 py-3.5">Role</th>
+                  <th className="px-5 py-3.5 text-right">Credits</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {contributors.map((c, idx) => (
+                  <tr key={c.id} className="transition hover:bg-white/[0.04]">
+                    <td className="px-5 py-3.5 font-mono font-bold tabular-nums text-white/55">
+                      {idx + 1}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <Link
+                        href={`/contributors/${encodeURIComponent(c.handle)}`}
+                        className="flex items-center gap-3 font-heading font-bold text-white hover:text-[#C4A8FF]"
+                      >
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                          <Media
+                            src={null}
+                            alt={c.displayName}
+                            fallbackText={c.displayName}
+                            className="h-full w-full"
+                            rounded="none"
+                          />
+                        </div>
+                        <span>@{c.handle}</span>
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3.5 text-white/70">{c.roleLabel}</td>
+                    <td className="px-5 py-3.5 text-right font-mono font-bold tabular-nums text-[#C4A8FF]">
+                      {c.totalEdits}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )
