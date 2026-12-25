@@ -1243,18 +1243,88 @@ export function OrgDetailManager({
                 placeholder="Aliases (comma separated)"
                 className="md:col-span-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
               />
-              <input
-                value={orgFoundersText}
-                onChange={(e) => setOrgFoundersText(e.target.value)}
-                placeholder="Founders (comma separated, e.g. MortaL, Thug)"
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
-              <input
-                value={orgCeo}
-                onChange={(e) => setOrgCeo(e.target.value)}
-                placeholder="CEO / Management (e.g. Sidharth Joshi)"
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
+              <div className="space-y-1.5">
+                <input
+                  value={orgFoundersText}
+                  onChange={(e) => setOrgFoundersText(e.target.value)}
+                  placeholder="Founders / Co-Founders (comma separated, e.g. Kronten Gaming)"
+                  className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                />
+                <SearchableSelect
+                  value=""
+                  onChange={(val) => {
+                    if (!val) return
+                    const existing = orgFoundersText
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                    if (!existing.some((x) => x.toLowerCase() === val.toLowerCase())) {
+                      setOrgFoundersText([...existing, val].join(', '))
+                    }
+                  }}
+                  ariaLabel="Link creator or player as founder"
+                  searchPlaceholder="Link creator or pro as Founder/Co-Founder..."
+                  className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-[11px] text-[#C4B5FD]"
+                  options={[
+                    { value: '', label: '+ Link Creator / Player as Founder or Co-Founder' },
+                    ...creatorsList.map((c) => ({
+                      value: c.name,
+                      label: `${c.name} (${c.category})`,
+                    })),
+                    ...org.players.map((p) => ({
+                      value: p.ign,
+                      label: `${p.ign} (${p.gameName} Pro)`,
+                    })),
+                    ...allCreatorsList
+                      .filter((c) => !creatorsList.some((lc) => lc.id === c.id))
+                      .map((c) => ({
+                        value: c.name,
+                        label: `${c.name} (${c.category})`,
+                      })),
+                  ]}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <input
+                  value={orgCeo}
+                  onChange={(e) => setOrgCeo(e.target.value)}
+                  placeholder="CEO / Management (comma separated, e.g. Sidharth Joshi)"
+                  className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+                />
+                <SearchableSelect
+                  value=""
+                  onChange={(val) => {
+                    if (!val) return
+                    const existing = orgCeo
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                    if (!existing.some((x) => x.toLowerCase() === val.toLowerCase())) {
+                      setOrgCeo([...existing, val].join(', '))
+                    }
+                  }}
+                  ariaLabel="Link creator or player as CEO"
+                  searchPlaceholder="Link creator or pro as CEO / Management..."
+                  className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-[11px] text-[#C4B5FD]"
+                  options={[
+                    { value: '', label: '+ Link Creator / Player as CEO' },
+                    ...creatorsList.map((c) => ({
+                      value: c.name,
+                      label: `${c.name} (${c.category})`,
+                    })),
+                    ...org.players.map((p) => ({
+                      value: p.ign,
+                      label: `${p.ign} (${p.gameName} Pro)`,
+                    })),
+                    ...allCreatorsList
+                      .filter((c) => !creatorsList.some((lc) => lc.id === c.id))
+                      .map((c) => ({
+                        value: c.name,
+                        label: `${c.name} (${c.category})`,
+                      })),
+                  ]}
+                />
+              </div>
               <input
                 value={orgHeadquarters}
                 onChange={(e) => setOrgHeadquarters(e.target.value)}

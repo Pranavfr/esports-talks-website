@@ -831,6 +831,69 @@ export async function getPublicCreatorsList(orgSlug?: string) {
   return orgSlug ? mapped.filter((c) => c.orgSlug === orgSlug) : mapped
 }
 
+function findLeadershipRolesForNames(
+  orgRows: {
+    id: string
+    name: string
+    slug: string
+    shortCode: string
+    founders: string[]
+    ceo: string | null
+  }[],
+  candidateNames: (string | null | undefined)[]
+): {
+  orgId: string
+  orgName: string
+  orgSlug: string
+  orgShortCode: string
+  role: 'Founder' | 'Co-Founder' | 'CEO'
+}[] {
+  const cleanNames = candidateNames
+    .map((n) => (n ?? '').trim().toLowerCase())
+    .filter(Boolean)
+  if (cleanNames.length === 0) return []
+
+  const results: {
+    orgId: string
+    orgName: string
+    orgSlug: string
+    orgShortCode: string
+    role: 'Founder' | 'Co-Founder' | 'CEO'
+  }[] = []
+
+  for (const o of orgRows) {
+    const founders = Array.isArray(o.founders) ? o.founders : []
+    const isFounder = founders.some((f) =>
+      cleanNames.includes(f.trim().toLowerCase())
+    )
+    if (isFounder) {
+      results.push({
+        orgId: o.id,
+        orgName: o.name,
+        orgSlug: o.slug,
+        orgShortCode: o.shortCode,
+        role: founders.length > 1 ? 'Co-Founder' : 'Founder',
+      })
+    }
+
+    const ceos = (o.ceo ?? '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+    if (ceos.some((c) => cleanNames.includes(c))) {
+      results.push({
+        orgId: o.id,
+        orgName: o.name,
+        orgSlug: o.slug,
+        orgShortCode: o.shortCode,
+        role: 'CEO',
+      })
+    }
+  }
+
+  return results
+}
+
 export async function getPublicCreatorBySlug(slug: string) {
   if (!isDatabaseConfigured()) return null
   const db = getDb()
@@ -925,6 +988,25 @@ export async function getPublicCreatorBySlug(slug: string) {
     .filter((c) => c.id !== creator.id)
     .slice(0, 6)
 
+  const allActiveOrgs = await db
+    .select({
+      id: orgs.id,
+      name: orgs.name,
+      slug: orgs.slug,
+      shortCode: orgs.shortCode,
+      founders: orgs.founders,
+      ceo: orgs.ceo,
+    })
+    .from(orgs)
+    .where(isNull(orgs.archivedAt))
+
+  const leadershipRoles = findLeadershipRolesForNames(allActiveOrgs, [
+    creator.name,
+    creator.realName,
+    rawLinkedPlayer?.ign,
+    rawLinkedPlayer?.realName,
+  ])
+
   return {
     ...creator,
     realName: creator.realName ?? rawLinkedPlayer?.realName ?? null,
@@ -967,6 +1049,7 @@ export async function getPublicCreatorBySlug(slug: string) {
         teamName: linkedPlayerTeam?.name ?? null,
       }
       : null,
+    leadershipRoles,
     otherOrgCreators,
   }
 }
@@ -1079,6 +1162,13 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
         )[0] ?? null
       : null)
 
+  const leadershipRoles = findLeadershipRolesForNames(orgRows, [
+    player.ign,
+    player.realName,
+    linkedCreator?.name,
+    linkedCreator?.realName,
+  ])
+
   return {
     id: player.id,
     gameId: player.gameId,
@@ -1118,6 +1208,7 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
       : null,
     activeTenures,
     tenures: mappedTenures,
+    leadershipRoles,
     linkedCreator: linkedCreator
       ? {
         id: linkedCreator.id,
