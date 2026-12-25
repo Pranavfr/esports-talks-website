@@ -57,7 +57,7 @@ export default async function RootLayout({
       lang="en"
       className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="flex min-h-screen flex-col bg-[#F6F3FC] text-[#1E1633]">
+      <body className="flex min-h-screen flex-col bg-[#0B0814] text-white">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#2A1556] focus:shadow"

@@ -18,13 +18,13 @@
 :root {
   --et-purple: #5B2FA3;
   --et-purple-deep: #3B1D6E;
-  --et-heading: #190D33;
-  --et-bg: #F5F2FB;
-  --et-card: #FFFFFF;
-  --et-border: #E2DAF2;
-  --et-text: #1A122E;
-  --et-muted: #5B5373;
-  --game-accent: #5B2FA3;
+  --et-heading: #FFFFFF;
+  --et-bg: #0B0814;
+  --et-card: #120926;
+  --et-border: rgba(255, 255, 255, 0.14);
+  --et-text: #F4F1FA;
+  --et-muted: #A79EC2;
+  --game-accent: #8E5CF6;
 }
 
 @layer base {

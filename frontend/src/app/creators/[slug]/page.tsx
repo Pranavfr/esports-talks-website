@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Gamepad2,
   Sparkles,
+  Trophy,
   UserCheck,
 } from 'lucide-react'
 import { cachedCreatorBySlug } from '@/lib/cache'
@@ -15,6 +16,7 @@ import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort } from '@/lib/format'
+import { playerProfileHref } from '@/lib/player-profile'
 
 export const revalidate = 60
 
@@ -109,16 +111,33 @@ export default async function CreatorDetailPage({
               {[creator.realName, creator.nationality].filter(Boolean).join(' · ')}
             </p>
 
-            {creator.org && (
+            {(creator.org || creator.linkedPlayer) && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <Link
-                  href={`/orgs/${creator.org.slug}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/25 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C4A8FF] hover:bg-[#5B2FA3]/45"
-                >
-                  <Building2 className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
-                  <span>{creator.org.name}</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
-                </Link>
+                {creator.org && (
+                  <Link
+                    href={`/orgs/${creator.org.slug}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/25 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C4A8FF] hover:bg-[#5B2FA3]/45"
+                  >
+                    <Building2 className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
+                    <span>{creator.org.name}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                  </Link>
+                )}
+                {creator.linkedPlayer && (
+                  <Link
+                    href={playerProfileHref(
+                      creator.linkedPlayer.gameSlug,
+                      creator.linkedPlayer.slug
+                    )}
+                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:border-emerald-300 hover:bg-emerald-500/25 hover:text-white"
+                  >
+                    <Trophy className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                    <span>
+                      Pro Player · {creator.linkedPlayer.gameName} ({creator.linkedPlayer.role})
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             )}
           </div>

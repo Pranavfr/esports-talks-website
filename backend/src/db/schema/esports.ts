@@ -283,6 +283,9 @@ export const orgCreators = pgTable('org_creators', {
   primaryGameId: uuid('primary_game_id').references(() => games.id, {
     onDelete: 'set null',
   }),
+  linkedPlayerId: uuid('linked_player_id').references(() => players.id, {
+    onDelete: 'set null',
+  }),
   slug: text('slug').notNull(),
   name: text('name').notNull(),
   realName: text('real_name'),

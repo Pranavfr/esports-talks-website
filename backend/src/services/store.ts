@@ -851,7 +851,7 @@ export async function getPublicCreatorBySlug(slug: string) {
 
   if (!creator) return null
 
-  const [orgRows, gameRows, siblingRows] = await Promise.all([
+  const [orgRows, gameRows, siblingRows, linkedPlayerRows] = await Promise.all([
     creator.orgId
       ? db
         .select()
@@ -878,16 +878,62 @@ export async function getPublicCreatorBySlug(slug: string) {
         )
         .orderBy(asc(orgCreators.name))
       : Promise.resolve([]),
+    creator.linkedPlayerId
+      ? db
+        .select()
+        .from(players)
+        .where(and(eq(players.id, creator.linkedPlayerId), isNull(players.archivedAt)))
+        .limit(1)
+      : creator.orgId
+        ? db
+          .select()
+          .from(players)
+          .where(
+            and(
+              eq(players.currentOrgId, creator.orgId),
+              ilike(players.ign, creator.name),
+              isNull(players.archivedAt)
+            )
+          )
+          .limit(1)
+        : Promise.resolve([]),
   ])
 
   const org = orgRows[0] ?? null
   const game = gameRows[0] ?? null
+  const rawLinkedPlayer = linkedPlayerRows[0] ?? null
+  const linkedPlayerGame = rawLinkedPlayer
+    ? (
+        await db
+          .select()
+          .from(games)
+          .where(eq(games.id, rawLinkedPlayer.gameId))
+          .limit(1)
+      )[0] ?? null
+    : null
+  const linkedPlayerTeam = rawLinkedPlayer?.currentTeamId
+    ? (
+        await db
+          .select()
+          .from(teams)
+          .where(eq(teams.id, rawLinkedPlayer.currentTeamId))
+          .limit(1)
+      )[0] ?? null
+    : null
+
   const otherOrgCreators = siblingRows
     .filter((c) => c.id !== creator.id)
     .slice(0, 6)
 
   return {
     ...creator,
+    realName: creator.realName ?? rawLinkedPlayer?.realName ?? null,
+    photoUrl: creator.photoUrl ?? rawLinkedPlayer?.photoUrl ?? null,
+    bio: creator.bio ?? rawLinkedPlayer?.bio ?? null,
+    socials:
+      creator.socials && Object.values(creator.socials).some(Boolean)
+        ? creator.socials
+        : (rawLinkedPlayer?.socials ?? {}),
     org: org
       ? {
         id: org.id,
@@ -908,6 +954,17 @@ export async function getPublicCreatorBySlug(slug: string) {
         slug: game.slug,
         logoUrl: game.logoUrl,
         accentColor: game.accentColor,
+      }
+      : null,
+    linkedPlayer: rawLinkedPlayer
+      ? {
+        id: rawLinkedPlayer.id,
+        slug: rawLinkedPlayer.slug,
+        ign: rawLinkedPlayer.ign,
+        role: rawLinkedPlayer.role,
+        gameSlug: linkedPlayerGame?.slug ?? 'bgmi',
+        gameName: linkedPlayerGame?.shortName ?? 'BGMI',
+        teamName: linkedPlayerTeam?.name ?? null,
       }
       : null,
     otherOrgCreators,
@@ -998,6 +1055,30 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     .filter((tn) => tn.isCurrent && !tn.leftAt)
     .sort((a, b) => (a.rosterStatus === 'active' ? -1 : b.rosterStatus === 'active' ? 1 : 0))
 
+  const [linkedCreatorById] = await db
+    .select()
+    .from(orgCreators)
+    .where(and(eq(orgCreators.linkedPlayerId, player.id), isNull(orgCreators.archivedAt)))
+    .limit(1)
+
+  const linkedCreator =
+    linkedCreatorById ??
+    (player.currentOrgId
+      ? (
+          await db
+            .select()
+            .from(orgCreators)
+            .where(
+              and(
+                eq(orgCreators.orgId, player.currentOrgId),
+                ilike(orgCreators.name, player.ign),
+                isNull(orgCreators.archivedAt)
+              )
+            )
+            .limit(1)
+        )[0] ?? null
+      : null)
+
   return {
     id: player.id,
     gameId: player.gameId,
@@ -1037,6 +1118,14 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
       : null,
     activeTenures,
     tenures: mappedTenures,
+    linkedCreator: linkedCreator
+      ? {
+        id: linkedCreator.id,
+        slug: linkedCreator.slug,
+        name: linkedCreator.name,
+        category: linkedCreator.category,
+      }
+      : null,
     tournamentStats: statRows.map((s) => {
       const tr = tourneyMap.get(s.tournamentId)
       return {

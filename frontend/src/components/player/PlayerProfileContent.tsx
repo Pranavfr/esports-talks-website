@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ExternalLink, Shield, Trophy, Crosshair } from 'lucide-react'
+import { ExternalLink, Shield, Sparkles, Trophy, Crosshair } from 'lucide-react'
 import {
   cachedPlayerProfile,
   cachedEntityCredits,
@@ -207,6 +207,17 @@ export default async function PlayerProfileContent({
                   <span className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-xs text-white/70">
                     Free Agent
                   </span>
+                )}
+
+                {player.linkedCreator && (
+                  <Link
+                    href={`/creators/${player.linkedCreator.slug}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    <span>{player.linkedCreator.category} Profile</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </Link>
                 )}
               </div>
 
