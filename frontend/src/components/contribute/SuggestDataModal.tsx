@@ -210,8 +210,8 @@ export function SuggestDataButton({
         }}
         className={
           variant === 'compact'
-            ? 'inline-flex items-center gap-1.5 rounded-xl border border-[#DDD2F7] bg-[#FAF8FE] px-3 py-1.5 text-xs font-bold text-[#5B2FA3] transition hover:border-[#5B2FA3] hover:bg-[#5B2FA3] hover:text-white'
-            : 'inline-flex items-center gap-2 rounded-xl border border-[#DDD2F7] bg-white px-4 py-2 text-xs font-bold text-[#2A1556] shadow-xs transition hover:border-[#5B2FA3] hover:text-[#5B2FA3]'
+            ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-[#C4A8FF] transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3] hover:text-white'
+            : 'inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/30'
         }
       >
         {effectiveAction === 'create' ? (
@@ -229,15 +229,15 @@ export function SuggestDataButton({
             role="dialog"
             aria-modal="true"
             aria-label={label}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           >
-          <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E2DAF2] bg-white p-6 text-[#190D33] shadow-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-[#EFEAF9] pb-4">
+          <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0B0814]/95 p-6 text-white shadow-2xl backdrop-blur-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div>
-                <span className="font-mono text-[10px] font-bold tracking-widest text-[#5B2FA3] uppercase">
+                <span className="font-mono text-[10px] font-bold tracking-widest text-[#C4A8FF] uppercase">
                   Community Data Submission
                 </span>
-                <h2 className="mt-0.5 font-heading text-xl font-extrabold text-[#190D33]">
+                <h2 className="mt-0.5 font-heading text-xl font-extrabold text-white">
                   {effectiveAction === 'create'
                     ? `Submit Missing ${entityType}`
                     : locked
@@ -249,7 +249,7 @@ export function SuggestDataButton({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-[#5B5373] hover:bg-[#F5F2FB] hover:text-[#190D33]"
+                className="rounded-xl p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -257,15 +257,15 @@ export function SuggestDataButton({
 
             {trackingCode ? (
               <div className="space-y-4 py-6 text-center">
-                <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+                <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
                 <div>
-                  <h3 className="font-heading text-xl font-extrabold text-[#190D33]">
+                  <h3 className="font-heading text-xl font-extrabold text-white">
                     Submission Received!
                   </h3>
-                  <p className="mt-1 text-sm text-[#5B5373]">
+                  <p className="mt-1 text-sm text-white/70">
                     Your edit is in the CMS Review Queue. Save your tracking code:
                   </p>
-                  <p className="mx-auto mt-3 inline-block rounded-xl border border-[#DDD2F7] bg-[#FAF8FE] px-5 py-2.5 font-mono text-lg font-extrabold text-[#5B2FA3]">
+                  <p className="mx-auto mt-3 inline-block rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-5 py-2.5 font-mono text-lg font-extrabold text-[#C4A8FF]">
                     {trackingCode}
                   </p>
                 </div>
@@ -273,7 +273,7 @@ export function SuggestDataButton({
                   <Link
                     href={`/submit?code=${encodeURIComponent(trackingCode)}`}
                     onClick={() => setOpen(false)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white hover:bg-[#3B1D6E]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white hover:bg-[#6E3BC2]"
                   >
                     Track Status
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -281,7 +281,7 @@ export function SuggestDataButton({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-xl border border-[#E2DAF2] px-4 py-2 text-xs font-bold text-[#190D33] hover:bg-[#F5F2FB]"
+                    className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-bold text-white hover:bg-white/10"
                   >
                     Done
                   </button>
@@ -291,7 +291,7 @@ export function SuggestDataButton({
               <form onSubmit={onSubmit} className="mt-4 space-y-4">
                 {effectiveAction === 'create' && (
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#2A1556]">
+                    <label className="mb-1 block text-xs font-bold text-white/80">
                       Name / IGN *
                     </label>
                     <input
@@ -300,12 +300,12 @@ export function SuggestDataButton({
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
                       placeholder={`Enter ${entityType} name`}
-                      className="w-full rounded-xl border border-[#D8CEF0] px-3.5 py-2 text-sm focus:border-[#5B2FA3] focus:outline-none"
+                      className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                     />
                     {duplicates.length > 0 && (
-                      <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                      <div className="mt-2 rounded-xl border border-amber-400/35 bg-amber-500/15 p-3 text-xs text-amber-200">
                         <p className="flex items-center gap-1.5 font-bold">
-                          <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                          <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
                           Possible existing matches found:
                         </p>
                         <ul className="mt-1 space-y-1">
@@ -324,7 +324,7 @@ export function SuggestDataButton({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {fields.map((f) => (
                     <div key={f.key}>
-                      <label className="mb-1 block text-xs font-bold text-[#2A1556]">
+                      <label className="mb-1 block text-xs font-bold text-white/80">
                         {f.label}
                       </label>
                       <input
@@ -334,14 +334,14 @@ export function SuggestDataButton({
                           setValues((prev) => ({ ...prev, [f.key]: e.target.value }))
                         }
                         placeholder={f.placeholder}
-                        className="w-full rounded-xl border border-[#D8CEF0] px-3 py-2 text-sm focus:border-[#5B2FA3] focus:outline-none"
+                        className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                       />
                     </div>
                   ))}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#2A1556]">
+                  <label className="mb-1 block text-xs font-bold text-white/80">
                     Official Proof URL (https://) *
                   </label>
                   <input
@@ -350,16 +350,16 @@ export function SuggestDataButton({
                     value={proofUrl}
                     onChange={(e) => setProofUrl(e.target.value)}
                     placeholder="https://youtube.com/... or https://instagram.com/..."
-                    className="w-full rounded-xl border border-[#D8CEF0] px-3.5 py-2 text-sm focus:border-[#5B2FA3] focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                   />
-                  <p className="mt-1 text-[11px] text-[#5B5373]">
+                  <p className="mt-1 text-[11px] text-white/55">
                     Required to prevent spam. Link an official post, Liquipedia page, or stream.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#2A1556]">
+                    <label className="mb-1 block text-xs font-bold text-white/80">
                       Your Handle / Name (for credit) *
                     </label>
                     <input
@@ -368,11 +368,11 @@ export function SuggestDataButton({
                       value={handle}
                       onChange={(e) => setHandle(e.target.value)}
                       placeholder="@yourhandle"
-                      className="w-full rounded-xl border border-[#D8CEF0] px-3.5 py-2 text-sm focus:border-[#5B2FA3] focus:outline-none"
+                      className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#2A1556]">
+                    <label className="mb-1 block text-xs font-bold text-white/80">
                       WhatsApp or Email (optional, private)
                     </label>
                     <input
@@ -380,13 +380,13 @@ export function SuggestDataButton({
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
                       placeholder="For CMS editor invite"
-                      className="w-full rounded-xl border border-[#D8CEF0] px-3.5 py-2 text-sm focus:border-[#5B2FA3] focus:outline-none"
+                      className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#2A1556]">
+                  <label className="mb-1 block text-xs font-bold text-white/80">
                     Notes / Context (optional)
                   </label>
                   <textarea
@@ -394,7 +394,7 @@ export function SuggestDataButton({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Anything reviewers should know..."
-                    className="w-full rounded-xl border border-[#D8CEF0] px-3.5 py-2 text-sm focus:border-[#5B2FA3] focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                   />
                 </div>
 
@@ -410,23 +410,23 @@ export function SuggestDataButton({
                 />
 
                 {error && (
-                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                  <p className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200">
                     {error}
                   </p>
                 )}
 
-                <div className="flex items-center justify-end gap-2.5 border-t border-[#EFEAF9] pt-4">
+                <div className="flex items-center justify-end gap-2.5 border-t border-white/10 pt-4">
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-xl border border-[#E2DAF2] px-4 py-2 text-xs font-bold text-[#5B5373] hover:bg-[#F5F2FB]"
+                    className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-bold text-white/75 hover:bg-white/10 hover:text-white"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-xl bg-[#5B2FA3] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#3B1D6E] disabled:opacity-60"
+                    className="rounded-xl bg-[#5B2FA3] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#6E3BC2] disabled:opacity-60"
                   >
                     {submitting ? 'Submitting...' : 'Submit for Review'}
                   </button>

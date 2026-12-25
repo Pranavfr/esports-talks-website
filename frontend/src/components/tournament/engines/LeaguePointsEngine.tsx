@@ -72,31 +72,41 @@ export function LeaguePointsEngine({
           actionHref={`/${gameSlug}/tournaments`}
         />
       ) : (
-        <div className="et-card overflow-x-auto">
+        <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+            <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
               <tr>
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Team</th>
-                <th className="px-4 py-3 text-right">P</th>
-                <th className="px-4 py-3 text-right">W</th>
-                <th className="px-4 py-3 text-right">D</th>
-                <th className="px-4 py-3 text-right">L</th>
-                <th className="px-4 py-3 text-right">Points</th>
+                <th className="px-4 py-3.5">#</th>
+                <th className="px-4 py-3.5">Team</th>
+                <th className="px-4 py-3.5 text-right">P</th>
+                <th className="px-4 py-3.5 text-right">W</th>
+                <th className="px-4 py-3.5 text-right">D</th>
+                <th className="px-4 py-3.5 text-right">L</th>
+                <th className="px-4 py-3.5 text-right">Points</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DCF4]">
+            <tbody className="divide-y divide-white/10">
               {rows.map((r, idx) => (
-                <tr key={r.team}>
-                  <td className="px-4 py-3 font-bold tabular-nums text-[#5F5875]">
+                <tr key={r.team} className="transition hover:bg-white/[0.04]">
+                  <td className="px-4 py-3 font-mono font-bold tabular-nums text-white/55">
                     {idx + 1}
                   </td>
-                  <td className="px-4 py-3 font-bold text-[#2A1556]">{r.team}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.p}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.w}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.d}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.l}</td>
-                  <td className="px-4 py-3 text-right font-extrabold tabular-nums text-[#5B2FA3]">
+                  <td className="px-4 py-3 font-heading font-bold text-white">
+                    {r.team}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-white/75">
+                    {r.p}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-emerald-300">
+                    {r.w}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-white/65">
+                    {r.d}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-rose-300">
+                    {r.l}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono font-extrabold tabular-nums text-[#C4A8FF]">
                     {r.pts}
                   </td>
                 </tr>
