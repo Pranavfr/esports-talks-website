@@ -172,8 +172,8 @@ export default async function TournamentProfileContent({
                   href={tournamentProfileHref(gameSlug, tournament.slug, st.name)}
                   className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition ${
                     isSelected
-                      ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
-                      : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
+                      : 'border-white/15 bg-[#0B0814]/70 text-white/80 hover:border-[#8E5CF6]/60 hover:text-white'
                   }`}
                 >
                   {st.name}
@@ -225,7 +225,9 @@ export default async function TournamentProfileContent({
 
             {tournament.galleryUrls.length > 0 && (
               <section aria-label="Tournament gallery" className="mt-8 space-y-3">
-                <h2 className="text-xl font-bold text-[#2A1556]">Gallery</h2>
+                <h2 className="font-heading text-xl font-bold text-white">
+                  Gallery
+                </h2>
                 <GalleryLightbox
                   images={tournament.galleryUrls}
                   title={tournament.name}
@@ -236,51 +238,53 @@ export default async function TournamentProfileContent({
 
           {/* Side column: Details Infobox + Participants grid */}
           <aside aria-label="Tournament details" className="space-y-6">
-            <div className="et-card overflow-hidden">
-              <div className="border-b border-[#E4DCF4] bg-[#F6F3FC] px-5 py-3">
-                <h2 className="text-sm font-bold text-[#2A1556]">Details</h2>
+            <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
+              <div className="border-b border-white/10 bg-white/[0.04] px-5 py-3">
+                <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
+                  Details
+                </h2>
               </div>
-              <dl className="divide-y divide-[#E4DCF4] px-5 text-sm">
-                <div className="flex justify-between gap-3 py-2.5">
-                  <dt className="text-[#5F5875]">Game</dt>
-                  <dd className="font-semibold text-[#2A1556]">
-                    <Link href={`/${gameSlug}`} className="text-[#5B2FA3] hover:underline">
+              <dl className="divide-y divide-white/10 px-5 text-sm">
+                <div className="flex justify-between gap-3 py-3">
+                  <dt className="text-white/60">Game</dt>
+                  <dd className="font-semibold text-white">
+                    <Link href={`/${gameSlug}`} className="text-[#C4A8FF] hover:text-white hover:underline">
                       {gameName}
                     </Link>
                   </dd>
                 </div>
-                <div className="flex justify-between gap-3 py-2.5">
-                  <dt className="text-[#5F5875]">Tier</dt>
-                  <dd className="font-semibold text-[#2A1556]">{tournament.tier}</dd>
+                <div className="flex justify-between gap-3 py-3">
+                  <dt className="text-white/60">Tier</dt>
+                  <dd className="font-semibold text-white">{tournament.tier}</dd>
                 </div>
                 {prize && (
-                  <div className="flex justify-between gap-3 py-2.5">
-                    <dt className="text-[#5F5875]">Prize pool</dt>
-                    <dd className="font-bold text-[#2A1556]">{prize}</dd>
+                  <div className="flex justify-between gap-3 py-3">
+                    <dt className="text-white/60">Prize pool</dt>
+                    <dd className="font-bold text-white">{prize}</dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-3 py-2.5">
-                  <dt className="text-[#5F5875]">Region</dt>
-                  <dd className="font-medium text-[#1E1633]">{tournament.region}</dd>
+                <div className="flex justify-between gap-3 py-3">
+                  <dt className="text-white/60">Region</dt>
+                  <dd className="font-medium text-white">{tournament.region}</dd>
                 </div>
-                <div className="flex justify-between gap-3 py-2.5">
-                  <dt className="text-[#5F5875]">Starts</dt>
-                  <dd className="font-medium text-[#1E1633]">
+                <div className="flex justify-between gap-3 py-3">
+                  <dt className="text-white/60">Starts</dt>
+                  <dd className="font-medium text-white">
                     {formatDateShort(tournament.startsAt) ?? 'TBA'}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-3 py-2.5">
-                  <dt className="text-[#5F5875]">Ends</dt>
-                  <dd className="font-medium text-[#1E1633]">
+                <div className="flex justify-between gap-3 py-3">
+                  <dt className="text-white/60">Ends</dt>
+                  <dd className="font-medium text-white">
                     {formatDateShort(tournament.endsAt) ?? 'TBA'}
                   </dd>
                 </div>
               </dl>
             </div>
 
-            <div className="et-card p-5">
+            <div className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#2A1556]">
+                <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
                   Participants ({tournament.participants.length})
                 </h2>
                 <SuggestDataButton
@@ -300,7 +304,7 @@ export default async function TournamentProfileContent({
                 />
               </div>
               {tournament.participants.length === 0 ? (
-                <p className="mt-2 text-xs text-[#5F5875]">
+                <p className="mt-2 text-xs text-white/60">
                   Teams will be listed once confirmed.
                 </p>
               ) : (
@@ -313,15 +317,18 @@ export default async function TournamentProfileContent({
                           ? teamProfileHref(gameSlug, p.teamSlug)
                           : `/${gameSlug}/teams`
                       }
-                      className="flex items-center gap-2 rounded-xl border border-[#E4DCF4] bg-[#F6F3FC]/60 p-2 text-xs font-semibold text-[#2A1556] transition hover:border-[#5B2FA3]"
+                      className="flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] p-2 text-xs font-semibold text-white transition hover:border-[#8E5CF6]/60 hover:bg-white/[0.08]"
                     >
-                      <Media
-                        src={p.teamLogoUrl}
-                        alt={p.teamName}
-                        fallbackText={p.teamTag || p.teamName}
-                        className="h-7 w-7 shrink-0"
-                        rounded="md"
-                      />
+                      <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
+                        <Media
+                          src={p.teamLogoUrl}
+                          alt={p.teamName}
+                          fallbackText={p.teamTag || p.teamName}
+                          className="h-full w-full"
+                          imgClassName="h-full w-full object-contain"
+                          rounded="none"
+                        />
+                      </div>
                       <span className="truncate">{p.teamName}</span>
                     </Link>
                   ))}

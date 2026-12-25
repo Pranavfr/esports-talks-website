@@ -123,16 +123,16 @@ export function CommandPalette() {
       role="dialog"
       aria-modal="true"
       aria-label="Search EsportsTalks"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-6 sm:px-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-3 pt-6 backdrop-blur-sm sm:px-4 sm:pt-20"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E4DCF4] bg-white shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/95 text-white shadow-2xl backdrop-blur-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyNavigation}
       >
-        <div className="flex items-center gap-3 border-b border-[#E4DCF4] px-4 py-3">
-          <Search className="h-5 w-5 shrink-0 text-[#5B2FA3]" aria-hidden="true" />
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
+          <Search className="h-5 w-5 shrink-0 text-[#C4A8FF]" aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
@@ -140,13 +140,13 @@ export function CommandPalette() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search a player, team, org, tournament, game or article…"
             aria-label="Search query"
-            className="h-10 w-full bg-transparent text-base text-[#1E1633] placeholder:text-[#5F5875] focus:outline-none"
+            className="h-10 w-full bg-transparent text-base text-white placeholder:text-white/45 focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close search"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#5F5875] hover:bg-[#F6F3FC] hover:text-[#1E1633]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -154,12 +154,12 @@ export function CommandPalette() {
 
         <div className="max-h-[60vh] overflow-y-auto p-3">
           {loading && results.length === 0 ? (
-            <p className="px-3 py-8 text-center text-sm text-[#5F5875]">
+            <p className="px-3 py-8 text-center text-sm text-white/60">
               Searching…
             </p>
           ) : flatList.length === 0 ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-sm text-[#5F5875]">
+              <p className="text-sm text-white/65">
                 {query.trim()
                   ? `No matches for "${query.trim()}".`
                   : 'Type to search across games, players, teams, orgs, tournaments, and news.'}
@@ -170,7 +170,7 @@ export function CommandPalette() {
                   onClick={() =>
                     navigateTo(`/submit?name=${encodeURIComponent(query.trim())}`)
                   }
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#3B1D6E]"
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#6E3BC2]"
                 >
                   <span>Missing from EsportsTalks? Submit &ldquo;{query.trim()}&rdquo;</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -181,7 +181,7 @@ export function CommandPalette() {
             <div className="space-y-4">
               {grouped.map(([group, items]) => (
                 <div key={group}>
-                  <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+                  <p className="px-3 pb-1.5 font-mono text-[11px] font-bold tracking-wider text-[#C4A8FF] uppercase">
                     {group}
                   </p>
                   <ul className="space-y-1">
@@ -195,24 +195,24 @@ export function CommandPalette() {
                             type="button"
                             onClick={() => navigateTo(hit.href)}
                             onMouseEnter={() => setActiveIndex(idx)}
-                            className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${
+                            className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left transition ${
                               isActive
-                                ? 'bg-[#F3EDFC] text-[#2A1556]'
-                                : 'text-[#1E1633] hover:bg-[#F6F3FC]'
+                                ? 'bg-[#5B2FA3]/35 text-white'
+                                : 'text-white/85 hover:bg-white/[0.06]'
                             }`}
                           >
                             <span className="min-w-0">
-                              <span className="block truncate text-sm font-semibold">
+                              <span className="block truncate font-heading text-sm font-semibold text-white">
                                 {hit.title}
                               </span>
                               {hit.subtitle && (
-                                <span className="block truncate text-xs text-[#5F5875]">
+                                <span className="block truncate text-xs text-white/55">
                                   {hit.subtitle}
                                 </span>
                               )}
                             </span>
                             <ArrowRight
-                              className="ml-3 h-4 w-4 shrink-0 text-[#5B2FA3]"
+                              className="ml-3 h-4 w-4 shrink-0 text-[#C4A8FF]"
                               aria-hidden="true"
                             />
                           </button>
@@ -226,9 +226,9 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E4DCF4] bg-[#F6F3FC] px-4 py-2 text-xs text-[#5F5875]">
+        <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-white/55">
           <span>↑↓ to navigate · Enter to open · Esc to close</span>
-          <kbd className="rounded border border-[#E4DCF4] bg-white px-1.5 py-0.5 font-mono text-[11px]">
+          <kbd className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-white/80">
             ⌘K
           </kbd>
         </div>

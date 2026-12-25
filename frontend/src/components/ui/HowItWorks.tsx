@@ -15,16 +15,15 @@ export function HowItWorks({
   return (
     <aside
       aria-label={title}
-      className={`rounded-2xl border border-[#F5D06B] bg-[#FFFBEB] p-4 text-sm text-[#5C3D00] ${className}`}
+      className={`rounded-2xl border border-amber-400/25 bg-[#0B0814]/70 p-4 text-sm text-white/80 backdrop-blur-xl ${className}`}
     >
       <div className="flex items-start gap-3">
-        <Lightbulb
-          className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309]"
-          aria-hidden="true"
-        />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/15 text-amber-300">
+          <Lightbulb className="h-4 w-4" aria-hidden="true" />
+        </div>
         <div>
-          <p className="font-semibold text-[#78350F]">{title}</p>
-          <div className="mt-1 leading-relaxed">{children}</div>
+          <p className="font-heading text-sm font-bold text-amber-200">{title}</p>
+          <div className="mt-1 leading-relaxed text-white/75">{children}</div>
         </div>
       </div>
     </aside>

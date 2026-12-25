@@ -1,7 +1,10 @@
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { MatchVersusCard } from './MatchVersusCard'
-import type { TournamentMatchItem, TournamentPlayerStatItem } from './BattleRoyaleEngine'
+import type {
+  TournamentMatchItem,
+  TournamentPlayerStatItem,
+} from './BattleRoyaleEngine'
 
 interface TeamMatchEngineProps {
   gameSlug: string
@@ -55,44 +58,47 @@ export function TeamMatchEngine({
       )}
 
       <section aria-label="Matches" className="space-y-3">
-        <h2 className="text-xl font-bold text-[#2A1556]">Matches</h2>
+        <h2 className="font-heading text-xl font-bold text-white">Matches</h2>
         <div className="space-y-3">
           {matches.map((m) => (
-            <details key={m.id} className="et-card overflow-hidden">
-              <summary className="flex min-h-[44px] cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-[#F6F3FC]/50">
-                <div className="flex items-center gap-3">
-                  <span className="font-bold text-[#2A1556]">
+            <details
+              key={m.id}
+              className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl"
+            >
+              <summary className="flex min-h-[44px] cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-white/[0.04]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-heading font-bold text-white">
                     {m.teamAName ?? 'TBD'}
                   </span>
-                  <span className="rounded-lg bg-[#F6F3FC] px-2.5 py-1 text-xs font-extrabold tabular-nums text-[#5B2FA3]">
+                  <span className="rounded-lg border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 px-2.5 py-1 font-mono text-xs font-extrabold tabular-nums text-[#C4A8FF]">
                     {m.teamAScore ?? 0} : {m.teamBScore ?? 0}
                   </span>
-                  <span className="font-bold text-[#2A1556]">
+                  <span className="font-heading font-bold text-white">
                     {m.teamBName ?? 'TBD'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   {m.stageName && (
-                    <span className="text-xs text-[#5F5875]">{m.stageName}</span>
+                    <span className="text-xs text-white/55">{m.stageName}</span>
                   )}
                   <StatusPill status={m.status} />
                 </div>
               </summary>
 
-              <div className="border-t border-[#E4DCF4] bg-[#F6F3FC]/50 px-5 py-3 text-sm">
+              <div className="border-t border-white/10 bg-white/[0.02] px-5 py-3 text-sm">
                 {m.seriesMaps.length > 0 ? (
-                  <ul className="space-y-1">
+                  <ul className="space-y-1.5">
                     {m.seriesMaps.map((sm, idx) => (
                       <li key={idx} className="flex justify-between">
-                        <span className="font-medium text-[#2A1556]">{sm.map}</span>
-                        <span className="tabular-nums font-bold">
+                        <span className="font-medium text-white/85">{sm.map}</span>
+                        <span className="font-mono font-bold tabular-nums text-[#C4A8FF]">
                           {sm.teamA} – {sm.teamB}
                         </span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-[#5F5875]">
+                  <p className="text-xs text-white/55">
                     Per-map player stats will appear once recorded.
                   </p>
                 )}
@@ -104,26 +110,34 @@ export function TeamMatchEngine({
 
       {playerStats.length > 0 && (
         <section aria-label="Player stats" className="space-y-3">
-          <h2 className="text-xl font-bold text-[#2A1556]">Top performers</h2>
-          <div className="et-card overflow-x-auto">
+          <h2 className="font-heading text-xl font-bold text-white">
+            Top Performers
+          </h2>
+          <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
                 <tr>
-                  <th className="px-4 py-3">Player</th>
-                  <th className="px-4 py-3 text-right">Elims</th>
-                  <th className="px-4 py-3 text-right">Assists</th>
-                  <th className="px-4 py-3 text-right">MVPs</th>
+                  <th className="px-4 py-3.5">Player</th>
+                  <th className="px-4 py-3.5 text-right">Elims</th>
+                  <th className="px-4 py-3.5 text-right">Assists</th>
+                  <th className="px-4 py-3.5 text-right">MVPs</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4DCF4]">
+              <tbody className="divide-y divide-white/10">
                 {playerStats.slice(0, 10).map((p) => (
-                  <tr key={p.playerId}>
-                    <td className="px-4 py-3 font-bold text-[#2A1556]">
+                  <tr key={p.playerId} className="transition hover:bg-white/[0.04]">
+                    <td className="px-4 py-3 font-heading font-bold text-white">
                       {p.playerIgn}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{p.elims}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{p.assists}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{p.mvps}</td>
+                    <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-[#C4A8FF]">
+                      {p.elims}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-white/75">
+                      {p.assists}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-amber-300">
+                      {p.mvps}
+                    </td>
                   </tr>
                 ))}
               </tbody>

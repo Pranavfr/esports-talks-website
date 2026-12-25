@@ -71,7 +71,7 @@ export function BattleRoyaleEngine({
 
       {/* Standings table */}
       <section aria-label="Overall standings" className="space-y-3">
-        <h2 className="text-xl font-bold text-[#2A1556]">Standings</h2>
+        <h2 className="font-heading text-xl font-bold text-white">Standings</h2>
         {standings.length === 0 ? (
           <EmptyState
             title="Standings not posted yet"
@@ -80,48 +80,51 @@ export function BattleRoyaleEngine({
             actionHref={`/${gameSlug}/tournaments`}
           />
         ) : (
-          <div className="et-card overflow-x-auto">
+          <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
                 <tr>
-                  <th className="px-4 py-3">#</th>
-                  <th className="px-4 py-3">Team</th>
-                  <th className="px-4 py-3 text-right">Matches</th>
-                  <th className="px-4 py-3 text-right">WWCD</th>
-                  <th className="px-4 py-3 text-right">Kills</th>
-                  <th className="px-4 py-3 text-right">Points</th>
+                  <th className="px-4 py-3.5">#</th>
+                  <th className="px-4 py-3.5">Team</th>
+                  <th className="px-4 py-3.5 text-right">Matches</th>
+                  <th className="px-4 py-3.5 text-right">WWCD</th>
+                  <th className="px-4 py-3.5 text-right">Kills</th>
+                  <th className="px-4 py-3.5 text-right">Points</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4DCF4]">
+              <tbody className="divide-y divide-white/10">
                 {standings.map((row) => (
-                  <tr key={row.teamId} className="hover:bg-[#F6F3FC]/60">
-                    <td className="px-4 py-3 font-bold tabular-nums text-[#5F5875]">
+                  <tr key={row.teamId} className="transition hover:bg-white/[0.04]">
+                    <td className="px-4 py-3 font-mono font-bold tabular-nums text-white/55">
                       {row.rank}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
-                        <Media
-                          src={row.teamLogoUrl}
-                          alt={row.teamName}
-                          fallbackText={row.teamTag || row.teamName}
-                          className="h-7 w-7 shrink-0"
-                          rounded="md"
-                        />
-                        <span className="font-bold text-[#2A1556]">
+                        <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
+                          <Media
+                            src={row.teamLogoUrl}
+                            alt={row.teamName}
+                            fallbackText={row.teamTag || row.teamName}
+                            className="h-full w-full"
+                            imgClassName="h-full w-full object-contain"
+                            rounded="none"
+                          />
+                        </div>
+                        <span className="font-heading font-bold text-white">
                           {row.teamName}
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums text-white/75">
                       {row.matchesPlayed}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums text-amber-300">
                       {row.wwcd}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums text-white/80">
                       {row.elimPoints}
                     </td>
-                    <td className="px-4 py-3 text-right font-extrabold tabular-nums text-[#5B2FA3]">
+                    <td className="px-4 py-3 text-right font-mono font-extrabold tabular-nums text-[#C4A8FF]">
                       {row.totalPoints}
                     </td>
                   </tr>
@@ -135,32 +138,35 @@ export function BattleRoyaleEngine({
       {/* Match / Lobby list */}
       {matches.length > 0 && (
         <section aria-label="Match lobbies" className="space-y-3">
-          <h2 className="text-xl font-bold text-[#2A1556]">Match lobbies</h2>
+          <h2 className="font-heading text-xl font-bold text-white">
+            Match Lobbies
+          </h2>
           <div className="space-y-3">
             {matches.map((m) => (
-              <details key={m.id} className="et-card overflow-hidden">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 hover:bg-[#F6F3FC]/50">
+              <details
+                key={m.id}
+                className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl"
+              >
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-white/[0.04]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#2A1556]">
+                    <span className="font-heading font-bold text-white">
                       {m.title || `Match ${m.matchNumber}`}
                     </span>
                     {m.mapName && (
-                      <span className="rounded-full bg-[#EDE6FA] px-2.5 py-0.5 text-xs font-semibold text-[#5B2FA3]">
+                      <span className="rounded-full border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C4A8FF]">
                         {m.mapName}
                       </span>
                     )}
                     {m.stageName && (
-                      <span className="text-xs text-[#5F5875]">
-                        {m.stageName}
-                      </span>
+                      <span className="text-xs text-white/55">{m.stageName}</span>
                     )}
                   </div>
                   <StatusPill status={m.status} />
                 </summary>
                 {m.brResults.length > 0 ? (
-                  <div className="overflow-x-auto border-t border-[#E4DCF4]">
+                  <div className="overflow-x-auto border-t border-white/10">
                     <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                      <thead className="bg-[#F6F3FC] text-xs font-bold uppercase text-[#5F5875]">
+                      <thead className="bg-white/[0.04] font-mono text-[11px] font-bold text-white/60 uppercase">
                         <tr>
                           <th className="px-4 py-2.5">Place</th>
                           <th className="px-4 py-2.5">Team</th>
@@ -169,22 +175,22 @@ export function BattleRoyaleEngine({
                           <th className="px-4 py-2.5 text-right">Total</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E4DCF4]">
+                      <tbody className="divide-y divide-white/10">
                         {m.brResults.map((r) => (
-                          <tr key={r.teamId}>
-                            <td className="px-4 py-2 font-bold tabular-nums">
+                          <tr key={r.teamId} className="hover:bg-white/[0.03]">
+                            <td className="px-4 py-2 font-mono font-bold tabular-nums text-white">
                               #{r.placement} {r.isWwcd ? '🏆' : ''}
                             </td>
-                            <td className="px-4 py-2 font-semibold text-[#2A1556]">
+                            <td className="px-4 py-2 font-semibold text-white/90">
                               {r.teamName}
                             </td>
-                            <td className="px-4 py-2 text-right tabular-nums">
+                            <td className="px-4 py-2 text-right tabular-nums text-white/70">
                               {r.placementPoints}
                             </td>
-                            <td className="px-4 py-2 text-right tabular-nums">
+                            <td className="px-4 py-2 text-right tabular-nums text-white/75">
                               {r.elims}
                             </td>
-                            <td className="px-4 py-2 text-right font-bold tabular-nums text-[#5B2FA3]">
+                            <td className="px-4 py-2 text-right font-mono font-bold tabular-nums text-[#C4A8FF]">
                               {r.totalPoints}
                             </td>
                           </tr>
@@ -193,7 +199,7 @@ export function BattleRoyaleEngine({
                     </table>
                   </div>
                 ) : (
-                  <p className="border-t border-[#E4DCF4] px-5 py-3 text-sm text-[#5F5875]">
+                  <p className="border-t border-white/10 px-5 py-3 text-sm text-white/55">
                     Lobby breakdown not recorded yet.
                   </p>
                 )}
@@ -206,57 +212,62 @@ export function BattleRoyaleEngine({
       {/* Top players */}
       {playerStats.length > 0 && (
         <section aria-label="Top players" className="space-y-3">
-          <h2 className="text-xl font-bold text-[#2A1556]">Top players</h2>
-          <div className="et-card overflow-x-auto">
+          <h2 className="font-heading text-xl font-bold text-white">
+            Top Players
+          </h2>
+          <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#5F5875]">
+              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
                 <tr>
-                  <th className="px-4 py-3">Player</th>
-                  <th className="px-4 py-3 text-right">Matches</th>
-                  <th className="px-4 py-3 text-right">Kills</th>
-                  <th className="px-4 py-3 text-right">MVPs</th>
+                  <th className="px-4 py-3.5">Player</th>
+                  <th className="px-4 py-3.5 text-right">Matches</th>
+                  <th className="px-4 py-3.5 text-right">Kills</th>
+                  <th className="px-4 py-3.5 text-right">MVPs</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4DCF4]">
+              <tbody className="divide-y divide-white/10">
                 {playerStats.slice(0, 10).map((p) => (
-                  <tr key={p.playerId} className="hover:bg-[#F6F3FC]/60">
+                  <tr key={p.playerId} className="transition hover:bg-white/[0.04]">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
-                        <Media
-                          src={p.playerPhotoUrl}
-                          alt={p.playerIgn}
-                          fallbackText={p.playerIgn}
-                          className="h-8 w-8 shrink-0"
-                          rounded="full"
-                        />
+                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                          <Media
+                            src={p.playerPhotoUrl}
+                            alt={p.playerIgn}
+                            fallbackText={p.playerIgn}
+                            className="h-full w-full"
+                            imgClassName="h-full w-full object-cover object-top"
+                            rounded="none"
+                          />
+                        </div>
                         <div>
                           {p.playerSlug ? (
                             <Link
                               href={playerProfileHref(gameSlug, p.playerSlug)}
-                              className="font-bold text-[#2A1556] hover:text-[#5B2FA3] hover:underline"
+                              className="font-heading font-bold text-white hover:text-[#C4A8FF] hover:underline"
                             >
                               {p.playerIgn}
                             </Link>
                           ) : (
-                            <span className="font-bold text-[#2A1556]">
+                            <span className="font-heading font-bold text-white">
                               {p.playerIgn}
                             </span>
                           )}
                           {p.teamTag && (
-                            <span className="ml-2 text-xs text-[#5F5875]">
+                            <span className="ml-2 font-mono text-xs text-white/55">
                               {p.teamTag}
                             </span>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums text-white/75">
                       {p.matchesPlayed}
                     </td>
-                    <td className="px-4 py-3 text-right font-bold tabular-nums text-[#5B2FA3]">
+                    <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-[#C4A8FF]">
                       {p.elims}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="px-4 py-3 text-right tabular-nums text-amber-300">
                       {p.mvps}
                     </td>
                   </tr>
