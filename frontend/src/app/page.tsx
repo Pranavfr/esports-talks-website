@@ -778,6 +778,10 @@ export default async function HomePage() {
             title="Players, Orgs & Gear"
             description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
             ctaLabel="Open Pro Index"
+            secondaryLinks={[
+              { label: 'Players', href: '/players' },
+              { label: 'Organisations', href: '/orgs' },
+            ]}
           />
           <CyberFeatureCard
             href={`/${defaultGameSlug}/codex`}
