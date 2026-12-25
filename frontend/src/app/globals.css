@@ -155,6 +155,75 @@
   animation: et-bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes et-splash-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes et-splash-wordmark {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.56em;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 0.9;
+    letter-spacing: 0.34em;
+    transform: translateY(0);
+  }
+}
+
+@keyframes et-splash-line {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes et-splash-bloom {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+
+.et-splash-logo {
+  animation: et-splash-logo 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.et-splash-wordmark {
+  animation: et-splash-wordmark 950ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+
+.et-splash-line {
+  transform-origin: center;
+  animation: et-splash-line 1100ms cubic-bezier(0.16, 1, 0.3, 1) 350ms both;
+}
+
+.et-splash-bloom {
+  animation: et-splash-bloom 2.4s ease-in-out infinite;
+}
+
+html[data-et-splash="done"] #et-splash-loader {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .et-animate-in,
   .et-pulse-ring,

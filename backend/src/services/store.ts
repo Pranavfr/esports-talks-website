@@ -394,7 +394,7 @@ export async function getPlayersList(gameSlug?: string): Promise<PlayerData[]> {
     : undefined
   if (gameSlug && !targetGame) return []
 
-  const [pRows, tRows] = await Promise.all([
+  const [pRows, tRows, orgRows, openTenureRows] = await Promise.all([
     db
       .select()
       .from(players)
@@ -412,19 +412,42 @@ export async function getPlayersList(gameSlug?: string): Promise<PlayerData[]> {
           ? and(isNull(teams.archivedAt), eq(teams.gameId, targetGame.id))
           : isNull(teams.archivedAt)
       ),
+    db.select().from(orgs).where(isNull(orgs.archivedAt)),
+    db
+      .select()
+      .from(rosterTenures)
+      .where(and(eq(rosterTenures.isCurrent, true), isNull(rosterTenures.leftAt))),
   ])
   if (pRows.length === 0) return []
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const teamMap = new Map(tRows.map((t) => [t.id, t]))
+  const orgMap = new Map(orgRows.map((o) => [o.id, o]))
+  const tenureByPlayer = new Map<string, (typeof openTenureRows)[number]>()
+  for (const tn of openTenureRows) {
+    const existing = tenureByPlayer.get(tn.playerId)
+    if (!existing || tn.rosterStatus === 'active') {
+      tenureByPlayer.set(tn.playerId, tn)
+    }
+  }
+
   return pRows.map((p) => {
     const team = p.currentTeamId ? teamMap.get(p.currentTeamId) : undefined
+    const openTenure = tenureByPlayer.get(p.id)
+    const org =
+      (p.currentOrgId ? orgMap.get(p.currentOrgId) : undefined) ??
+      (team?.orgId ? orgMap.get(team.orgId) : undefined) ??
+      (openTenure?.orgId ? orgMap.get(openTenure.orgId) : undefined)
+
     return {
       id: p.id,
       gameId: p.gameId,
       gameSlug: gameMap.get(p.gameId) ?? 'bgmi',
       currentTeamId: p.currentTeamId,
-      teamName: team?.name ?? null,
-      teamTag: team?.tag ?? null,
+      teamName: org?.name ?? team?.name ?? openTenure?.orgNameSnapshot ?? null,
+      teamTag: org?.shortCode ?? team?.tag ?? null,
+      orgName: org?.name ?? openTenure?.orgNameSnapshot ?? null,
+      orgSlug: org?.slug ?? null,
+      orgLogoUrl: org?.logoUrl ?? team?.logoUrl ?? null,
       slug: p.slug,
       ign: p.ign,
       realName: p.realName,
