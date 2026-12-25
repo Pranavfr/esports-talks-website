@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Award, Megaphone, Zap, ChevronRight } from 'lucide-react'
 import { cachedShellData } from '@/lib/cache'
+import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { ContributeForm } from '@/components/contribute/ContributeForm'
 
 export const revalidate = 3600
@@ -15,95 +16,99 @@ export default async function ContributePage() {
   const shell = await cachedShellData()
 
   return (
-    <div>
-      {/* Hero Banner */}
-      <section className="bg-gradient-to-br from-[#5B2FA3] to-[#3B1D6E] pt-7 pb-14 text-white sm:pt-9 sm:pb-16">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-          <nav aria-label="Breadcrumb" className="mb-3">
-            <ol className="flex flex-wrap items-center gap-1.5 text-xs text-white/80 sm:text-sm">
-              <li>
-                <Link href="/" className="rounded px-1 py-0.5 font-medium hover:text-white">
-                  Home
-                </Link>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/60" aria-hidden="true" />
-                <span aria-current="page" className="font-semibold text-white">
-                  Contribute
-                </span>
-              </li>
-            </ol>
-          </nav>
+    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+      <PageBackdrop src="/EsportsTalks Admin Studio Dusk.png" />
 
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-              Contributor Program
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="mb-4">
+        <ol className="flex flex-wrap items-center gap-1.5 text-xs text-white/70 sm:text-sm">
+          <li>
+            <Link
+              href="/"
+              className="rounded px-1 py-0.5 font-medium text-[#C4A8FF] hover:text-white"
+            >
+              Home
+            </Link>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/45" aria-hidden="true" />
+            <span aria-current="page" className="font-semibold text-white/90">
+              Contribute
             </span>
-            <h1 className="mt-2.5 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Become a Contributor
-            </h1>
-            <p className="mt-1.5 text-sm text-white/85 sm:text-base">
-              Keep rosters, scores, and news accurate. Credentials sent on WhatsApp.
-            </p>
-          </div>
-        </div>
-      </section>
+          </li>
+        </ol>
+      </nav>
 
-      <div className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-6">
+      {/* Hero Banner */}
+      <section className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center rounded-full border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+            Contributor Program
+          </span>
+          <h1 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+            Become a Contributor
+          </h1>
+          <p className="mt-2 text-sm text-white/75 sm:text-base">
+            Help build the most accurate esports database. Keep rosters, scores, and breaking news updated — credentials sent directly on WhatsApp.
+          </p>
+        </div>
+
         {/* 3 Value Cards */}
-        <section
+        <div
           aria-label="Contributor benefits"
-          className="relative z-10 -mt-8 mb-8 grid grid-cols-1 gap-4 md:grid-cols-3"
+          className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-3"
         >
-          <div className="et-card bg-white p-4 shadow-md">
+          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition hover:border-[#8E5CF6]/50">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EDE6FA] text-[#5B2FA3]">
-                <Award className="h-4 w-4" aria-hidden="true" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 text-[#C4A8FF]">
+                <Award className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-[#2A1556]">
+                <h2 className="font-heading text-sm font-bold text-white">
                   Wiki Credit
                 </h2>
-                <p className="text-xs text-[#5F5875]">
+                <p className="mt-0.5 text-xs text-white/65">
                   Auto-updated portfolio on every page you edit.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="et-card bg-white p-4 shadow-md">
+          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition hover:border-amber-400/40">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#92400E]">
-                <Megaphone className="h-4 w-4" aria-hidden="true" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/15 text-amber-300">
+                <Megaphone className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-[#2A1556]">
+                <h2 className="font-heading text-sm font-bold text-white">
                   Scoop Shoutouts
                 </h2>
-                <p className="text-xs text-[#5F5875]">
+                <p className="mt-0.5 text-xs text-white/65">
                   @YourHandle credited on X, Instagram &amp; Discord.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="et-card bg-white p-4 shadow-md">
+          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition hover:border-emerald-400/40">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
-                <Zap className="h-4 w-4" aria-hidden="true" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
+                <Zap className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-[#2A1556]">
+                <h2 className="font-heading text-sm font-bold text-white">
                   Zero-Code CMS
                 </h2>
-                <p className="text-xs text-[#5F5875]">
+                <p className="mt-0.5 text-xs text-white/65">
                   No wiki syntax — mass desk, CSV import &amp; R2 uploads.
                 </p>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
+      <div className="mt-6">
         <ContributeForm games={shell.games} />
       </div>
     </div>

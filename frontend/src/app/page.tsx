@@ -16,6 +16,13 @@ import {
 import { HeroSearchButton } from '@/components/home/HeroSearchButton'
 import { PowerIndexCard } from '@/components/home/PowerIndexCard'
 import {
+  BattlegroundTileCard,
+  CyberFeatureCard,
+  EditorialBriefCard,
+  RostermaniaWireItem,
+  StatPulseShell,
+} from '@/components/ui/EsportsCards'
+import {
   BroadcastSignalMark,
   RosterCrosshairMark,
   CodexBlueprintMark,
@@ -764,89 +771,30 @@ export default async function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Link
+          <CyberFeatureCard
             href="/players"
-            className="et-surface-interactive group flex flex-col justify-between overflow-hidden bg-white"
-          >
-            <div>
-              <div className="aspect-[3/1] w-full overflow-hidden bg-[#120926]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/card-pro-index.jpg"
-                  alt="Pro Index — Players, Orgs & Gear"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-5 pb-2">
-                <h3 className="font-heading text-lg font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                  Players, Orgs &amp; Gear
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#5B5373]">
-                  Search verified pro careers, active org contracts, loan spells, and sensitivity setups.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 px-5 pt-2 pb-4 text-xs font-bold text-[#5B2FA3]">
-              Open Pro Index
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </div>
-          </Link>
-
-          <Link
+            imageUrl="/card-pro-index.jpg"
+            imageAlt="Pro Index — Players, Orgs & Gear"
+            title="Players, Orgs & Gear"
+            description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
+            ctaLabel="Open Pro Index"
+          />
+          <CyberFeatureCard
             href={`/${defaultGameSlug}/codex`}
-            className="et-surface-interactive group flex flex-col justify-between overflow-hidden bg-white"
-          >
-            <div>
-              <div className="aspect-[3/1] w-full overflow-hidden bg-[#120926]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/card-game-codex.jpg"
-                  alt="Game Codex — Weapons, Maps & Rules"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-5 pb-2">
-                <h3 className="font-heading text-lg font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                  Weapons, Maps &amp; Rules
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#5B5373]">
-                  Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 px-5 pt-2 pb-4 text-xs font-bold text-[#5B2FA3]">
-              Open Game Codex
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </div>
-          </Link>
-
-          <Link
+            imageUrl="/card-game-codex.jpg"
+            imageAlt="Game Codex — Weapons, Maps & Rules"
+            title="Weapons, Maps & Rules"
+            description="Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules."
+            ctaLabel="Open Game Codex"
+          />
+          <CyberFeatureCard
             href={`/${defaultGameSlug}/compare`}
-            className="et-surface-interactive group flex flex-col justify-between overflow-hidden bg-white"
-          >
-            <div>
-              <div className="aspect-[3/1] w-full overflow-hidden bg-[#120926]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/card-compare-pros.jpg"
-                  alt="Compare Pros — Head-to-Head Player Lab"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-5 pb-2">
-                <h3 className="font-heading text-lg font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                  Head-to-Head Player Lab
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#5B5373]">
-                  Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 px-5 pt-2 pb-4 text-xs font-bold text-[#5B2FA3]">
-              Compare Players
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </div>
-          </Link>
+            imageUrl="/card-compare-pros.jpg"
+            imageAlt="Compare Pros — Head-to-Head Player Lab"
+            title="Head-to-Head Player Lab"
+            description="Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side."
+            ctaLabel="Compare Players"
+          />
         </div>
       </section>
 
@@ -872,41 +820,14 @@ export default async function HomePage() {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {featuredGames.map((g) => (
-            <Link
+            <BattlegroundTileCard
               key={g.id}
               href={`/${g.slug}`}
-              className="et-surface-interactive group flex items-center gap-4 p-4"
-            >
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E2DAF2] bg-[#FAF8FE] p-1.5">
-                {g.logoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={g.logoUrl}
-                    alt={g.name}
-                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110"
-                  />
-                ) : (
-                  <span className="font-mono text-xs font-extrabold text-[#5B2FA3]">
-                    {g.shortName || g.slug.toUpperCase()}
-                  </span>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
-                  {g.shortName || g.slug}
-                </span>
-                <h3 className="truncate font-heading text-base font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                  {g.name}
-                </h3>
-                <p className="mt-0.5 text-[11px] text-[#5B5373]">
-                  Tournaments · Rosters · Ranks
-                </p>
-              </div>
-              <ArrowUpRight
-                className="h-4 w-4 shrink-0 text-[#8B82A3] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#5B2FA3]"
-                aria-hidden="true"
-              />
-            </Link>
+              logoUrl={g.logoUrl}
+              shortLabel={g.shortName || g.slug}
+              title={g.name}
+              subtitle="Tournaments · Rosters · Ranks"
+            />
           ))}
         </div>
       </section>
@@ -927,85 +848,55 @@ export default async function HomePage() {
           />
 
           {/* Right: Rostermania Timeline Wire with Org Logos */}
-          <div className="et-card overflow-hidden p-6">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EEFC] text-[#5B2FA3]">
-                  <RostermaniaVectorMark className="h-5 w-5" />
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-[#5B2FA3] uppercase">
-                      Rostermania Feed
-                    </span>
-                    {usingPreviewTransfers && (
-                      <span className="rounded bg-[#F3EEFC] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#5B2FA3]">
-                        PREVIEW
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="font-heading text-xl font-extrabold text-[#190D33]">
-                    Latest Transfers &amp; Loans
-                  </h2>
-                </div>
-              </div>
+          <StatPulseShell
+            icon={<RostermaniaVectorMark className="h-5 w-5" />}
+            eyebrow="Rostermania Feed"
+            title="Latest Transfers & Loans"
+            isPreview={usingPreviewTransfers}
+            rightSlot={
               <Link
                 href={`/${defaultGameSlug}/transfers`}
-                className="text-xs font-bold text-[#5B2FA3] hover:underline"
+                className="text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
               >
                 All moves →
               </Link>
-            </div>
-
-            <div className="relative mt-6 space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-[2px] before:bg-[#E2DAF2]">
+            }
+          >
+            <div className="relative space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-[2px] before:bg-gradient-to-b before:from-[#8E5CF6] before:to-white/10">
               {activeTransfers.map((tr) => {
                 const fromLogo = resolveLogo(tr.fromTeamName)
                 const toLogo = resolveLogo(tr.toTeamName)
                 return (
-                  <div key={tr.id} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1.5 -left-6 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#5B2FA3] shadow-xs"
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={
-                          tr.playerSlug
-                            ? playerProfileHref(tr.gameSlug, tr.playerSlug)
-                            : `/${tr.gameSlug}/transfers`
-                        }
-                        className="truncate font-heading text-sm font-extrabold text-[#190D33] hover:text-[#5B2FA3]"
-                      >
-                        {tr.playerIgn}
-                      </Link>
-                      <StatusPill status={tr.credibility} />
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F5F2FB] px-2 py-1 font-medium text-[#5B5373]">
-                        <OrgBadge
-                          name={tr.fromTeamName ?? 'FA'}
-                          logoUrl={fromLogo}
-                          size="sm"
-                        />
-                        <span>{tr.fromTeamName ?? 'Free Agent'}</span>
-                      </span>
-                      <span className="font-mono font-bold text-[#5B2FA3]" aria-hidden="true">
-                        ➔
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EDE6FA] px-2 py-1 font-bold text-[#2A1556]">
-                        <OrgBadge
-                          name={tr.toTeamName ?? 'FA'}
-                          logoUrl={toLogo}
-                          size="sm"
-                        />
-                        <span>{tr.toTeamName ?? 'Free Agent'}</span>
-                      </span>
-                    </div>
-                  </div>
+                  <RostermaniaWireItem
+                    key={tr.id}
+                    playerHref={
+                      tr.playerSlug
+                        ? playerProfileHref(tr.gameSlug, tr.playerSlug)
+                        : `/${tr.gameSlug}/transfers`
+                    }
+                    playerIgn={tr.playerIgn}
+                    credibility={tr.credibility}
+                    fromName={tr.fromTeamName ?? 'Free Agent'}
+                    toName={tr.toTeamName ?? 'Free Agent'}
+                    fromBadge={
+                      <OrgBadge
+                        name={tr.fromTeamName ?? 'FA'}
+                        logoUrl={fromLogo}
+                        size="sm"
+                      />
+                    }
+                    toBadge={
+                      <OrgBadge
+                        name={tr.toTeamName ?? 'FA'}
+                        logoUrl={toLogo}
+                        size="sm"
+                      />
+                    }
+                  />
                 )
               })}
             </div>
-          </div>
+          </StatPulseShell>
         </div>
       </section>
 
@@ -1040,87 +931,31 @@ export default async function HomePage() {
 
         {leadArticle && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
-            {/* Lead Story: Crisp 100% clear image on top, clean editorial block below (no purple wash!) */}
-            <Link
+            <CyberFeatureCard
               href={leadArticle.slug ? `/news/${leadArticle.slug}` : '/news'}
-              className="et-surface-interactive group flex flex-col overflow-hidden bg-white"
-            >
-              <div className="aspect-[16/9] w-full overflow-hidden bg-[#F5F2FB]">
-                <Media
-                  src={leadArticle.coverImageUrl}
-                  alt={leadArticle.title}
-                  fallbackText={leadArticle.category}
-                  priority
-                  className="h-full w-full"
-                  imgClassName="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-103"
-                  rounded="none"
-                />
-              </div>
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="rounded-md bg-[#5B2FA3] px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
-                      {leadArticle.category}
-                    </span>
-                    {leadArticle.publishedAt && (
-                      <span className="font-mono text-xs text-[#5B5373]">
-                        {formatDateShort(leadArticle.publishedAt)}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="mt-3 font-heading text-xl font-extrabold leading-snug text-[#190D33] transition-colors group-hover:text-[#5B2FA3] sm:text-2xl">
-                    {leadArticle.title}
-                  </h3>
-                  {leadArticle.excerpt && (
-                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#5B5373]">
-                      {leadArticle.excerpt}
-                    </p>
-                  )}
-                </div>
-                <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-[#5B2FA3]">
-                  Read full story
-                  <ArrowRight
-                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </div>
-              </div>
-            </Link>
+              imageUrl={leadArticle.coverImageUrl}
+              imageAlt={leadArticle.title}
+              fallbackText={leadArticle.category}
+              eyebrow={leadArticle.category}
+              meta={leadArticle.publishedAt ? formatDateShort(leadArticle.publishedAt) : null}
+              title={leadArticle.title}
+              description={leadArticle.excerpt}
+              ctaLabel="Read full story"
+              aspectClass="aspect-[16/9]"
+              priority
+            />
 
             {/* Right Editorial Stack */}
             <div className="flex flex-col justify-between gap-4">
               {secondaryArticles.map((article) => (
-                <Link
+                <EditorialBriefCard
                   key={article.id}
                   href={article.slug ? `/news/${article.slug}` : '/news'}
-                  className="et-surface-interactive group flex flex-1 items-center gap-4 p-4"
-                >
-                  <div className="h-24 w-28 shrink-0 overflow-hidden rounded-xl bg-[#F5F2FB] sm:w-32">
-                    <Media
-                      src={article.coverImageUrl}
-                      alt={article.title}
-                      fallbackText={article.category}
-                      className="h-full w-full"
-                      imgClassName="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                      rounded="none"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#F3EEFC] px-2 py-0.5 font-mono text-[10px] font-bold text-[#5B2FA3] uppercase">
-                        {article.category}
-                      </span>
-                      {article.publishedAt && (
-                        <span className="font-mono text-[11px] text-[#5B5373]">
-                          {formatDateShort(article.publishedAt)}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="mt-1.5 line-clamp-2 font-heading text-base font-bold leading-snug text-[#190D33] transition-colors group-hover:text-[#5B2FA3]">
-                      {article.title}
-                    </h3>
-                  </div>
-                </Link>
+                  imageUrl={article.coverImageUrl}
+                  category={article.category}
+                  publishedLabel={article.publishedAt ? formatDateShort(article.publishedAt) : null}
+                  title={article.title}
+                />
               ))}
             </div>
           </div>
@@ -1214,12 +1049,15 @@ export default async function HomePage() {
 
         {/* Extra CMS-configured home_sections */}
         {extraSections.map((sec) => (
-          <section key={sec.id} className="et-card mt-8 p-6">
-            <h2 className="font-heading text-lg font-bold text-[#190D33]">
+          <section
+            key={sec.id}
+            className="mt-8 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white backdrop-blur-xl"
+          >
+            <h2 className="font-heading text-lg font-bold text-white">
               {sec.title}
             </h2>
             {sec.subtitle && (
-              <p className="mt-1 text-sm text-[#5B5373]">{sec.subtitle}</p>
+              <p className="mt-1 text-sm text-white/70">{sec.subtitle}</p>
             )}
           </section>
         ))}

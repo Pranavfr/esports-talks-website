@@ -20,23 +20,24 @@ export default async function SubmitDataPage({
   const prefillName = name?.trim() || ''
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1040px] space-y-8 px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1100px] space-y-8 px-4 py-8 sm:px-6">
       <PageBackdrop src="/EsportsTalks Admin Studio Dusk.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Submit Data' }]} />
       </div>
 
-      <header>
-        <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
+      {/* HERO */}
+      <header className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+        <span className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
           Open Esports Encyclopedia
         </span>
-        <h1 className="mt-1 font-heading text-3xl font-extrabold text-white sm:text-4xl">
+        <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           Submit Missing Data &amp; Track Edits
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
           Spot a missing player, org, tournament, or sensitivity setup? Anyone can submit an update with an official proof link—no admin account needed. Consistent contributors get invited to the CMS and credited on{' '}
-          <Link href="/contributors" className="font-semibold text-[#C4A8FF] underline">
+          <Link href="/contributors" className="font-semibold text-[#C4A8FF] underline hover:text-white">
             Contributors
           </Link>
           .
@@ -45,19 +46,19 @@ export default async function SubmitDataPage({
 
       {/* Quick Submit Missing Entity Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="et-card flex flex-col justify-between p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
           <div>
-            <p className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Pro Index
             </p>
-            <h2 className="mt-1 font-heading text-lg font-extrabold text-[#190D33]">
+            <h2 className="mt-1.5 font-heading text-lg font-extrabold text-white">
               Missing Player
             </h2>
-            <p className="mt-1 text-xs text-[#5B5373]">
+            <p className="mt-1.5 text-xs leading-relaxed text-white/65">
               Add a pro player, role, device, or sensitivity setup.
             </p>
           </div>
-          <div className="mt-4">
+          <div className="mt-5">
             <SuggestDataButton
               entityType="player"
               entityName={prefillName}
@@ -67,19 +68,19 @@ export default async function SubmitDataPage({
           </div>
         </div>
 
-        <div className="et-card flex flex-col justify-between p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
           <div>
-            <p className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Organizations
             </p>
-            <h2 className="mt-1 font-heading text-lg font-extrabold text-[#190D33]">
+            <h2 className="mt-1.5 font-heading text-lg font-extrabold text-white">
               Missing Org
             </h2>
-            <p className="mt-1 text-xs text-[#5B5373]">
+            <p className="mt-1.5 text-xs leading-relaxed text-white/65">
               Submit an esports club, founders, region, or socials.
             </p>
           </div>
-          <div className="mt-4">
+          <div className="mt-5">
             <SuggestDataButton
               entityType="org"
               entityName={prefillName}
@@ -89,19 +90,19 @@ export default async function SubmitDataPage({
           </div>
         </div>
 
-        <div className="et-card flex flex-col justify-between p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
           <div>
-            <p className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Competitions
             </p>
-            <h2 className="mt-1 font-heading text-lg font-extrabold text-[#190D33]">
+            <h2 className="mt-1.5 font-heading text-lg font-extrabold text-white">
               Missing Tournament
             </h2>
-            <p className="mt-1 text-xs text-[#5B5373]">
+            <p className="mt-1.5 text-xs leading-relaxed text-white/65">
               Report an upcoming or past tournament with prize pool &amp; format.
             </p>
           </div>
-          <div className="mt-4">
+          <div className="mt-5">
             <SuggestDataButton
               entityType="tournament"
               entityName={prefillName}
@@ -111,19 +112,19 @@ export default async function SubmitDataPage({
           </div>
         </div>
 
-        <div className="et-card flex flex-col justify-between p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
           <div>
-            <p className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Rostermania
             </p>
-            <h2 className="mt-1 font-heading text-lg font-extrabold text-[#190D33]">
+            <h2 className="mt-1.5 font-heading text-lg font-extrabold text-white">
               Roster Move
             </h2>
-            <p className="mt-1 text-xs text-[#5B5373]">
+            <p className="mt-1.5 text-xs leading-relaxed text-white/65">
               Flag a signing, loan spell, benching, or free agency move.
             </p>
           </div>
-          <div className="mt-4">
+          <div className="mt-5">
             <SuggestDataButton
               entityType="transfer"
               entityName="Roster Move"
