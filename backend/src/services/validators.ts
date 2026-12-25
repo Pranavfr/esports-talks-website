@@ -458,6 +458,7 @@ export const createCreatorSchema = z.object({
   id: z.string().uuid().optional(),
   orgId: z.string().uuid().optional().nullable(),
   primaryGameId: z.string().uuid().optional().nullable(),
+  linkedPlayerId: z.string().uuid().optional().nullable(),
   slug: z.string().trim().min(2).max(90).optional(),
   name: z.string().trim().min(2, 'Creator handle / name is required').max(120),
   realName: z.string().trim().max(120).optional().nullable(),

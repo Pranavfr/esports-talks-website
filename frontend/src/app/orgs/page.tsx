@@ -3,9 +3,7 @@ import Link from 'next/link'
 import {
   ArrowUpRight,
   Building2,
-  Crown,
   Globe2,
-  Search,
   Shield,
   Sparkles,
   Users,
@@ -13,6 +11,7 @@ import {
 import { cachedOrgsList } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { OrgSearchBar } from '@/components/orgs/OrgSearchBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { Pagination } from '@/components/ui/Pagination'
@@ -38,33 +37,44 @@ export default async function OrgsPage({
   const quickRegions = regions.slice(0, 8)
   const query = (q ?? '').trim().toLowerCase()
 
-  const filtered = orgs
-    .filter((o) => {
-      if (region && o.region.toLowerCase() !== region.toLowerCase()) return false
-      if (
-        query &&
-        !o.name.toLowerCase().includes(query) &&
-        !o.shortCode.toLowerCase().includes(query)
-      ) {
-        return false
-      }
-      return true
-    })
-    .sort((a, b) => {
-      const aDis = a.status.toLowerCase() === 'disbanded' ? 1 : 0
-      const bDis = b.status.toLowerCase() === 'disbanded' ? 1 : 0
-      if (aDis !== bDis) return aDis - bDis
-      const aScore = a.teamsCount + a.creatorsCount
-      const bScore = b.teamsCount + b.creatorsCount
-      if (bScore !== aScore) return bScore - aScore
-      if (b.teamsCount !== a.teamsCount) return b.teamsCount - a.teamsCount
-      if (b.creatorsCount !== a.creatorsCount) return b.creatorsCount - a.creatorsCount
-      if (b.playersCount !== a.playersCount) return b.playersCount - a.playersCount
-      return a.name.localeCompare(b.name)
-    })
+  const sortedOrgs = [...orgs].sort((a, b) => {
+    const aDis = a.status.toLowerCase() === 'disbanded' ? 1 : 0
+    const bDis = b.status.toLowerCase() === 'disbanded' ? 1 : 0
+    if (aDis !== bDis) return aDis - bDis
+    const aScore = a.teamsCount + a.creatorsCount
+    const bScore = b.teamsCount + b.creatorsCount
+    if (bScore !== aScore) return bScore - aScore
+    if (b.teamsCount !== a.teamsCount) return b.teamsCount - a.teamsCount
+    if (b.creatorsCount !== a.creatorsCount) return b.creatorsCount - a.creatorsCount
+    if (b.playersCount !== a.playersCount) return b.playersCount - a.playersCount
+    return a.name.localeCompare(b.name)
+  })
+
+  const filtered = sortedOrgs.filter((o) => {
+    if (region && o.region.toLowerCase() !== region.toLowerCase()) return false
+    if (
+      query &&
+      !o.name.toLowerCase().includes(query) &&
+      !o.shortCode.toLowerCase().includes(query)
+    ) {
+      return false
+    }
+    return true
+  })
+
+  const searchItems = sortedOrgs.map((o) => ({
+    id: o.id,
+    slug: o.slug,
+    name: o.name,
+    shortCode: o.shortCode,
+    logoUrl: o.logoUrl,
+    region: o.region,
+    country: resolveOrgCountry(o.region, o.country),
+    teamsCount: o.teamsCount,
+    creatorsCount: o.creatorsCount,
+  }))
 
   const { items, currentPage, totalPages } = paginate(filtered, page)
-  const showRankBadges = currentPage === 1 && !query && !region
 
   return (
     <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
@@ -75,20 +85,18 @@ export default async function OrgsPage({
       </div>
 
       {/* HERO & FILTERS */}
-      <header className="relative mb-7 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="relative z-20 mb-7 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
         {/* Subtle decorative corner glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+        >
+          <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl" />
+        </div>
 
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8E5CF6]/40 bg-[#5B2FA3]/25 px-3 py-0.5 font-mono text-[10px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
-              <Crown className="h-3 w-3" aria-hidden="true" />
-              Club Directory
-            </div>
-            <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
               Organisations
             </h1>
             <p className="mt-1 text-sm text-white/75">
@@ -110,20 +118,11 @@ export default async function OrgsPage({
           action="/orgs"
           className="relative mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
         >
-          <div className="relative sm:col-span-6">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/45"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              name="q"
-              defaultValue={q ?? ''}
-              placeholder="Search organisations or tags…"
-              aria-label="Search organisations"
-              className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-4 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
-            />
-          </div>
+          <OrgSearchBar
+            orgs={searchItems}
+            initialQuery={q ?? ''}
+            region={region ?? ''}
+          />
           <select
             name="region"
             defaultValue={region ?? ''}
@@ -200,109 +199,83 @@ export default async function OrgsPage({
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((org, idx) => {
+            {items.map((org) => {
               const isDisbanded = org.status.toLowerCase() === 'disbanded'
-              const rank = idx + 1
-              const isTopThree = showRankBadges && rank <= 3
               const displayCountry = resolveOrgCountry(org.region, org.country)
               const locationLabel =
                 org.region && org.region.toUpperCase() !== displayCountry.toUpperCase()
                   ? `${displayCountry} · ${org.region}`
                   : displayCountry || org.region
 
-              const rankStyle =
-                rank === 1
-                  ? 'border-amber-400/50 bg-amber-400 text-[#190D33]'
-                  : rank === 2
-                    ? 'border-slate-300/50 bg-slate-200 text-[#190D33]'
-                    : 'border-orange-400/50 bg-orange-400/90 text-[#190D33]'
-
               return (
                 <Link
                   key={org.id}
                   href={`/orgs/${org.slug}`}
-                  className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-[#8E5CF6]/80 hover:bg-[#120926]/90 ${
-                    isTopThree
-                      ? 'border-[#8E5CF6]/45'
-                      : 'border-white/12'
-                  } ${isDisbanded ? 'opacity-65' : ''}`}
+                  className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/12 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-[#8E5CF6]/80 hover:bg-[#120926]/90 ${
+                    isDisbanded ? 'opacity-65' : ''
+                  }`}
                 >
-                  {/* Illustrated Top Banner / Cyber Mesh Header */}
-                  <div className="relative h-24 w-full overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#231047] via-[#140A2B] to-[#0B0814]">
+                  {/* Illustrated Top Banner: Org Banner or Dynamic Brand-Aura + Geometric SVG */}
+                  <div className="relative h-28 w-full overflow-hidden border-b border-white/10 bg-[#120926]">
                     {org.bannerUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={org.bannerUrl}
                         alt=""
                         aria-hidden="true"
-                        className="h-full w-full object-cover opacity-55 transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover opacity-75 transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
                       <>
-                        {/* Cyber Grid SVG Pattern */}
+                        {/* Ambient Brand-Color Glow extracted from the org's own logo */}
+                        {org.logoUrl && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={org.logoUrl}
+                            alt=""
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-25 blur-2xl saturate-150 transition-transform duration-500 group-hover:scale-175 group-hover:opacity-35"
+                          />
+                        )}
+
+                        {/* Geometric Arena Contour & Speed-Lines SVG */}
                         <svg
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
-                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 400 140"
+                          preserveAspectRatio="xMidYMid slice"
+                          className="pointer-events-none absolute inset-0 h-full w-full opacity-55 transition-opacity duration-300 group-hover:opacity-85"
                         >
                           <defs>
-                            <pattern
-                              id={`grid-${org.id}`}
-                              width="20"
-                              height="20"
-                              patternUnits="userSpaceOnUse"
-                            >
-                              <path
-                                d="M 20 0 L 0 0 0 20"
-                                fill="none"
-                                stroke="#8E5CF6"
-                                strokeWidth="0.6"
-                              />
-                            </pattern>
+                            <linearGradient id={`beam-${org.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stopColor="#C4A8FF" stopOpacity="0.28" />
+                              <stop offset="50%" stopColor="#8E5CF6" stopOpacity="0.08" />
+                              <stop offset="100%" stopColor="#0B0814" stopOpacity="0" />
+                            </linearGradient>
                           </defs>
-                          <rect width="100%" height="100%" fill={`url(#grid-${org.id})`} />
+                          {/* Diagonal Cyber Beams */}
+                          <polygon points="180,0 260,0 140,140 60,140" fill={`url(#beam-${org.id})`} />
+                          <polygon points="290,0 330,0 210,140 170,140" fill={`url(#beam-${org.id})`} />
+                          {/* Concentric Target Rings */}
+                          <circle cx="330" cy="30" r="68" fill="none" stroke="#C4A8FF" strokeOpacity="0.16" strokeWidth="1" />
+                          <circle cx="330" cy="30" r="44" fill="none" stroke="#8E5CF6" strokeOpacity="0.24" strokeWidth="1" strokeDasharray="4 4" />
+                          <circle cx="330" cy="30" r="20" fill="none" stroke="#C4A8FF" strokeOpacity="0.28" strokeWidth="1" />
+                          {/* Horizon Accent Line */}
+                          <line x1="0" y1="108" x2="400" y2="108" stroke="#8E5CF6" strokeOpacity="0.2" strokeWidth="1" />
                         </svg>
-                        {/* Watermarked Org Crest / Tag */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -right-3 -bottom-4 font-heading text-5xl font-black tracking-tighter text-white/[0.06] uppercase select-none"
-                        >
-                          {org.shortCode || org.name.slice(0, 4)}
-                        </div>
                       </>
                     )}
 
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/30 to-transparent"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/20 to-transparent"
                     />
-
-                    {/* Top Corner Badges: Rank / ShortCode + Status */}
-                    <div className="relative z-10 flex items-center justify-between gap-2 p-3.5">
-                      <div className="flex items-center gap-1.5">
-                        {isTopThree && (
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-mono text-[10px] font-extrabold shadow-sm ${rankStyle}`}
-                          >
-                            <Crown className="h-3 w-3" aria-hidden="true" />
-                            #{String(rank).padStart(2, '0')}
-                          </span>
-                        )}
-                        {org.shortCode && (
-                          <span className="rounded-md border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase backdrop-blur-xs">
-                            {org.shortCode}
-                          </span>
-                        )}
-                      </div>
-                      <StatusPill status={org.status} />
-                    </div>
                   </div>
 
                   {/* Card Body with Overlapping Emblem */}
                   <div className="relative flex flex-1 flex-col justify-between px-5 pb-5">
                     <div>
-                      <div className="-mt-8 mb-3 flex items-end justify-between gap-3">
-                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/20 bg-[#120926] p-2 shadow-xl transition duration-300 group-hover:border-[#8E5CF6] group-hover:shadow-[0_0_24px_rgba(142,92,246,0.45)]">
+                      <div className="-mt-10 mb-3 flex items-end justify-between gap-3">
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-white/25 bg-[#120926] p-2 shadow-xl transition duration-300 group-hover:border-[#8E5CF6] group-hover:shadow-[0_0_24px_rgba(142,92,246,0.45)]">
                           <Media
                             src={org.logoUrl}
                             alt={org.name}
@@ -324,10 +297,18 @@ export default async function OrgsPage({
                         {org.name}
                       </h2>
 
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-white/60">
-                        <Globe2 className="h-3.5 w-3.5 shrink-0 text-[#C4A8FF]/80" aria-hidden="true" />
-                        <span className="truncate">{locationLabel}</span>
-                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-white/65">
+                        {org.shortCode && (
+                          <span className="rounded-md border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+                            {org.shortCode}
+                          </span>
+                        )}
+                        <StatusPill status={org.status} />
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <Globe2 className="h-3.5 w-3.5 shrink-0 text-[#C4A8FF]/80" aria-hidden="true" />
+                          <span className="truncate">{locationLabel}</span>
+                        </span>
+                      </div>
                     </div>
 
                     {/* 3 Stat Mini-Tiles */}

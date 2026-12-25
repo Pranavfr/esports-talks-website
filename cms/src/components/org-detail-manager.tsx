@@ -81,6 +81,7 @@ interface OrgPlayer {
 interface OrgCreatorItem {
   id: string
   primaryGameId: string | null
+  linkedPlayerId?: string | null
   gameName: string
   name: string
   realName: string | null
@@ -281,6 +282,7 @@ export function OrgDetailManager({
   const [creatorRealName, setCreatorRealName] = useState('')
   const [creatorCategory, setCreatorCategory] = useState<string>('Content Creator')
   const [creatorGameId, setCreatorGameId] = useState<string>('')
+  const [creatorLinkedPlayerId, setCreatorLinkedPlayerId] = useState<string>('')
   const [creatorPhotoUrl, setCreatorPhotoUrl] = useState('')
   const [creatorGalleryUrls, setCreatorGalleryUrls] = useState<GalleryImageItem[]>([])
   const [creatorSourceUrl, setCreatorSourceUrl] = useState('')
@@ -417,6 +419,7 @@ export function OrgDetailManager({
     setCreatorRealName('')
     setCreatorCategory('Content Creator')
     setCreatorGameId('')
+    setCreatorLinkedPlayerId('')
     setCreatorPhotoUrl('')
     setCreatorGalleryUrls([])
     setCreatorSourceUrl('')
@@ -431,6 +434,7 @@ export function OrgDetailManager({
     setCreatorRealName(c.realName ?? '')
     setCreatorCategory(c.category)
     setCreatorGameId(c.primaryGameId ?? '')
+    setCreatorLinkedPlayerId(c.linkedPlayerId ?? '')
     setCreatorPhotoUrl(c.photoUrl ?? '')
     setCreatorGalleryUrls(c.galleryUrls ?? [])
     setCreatorSourceUrl(c.sourceUrl ?? '')
@@ -940,6 +944,7 @@ export function OrgDetailManager({
         ...(creatorEditId ? { id: creatorEditId } : {}),
         orgId: org.id,
         primaryGameId: creatorGameId || null,
+        linkedPlayerId: creatorLinkedPlayerId || null,
         name: creatorName,
         realName: creatorRealName || null,
         category: creatorCategory,
@@ -2384,6 +2389,50 @@ export function OrgDetailManager({
         }
       >
         <form id="org-creator-form" onSubmit={onSaveCreator} className="space-y-4">
+          <div className="rounded-lg border border-[#3B315E] bg-[#130F21] p-3">
+            <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#C4B5FD] uppercase">
+              Link Existing Pro Player (Optional)
+            </label>
+            <SearchableSelect
+              value={creatorLinkedPlayerId}
+              onChange={(pid) => {
+                setCreatorLinkedPlayerId(pid)
+                if (pid) {
+                  const matched =
+                    org.players.find((p) => p.id === pid) ??
+                    allPlayers.find((p) => p.id === pid)
+                  if (matched) {
+                    if (!creatorName.trim()) setCreatorName(matched.ign)
+                    if (!creatorRealName.trim() && matched.realName) {
+                      setCreatorRealName(matched.realName)
+                    }
+                    if (!creatorGameId && matched.gameId) {
+                      setCreatorGameId(matched.gameId)
+                    }
+                  }
+                }
+              }}
+              ariaLabel="Link existing pro player"
+              searchPlaceholder="Search org players or all pros..."
+              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              options={[
+                { value: '', label: 'None (Independent / Creator only)' },
+                ...org.players.map((p) => ({
+                  value: p.id,
+                  label: `${p.ign} (${p.gameName} · ${org.shortCode})`,
+                })),
+                ...allPlayers
+                  .filter((p) => !org.players.some((op) => op.id === p.id))
+                  .map((p) => ({
+                    value: p.id,
+                    label: `${p.ign}${p.realName ? ` (${p.realName})` : ''}`,
+                  })),
+              ]}
+            />
+            <p className="mt-1.5 text-[11px] text-[#A79EC2]">
+              If this creator is also a pro player (e.g. Admino, Spower), link them here to auto-inherit bio, photo &amp; socials and cross-link both profiles.
+            </p>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <input
               required

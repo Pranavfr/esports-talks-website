@@ -2873,18 +2873,32 @@ export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
   }
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
+  const linkedPlayer = input.linkedPlayerId
+    ? (
+        await db
+          .select()
+          .from(players)
+          .where(and(eq(players.id, input.linkedPlayerId), isNull(players.archivedAt)))
+          .limit(1)
+      )[0] ?? null
+    : null
+
   const values = {
     orgId: input.orgId ?? null,
-    primaryGameId: input.primaryGameId ?? null,
+    primaryGameId: input.primaryGameId ?? linkedPlayer?.gameId ?? null,
+    linkedPlayerId: input.linkedPlayerId ?? null,
     slug: cleanSlug,
     name: input.name,
-    realName: input.realName ?? null,
+    realName: input.realName ?? linkedPlayer?.realName ?? null,
     category: input.category,
-    nationality: input.nationality,
-    photoUrl: input.photoUrl ?? null,
+    nationality: input.nationality || linkedPlayer?.nationality || 'India',
+    photoUrl: input.photoUrl ?? linkedPlayer?.photoUrl ?? null,
     galleryUrls: input.galleryUrls,
-    bio: input.bio ?? null,
-    socials: input.socials,
+    bio: input.bio ?? linkedPlayer?.bio ?? null,
+    socials:
+      Object.keys(input.socials ?? {}).length > 0
+        ? input.socials
+        : (linkedPlayer?.socials ?? {}),
     status: input.status,
     sourceUrl: input.sourceUrl ?? null,
   }
