@@ -29,3 +29,50 @@ export function resolveTeamOrg<
     logoUrl: team.logoUrl || org?.logoUrl || null,
   }
 }
+
+const REGION_TO_COUNTRY: Record<string, string> = {
+  IN: 'India',
+  IND: 'India',
+  INDIA: 'India',
+  TR: 'Turkey',
+  TUR: 'Turkey',
+  TURKEY: 'Turkey',
+  SEA: 'Southeast Asia',
+  EMEA: 'EMEA',
+  NA: 'North America',
+  EU: 'Europe',
+  KR: 'South Korea',
+  JP: 'Japan',
+  CN: 'China',
+  ID: 'Indonesia',
+  PH: 'Philippines',
+  MY: 'Malaysia',
+  SG: 'Singapore',
+  TH: 'Thailand',
+  VN: 'Vietnam',
+  BR: 'Brazil',
+  LATAM: 'Latin America',
+  MENA: 'MENA',
+  CIS: 'CIS',
+  APAC: 'APAC',
+  GLOBAL: 'Global',
+}
+
+/**
+ * Resolves the display country for an organization, preventing the CMS default
+ * ("India") from overriding non-Indian region codes such as "TR" or "EMEA".
+ */
+export function resolveOrgCountry(
+  region?: string | null,
+  country?: string | null
+): string {
+  const cleanCountry = (country ?? '').trim()
+  const cleanRegion = (region ?? '').trim().toUpperCase()
+  const isDefaultIndia = !cleanCountry || cleanCountry.toLowerCase() === 'india'
+
+  if (cleanRegion && !['IN', 'IND', 'INDIA'].includes(cleanRegion) && isDefaultIndia) {
+    return REGION_TO_COUNTRY[cleanRegion] ?? cleanRegion
+  }
+
+  return cleanCountry || REGION_TO_COUNTRY[cleanRegion] || cleanRegion || 'Global'
+}

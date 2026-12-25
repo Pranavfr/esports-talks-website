@@ -8,6 +8,7 @@ import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
+import { resolveOrgCountry } from '@/lib/profile-hrefs'
 
 export const revalidate = 60
 
@@ -165,7 +166,7 @@ export default async function OrgsPage({
                       {org.name}
                     </h2>
                     <p className="mt-1 text-xs text-white/60">
-                      {org.country} · {org.region}
+                      {resolveOrgCountry(org.region, org.country)} · {org.region}
                     </p>
                   </div>
                   <p className="mt-4 border-t border-white/10 pt-3 font-mono text-[11px] text-white/65">

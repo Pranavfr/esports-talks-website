@@ -12,7 +12,7 @@ import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { GalleryLightbox } from '@/components/ui/GalleryLightbox'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { teamProfileHref } from '@/lib/profile-hrefs'
+import { teamProfileHref, resolveOrgCountry } from '@/lib/profile-hrefs'
 
 export const revalidate = 60
 
@@ -63,6 +63,12 @@ export default async function OrgDetailPage({
     cachedShellData(),
   ])
   if (!org) notFound()
+
+  const displayCountry = resolveOrgCountry(org.region, org.country)
+  const regionBadge =
+    org.region && org.region.toUpperCase() !== displayCountry.toUpperCase()
+      ? `${org.region} · ${displayCountry}`
+      : displayCountry || org.region
 
   const gameBySlug = new Map(shell.games.map((g) => [g.slug, g]))
   const credits = await cachedEntityCredits('org', org.id)
@@ -144,7 +150,7 @@ export default async function OrgDetailPage({
                   </span>
                   <StatusPill status={org.status} />
                   <span className="rounded-md border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
-                    {org.region} · {org.country}
+                    {regionBadge}
                   </span>
                 </div>
 
@@ -159,7 +165,7 @@ export default async function OrgDetailPage({
                     org.ceo ? `CEO: ${org.ceo}` : null,
                   ]
                     .filter(Boolean)
-                    .join(' · ') || `${org.country} Esports Organization`}
+                    .join(' · ') || `${displayCountry} Esports Organization`}
                 </p>
 
                 {/* Socials + Website + Suggest Edit */}
@@ -293,7 +299,7 @@ export default async function OrgDetailPage({
           <InShort
             variant="dark"
             clauses={[
-              `${org.name} (${org.shortCode}) is an esports organisation based in ${org.country}.`,
+              `${org.name} (${org.shortCode}) is an esports organisation based in ${displayCountry}.`,
               org.foundedYear ? `Founded in ${org.foundedYear}.` : null,
               org.teams.length > 0
                 ? `Fields ${org.teams.length} active division${org.teams.length > 1 ? 's' : ''}.`
