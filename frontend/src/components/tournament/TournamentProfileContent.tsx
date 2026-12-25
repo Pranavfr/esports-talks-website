@@ -6,8 +6,8 @@ import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { SuggestDataButton } from '@/components/contribute/SuggestDataModal'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
-import { InShort } from '@/components/wiki/InShort'
 import { StageTracker } from '@/components/tournament/StageTracker'
+import { Trophy } from 'lucide-react'
 import { GalleryLightbox } from '@/components/ui/GalleryLightbox'
 import { BattleRoyaleEngine } from '@/components/tournament/engines/BattleRoyaleEngine'
 import { SeriesBracketEngine } from '@/components/tournament/engines/SeriesBracketEngine'
@@ -94,57 +94,116 @@ export default async function TournamentProfileContent({
         />
       </div>
 
-      {/* Header with Tournament Poster */}
-      <header className="et-card mb-6 overflow-hidden">
-        <div className="relative h-[160px] w-full overflow-hidden border-b border-[#E4DCF4] bg-[#2A1556] sm:h-[220px] md:h-[260px]">
+      {/* Dark-Glass Broadcast Hero */}
+      <header className="mb-6 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-2xl backdrop-blur-xl">
+        <div className="relative h-[180px] w-full overflow-hidden border-b border-white/10 bg-[#120926] sm:h-[230px] md:h-[270px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={tournament.bannerUrl || '/Tournament Pass and Trophy.jpg'}
+            src={
+              tournament.bannerUrl && tournament.bannerUrl !== '/hero-banner.png'
+                ? tournament.bannerUrl
+                : '/Tournament Pass and Trophy.jpg'
+            }
             alt={`${tournament.name} poster`}
             className="h-full w-full object-cover"
           />
-          </div>
-        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-          <Media
-            src={tournament.logoUrl || tournament.bannerUrl}
-            alt={tournament.name}
-            fallbackText={tournament.shortName || tournament.name}
-            priority
-            className="h-16 w-16 shrink-0 border border-[#E4DCF4] bg-white sm:h-24 sm:w-24"
-            rounded="2xl"
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/55 to-transparent"
           />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusPill status={tournament.status} />
-              {tournament.verifiedLocked && <StatusPill status="finalised" />}
-              <span className="rounded-full bg-[#EDE6FA] px-2.5 py-0.5 text-xs font-bold text-[#3B1D6E]">
-                {tournament.tier}
-              </span>
+        </div>
+
+        <div className="relative -mt-10 px-5 pb-5 sm:-mt-12 sm:px-7 sm:pb-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/25 bg-[#120926] p-1.5 shadow-2xl sm:h-24 sm:w-24">
+                <Media
+                  src={tournament.logoUrl || tournament.bannerUrl}
+                  alt={tournament.name}
+                  fallbackText={tournament.shortName || tournament.name}
+                  priority
+                  className="h-full w-full"
+                  imgClassName="h-full w-full object-contain"
+                  rounded="xl"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusPill status={tournament.status} />
+                  {tournament.verifiedLocked && <StatusPill status="finalised" />}
+                  <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                    {tournament.tier}
+                  </span>
+                  {tournament.organizer && (
+                    <span className="rounded-md border border-white/12 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white/70">
+                      by {tournament.organizer}
+                    </span>
+                  )}
+                </div>
+                <h1 className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  {tournament.name}
+                </h1>
+              </div>
             </div>
-            <h1 className="mt-2 text-2xl font-extrabold text-[#2A1556] sm:text-3xl">
-              {tournament.name}
-            </h1>
-            <p className="mt-1.5 text-sm text-[#5F5875]">
-              {[tournament.tier, prize, tournament.venue, dateRange]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
+
+            <div className="shrink-0">
+              <SuggestDataButton
+                entityType="tournament"
+                entityId={tournament.id}
+                entitySlug={tournament.slug}
+                entityName={tournament.name}
+                gameSlug={gameSlug}
+                locked={tournament.verifiedLocked}
+                baseSnapshot={{
+                  prizePoolInr: tournament.prizePoolInr,
+                  formatSummary: tournament.formatSummary ?? '',
+                  venue: tournament.venue ?? '',
+                  organizer: tournament.organizer ?? '',
+                }}
+                variant="compact"
+              />
+            </div>
+          </div>
+
+          {/* 4-Stat Strip */}
+          <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4 sm:grid-cols-4">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+                Prize Pool
+              </p>
+              <p className="mt-0.5 font-heading text-base font-extrabold text-emerald-300">
+                {prize || 'TBA'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+                Teams
+              </p>
+              <p className="mt-0.5 font-heading text-base font-extrabold text-white">
+                {tournament.participants.length || 'TBA'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+                Location
+              </p>
+              <p className="mt-0.5 truncate font-heading text-sm font-bold text-white">
+                {tournament.venue || tournament.region || 'TBA'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+                Schedule
+              </p>
+              <p className="mt-0.5 truncate font-mono text-xs font-semibold text-white/85">
+                {dateRange || 'Dates TBA'}
+              </p>
+            </div>
           </div>
         </div>
       </header>
 
       <div className="space-y-6">
-        <InShort
-          clauses={[
-            `${tournament.name} is a ${tournament.tier} ${gameName} tournament.`,
-            tournament.participants.length > 0
-              ? `${tournament.participants.length} teams competing.`
-              : null,
-            currentStageLabel ? `Stage: ${currentStageLabel}.` : null,
-            leader ? `Current leader: ${leader}.` : null,
-          ]}
-        />
-
         <StageTracker
           stages={tournament.stages}
           tournamentStatus={tournament.status}
@@ -156,10 +215,10 @@ export default async function TournamentProfileContent({
           <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             <Link
               href={tournamentProfileHref(gameSlug, tournament.slug)}
-              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+              className={`inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition ${
                 !activeStage
-                  ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
-                  : 'border-[#E4DCF4] bg-white text-[#2A1556] hover:border-[#5B2FA3]'
+                  ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
+                  : 'border-white/15 bg-[#0B0814]/70 text-white/80 hover:border-[#8E5CF6]/60 hover:text-white'
               }`}
             >
               All stages
@@ -236,8 +295,20 @@ export default async function TournamentProfileContent({
             )}
           </div>
 
-          {/* Side column: Details Infobox + Participants grid */}
+          {/* Side column: Leader Highlight + Details Infobox + Participants grid */}
           <aside aria-label="Tournament details" className="space-y-6">
+            {leader && (
+              <div className="rounded-3xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-[#0B0814]/85 to-[#0B0814]/90 p-5 text-white backdrop-blur-xl">
+                <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                  <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tournament.status === 'completed' ? 'Champion' : 'Current Leader'}
+                </div>
+                <p className="mt-1.5 font-heading text-lg font-extrabold text-white">
+                  {leader}
+                </p>
+              </div>
+            )}
+
             <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
               <div className="border-b border-white/10 bg-white/[0.04] px-5 py-3">
                 <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
@@ -260,13 +331,31 @@ export default async function TournamentProfileContent({
                 {prize && (
                   <div className="flex justify-between gap-3 py-3">
                     <dt className="text-white/60">Prize pool</dt>
-                    <dd className="font-bold text-white">{prize}</dd>
+                    <dd className="font-bold text-emerald-300">{prize}</dd>
+                  </div>
+                )}
+                {tournament.organizer && (
+                  <div className="flex justify-between gap-3 py-3">
+                    <dt className="text-white/60">Organizer</dt>
+                    <dd className="text-right font-medium text-white">{tournament.organizer}</dd>
+                  </div>
+                )}
+                {tournament.venue && (
+                  <div className="flex justify-between gap-3 py-3">
+                    <dt className="text-white/60">Venue</dt>
+                    <dd className="text-right font-medium text-white">{tournament.venue}</dd>
                   </div>
                 )}
                 <div className="flex justify-between gap-3 py-3">
                   <dt className="text-white/60">Region</dt>
                   <dd className="font-medium text-white">{tournament.region}</dd>
                 </div>
+                {tournament.formatSummary && (
+                  <div className="flex justify-between gap-3 py-3">
+                    <dt className="text-white/60">Format</dt>
+                    <dd className="text-right font-medium text-white">{tournament.formatSummary}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3 py-3">
                   <dt className="text-white/60">Starts</dt>
                   <dd className="font-medium text-white">

@@ -426,10 +426,58 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. MATCHDAY LIVE SCOREBOARD & TOURNAMENT DESK (Unified Light + Purple Theme) */}
+      {/* 2. CORE TOOLS SPOTLIGHT: Pro Index · Game Codex · Compare Pros */}
+      <section
+        aria-label="Core EsportsTalks Tools"
+        className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 sm:pt-8"
+      >
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
+              Database &amp; Analysis Tools
+            </span>
+            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
+              Explore every player, rulebook, and matchup
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <CyberFeatureCard
+            href="/players"
+            imageUrl="/card-pro-index.jpg"
+            imageAlt="Pro Index — Players, Orgs & Gear"
+            title="Players, Orgs & Gear"
+            description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
+            ctaLabel="Open Pro Index"
+            secondaryLinks={[
+              { label: 'Players', href: '/players' },
+              { label: 'Organisations', href: '/orgs' },
+            ]}
+          />
+          <CyberFeatureCard
+            href="/codex"
+            imageUrl="/card-game-codex.jpg"
+            imageAlt="Game Codex — Weapons, Maps & Rules"
+            title="Weapons, Maps & Rules"
+            description="Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules."
+            ctaLabel="Open Game Codex"
+          />
+          <CyberFeatureCard
+            href={`/${defaultGameSlug}/compare`}
+            imageUrl="/card-compare-pros.jpg"
+            imageAlt="Compare Pros — Head-to-Head Player Lab"
+            title="Head-to-Head Player Lab"
+            description="Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side."
+            ctaLabel="Compare Players"
+          />
+        </div>
+      </section>
+
+      {/* 3. MATCHDAY LIVE SCOREBOARD & TOURNAMENT DESK (Unified Light + Purple Theme) */}
       <section
         aria-label="Matchday Live"
-        className="mx-auto max-w-[1240px] px-4 pt-10 sm:px-6 sm:pt-12"
+        className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6"
       >
         <div>
           {/* Header Row (Frosted glass over unified full-page background) */}
@@ -751,54 +799,6 @@ export default async function HomePage() {
               })}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* 3. CORE TOOLS SPOTLIGHT: Pro Index · Game Codex · Compare Pros */}
-      <section
-        aria-label="Core EsportsTalks Tools"
-        className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6"
-      >
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
-              Database &amp; Analysis Tools
-            </span>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
-              Explore every player, rulebook, and matchup
-            </h2>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <CyberFeatureCard
-            href="/players"
-            imageUrl="/card-pro-index.jpg"
-            imageAlt="Pro Index — Players, Orgs & Gear"
-            title="Players, Orgs & Gear"
-            description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
-            ctaLabel="Open Pro Index"
-            secondaryLinks={[
-              { label: 'Players', href: '/players' },
-              { label: 'Organisations', href: '/orgs' },
-            ]}
-          />
-          <CyberFeatureCard
-            href={`/${defaultGameSlug}/codex`}
-            imageUrl="/card-game-codex.jpg"
-            imageAlt="Game Codex — Weapons, Maps & Rules"
-            title="Weapons, Maps & Rules"
-            description="Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules."
-            ctaLabel="Open Game Codex"
-          />
-          <CyberFeatureCard
-            href={`/${defaultGameSlug}/compare`}
-            imageUrl="/card-compare-pros.jpg"
-            imageAlt="Compare Pros — Head-to-Head Player Lab"
-            title="Head-to-Head Player Lab"
-            description="Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side."
-            ctaLabel="Compare Players"
-          />
         </div>
       </section>
 

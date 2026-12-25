@@ -14,25 +14,25 @@ interface SiteHeaderProps {
 }
 
 const FALLBACK_NAV = [
-  { id: 'stories', label: 'Stories', href: '/news' },
-  { id: 'pro-index', label: 'Pro Index', href: '/players' },
+  { id: 'tournaments', label: 'Tournaments', href: '/tournaments' },
   { id: 'orgs', label: 'Orgs', href: '/orgs' },
-  { id: 'power-index', label: 'Power Index', href: '/bgmi/rankings' },
-  { id: 'matchday', label: 'Matchday', href: '/live' },
-  { id: 'predictions', label: 'Predictions', href: '/pickem' },
+  { id: 'players', label: 'Players', href: '/players' },
+  { id: 'rankings', label: 'Rankings', href: '/rankings' },
+  { id: 'rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
+  { id: 'news', label: 'News', href: '/news' },
 ]
 
 function resolveEtNavLabel(href: string, originalLabel: string): string {
   const path = href.toLowerCase()
-  if (path === '/news') return 'Stories'
-  if (path === '/players') return 'Pro Index'
+  if (path === '/news') return 'News'
+  if (path === '/players') return 'Players'
   if (path === '/orgs') return 'Orgs'
-  if (path === '/live') return 'Matchday'
+  if (path === '/live') return 'Live'
   if (path === '/pickem') return 'Predictions'
   if (path === '/creators') return 'Creators'
   if (path === '/glossary') return 'Wiki'
-  if (path.endsWith('/rankings')) return 'Power Index'
-  if (path.endsWith('/tournaments')) return 'Events'
+  if (path.endsWith('/rankings')) return 'Rankings'
+  if (path.endsWith('/tournaments')) return 'Tournaments'
   if (path.endsWith('/transfers')) return 'Rostermania'
   return originalLabel
 }
@@ -68,24 +68,36 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
           isVisible: true,
           openInNewTab: false,
         }))
-  const linksWithPlayers = (
-    links.some((item) => item.href === '/players')
-      ? links
-      : [
-          ...links.slice(0, 1),
-          {
-            id: 'players-directory',
-            label: 'Pro Index',
-            href: '/players',
-            location: 'header' as const,
-            badgeText: null,
-            sortOrder: 1,
-            isVisible: true,
-            openInNewTab: false,
-          },
-          ...links.slice(1),
-        ]
-  ).map((item) => ({
+
+  const requiredMvpLinks = [
+    { id: 'mvp-tournaments', label: 'Tournaments', href: '/tournaments' },
+    { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
+    { id: 'mvp-players', label: 'Players', href: '/players' },
+    { id: 'mvp-rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
+  ]
+
+  let mergedLinks = links
+    .filter((item) => item.href.toLowerCase() !== '/pickem')
+    .map((item) => {
+      const lower = item.href.toLowerCase()
+      if (lower === '/bgmi/tournaments') return { ...item, href: '/tournaments' }
+      if (lower === '/bgmi/rankings') return { ...item, href: '/rankings' }
+      return item
+    })
+  for (const req of requiredMvpLinks) {
+    if (!mergedLinks.some((item) => item.href.toLowerCase() === req.href)) {
+      mergedLinks.push({
+        ...req,
+        location: 'header' as const,
+        badgeText: null,
+        sortOrder: mergedLinks.length,
+        isVisible: true,
+        openInNewTab: false,
+      })
+    }
+  }
+
+  const linksWithPlayers = mergedLinks.map((item) => ({
     ...item,
     label: resolveEtNavLabel(item.href, item.label),
   }))
