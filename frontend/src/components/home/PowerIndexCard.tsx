@@ -67,12 +67,16 @@ function MiniLogo({
 
 export function PowerIndexCard({
   gameSlug,
+  gameLogoUrl,
+  gameName,
   squads,
   fraggers,
   isPreviewSquads,
   isPreviewFraggers,
 }: {
   gameSlug: string
+  gameLogoUrl?: string | null
+  gameName?: string
   squads: SquadRankItem[]
   fraggers: FraggerRankItem[]
   isPreviewSquads: boolean
@@ -91,7 +95,18 @@ export function PowerIndexCard({
 
   return (
     <StatPulseShell
-      icon={<PowerLeaderboardMark className="h-5 w-5" />}
+      icon={
+        gameLogoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={gameLogoUrl}
+            alt={gameName ?? gameSlug}
+            className="h-7 w-7 rounded-md object-contain"
+          />
+        ) : (
+          <PowerLeaderboardMark className="h-5 w-5" />
+        )
+      }
       eyebrow={`${gameSlug.toUpperCase()} · ET India Power Ranking`}
       title={
         tab === 'squads'
@@ -229,10 +244,10 @@ export function PowerIndexCard({
                 ? `/${gameSlug}/players/${topFragger.playerSlug}`
                 : `/${gameSlug}/rankings`
             }
-            className="group flex items-center justify-between gap-4 rounded-2xl border border-[#8E5CF6]/45 bg-gradient-to-r from-[#2D145E] via-[#411E85] to-[#5B2FA3]/80 p-4 text-white shadow-lg transition hover:brightness-110"
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-[#8E5CF6]/45 bg-gradient-to-r from-[#2D145E] via-[#411E85] to-[#5B2FA3]/80 p-3.5 text-white shadow-lg transition hover:brightness-110 sm:gap-4 sm:p-4"
           >
-            <div className="flex min-w-0 items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-mono text-sm font-extrabold text-[#190D33]">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-mono text-xs font-extrabold text-[#190D33] sm:h-10 sm:w-10 sm:text-sm">
                 #01
               </span>
               <MiniLogo
@@ -242,12 +257,17 @@ export function PowerIndexCard({
               />
               <div className="min-w-0">
                 <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold tracking-wider text-amber-300 uppercase">
-                  <Crosshair className="h-3 w-3" aria-hidden="true" />
-                  MVP Fragger · {topFragger.teamName ?? 'Free Agent'}
+                  <Crosshair className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  MVP Fragger
                 </span>
-                <p className="truncate font-heading text-lg font-extrabold text-white">
+                <p className="font-heading text-base font-extrabold leading-tight text-white sm:truncate sm:text-lg">
                   {topFragger.ign}
                 </p>
+                {topFragger.teamName && (
+                  <p className="truncate font-mono text-[10px] font-semibold text-white/75 uppercase">
+                    {topFragger.teamName}
+                  </p>
+                )}
               </div>
             </div>
             <div className="shrink-0 text-right">
@@ -274,10 +294,10 @@ export function PowerIndexCard({
                       ? `/${gameSlug}/players/${row.playerSlug}`
                       : `/${gameSlug}/rankings`
                   }
-                  className="group flex items-center justify-between gap-4 py-3 transition hover:px-2"
+                  className="group flex items-center justify-between gap-2.5 py-3 transition hover:px-2 sm:gap-4"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="w-7 font-mono text-xs font-bold tabular-nums text-white/45">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                    <span className="w-6 shrink-0 font-mono text-[11px] font-bold tabular-nums text-white/45 sm:w-7 sm:text-xs">
                       #{String(row.rank).padStart(2, '0')}
                     </span>
                     <MiniLogo
@@ -285,16 +305,14 @@ export function PowerIndexCard({
                       logoUrl={row.teamLogoUrl}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate font-heading text-sm font-bold text-white group-hover:text-[#C4A8FF]">
-                          {row.ign}
+                      <p className="font-heading text-sm font-bold leading-tight text-white group-hover:text-[#C4A8FF] sm:truncate">
+                        {row.ign}
+                      </p>
+                      {row.teamName && (
+                        <p className="mt-0.5 truncate font-mono text-[10px] text-white/55">
+                          {row.teamName}
                         </p>
-                        {row.teamName && (
-                          <span className="truncate font-mono text-[10px] text-white/55">
-                            {row.teamName}
-                          </span>
-                        )}
-                      </div>
+                      )}
                       <div className="mt-1.5 h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-white/10">
                         <div
                           className="et-bar-fill h-full rounded-full bg-[#8E5CF6]"

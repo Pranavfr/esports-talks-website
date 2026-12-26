@@ -1,5 +1,11 @@
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  Flame,
+  Sparkles,
+} from 'lucide-react'
 import {
   cachedShellData,
   cachedHomeSections,
@@ -240,10 +246,11 @@ export default async function HomePage() {
     ])
 
   // Prefer 'bgmi' as default India Power Index hub (never 'pu')
-  const defaultGameSlug =
-    shell.games.find((g) => g.slug === 'bgmi')?.slug ??
-    shell.games[0]?.slug ??
-    'bgmi'
+  const defaultGame =
+    shell.games.find((g) => g.slug === 'bgmi') ??
+    shell.games[0] ??
+    null
+  const defaultGameSlug = defaultGame?.slug ?? 'bgmi'
 
   const [rankings, playerRankings] = await Promise.all([
     cachedTeamRankings(defaultGameSlug),
@@ -273,8 +280,21 @@ export default async function HomePage() {
     return logoByName.get(clean) ?? logoByName.get(teamName.toLowerCase()) ?? null
   }
 
-  // Featured games (clean emblem display)
-  const featuredGames = shell.games.slice(0, 8)
+  // Featured games: all-time top 6 esports titles (BGMI always included)
+  const TOP_GAME_SLUGS = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'free-fire']
+  const featuredGames = TOP_GAME_SLUGS
+    .map((slug) => shell.games.find((g) => g.slug === slug))
+    .filter((g): g is NonNullable<typeof g> => Boolean(g))
+  if (featuredGames.length < 6) {
+    const seen = new Set(featuredGames.map((g) => g.slug))
+    for (const g of shell.games) {
+      if (featuredGames.length >= 6) break
+      if (!seen.has(g.slug)) {
+        featuredGames.push(g)
+        seen.add(g.slug)
+      }
+    }
+  }
 
   // Tournaments (real or preview fallback)
   const liveTournaments = tournaments.filter((t) => t.status === 'live').slice(0, 4)
@@ -369,14 +389,14 @@ export default async function HomePage() {
     usingPreviewFraggers
       ? PREVIEW_FRAGGERS
       : playerRankings.slice(0, 5).map((p) => ({
-          rank: p.rank,
-          playerId: p.playerId,
-          playerSlug: p.playerSlug,
-          ign: p.playerIgn,
-          teamName: playerTeamById.get(p.playerId) ?? null,
-          elims: p.points,
-          matchesPlayed: p.eventsCount,
-        }))
+        rank: p.rank,
+        playerId: p.playerId,
+        playerSlug: p.playerSlug,
+        ign: p.playerIgn,
+        teamName: playerTeamById.get(p.playerId) ?? null,
+        elims: p.points,
+        matchesPlayed: p.eventsCount,
+      }))
   ).map((row) => ({
     ...row,
     teamLogoUrl: resolveLogo(row.teamName),
@@ -459,10 +479,6 @@ export default async function HomePage() {
         />
         <div className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/35 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase backdrop-blur-sm sm:hidden">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Esports Intelligence Hub
-            </span>
             <h1 className="font-heading text-[28px] leading-[1.12] font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl">
               {shell.settings.heroHeadline || 'Esports, explained simply.'}
             </h1>
@@ -470,29 +486,44 @@ export default async function HomePage() {
               {shell.settings.heroSubheadline ||
                 'Every player, team, tournament and rank in one place, with plain-language summaries.'}
             </p>
-            <div className="mt-4 sm:mt-0">
-              <HeroSearchButton />
-            </div>
+            <HeroSearchButton />
 
-            {/* Mobile Quick-Launch App Shortcuts */}
-            <div className="mt-5 grid grid-cols-3 gap-2 sm:hidden">
-              {[
-                { label: 'Predictions', href: '/predictions', accent: 'border-amber-400/35 bg-amber-500/15 text-amber-200' },
-                { label: 'Tournaments', href: '/tournaments', accent: 'border-violet-400/35 bg-violet-500/20 text-violet-100' },
-                { label: 'Rankings', href: '/rankings', accent: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200' },
-                { label: 'Players', href: '/players', accent: 'border-white/15 bg-black/40 text-white' },
-                { label: 'Orgs', href: '/orgs', accent: 'border-white/15 bg-black/40 text-white' },
-                { label: 'Live', href: '/live', accent: 'border-rose-400/35 bg-rose-500/20 text-rose-200' },
-              ].map((s) => (
-                <Link
-                  key={s.href}
-                  href={s.href}
-                  className={`flex items-center justify-center rounded-xl border px-2 py-2.5 text-[11px] font-bold backdrop-blur-md transition active:scale-95 ${s.accent}`}
-                >
-                  {s.label}
-                </Link>
-              ))}
-            </div>
+            {/* Mobile Prediction Arena Spotlight */}
+            <nav aria-label="Quick navigation" className="mt-4 text-left sm:hidden">
+              <Link
+                href="/predictions"
+                className="group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-amber-400/45 bg-[#120A22]/85 p-3.5 shadow-[0_14px_34px_-12px_rgba(245,158,11,0.42)] backdrop-blur-xl transition active:scale-[0.985]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-300 via-orange-400 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,0.26),transparent_62%),radial-gradient(ellipse_at_bottom_left,rgba(142,92,246,0.22),transparent_60%)]"
+                />
+                <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-[#190D33] shadow-[0_0_20px_rgba(251,191,36,0.35)] ring-1 ring-white/40">
+                  <Flame className="h-5 w-5 fill-[#190D33]/15" strokeWidth={2.3} aria-hidden="true" />
+                </span>
+                <div className="relative z-10 min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate font-heading text-[15px] font-extrabold tracking-tight text-white">
+                      Prediction Arena
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-300/35 bg-amber-400/15 px-1.5 py-0.5 font-mono text-[8.5px] font-extrabold tracking-wider text-amber-200 uppercase">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                      Free
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] font-medium text-amber-100/80">
+                    Pick winners · Win ET Coins &amp; rewards
+                  </p>
+                </div>
+                <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-400/15 text-amber-200 transition group-active:translate-x-0.5">
+                  <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                </span>
+              </Link>
+            </nav>
           </div>
         </div>
       </section>
@@ -709,109 +740,108 @@ export default async function HomePage() {
 
                     {/* Desktop Full 8-Column Broadcast Table */}
                     <div className="hidden overflow-x-auto sm:block">
-                    <table className="w-full min-w-[560px] border-collapse text-left">
-                      <thead>
-                        <tr className="border-b border-[#EFEAF9] bg-[#190D33] font-mono text-[10px] font-bold tracking-wider text-white/80 uppercase">
-                          <th className="py-3 pl-5 pr-2 w-12">#</th>
-                          <th className="py-3 px-2">Squad</th>
-                          <th className="py-3 px-2 text-center">M</th>
-                          <th className="py-3 px-2 text-center">WWCD</th>
-                          <th className="py-3 px-2 text-right">Place</th>
-                          <th className="py-3 px-2 text-right">Elims</th>
-                          <th className="py-3 px-2 text-right">Last</th>
-                          <th className="py-3 pl-3 pr-5 text-right bg-[#2B1459] text-white">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EFEAF9] text-xs">
-                        {leadTournament.standings.slice(0, 8).map((row) => {
-                          const maxPts = Math.max(leadTournament.standings[0]?.totalPoints ?? 1, 1)
-                          const pct = Math.max(15, Math.round((row.totalPoints / maxPts) * 100))
-                          const rankBadge =
-                            row.rank === 1
-                              ? 'bg-amber-400 text-[#190D33]'
-                              : row.rank === 2
-                                ? 'bg-slate-200 text-[#190D33]'
-                                : row.rank === 3
-                                  ? 'bg-amber-200 text-amber-950'
-                                  : 'bg-[#F5F2FB] text-[#5B5373]'
+                      <table className="w-full min-w-[560px] border-collapse text-left">
+                        <thead>
+                          <tr className="border-b border-[#EFEAF9] bg-[#190D33] font-mono text-[10px] font-bold tracking-wider text-white/80 uppercase">
+                            <th className="py-3 pl-5 pr-2 w-12">#</th>
+                            <th className="py-3 px-2">Squad</th>
+                            <th className="py-3 px-2 text-center">M</th>
+                            <th className="py-3 px-2 text-center">WWCD</th>
+                            <th className="py-3 px-2 text-right">Place</th>
+                            <th className="py-3 px-2 text-right">Elims</th>
+                            <th className="py-3 px-2 text-right">Last</th>
+                            <th className="py-3 pl-3 pr-5 text-right bg-[#2B1459] text-white">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#EFEAF9] text-xs">
+                          {leadTournament.standings.slice(0, 8).map((row) => {
+                            const maxPts = Math.max(leadTournament.standings[0]?.totalPoints ?? 1, 1)
+                            const pct = Math.max(15, Math.round((row.totalPoints / maxPts) * 100))
+                            const rankBadge =
+                              row.rank === 1
+                                ? 'bg-amber-400 text-[#190D33]'
+                                : row.rank === 2
+                                  ? 'bg-slate-200 text-[#190D33]'
+                                  : row.rank === 3
+                                    ? 'bg-amber-200 text-amber-950'
+                                    : 'bg-[#F5F2FB] text-[#5B5373]'
 
-                          return (
-                            <tr
-                              key={`${row.rank}-${row.teamName}`}
-                              className="group transition-colors hover:bg-[#FAF8FE]"
-                            >
-                              <td className="py-2.5 pl-5 pr-2">
-                                <span
-                                  className={`inline-flex h-6 w-6 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums ${rankBadge}`}
-                                >
-                                  {row.rank}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-2">
-                                <div className="flex items-center gap-2.5">
-                                  <OrgBadge
-                                    name={row.teamName}
-                                    logoUrl={row.teamLogoUrl || resolveLogo(row.teamName, row.teamId)}
-                                    size="sm"
-                                  />
-                                  <div className="min-w-0">
-                                    <p className="truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3] sm:text-sm">
-                                      {row.teamName}
-                                    </p>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="py-2.5 px-2 text-center font-mono text-[#5B5373] tabular-nums">
-                                {row.matchesPlayed}
-                              </td>
-                              <td className="py-2.5 px-2 text-center font-mono tabular-nums">
-                                {row.wwcd > 0 ? (
-                                  <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 font-bold text-amber-800">
-                                    {row.wwcd}
-                                  </span>
-                                ) : (
-                                  <span className="text-[#8B82A3]">0</span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-2 text-right font-mono text-[#5B5373] tabular-nums">
-                                {row.placementPoints}
-                              </td>
-                              <td className="py-2.5 px-2 text-right font-mono font-semibold text-[#190D33] tabular-nums">
-                                {row.elimPoints}
-                              </td>
-                              <td className="py-2.5 px-2 text-right font-mono tabular-nums">
-                                {row.lastMatchPoints !== null ? (
+                            return (
+                              <tr
+                                key={`${row.rank}-${row.teamName}`}
+                                className="group transition-colors hover:bg-[#FAF8FE]"
+                              >
+                                <td className="py-2.5 pl-5 pr-2">
                                   <span
-                                    className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-bold ${
-                                      row.lastMatchPoints >= 15
+                                    className={`inline-flex h-6 w-6 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums ${rankBadge}`}
+                                  >
+                                    {row.rank}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-2">
+                                  <div className="flex items-center gap-2.5">
+                                    <OrgBadge
+                                      name={row.teamName}
+                                      logoUrl={row.teamLogoUrl || resolveLogo(row.teamName, row.teamId)}
+                                      size="sm"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3] sm:text-sm">
+                                        {row.teamName}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-2 text-center font-mono text-[#5B5373] tabular-nums">
+                                  {row.matchesPlayed}
+                                </td>
+                                <td className="py-2.5 px-2 text-center font-mono tabular-nums">
+                                  {row.wwcd > 0 ? (
+                                    <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 font-bold text-amber-800">
+                                      {row.wwcd}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#8B82A3]">0</span>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-2 text-right font-mono text-[#5B5373] tabular-nums">
+                                  {row.placementPoints}
+                                </td>
+                                <td className="py-2.5 px-2 text-right font-mono font-semibold text-[#190D33] tabular-nums">
+                                  {row.elimPoints}
+                                </td>
+                                <td className="py-2.5 px-2 text-right font-mono tabular-nums">
+                                  {row.lastMatchPoints !== null ? (
+                                    <span
+                                      className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-bold ${row.lastMatchPoints >= 15
                                         ? 'bg-emerald-100 text-emerald-800'
                                         : 'bg-[#F5F2FB] text-[#5B5373]'
-                                    }`}
-                                  >
-                                    +{row.lastMatchPoints}
-                                  </span>
-                                ) : (
-                                  <span className="text-[#8B82A3]">—</span>
-                                )}
-                              </td>
-                              <td className="bg-[#FAF8FE] py-2.5 pl-3 pr-5 text-right">
-                                <div className="flex flex-col items-end">
-                                  <span className="font-mono text-sm font-extrabold text-[#5B2FA3] tabular-nums">
-                                    {row.totalPoints}
-                                  </span>
-                                  <div className="mt-1 h-1 w-14 overflow-hidden rounded-full bg-[#E2DAF2]">
-                                    <div
-                                      className="h-full rounded-full bg-[#5B2FA3]"
-                                      style={{ width: `${pct}%` }}
-                                    />
+                                        }`}
+                                    >
+                                      +{row.lastMatchPoints}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#8B82A3]">—</span>
+                                  )}
+                                </td>
+                                <td className="bg-[#FAF8FE] py-2.5 pl-3 pr-5 text-right">
+                                  <div className="flex flex-col items-end">
+                                    <span className="font-mono text-sm font-extrabold text-[#5B2FA3] tabular-nums">
+                                      {row.totalPoints}
+                                    </span>
+                                    <div className="mt-1 h-1 w-14 overflow-hidden rounded-full bg-[#E2DAF2]">
+                                      <div
+                                        className="h-full rounded-full bg-[#5B2FA3]"
+                                        style={{ width: `${pct}%` }}
+                                      />
+                                    </div>
                                   </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
                     </div>
                   </>
                 ) : (
@@ -861,11 +891,10 @@ export default async function HomePage() {
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-extrabold ${
-                              fr.rank === 1
-                                ? 'bg-amber-400 text-[#190D33]'
-                                : 'bg-[#F5F2FB] text-[#5B5373]'
-                            }`}
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-extrabold ${fr.rank === 1
+                              ? 'bg-amber-400 text-[#190D33]'
+                              : 'bg-[#F5F2FB] text-[#5B5373]'
+                              }`}
                           >
                             {fr.rank}
                           </span>
@@ -972,7 +1001,7 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
           {featuredGames.map((g) => (
             <BattlegroundTileCard
               key={g.id}
@@ -995,6 +1024,8 @@ export default async function HomePage() {
           {/* Left: ET India Power Ranking (Squads + Top Fraggers toggle) */}
           <PowerIndexCard
             gameSlug={defaultGameSlug}
+            gameLogoUrl={defaultGame?.logoUrl ?? null}
+            gameName={defaultGame?.shortName || defaultGame?.name || defaultGameSlug.toUpperCase()}
             squads={activeRankings}
             fraggers={activeFraggers}
             isPreviewSquads={usingPreviewRankings}
