@@ -1456,41 +1456,75 @@ export async function getPublicTournamentDetail(
       name: s.name,
       stageType: s.stageType,
     })),
-    matches: matchRows.map((m) => {
-      const tA = m.teamAId ? teamMap.get(m.teamAId) : null
-      const tB = m.teamBId ? teamMap.get(m.teamBId) : null
-      return {
-        id: m.id,
-        stageName: m.stageId ? (stageMap.get(m.stageId) ?? null) : null,
-        matchNumber: m.matchNumber,
-        title: m.title,
-        mapName: m.mapName,
-        status: m.status,
-        teamAName: tA?.name ?? null,
-        teamATag: tA?.tag ?? null,
-        teamBName: tB?.name ?? null,
-        teamBTag: tB?.tag ?? null,
-        teamAScore: m.teamAScore,
-        teamBScore: m.teamBScore,
-        seriesMaps: m.seriesDetails?.maps ?? [],
-        brResults: brRows
-          .filter((b) => b.matchId === m.id)
-          .sort((a, b) => a.placement - b.placement)
-          .map((b) => {
-            const tm = teamMap.get(b.teamId)
-            return {
-              teamId: b.teamId,
-              teamName: tm?.name ?? 'Team',
-              teamTag: tm?.tag ?? 'TM',
-              placement: b.placement,
-              placementPoints: b.placementPoints,
-              elims: b.elims,
-              totalPoints: b.totalPoints,
-              isWwcd: b.isWwcd,
-            }
-          }),
-      }
-    }),
+    matches: [...matchRows]
+      .sort((a, b) => {
+        const ra = a.seriesDetails?.roundOrder ?? 999
+        const rb = b.seriesDetails?.roundOrder ?? 999
+        if (ra !== rb) return ra - rb
+        const sa = a.seriesDetails?.slotOrder ?? 999
+        const sb = b.seriesDetails?.slotOrder ?? 999
+        if (sa !== sb) return sa - sb
+        return a.matchNumber - b.matchNumber
+      })
+      .map((m) => {
+        const tA = m.teamAId ? teamMap.get(m.teamAId) : null
+        const tB = m.teamBId ? teamMap.get(m.teamBId) : null
+        const oA = tA?.orgId ? orgMap.get(tA.orgId) : null
+        const oB = tB?.orgId ? orgMap.get(tB.orgId) : null
+        const sd = m.seriesDetails ?? {}
+        return {
+          id: m.id,
+          stageName: m.stageId ? (stageMap.get(m.stageId) ?? null) : null,
+          groupName: m.groupName ?? sd.group ?? null,
+          matchNumber: m.matchNumber,
+          title: m.title,
+          mapName: m.mapName,
+          status: m.status,
+          scheduledAt: m.scheduledAt?.toISOString() ?? null,
+          streamUrl: m.streamUrl ?? null,
+          teamAId: m.teamAId ?? null,
+          teamAName: tA?.name ?? sd.teamATbdLabel ?? null,
+          teamATag: tA?.tag ?? null,
+          teamASlug: tA?.slug ?? null,
+          teamALogoUrl: tA?.logoUrl ?? oA?.logoUrl ?? null,
+          teamBId: m.teamBId ?? null,
+          teamBName: tB?.name ?? sd.teamBTbdLabel ?? null,
+          teamBTag: tB?.tag ?? null,
+          teamBSlug: tB?.slug ?? null,
+          teamBLogoUrl: tB?.logoUrl ?? oB?.logoUrl ?? null,
+          teamAScore: m.teamAScore,
+          teamBScore: m.teamBScore,
+          seriesMaps: sd.maps ?? [],
+          fixture: {
+            round: sd.round ?? null,
+            roundOrder: typeof sd.roundOrder === 'number' ? sd.roundOrder : null,
+            bracketSide: sd.bracketSide ?? null,
+            slotOrder: typeof sd.slotOrder === 'number' ? sd.slotOrder : null,
+            group: sd.group ?? null,
+            teamATbdLabel: sd.teamATbdLabel ?? null,
+            teamBTbdLabel: sd.teamBTbdLabel ?? null,
+            nextMatchLabel: sd.nextMatchLabel ?? null,
+            loserNextLabel: sd.loserNextLabel ?? null,
+            matchUrl: sd.matchUrl ?? null,
+          },
+          brResults: brRows
+            .filter((b) => b.matchId === m.id)
+            .sort((a, b) => a.placement - b.placement)
+            .map((b) => {
+              const tm = teamMap.get(b.teamId)
+              return {
+                teamId: b.teamId,
+                teamName: tm?.name ?? 'Team',
+                teamTag: tm?.tag ?? 'TM',
+                placement: b.placement,
+                placementPoints: b.placementPoints,
+                elims: b.elims,
+                totalPoints: b.totalPoints,
+                isWwcd: b.isWwcd,
+              }
+            }),
+        }
+      }),
     participants: participantRows.map((p) => {
       const tm = teamMap.get(p.teamId)
       const o = p.orgId ? orgMap.get(p.orgId) : null

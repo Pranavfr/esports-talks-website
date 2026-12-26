@@ -94,24 +94,92 @@ export default async function TournamentProfileContent({
         />
       </div>
 
-      {/* Dark-Glass Broadcast Hero */}
+      {/* Dark-Glass Broadcast Hero with Winning-Team Banner or Styled Title Poster */}
       <header className="mb-6 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-2xl backdrop-blur-xl">
-        <div className="relative h-[180px] w-full overflow-hidden border-b border-white/10 bg-[#120926] sm:h-[230px] md:h-[270px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={
-              tournament.bannerUrl && tournament.bannerUrl !== '/hero-banner.png'
-                ? tournament.bannerUrl
-                : '/Tournament Pass and Trophy.jpg'
-            }
-            alt={`${tournament.name} poster`}
-            className="h-full w-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/55 to-transparent"
-          />
-        </div>
+        {tournament.bannerUrl && tournament.bannerUrl !== '/hero-banner.png' ? (
+          <div className="relative h-[180px] w-full overflow-hidden border-b border-white/10 bg-[#120926] sm:h-[250px] md:h-[310px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={tournament.bannerUrl}
+              alt={`${tournament.name}${leader ? ` — Champion ${leader}` : ''} banner`}
+              className="h-full w-full object-cover object-[center_24%]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/45 to-transparent"
+            />
+            {tournament.status === 'completed' &&
+              tournament.participants.find((p) => p.finalPlacement === 1) && (
+                <div className="pointer-events-none absolute right-4 top-4 sm:right-6 sm:top-5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#0B0814]/70 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase shadow-lg backdrop-blur-md">
+                    <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                    Champion:{' '}
+                    {
+                      tournament.participants.find((p) => p.finalPlacement === 1)
+                        ?.teamName
+                    }
+                  </span>
+                </div>
+              )}
+          </div>
+        ) : (
+          <div className="relative flex h-[180px] w-full flex-col justify-between overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#120726] via-[#2A1556] to-[#110820] px-5 pb-14 pt-5 text-white sm:h-[230px] sm:px-7 sm:pb-16 sm:pt-7 md:h-[270px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_25%,rgba(142,92,246,0.38),transparent_55%),radial-gradient(circle_at_15%_90%,rgba(236,72,153,0.18),transparent_50%)]"
+            />
+            {tournament.logoUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={tournament.logoUrl}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute right-6 top-1/2 h-40 w-40 -translate-y-1/2 object-contain opacity-[0.14] sm:h-56 sm:w-56"
+              />
+            )}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
+                <span>{gameName}</span>
+                <span className="text-white/35">·</span>
+                <span>{tournament.tier}</span>
+                {tournament.editionYear && (
+                  <>
+                    <span className="text-white/35">·</span>
+                    <span>{tournament.editionYear}</span>
+                  </>
+                )}
+                {tournament.region && (
+                  <>
+                    <span className="text-white/35">·</span>
+                    <span>{tournament.region}</span>
+                  </>
+                )}
+              </div>
+              {tournament.status === 'completed' &&
+                tournament.participants.find((p) => p.finalPlacement === 1) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-amber-400/15 px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase backdrop-blur-md">
+                    <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                    Champion:{' '}
+                    {
+                      tournament.participants.find((p) => p.finalPlacement === 1)
+                        ?.teamName
+                    }
+                  </span>
+                )}
+            </div>
+            <div className="relative z-10 max-w-3xl">
+              <p className="font-heading text-2xl font-black leading-tight tracking-tight text-white drop-shadow-sm sm:text-4xl md:text-[42px]">
+                {tournament.name}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-white/75 sm:text-sm">
+                {prize && <span className="font-semibold text-white">{prize}</span>}
+                {tournament.venue && (
+                  <span className="text-white/65">· {tournament.venue}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="relative -mt-10 px-5 pb-5 sm:-mt-12 sm:px-7 sm:pb-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -257,6 +325,8 @@ export default async function TournamentProfileContent({
               <SeriesBracketEngine
                 gameSlug={gameSlug}
                 matches={filteredMatches}
+                playerStats={tournament.playerStats}
+                teamLogos={teamLogos}
               />
             )}
             {(tournament.engineType === 'moba_5v5' ||

@@ -1223,6 +1223,7 @@ export function TournamentDeskManager({
           scoringRules={desk.tournament.scoringRules}
           initialStages={desk.stages}
           initialMatches={desk.matches}
+          allGameTeams={desk.allGameTeams}
           tournamentStatus={desk.tournament.status}
           tournamentSourceUrl={desk.tournament.sourceUrl}
           initialStandingsMode={desk.tournament.standingsMode ?? 'auto'}

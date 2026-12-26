@@ -58,6 +58,7 @@ import {
   recalculateTournamentStandingsFromMatches,
   recordOrUpdateBrMatch,
   recordOrUpdateSeriesMatch,
+  saveTournamentFixtureBatch,
   removeCreatorFromOrg,
   removeTournamentParticipant,
   saveArticleWithRbac,
@@ -1313,6 +1314,25 @@ cmsApi.post('/tournaments/match', async (c) => {
     return c.json({ ok: true, match: result.match, revalidated: reval })
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Failed to save match'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/tournaments/fixture', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = await c.req.json()
+    const result = await saveTournamentFixtureBatch(actor, body)
+    const slug = result.gameSlug || 'valorant'
+    const reval = await triggerFrontendRevalidate([
+      '/',
+      `/${slug}`,
+      `/${slug}/tournaments`,
+    ])
+    return c.json({ ...result, revalidated: reval })
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Failed to save fixture'
     return c.json({ error: msg }, errStatus(msg))
   }
 })

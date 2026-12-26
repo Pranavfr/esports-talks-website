@@ -73,6 +73,7 @@ import {
   tournamentStageUpsertSchema,
   brMatchSaveSchema,
   seriesMatchSaveSchema,
+  saveTournamentFixtureSchema,
   saveOverallStandingsSchema,
   concludeTournamentSchema,
   reviewActionSchema,
@@ -3624,7 +3625,7 @@ export async function recordOrUpdateSeriesMatch(
   rawInput: unknown
 ) {
   const input = seriesMatchSaveSchema.parse(rawInput)
-  if (input.teamAId === input.teamBId) {
+  if (input.teamAId && input.teamBId && input.teamAId === input.teamBId) {
     throw new Error('Team A and Team B must be different teams.')
   }
   const db = getDb()
@@ -3649,13 +3650,13 @@ export async function recordOrUpdateSeriesMatch(
         .update(matches)
         .set({
           stageId: input.stageId ?? null,
-          groupName: input.groupName ?? null,
+          groupName: input.groupName ?? input.seriesDetails.group ?? null,
           title: input.title,
           mapName: input.seriesDetails.maps[0]?.map ?? null,
           status: input.status,
           streamUrl: input.streamUrl ?? null,
-          teamAId: input.teamAId,
-          teamBId: input.teamBId,
+          teamAId: input.teamAId ?? null,
+          teamBId: input.teamBId ?? null,
           teamAScore: input.teamAScore,
           teamBScore: input.teamBScore,
           seriesDetails: input.seriesDetails,
@@ -3667,14 +3668,14 @@ export async function recordOrUpdateSeriesMatch(
         .values({
           tournamentId: t.id,
           stageId: input.stageId ?? null,
-          groupName: input.groupName ?? null,
+          groupName: input.groupName ?? input.seriesDetails.group ?? null,
           matchNumber: existingMatches.length + 1,
           title: input.title,
           mapName: input.seriesDetails.maps[0]?.map ?? null,
           status: input.status,
           streamUrl: input.streamUrl ?? null,
-          teamAId: input.teamAId,
-          teamBId: input.teamBId,
+          teamAId: input.teamAId ?? null,
+          teamBId: input.teamBId ?? null,
           teamAScore: input.teamAScore,
           teamBScore: input.teamBScore,
           seriesDetails: input.seriesDetails,
@@ -3733,6 +3734,154 @@ export async function recordOrUpdateSeriesMatch(
   })
 
   return { match: savedMatch, gameSlug: gameRow?.slug ?? 'game' }
+}
+
+export async function saveTournamentFixtureBatch(
+  actor: AdminActor,
+  rawInput: unknown
+) {
+  const input = saveTournamentFixtureSchema.parse(rawInput)
+  const db = getDb()
+  const [t] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.id, input.tournamentId))
+    .limit(1)
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  assertPermission(actor, 'manage_player_stats', t.gameId)
+
+  const existingStages = await db
+    .select()
+    .from(tournamentStages)
+    .where(eq(tournamentStages.tournamentId, t.id))
+  const stageByName = new Map(
+    existingStages.map((s) => [s.name.trim().toLowerCase(), s])
+  )
+
+  const resolveStageId = async (
+    stageName?: string,
+    stageType?: 'lobby_points' | 'bracket' | 'swiss' | 'group_stage'
+  ): Promise<string | null> => {
+    if (!stageName?.trim()) return null
+    const key = stageName.trim().toLowerCase()
+    const hit = stageByName.get(key)
+    if (hit) return hit.id
+    const inferredType =
+      stageType ??
+      (/swiss/i.test(stageName)
+        ? 'swiss'
+        : /group|regular/i.test(stageName)
+          ? 'group_stage'
+          : 'bracket')
+    const [created] = await db
+      .insert(tournamentStages)
+      .values({
+        tournamentId: t.id,
+        name: stageName.trim(),
+        stageType: inferredType,
+        sortOrder: stageByName.size,
+        isActive: true,
+      })
+      .returning()
+    stageByName.set(key, created)
+    return created.id
+  }
+
+  if (input.replaceExisting) {
+    await db.delete(matches).where(eq(matches.tournamentId, t.id))
+  }
+
+  const existingMatches = input.replaceExisting
+    ? []
+    : await db.select().from(matches).where(eq(matches.tournamentId, t.id))
+  const existingById = new Map(existingMatches.map((m) => [m.id, m]))
+  let nextMatchNum = existingMatches.length + 1
+  const saved: (typeof matches.$inferSelect)[] = []
+
+  for (const item of input.matches) {
+    if (item.teamAId && item.teamBId && item.teamAId === item.teamBId) {
+      throw new Error(`Team A and Team B cannot be identical in "${item.title}".`)
+    }
+    const stageId = await resolveStageId(item.stageName, item.stageType)
+    const sd = {
+      ...item.seriesDetails,
+      maps: item.seriesDetails.maps ?? [],
+    }
+    if (item.id && existingById.has(item.id)) {
+      const [updated] = await db
+        .update(matches)
+        .set({
+          stageId,
+          groupName: item.groupName ?? sd.group ?? null,
+          title: item.title,
+          mapName: sd.maps[0]?.map ?? null,
+          status: item.status,
+          streamUrl: item.streamUrl ?? null,
+          teamAId: item.teamAId ?? null,
+          teamBId: item.teamBId ?? null,
+          teamAScore: item.teamAScore,
+          teamBScore: item.teamBScore,
+          seriesDetails: sd,
+        })
+        .where(eq(matches.id, item.id))
+        .returning()
+      saved.push(updated)
+    } else {
+      const [created] = await db
+        .insert(matches)
+        .values({
+          tournamentId: t.id,
+          stageId,
+          groupName: item.groupName ?? sd.group ?? null,
+          matchNumber: nextMatchNum++,
+          title: item.title,
+          mapName: sd.maps[0]?.map ?? null,
+          status: item.status,
+          streamUrl: item.streamUrl ?? null,
+          teamAId: item.teamAId ?? null,
+          teamBId: item.teamBId ?? null,
+          teamAScore: item.teamAScore,
+          teamBScore: item.teamBScore,
+          seriesDetails: sd,
+          scheduledAt: t.startsAt ?? new Date(),
+        })
+        .returning()
+      saved.push(created)
+    }
+  }
+
+  const [gameRow] = await db
+    .select()
+    .from(games)
+    .where(eq(games.id, t.gameId))
+    .limit(1)
+  const finalStages = await db
+    .select()
+    .from(tournamentStages)
+    .where(eq(tournamentStages.tournamentId, t.id))
+    .orderBy(asc(tournamentStages.sortOrder))
+
+  await writeAudit({
+    actor,
+    action: 'save_tournament_fixture_batch',
+    entityType: 'tournament',
+    entityId: t.id,
+    afterData: {
+      replaceExisting: input.replaceExisting,
+      matchesSaved: saved.length,
+      stagesCount: finalStages.length,
+    },
+  })
+
+  return {
+    ok: true as const,
+    matches: saved,
+    stages: finalStages,
+    gameSlug: gameRow?.slug ?? 'game',
+  }
 }
 
 export async function deleteTournamentMatch(actor: AdminActor, matchId: string) {

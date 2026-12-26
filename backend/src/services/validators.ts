@@ -626,6 +626,41 @@ export const publishTournamentDraftSchema = z.object({
   status: z.enum(['upcoming', 'live', 'completed']).default('upcoming'),
 })
 
+export const BRACKET_SECTION_VALUES = [
+  'group',
+  'swiss',
+  'play_in',
+  'upper',
+  'lower',
+  'grand_final',
+  'single_elim',
+  'third_place',
+] as const
+
+export const matchSeriesDetailsSchema = z
+  .object({
+    maps: z
+      .array(
+        z.object({
+          map: z.string().trim().min(1).max(60),
+          teamA: z.number().int().min(0).max(99),
+          teamB: z.number().int().min(0).max(99),
+        })
+      )
+      .default([]),
+    round: z.string().trim().max(80).optional(),
+    roundOrder: z.number().int().min(0).max(50).optional(),
+    bracketSide: z.enum(BRACKET_SECTION_VALUES).optional(),
+    slotOrder: z.number().int().min(0).max(200).optional(),
+    group: z.string().trim().max(32).nullable().optional(),
+    teamATbdLabel: z.string().trim().max(80).nullable().optional(),
+    teamBTbdLabel: z.string().trim().max(80).nullable().optional(),
+    nextMatchLabel: z.string().trim().max(100).nullable().optional(),
+    loserNextLabel: z.string().trim().max(100).nullable().optional(),
+    matchUrl: optionalUrlSchema.optional(),
+  })
+  .default({ maps: [] })
+
 export const seriesMatchSaveSchema = z.object({
   matchId: z.string().uuid().optional(),
   tournamentId: z.string().uuid(),
@@ -634,24 +669,38 @@ export const seriesMatchSaveSchema = z.object({
   title: z.string().trim().min(2, 'Match title required').max(120),
   status: z.enum(['scheduled', 'live', 'completed']).default('completed'),
   streamUrl: optionalUrlSchema,
-  teamAId: z.string().uuid(),
-  teamBId: z.string().uuid(),
-  teamAScore: z.number().int().min(0).max(20),
-  teamBScore: z.number().int().min(0).max(20),
-  seriesDetails: z
-    .object({
-      maps: z
-        .array(
-          z.object({
-            map: z.string().trim().min(1).max(60),
-            teamA: z.number().int().min(0).max(99),
-            teamB: z.number().int().min(0).max(99),
-          })
-        )
-        .default([]),
-    })
-    .default({ maps: [] }),
+  teamAId: z.string().uuid().nullable().optional(),
+  teamBId: z.string().uuid().nullable().optional(),
+  teamAScore: z.number().int().min(0).max(20).default(0),
+  teamBScore: z.number().int().min(0).max(20).default(0),
+  seriesDetails: matchSeriesDetailsSchema,
   playerStats: z.array(matchPlayerStatInputSchema).default([]),
+})
+
+export const saveTournamentFixtureSchema = z.object({
+  tournamentId: z.string().uuid(),
+  replaceExisting: z.boolean().default(false),
+  matches: z
+    .array(
+      z.object({
+        id: z.string().uuid().optional(),
+        stageName: z.string().trim().min(1).max(80).optional(),
+        stageType: z
+          .enum(['lobby_points', 'bracket', 'swiss', 'group_stage'])
+          .optional(),
+        groupName: z.string().trim().max(60).nullable().optional(),
+        title: z.string().trim().min(1).max(120),
+        status: z.enum(['scheduled', 'live', 'completed']).default('scheduled'),
+        streamUrl: optionalUrlSchema.optional(),
+        teamAId: z.string().uuid().nullable().optional(),
+        teamBId: z.string().uuid().nullable().optional(),
+        teamAScore: z.number().int().min(0).max(20).default(0),
+        teamBScore: z.number().int().min(0).max(20).default(0),
+        seriesDetails: matchSeriesDetailsSchema,
+      })
+    )
+    .min(1, 'Provide at least 1 fixture match')
+    .max(200),
 })
 
 export const reviewActionSchema = z.object({

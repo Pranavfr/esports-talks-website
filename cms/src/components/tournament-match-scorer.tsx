@@ -7,6 +7,7 @@ import {
   Calculator,
   CheckCircle2,
   ClipboardPaste,
+  GitBranch,
   LayoutGrid,
   Pencil,
   Plus,
@@ -14,6 +15,10 @@ import {
   Table2,
   Trash2,
 } from 'lucide-react'
+import {
+  TournamentFixtureBuilder,
+  type FixtureBracketSide,
+} from './tournament-fixture-builder'
 import {
   computeBrStandings,
   scoreBrEntry,
@@ -83,6 +88,14 @@ interface MatchItem {
   teamBScore: number
   seriesDetails: {
     maps?: { map: string; teamA: number; teamB: number }[]
+    round?: string
+    roundOrder?: number
+    bracketSide?: FixtureBracketSide
+    slotOrder?: number
+    group?: string | null
+    teamATbdLabel?: string | null
+    teamBTbdLabel?: string | null
+    matchUrl?: string | null
   }
   brResults: BrResultRow[]
   playerStats: PlayerMatchStatRow[]
@@ -103,6 +116,7 @@ export function TournamentMatchScorer({
   initialStages,
   initialMatches,
   participatingTeams,
+  allGameTeams = [],
   tournamentStatus = 'live',
   tournamentSourceUrl = null,
   initialStandingsMode = 'auto',
@@ -118,6 +132,7 @@ export function TournamentMatchScorer({
   initialStages: StageItem[]
   initialMatches: MatchItem[]
   participatingTeams: ParticipatingTeamSummary[]
+  allGameTeams?: { id: string; name: string; tag: string; orgId: string | null }[]
   tournamentStatus?: string
   tournamentSourceUrl?: string | null
   initialStandingsMode?: string
@@ -246,7 +261,10 @@ export function TournamentMatchScorer({
   const [concludeMsg, setConcludeMsg] = useState<string | null>(null)
   const [concludeErr, setConcludeErr] = useState<string | null>(null)
 
-  // Series fields
+  // Series fields + Fixture Builder toggle
+  const [seriesEditorMode, setSeriesEditorMode] = useState<'fixture' | 'single'>(
+    'fixture'
+  )
   const [teamAId, setTeamAId] = useState(participatingTeams[0]?.teamId ?? '')
   const [teamBId, setTeamBId] = useState(
     participatingTeams[1]?.teamId ?? participatingTeams[0]?.teamId ?? ''
@@ -345,6 +363,7 @@ export function TournamentMatchScorer({
   }
 
   function loadMatchForEdit(m: MatchItem) {
+    if (isSeries) setSeriesEditorMode('single')
     setEditingMatchId(m.id)
     setStageId(m.stageId ?? '')
     setGroupName(m.groupName ?? '')
@@ -1007,7 +1026,63 @@ export function TournamentMatchScorer({
         </div>
       )}
 
-      {participatingTeams.length === 0 ? (
+      {/* Series / Bracket Fixture Mode Toggle (Valorant, CS2, MOBA, etc.) */}
+      {isSeries && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSeriesEditorMode('fixture')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                seriesEditorMode === 'fixture'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              Bracket Fixture Skeleton ({matches.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSeriesEditorMode('single')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                seriesEditorMode === 'single'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              }`}
+            >
+              <Swords className="h-3.5 w-3.5" />
+              Single Series Match Scorer
+            </button>
+          </div>
+          <span className="text-[11px] text-[#A79EC2]">
+            Generate, edit &amp; save full start-to-end brackets (Upper, Lower,
+            Grand Final, GSL Groups, Swiss).
+          </span>
+        </div>
+      )}
+
+      {isSeries && seriesEditorMode === 'fixture' ? (
+        <TournamentFixtureBuilder
+          tournamentId={tournamentId}
+          initialMatches={matches}
+          stages={stages}
+          participatingTeams={[
+            ...participatingTeams,
+            ...allGameTeams
+              .filter(
+                (gt) => !participatingTeams.some((pt) => pt.teamId === gt.id)
+              )
+              .map((gt) => ({
+                teamId: gt.id,
+                teamName: gt.name,
+                teamTag: gt.tag,
+              })),
+          ]}
+          availableMaps={availableMaps}
+          onSynced={() => router.refresh()}
+        />
+      ) : participatingTeams.length === 0 ? (
         <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
           Add participating organizations or teams in Step 1 first — then all
           teams &amp; rosters automatically appear here for 1-click match

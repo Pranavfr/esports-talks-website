@@ -103,6 +103,30 @@ export const tournamentParticipants = pgTable('tournament_participants', {
     .defaultNow(),
 })
 
+export type BracketSection =
+  | 'group'
+  | 'swiss'
+  | 'play_in'
+  | 'upper'
+  | 'lower'
+  | 'grand_final'
+  | 'single_elim'
+  | 'third_place'
+
+export interface MatchSeriesDetails {
+  maps?: { map: string; teamA: number; teamB: number }[]
+  round?: string
+  roundOrder?: number
+  bracketSide?: BracketSection
+  slotOrder?: number
+  group?: string | null
+  teamATbdLabel?: string | null
+  teamBTbdLabel?: string | null
+  nextMatchLabel?: string | null
+  loserNextLabel?: string | null
+  matchUrl?: string | null
+}
+
 export const matches = pgTable('matches', {
   id: uuid('id').defaultRandom().primaryKey(),
   tournamentId: uuid('tournament_id')
@@ -123,7 +147,7 @@ export const matches = pgTable('matches', {
   teamAScore: integer('team_a_score').notNull().default(0),
   teamBScore: integer('team_b_score').notNull().default(0),
   seriesDetails: jsonb('series_details')
-    .$type<{ maps?: { map: string; teamA: number; teamB: number }[] }>()
+    .$type<MatchSeriesDetails>()
     .notNull()
     .default({}),
   createdAt: timestamp('created_at', { withTimezone: true })

@@ -7,20 +7,52 @@ import { Media } from '@/components/ui/Media'
 import { playerProfileHref } from '@/lib/player-profile'
 import type { BrStandingRow } from '@esportstalks/backend'
 
+export interface TournamentMatchFixtureMeta {
+  round: string | null
+  roundOrder: number | null
+  bracketSide:
+    | 'group'
+    | 'swiss'
+    | 'play_in'
+    | 'upper'
+    | 'lower'
+    | 'grand_final'
+    | 'single_elim'
+    | 'third_place'
+    | null
+  slotOrder: number | null
+  group: string | null
+  teamATbdLabel?: string | null
+  teamBTbdLabel?: string | null
+  nextMatchLabel?: string | null
+  loserNextLabel?: string | null
+  matchUrl?: string | null
+}
+
 export interface TournamentMatchItem {
   id: string
   stageName: string | null
+  groupName?: string | null
   matchNumber: number
   title: string
   mapName: string | null
   status: string
+  scheduledAt?: string | null
+  streamUrl?: string | null
+  teamAId?: string | null
   teamAName: string | null
   teamATag: string | null
+  teamASlug?: string | null
+  teamALogoUrl?: string | null
+  teamBId?: string | null
   teamBName: string | null
   teamBTag: string | null
+  teamBSlug?: string | null
+  teamBLogoUrl?: string | null
   teamAScore: number | null
   teamBScore: number | null
   seriesMaps: { map: string; teamA: number; teamB: number }[]
+  fixture?: TournamentMatchFixtureMeta
   brResults: {
     teamId: string
     teamName: string
