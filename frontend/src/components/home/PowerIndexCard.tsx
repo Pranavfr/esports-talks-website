@@ -22,8 +22,52 @@ export interface FraggerRankItem {
   ign: string
   teamName: string | null
   teamLogoUrl: string | null
+  photoUrl?: string | null
   elims: number
   matchesPlayed: number
+}
+
+function PlayerAvatar({
+  ign,
+  photoUrl,
+  large = false,
+}: {
+  ign: string
+  photoUrl?: string | null
+  large?: boolean
+}) {
+  const cls = large
+    ? 'h-11 w-11 rounded-xl text-xs'
+    : 'h-9 w-9 rounded-lg text-[10px]'
+  const initials = ign
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .toUpperCase() || ign.slice(0, 2).toUpperCase()
+
+  if (photoUrl) {
+    return (
+      <span
+        className={`flex shrink-0 items-center justify-center overflow-hidden border border-white/20 bg-[#120926] ${cls}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={photoUrl}
+          alt={ign}
+          className="h-full w-full object-cover object-top"
+        />
+      </span>
+    )
+  }
+
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 font-mono font-bold text-[#C4A8FF] ${cls}`}
+    >
+      {initials || 'ET'}
+    </span>
+  )
 }
 
 function MiniLogo({
@@ -250,9 +294,9 @@ export function PowerIndexCard({
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-mono text-xs font-extrabold text-[#190D33] sm:h-10 sm:w-10 sm:text-sm">
                 #01
               </span>
-              <MiniLogo
-                name={topFragger.teamName ?? topFragger.ign}
-                logoUrl={topFragger.teamLogoUrl}
+              <PlayerAvatar
+                ign={topFragger.ign}
+                photoUrl={topFragger.photoUrl}
                 large
               />
               <div className="min-w-0">
@@ -263,11 +307,6 @@ export function PowerIndexCard({
                 <p className="font-heading text-base font-extrabold leading-tight text-white sm:truncate sm:text-lg">
                   {topFragger.ign}
                 </p>
-                {topFragger.teamName && (
-                  <p className="truncate font-mono text-[10px] font-semibold text-white/75 uppercase">
-                    {topFragger.teamName}
-                  </p>
-                )}
               </div>
             </div>
             <div className="shrink-0 text-right">
@@ -300,19 +339,14 @@ export function PowerIndexCard({
                     <span className="w-6 shrink-0 font-mono text-[11px] font-bold tabular-nums text-white/45 sm:w-7 sm:text-xs">
                       #{String(row.rank).padStart(2, '0')}
                     </span>
-                    <MiniLogo
-                      name={row.teamName ?? row.ign}
-                      logoUrl={row.teamLogoUrl}
+                    <PlayerAvatar
+                      ign={row.ign}
+                      photoUrl={row.photoUrl}
                     />
                     <div className="min-w-0 flex-1">
                       <p className="font-heading text-sm font-bold leading-tight text-white group-hover:text-[#C4A8FF] sm:truncate">
                         {row.ign}
                       </p>
-                      {row.teamName && (
-                        <p className="mt-0.5 truncate font-mono text-[10px] text-white/55">
-                          {row.teamName}
-                        </p>
-                      )}
                       <div className="mt-1.5 h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-white/10">
                         <div
                           className="et-bar-fill h-full rounded-full bg-[#8E5CF6]"

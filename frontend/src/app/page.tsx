@@ -336,8 +336,10 @@ export default async function HomePage() {
   )
 
   const playerTeamById = new Map<string, string | null>()
+  const playerPhotoById = new Map<string, string>()
   for (const pl of players) {
     playerTeamById.set(pl.id, pl.teamName ?? null)
+    if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
   }
 
   const leadDetail =
@@ -400,6 +402,7 @@ export default async function HomePage() {
   ).map((row) => ({
     ...row,
     teamLogoUrl: resolveLogo(row.teamName),
+    photoUrl: playerPhotoById.get(row.playerId) ?? null,
   }))
 
   // Rostermania (real or preview fallback)
