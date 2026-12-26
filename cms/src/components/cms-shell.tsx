@@ -116,6 +116,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         anyOf: ['manage_players'],
       },
       {
+        href: '/predictions',
+        label: 'Predictions & Coins',
+        icon: Sparkles,
+        anyOf: ['manage_tournaments', 'manage_articles'],
+      },
+      {
         href: '/reviews',
         label: 'Review Queue',
         icon: CheckSquare,

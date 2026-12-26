@@ -16,6 +16,49 @@ import { cmsRoutes } from './routes/cms'
 
 const app = new Hono()
 
+const BLOCKED_API_BOT_RE =
+  /(python-requests|python-urllib|aiohttp|scrapy|curl\/|wget\/|httrack|go-http-client|libwww-perl|mj12bot|ahrefsbot|semrushbot|bytespider|gptbot|ccbot|claudebot)/i
+const API_WINDOW_MS = 60_000
+const PUBLIC_API_LIMIT = 60
+const apiRateStore = new Map<string, { count: number; resetAt: number }>()
+
+app.use('/api/v1/*', async (c, next) => {
+  const ua = c.req.header('user-agent') || ''
+  if (BLOCKED_API_BOT_RE.test(ua)) {
+    return c.json(
+      { error: 'Automated scraping is strictly prohibited. EsportsTalks does not provide a public API.' },
+      403
+    )
+  }
+
+  const fwd = c.req.header('x-forwarded-for')
+  const ip = (fwd ? fwd.split(',')[0]?.trim() : c.req.header('x-real-ip')) || 'unknown'
+  const now = Date.now()
+  if (apiRateStore.size > 5000) {
+    for (const [k, v] of apiRateStore) {
+      if (v.resetAt <= now) apiRateStore.delete(k)
+    }
+  }
+  const bucket = apiRateStore.get(ip)
+  if (!bucket || bucket.resetAt <= now) {
+    apiRateStore.set(ip, { count: 1, resetAt: now + API_WINDOW_MS })
+  } else {
+    bucket.count += 1
+    if (bucket.count > PUBLIC_API_LIMIT) {
+      const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))
+      c.header('Retry-After', String(retryAfter))
+      return c.json(
+        { error: 'Rate limit exceeded. Continuous automated requests are not permitted.' },
+        429
+      )
+    }
+  }
+
+  c.header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+  c.header('X-Content-Type-Options', 'nosniff')
+  return next()
+})
+
 app.use(
   '*',
   cors({

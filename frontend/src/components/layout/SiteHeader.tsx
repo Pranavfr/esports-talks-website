@@ -20,6 +20,7 @@ const FALLBACK_NAV = [
   { id: 'rankings', label: 'Rankings', href: '/rankings' },
   { id: 'rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
   { id: 'news', label: 'News', href: '/news' },
+  { id: 'predictions', label: 'Predictions', href: '/pickem' },
 ]
 
 function resolveEtNavLabel(href: string, originalLabel: string): string {
@@ -74,11 +75,10 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
     { id: 'mvp-players', label: 'Players', href: '/players' },
     { id: 'mvp-rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
+    { id: 'mvp-predictions', label: 'Predictions', href: '/pickem' },
   ]
 
-  let mergedLinks = links
-    .filter((item) => item.href.toLowerCase() !== '/pickem')
-    .map((item) => {
+  let mergedLinks = links.map((item) => {
       const lower = item.href.toLowerCase()
       if (lower === '/bgmi/tournaments') return { ...item, href: '/tournaments' }
       if (lower === '/bgmi/rankings') return { ...item, href: '/rankings' }

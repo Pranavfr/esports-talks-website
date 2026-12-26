@@ -30,7 +30,7 @@ export function getDb() {
       connectionString: cleanUrl,
       max: 10,
       idleTimeoutMillis: 20000,
-      connectionTimeoutMillis: 15000,
+      connectionTimeoutMillis: 25000,
       ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
     })
     globalForDb.__etPgPool.on('error', (err) => {

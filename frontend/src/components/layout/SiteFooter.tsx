@@ -257,9 +257,21 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row sm:items-center">
-          <p>
-            © {new Date().getFullYear()} {settings.siteName || 'EsportsTalks'}. All rights reserved.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p>
+              © {new Date().getFullYear()} {settings.siteName || 'EsportsTalks'}. All rights reserved.
+            </p>
+            <span aria-hidden="true" className="hidden text-white/25 sm:inline">·</span>
+            <Link href="/about" className="text-white/70 transition hover:text-white">
+              About Us
+            </Link>
+            <Link href="/contact" className="text-white/70 transition hover:text-white">
+              Contact &amp; Sponsorships
+            </Link>
+            <Link href="/privacy" className="text-white/70 transition hover:text-white">
+              Privacy &amp; Data Policy
+            </Link>
+          </div>
           {settings.socials && settings.socials.length > 0 && (
             <div className="flex flex-wrap items-center gap-4">
               {settings.socials.map((s, idx) => (

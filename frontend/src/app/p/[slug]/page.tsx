@@ -4,8 +4,15 @@ import { cachedPageBySlug } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { MarkdownBody } from '@/components/ui/MarkdownBody'
+import { PrivacyPolicyView } from '@/components/legal/PrivacyPolicyView'
+import { AboutUsView } from '@/components/legal/AboutUsView'
+import { ContactPartnershipsView } from '@/components/legal/ContactPartnershipsView'
 
 export const revalidate = 60
+
+const PRIVACY_SLUGS = new Set(['privacy', 'privacy-policy', 'data-policy'])
+const ABOUT_SLUGS = new Set(['about', 'about-us'])
+const CONTACT_SLUGS = new Set(['contact', 'contact-us', 'partnerships', 'sponsorships'])
 
 export async function generateMetadata({
   params,
@@ -13,6 +20,26 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
+  const lower = slug.toLowerCase()
+  if (PRIVACY_SLUGS.has(lower)) {
+    return {
+      title: 'Privacy Policy & Data Rules',
+      description: 'EsportsTalks privacy policy, no-API notice, and anti-scraping data protection rules.',
+    }
+  }
+  if (ABOUT_SLUGS.has(lower)) {
+    return {
+      title: 'About Us',
+      description: 'Learn about EsportsTalks — verified esports tournaments, orgs, players, and rankings.',
+    }
+  }
+  if (CONTACT_SLUGS.has(lower)) {
+    return {
+      title: 'Contact, Sponsorships & Partnerships',
+      description: 'Partner with EsportsTalks for sponsorships, brand engagement, and editorial inquiries.',
+    }
+  }
+
   const page = await cachedPageBySlug(slug)
   if (!page) return { title: 'Page not found' }
 
@@ -33,6 +60,11 @@ export default async function CmsPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
+  const lower = slug.toLowerCase()
+  if (PRIVACY_SLUGS.has(lower)) return <PrivacyPolicyView />
+  if (ABOUT_SLUGS.has(lower)) return <AboutUsView />
+  if (CONTACT_SLUGS.has(lower)) return <ContactPartnershipsView />
+
   const page = await cachedPageBySlug(slug)
   if (!page) notFound()
 
