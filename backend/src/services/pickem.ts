@@ -89,6 +89,7 @@ function sanitizeUser(u: typeof predictorUsers.$inferSelect) {
     bestStreak: u.bestStreak,
     isBanned: u.isBanned,
     banReason: u.banReason,
+    termsAcceptedAt: u.termsAcceptedAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
   }
 }
@@ -98,8 +99,12 @@ export async function registerPredictor(input: {
   name: string
   email: string
   password: string
+  acceptedTerms?: boolean
 }) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  if (!input.acceptedTerms) {
+    throw new Error('You must accept the Official Rules, Terms & Conditions to create an account')
+  }
   const username = input.username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '')
   const name = input.name.trim()
   const email = input.email.trim().toLowerCase()
@@ -135,6 +140,7 @@ export async function registerPredictor(input: {
       passwordHash: hashPassword(password),
       etCoins: 0,
       totalEarned: 0,
+      termsAcceptedAt: new Date(),
     })
     .returning()
 

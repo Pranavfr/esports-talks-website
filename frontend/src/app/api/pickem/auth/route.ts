@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
       email?: string
       identifier?: string
       password?: string
+      acceptedTerms?: boolean
     }
 
     if (body.action === 'logout') {
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
         name: body.name ?? '',
         email: body.email ?? '',
         password: body.password ?? '',
+        acceptedTerms: Boolean(body.acceptedTerms),
       })
       const res = NextResponse.json({ ok: true, user: result.user })
       res.cookies.set(PREDICTOR_COOKIE_NAME, result.token, {

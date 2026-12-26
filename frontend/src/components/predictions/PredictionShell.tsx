@@ -58,6 +58,7 @@ export function PredictionShell({
   const [email, setEmail] = useState('')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [walletDrawerOpen, setWalletDrawerOpen] = useState(false)
 
   const modalOpen = showAuthModal ?? internalAuthOpen
@@ -78,11 +79,15 @@ export function PredictionShell({
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault()
     setAuthError(null)
+    if (authMode === 'register' && !acceptedTerms) {
+      setAuthError('Please read and accept the Terms & Conditions to continue.')
+      return
+    }
     setAuthBusy(true)
     try {
       const payload =
         authMode === 'register'
-          ? { action: 'register', username, name: fullName, email, password }
+          ? { action: 'register', username, name: fullName, email, password, acceptedTerms }
           : { action: 'login', identifier, password }
 
       const res = await fetch('/api/pickem/auth', {
@@ -576,10 +581,42 @@ export function PredictionShell({
                 placeholder="Password (min 6 characters)"
                 className="w-full rounded-xl border border-white/12 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
               />
+              {authMode === 'register' && (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-[#090A0F] p-3 text-[11px] leading-relaxed text-white/75">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/25 accent-emerald-500"
+                  />
+                  <span>
+                    I confirm I am creating my only account and I agree to the{' '}
+                    <Link
+                      href="/predictions/rules"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-emerald-300 underline hover:text-emerald-200"
+                    >
+                      Terms &amp; Conditions, Free-to-Play Notice &amp; Claim Policy
+                    </Link>
+                    {' '}and{' '}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-violet-300 underline hover:text-violet-200"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+              )}
               <button
                 type="submit"
-                disabled={authBusy}
-                className="w-full rounded-xl bg-violet-600 py-3 text-sm font-extrabold text-white transition hover:bg-violet-500 disabled:opacity-50"
+                disabled={authBusy || (authMode === 'register' && !acceptedTerms)}
+                className="w-full rounded-xl bg-violet-600 py-3 text-sm font-extrabold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {authBusy
                   ? 'Please wait...'

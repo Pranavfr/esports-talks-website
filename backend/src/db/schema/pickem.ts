@@ -24,6 +24,7 @@ export const predictorUsers = pgTable('predictor_users', {
   bestStreak: integer('best_streak').notNull().default(0),
   isBanned: boolean('is_banned').notNull().default(false),
   banReason: text('ban_reason'),
+  termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

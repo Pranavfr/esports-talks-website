@@ -335,10 +335,72 @@ export function MarketDetailClient({
         </div>
       </section>
 
+      {/* OFFICIAL RESULT WINNER SPOTLIGHT */}
+      {contest.status === 'settled' && (() => {
+        const winnerOpt = contest.options.find((o) => o.id === contest.winningOptionId)
+        const pickedOpt = userVote
+          ? contest.options.find((o) => o.id === userVote.optionId)
+          : null
+        return (
+          <section className="rounded-xl border border-emerald-400/40 bg-gradient-to-br from-emerald-500/15 via-[#11131C] to-[#0E1018] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-400/40 bg-[#090A0F] p-1">
+                  {winnerOpt?.logoUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={winnerOpt.logoUrl} alt="" className="h-full w-full object-contain" />
+                  ) : (
+                    <Trophy className="h-6 w-6 text-amber-300" />
+                  )}
+                </div>
+                <div>
+                  <p className="font-mono text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
+                    Official Winner
+                  </p>
+                  <p className="font-heading text-xl font-extrabold text-white">
+                    {winnerOpt?.label ?? 'Winner Declared'}
+                  </p>
+                  {winnerOpt && (
+                    <p className="font-mono text-[11px] text-white/60">
+                      {winnerOpt.communityPct}% of players picked this ({winnerOpt.votesCount} picks)
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-[#090A0F] px-3.5 py-2 text-right">
+                <p className="font-mono text-[10px] text-white/45 uppercase">Your Result</p>
+                {pickedOpt ? (
+                  <p
+                    className={`font-mono text-xs font-extrabold ${
+                      userVote?.status === 'won' ? 'text-emerald-400' : 'text-rose-300'
+                    }`}
+                  >
+                    {userVote?.status === 'won'
+                      ? `WON +${userVote.payoutCoins} ET Coins`
+                      : `MISSED (Picked ${pickedOpt.label})`}
+                  </p>
+                ) : (
+                  <p className="font-mono text-xs font-semibold text-white/60">
+                    Did not enter
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        )
+      })()}
+
+      {contest.status === 'void' && (
+        <section className="rounded-xl border border-white/15 bg-white/[0.04] p-4 font-mono text-xs font-semibold text-white/75">
+          This prediction market was voided. Any staked virtual ET Coins were automatically refunded to wallets.
+        </section>
+      )}
+
       {/* ALL CONTENDERS & SENTIMENT BREAKDOWN */}
       <section className="rounded-xl border border-white/[0.08] bg-[#11131C] p-4 sm:p-5">
         <h2 className="mb-3 font-heading text-base font-extrabold text-white">
-          Pick Your Winner ({contest.options.length} Options)
+          {isLocked ? `Final Results (${contest.options.length} Options)` : `Pick Your Winner (${contest.options.length} Options)`}
         </h2>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {contest.options.map((opt) => {
@@ -389,10 +451,26 @@ export function MarketDetailClient({
                   </div>
                 </div>
                 <div className="relative shrink-0 text-right">
-                  {(picked || selected) && (
-                    <CheckCircle2 className="ml-auto h-4 w-4 text-emerald-400" />
+                  {winner && (
+                    <span className="mb-0.5 inline-block rounded bg-emerald-400 px-2 py-0.5 font-mono text-[9px] font-extrabold text-[#06150E] uppercase">
+                      Winner
+                    </span>
                   )}
-                  <span className="font-mono text-xs font-extrabold text-white/80 tabular-nums">
+                  {!winner && picked && (
+                    <span
+                      className={`mb-0.5 inline-block rounded px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase ${
+                        contest.status === 'settled'
+                          ? 'bg-rose-500/25 text-rose-300'
+                          : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      Your Pick
+                    </span>
+                  )}
+                  {!winner && !picked && selected && (
+                    <CheckCircle2 className="ml-auto h-4 w-4 text-violet-300" />
+                  )}
+                  <span className="block font-mono text-xs font-extrabold text-white/80 tabular-nums">
                     {opt.communityPct}%
                   </span>
                 </div>

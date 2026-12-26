@@ -130,6 +130,9 @@ export function MyPicksClient({
               ) : (
                 (tab === 'active' ? activePicks : settledPicks).map(({ contest, vote }) => {
                   const opt = contest.options.find((o) => o.id === vote.optionId)
+                  const winnerOpt = contest.winningOptionId
+                    ? contest.options.find((o) => o.id === contest.winningOptionId)
+                    : null
                   return (
                     <Link
                       key={contest.id}
@@ -147,6 +150,11 @@ export function MyPicksClient({
                           Your Pick: <strong>{opt?.label ?? 'Option'}</strong>
                           {vote.stakeCoins > 0 ? ` · Staked ${vote.stakeCoins} ET` : ' · Free Entry'}
                         </p>
+                        {contest.status === 'settled' && winnerOpt && (
+                          <p className="mt-0.5 text-xs text-emerald-300">
+                            Official Winner: <strong>{winnerOpt.label}</strong>
+                          </p>
+                        )}
                       </div>
                       <span
                         className={`rounded-md px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
@@ -159,7 +167,11 @@ export function MyPicksClient({
                                 : 'bg-amber-500/15 text-amber-300'
                         }`}
                       >
-                        {vote.status === 'won' ? `Won +${vote.payoutCoins}` : vote.status}
+                        {vote.status === 'won'
+                          ? `Won +${vote.payoutCoins} ET`
+                          : vote.status === 'lost'
+                            ? 'Missed'
+                            : vote.status}
                       </span>
                     </Link>
                   )

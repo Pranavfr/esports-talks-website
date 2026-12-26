@@ -1019,14 +1019,26 @@ function MarketCard({
                 </div>
 
                 <div className="relative shrink-0 text-right">
-                  {isPicked || isQueued ? (
-                    <CheckCircle2
-                      className={`ml-auto h-3.5 w-3.5 ${
-                        isQueued ? 'text-amber-300' : 'text-emerald-400'
+                  {isWinner && (
+                    <span className="mb-0.5 inline-block rounded bg-emerald-400 px-1.5 py-0.5 font-mono text-[8px] font-extrabold text-[#06150E] uppercase">
+                      Winner
+                    </span>
+                  )}
+                  {!isWinner && isPicked && (
+                    <span
+                      className={`mb-0.5 inline-block rounded px-1.5 py-0.5 font-mono text-[8px] font-extrabold uppercase ${
+                        contest.status === 'settled'
+                          ? 'bg-rose-500/25 text-rose-300'
+                          : 'bg-emerald-500/20 text-emerald-300'
                       }`}
-                    />
-                  ) : null}
-                  <span className="font-mono text-[10px] font-bold text-white/55 tabular-nums">
+                    >
+                      {contest.status === 'settled' ? 'Your Pick' : 'Picked'}
+                    </span>
+                  )}
+                  {isQueued && !isWinner && (
+                    <CheckCircle2 className="ml-auto h-3.5 w-3.5 text-amber-300" />
+                  )}
+                  <span className="block font-mono text-[10px] font-bold text-white/55 tabular-nums">
                     {opt.communityPct}%
                   </span>
                 </div>
@@ -1035,6 +1047,43 @@ function MarketCard({
           })}
         </div>
 
+        {/* Official Result Callout when Settled / Void */}
+        {contest.status === 'settled' && (() => {
+          const winnerOpt = contest.options.find((o) => o.id === contest.winningOptionId)
+          const pickedOpt = userVote
+            ? contest.options.find((o) => o.id === userVote.optionId)
+            : null
+          return (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/[0.08] px-3 py-2 text-xs">
+              <div className="flex min-w-0 items-center gap-2">
+                <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <span className="truncate font-semibold text-white/90">
+                  Winner:{' '}
+                  <strong className="text-emerald-300">
+                    {winnerOpt?.label ?? 'Declared'}
+                  </strong>
+                </span>
+              </div>
+              {pickedOpt && (
+                <span
+                  className={`font-mono text-[10px] font-bold uppercase ${
+                    userVote?.status === 'won' ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {userVote?.status === 'won'
+                    ? `You Won +${userVote.payoutCoins} ET`
+                    : `Missed (You picked ${pickedOpt.label})`}
+                </span>
+              )}
+            </div>
+          )
+        })()}
+        {contest.status === 'void' && (
+          <div className="mt-3 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 font-mono text-[11px] font-semibold text-white/70">
+            Market Voided · Any staked ET Coins were refunded.
+          </div>
+        )}
+
         {/* Footer Meta Row */}
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-[10px] font-mono">
           <div className="flex items-center gap-2 text-white/45">
@@ -1042,14 +1091,8 @@ function MarketCard({
             {isJackpot && (
               <span className="text-amber-300/85">Pot: {contest.totalPot} ET</span>
             )}
-            {userVote && (
-              <span className="font-bold text-emerald-400">
-                {userVote.status === 'won'
-                  ? `Won +${userVote.payoutCoins}`
-                  : userVote.status === 'lost'
-                    ? 'Missed'
-                    : 'Picked'}
-              </span>
+            {userVote && contest.status !== 'settled' && (
+              <span className="font-bold text-emerald-400">Picked</span>
             )}
           </div>
           <Link
