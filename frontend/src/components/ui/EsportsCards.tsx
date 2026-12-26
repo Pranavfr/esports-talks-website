@@ -164,9 +164,9 @@ export function BattlegroundTileCard({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 rounded-2xl border border-white/12 bg-[#0B0814]/75 p-4 text-white backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:border-[#8E5CF6]/70 hover:bg-[#120926]/90"
+      className="group flex flex-col items-start gap-2.5 rounded-2xl border border-white/12 bg-[#0B0814]/75 p-3 text-white backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:border-[#8E5CF6]/70 hover:bg-[#120926]/90 sm:flex-row sm:items-center sm:gap-4 sm:p-4"
     >
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#120926] p-2">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#120926] p-1.5 sm:h-14 sm:w-14 sm:rounded-2xl sm:p-2">
         {logoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img

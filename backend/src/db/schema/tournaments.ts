@@ -92,6 +92,9 @@ export const tournamentParticipants = pgTable('tournament_participants', {
     .notNull()
     .references(() => teams.id, { onDelete: 'cascade' }),
   orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  stageId: uuid('stage_id').references(() => tournamentStages.id, {
+    onDelete: 'set null',
+  }),
   seedType: text('seed_type').notNull().default('qualified'), // invited | qualified
   finalPlacement: integer('final_placement'),
   prizeWonInr: integer('prize_won_inr').notNull().default(0),

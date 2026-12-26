@@ -44,6 +44,7 @@ interface ParticipatingTeamState {
   teamName: string
   teamTag: string
   orgName: string | null
+  stageId?: string | null
   seedType: 'invited' | 'qualified'
   finalPlacement: number | null
   prizeWonInr: number
@@ -145,6 +146,7 @@ interface DeskData {
     teamName: string
     teamTag: string
     orgName: string | null
+    stageId?: string | null
     seedType: string
     finalPlacement: number | null
     prizeWonInr: number
@@ -182,6 +184,7 @@ export function TournamentDeskManager({
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
   const [orgSearch, setOrgSearch] = useState('')
   const [seedType, setSeedType] = useState<'qualified' | 'invited'>('qualified')
+  const [selectedStageId, setSelectedStageId] = useState<string>('')
   const [addingMsg, setAddingMsg] = useState<string | null>(null)
 
   // Mass save state
@@ -430,6 +433,7 @@ export function TournamentDeskManager({
         orgIds: selectedOrgIds,
         teamIds: selectedTeamIds,
         seedType,
+        stageId: selectedStageId || null,
       }),
     })
     const data = (await res.json()) as { error?: string; addedCount?: number }
@@ -502,6 +506,27 @@ export function TournamentDeskManager({
     })
     if (res.ok) {
       setTeamsState((prev) => prev.filter((t) => t.teamId !== teamId))
+      setAddingMsg('Removed team from tournament.')
+    }
+  }
+
+  async function handleChangeTeamStage(teamId: string, newStageId: string) {
+    const res = await fetch('/api/tournaments/participant-stage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tournamentId: desk.tournament.id,
+        teamId,
+        stageId: newStageId || null,
+      }),
+    })
+    if (res.ok) {
+      setTeamsState((prev) =>
+        prev.map((t) =>
+          t.teamId === teamId ? { ...t, stageId: newStageId || null } : t
+        )
+      )
+      setAddingMsg('Updated team stage assignment.')
     }
   }
 
@@ -1264,7 +1289,22 @@ export function TournamentDeskManager({
               below.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {desk.stages.length > 0 && (
+              <select
+                value={selectedStageId}
+                onChange={(e) => setSelectedStageId(e.target.value)}
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-[#F4F1FA]"
+                title="Assign selected teams to a tournament stage"
+              >
+                <option value="">All / General Stage</option>
+                {desk.stages.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    Stage: {st.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               value={seedType}
               onChange={(e) =>
@@ -1300,14 +1340,19 @@ export function TournamentDeskManager({
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {filteredOrgs.map((o) => {
-              const added = alreadyParticipatingOrgIds.has(o.id)
+              const existingTeam = teamsState.find((t) => t.orgId === o.id)
+              const added = Boolean(existingTeam)
               const checked = selectedOrgIds.includes(o.id)
+              const assignedStage = existingTeam?.stageId
+                ? desk.stages.find((s) => s.id === existingTeam.stageId)?.name
+                : null
               return (
                 <label
                   key={o.id}
+                  title={added ? 'Click to unselect & remove from tournament' : 'Select to add'}
                   className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
                     added
-                      ? 'border-[#12694A] bg-[#123828] text-[#6EE7B7]'
+                      ? 'border-[#12694A] bg-[#123828] text-[#6EE7B7] hover:border-rose-400/60 hover:bg-rose-950/50 hover:text-rose-200'
                       : checked
                         ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
                         : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:bg-[#2A2146]'
@@ -1315,12 +1360,22 @@ export function TournamentDeskManager({
                 >
                   <input
                     type="checkbox"
-                    disabled={added}
                     checked={added || checked}
-                    onChange={() => toggleOrg(o.id)}
+                    onChange={() => {
+                      if (existingTeam) {
+                        void handleRemoveTeam(existingTeam.teamId)
+                      } else {
+                        toggleOrg(o.id)
+                      }
+                    }}
                   />
-                  <span className="truncate font-semibold">
+                  <span className="min-w-0 flex-1 truncate font-semibold">
                     {o.name} [{o.shortCode}]
+                    {assignedStage && (
+                      <span className="ml-1 text-[10px] font-normal text-amber-300">
+                        · {assignedStage}
+                      </span>
+                    )}
                   </span>
                 </label>
               )
@@ -1496,6 +1551,26 @@ export function TournamentDeskManager({
                         className="w-20 rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </label>
+
+                    {desk.stages.length > 0 && (
+                      <label className="flex items-center gap-1 text-[#F4F1FA]">
+                        Stage
+                        <select
+                          value={team.stageId ?? ''}
+                          onChange={(e) =>
+                            void handleChangeTeamStage(team.teamId, e.target.value)
+                          }
+                          className="rounded-lg border border-[#3B315E] bg-[#130F21] px-2 py-1 text-xs text-[#F4F1FA]"
+                        >
+                          <option value="">All / General</option>
+                          {desk.stages.map((st) => (
+                            <option key={st.id} value={st.id}>
+                              {st.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
 
                     <button
                       type="button"

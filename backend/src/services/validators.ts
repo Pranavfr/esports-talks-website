@@ -384,6 +384,7 @@ export const bulkAddTournamentTeamsSchema = z.object({
   teamIds: z.array(z.string().uuid()).default([]),
   orgIds: z.array(z.string().uuid()).default([]),
   seedType: z.enum(['invited', 'qualified']).default('qualified'),
+  stageId: z.string().uuid().nullable().optional(),
 })
 
 export const massSaveTournamentDeskSchema = z.object({

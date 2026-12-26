@@ -2321,6 +2321,7 @@ export async function getTournamentDeskById(tournamentId: string) {
         teamName: team.name,
         teamTag: team.tag,
         orgName: org?.name ?? null,
+        stageId: part.stageId ?? null,
         seedType: part.seedType,
         finalPlacement: part.finalPlacement,
         prizeWonInr: part.prizeWonInr,
@@ -2427,6 +2428,7 @@ export async function bulkAddTournamentTeams(
       tournamentId: t.id,
       teamId: team.id,
       orgId: team.orgId ?? null,
+      stageId: input.stageId ?? null,
       seedType: input.seedType,
       sourceUrl: t.sourceUrl ?? null,
     })
@@ -2598,6 +2600,36 @@ export async function massSaveTournamentDesk(
     teamsUpdated: input.teams.length,
     playersUpdated: affectedPlayers.size,
   }
+}
+
+export async function updateTournamentParticipantStage(
+  actor: AdminActor,
+  tournamentId: string,
+  teamId: string,
+  stageId: string | null
+) {
+  const db = getDb()
+  const [t] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.id, tournamentId))
+    .limit(1)
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  assertPermission(actor, 'manage_tournaments', t.gameId)
+
+  await db
+    .update(tournamentParticipants)
+    .set({ stageId: stageId || null })
+    .where(
+      and(
+        eq(tournamentParticipants.tournamentId, tournamentId),
+        eq(tournamentParticipants.teamId, teamId)
+      )
+    )
+  return { ok: true }
 }
 
 export async function removeTournamentParticipant(

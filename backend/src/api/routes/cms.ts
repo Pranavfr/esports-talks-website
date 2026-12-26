@@ -61,6 +61,7 @@ import {
   saveTournamentFixtureBatch,
   removeCreatorFromOrg,
   removeTournamentParticipant,
+  updateTournamentParticipantStage,
   saveArticleWithRbac,
   savePageWithRbac,
   saveRankingSnapshot,
@@ -1440,6 +1441,31 @@ cmsApi.post('/tournaments/remove-team', async (c) => {
     return c.json(
       { error: err instanceof Error ? err.message : 'Remove failed' },
       400
+    )
+  }
+})
+
+cmsApi.post('/tournaments/participant-stage', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as {
+      tournamentId: string
+      teamId: string
+      stageId: string | null
+    }
+    const result = await updateTournamentParticipantStage(
+      actor,
+      body.tournamentId,
+      body.teamId,
+      body.stageId ?? null
+    )
+    await triggerFrontendRevalidate(['/', '/tournaments'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Stage update failed' },
+      errStatus(err instanceof Error ? err.message : '')
     )
   }
 })

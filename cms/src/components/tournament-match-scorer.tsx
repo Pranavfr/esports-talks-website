@@ -154,6 +154,11 @@ export function TournamentMatchScorer({
   const [stageType, setStageType] = useState<
     'lobby_points' | 'bracket' | 'swiss' | 'group_stage'
   >(isSeries ? 'bracket' : 'lobby_points')
+  const [editingStageId, setEditingStageId] = useState<string | null>(null)
+  const [editStageName, setEditStageName] = useState('')
+  const [editStageType, setEditStageType] = useState<
+    'lobby_points' | 'bracket' | 'swiss' | 'group_stage'
+  >('lobby_points')
   const [stageMsg, setStageMsg] = useState<string | null>(null)
 
   // Matches list & editor state
@@ -324,6 +329,45 @@ export function TournamentMatchScorer({
       if (stageId === id) setStageId('')
       router.refresh()
     }
+  }
+
+  function startEditStage(s: StageItem) {
+    setEditingStageId(s.id)
+    setEditStageName(s.name)
+    setEditStageType(
+      (s.stageType as 'lobby_points' | 'bracket' | 'swiss' | 'group_stage') ||
+        'lobby_points'
+    )
+    setStageMsg(null)
+  }
+
+  async function onSaveEditStage(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editingStageId || !editStageName.trim()) return
+    const existing = stages.find((s) => s.id === editingStageId)
+    const res = await fetch('/api/tournaments/stages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: editingStageId,
+        tournamentId,
+        name: editStageName.trim(),
+        stageType: editStageType,
+        sortOrder: existing?.sortOrder ?? 0,
+        isActive: true,
+      }),
+    })
+    const data = (await res.json()) as { error?: string; stage?: StageItem }
+    if (!res.ok || !data.stage) {
+      setStageMsg(data.error ?? 'Failed to update stage')
+      return
+    }
+    setStages((prev) =>
+      prev.map((s) => (s.id === editingStageId ? data.stage! : s))
+    )
+    setEditingStageId(null)
+    setStageMsg(`Updated stage "${data.stage.name}"`)
+    router.refresh()
   }
 
   function applyBrPaste() {
@@ -951,25 +995,79 @@ export function TournamentMatchScorer({
 
         {stages.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {stages.map((s) => (
-              <span
-                key={s.id}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-xs text-[#F4F1FA]"
-              >
-                <strong>{s.name}</strong>
-                <span className="text-[10px] text-[#A79EC2]">
-                  ({s.stageType})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onDeleteStage(s.id)}
-                  className="text-[#FCA5A5] hover:text-white"
-                  title="Delete stage"
+            {stages.map((s) =>
+              editingStageId === s.id ? (
+                <form
+                  key={s.id}
+                  onSubmit={onSaveEditStage}
+                  className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-[#8E5CF6] bg-[#1A142D] p-1.5"
                 >
-                  ×
-                </button>
-              </span>
-            ))}
+                  <input
+                    required
+                    value={editStageName}
+                    onChange={(e) => setEditStageName(e.target.value)}
+                    className="w-36 rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-xs text-[#F4F1FA]"
+                  />
+                  <select
+                    value={editStageType}
+                    onChange={(e) =>
+                      setEditStageType(
+                        e.target.value as
+                          | 'lobby_points'
+                          | 'bracket'
+                          | 'swiss'
+                          | 'group_stage'
+                      )
+                    }
+                    className="rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-xs text-[#F4F1FA]"
+                  >
+                    <option value="lobby_points">Lobby Points</option>
+                    <option value="bracket">Bracket</option>
+                    <option value="group_stage">Group Stage</option>
+                    <option value="swiss">Swiss</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="rounded bg-[#10B981] px-2 py-1 text-[11px] font-bold text-[#06150E]"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingStageId(null)}
+                    className="rounded bg-white/10 px-2 py-1 text-[11px] text-white/80"
+                  >
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <span
+                  key={s.id}
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-xs text-[#F4F1FA]"
+                >
+                  <strong>{s.name}</strong>
+                  <span className="text-[10px] text-[#A79EC2]">
+                    ({s.stageType})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => startEditStage(s)}
+                    className="text-[#C4B5FD] hover:text-white"
+                    title="Edit stage"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteStage(s.id)}
+                    className="text-[#FCA5A5] hover:text-white"
+                    title="Delete stage"
+                  >
+                    ×
+                  </button>
+                </span>
+              )
+            )}
           </div>
         )}
         {stageMsg && <p className="text-xs text-[#6EE7B7]">{stageMsg}</p>}

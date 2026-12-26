@@ -4,6 +4,7 @@ import {
   cachedShellData,
   cachedHomeSections,
   cachedTournamentsList,
+  cachedTournamentDetail,
   cachedPublishedArticles,
   cachedTeamRankings,
   cachedPlayerRankings,
@@ -319,6 +320,50 @@ export default async function HomePage() {
     playerTeamById.set(pl.id, pl.teamName ?? null)
   }
 
+  const leadDetail =
+    !usingPreviewTournaments && leadTournament?.slug
+      ? await cachedTournamentDetail(leadTournament.gameSlug, leadTournament.slug)
+      : null
+
+  // Live tournament MVP Watch (strictly stats from leadTournament, NOT overall career!)
+  const liveEventFraggersMap = new Map<
+    string,
+    {
+      playerId: string
+      playerSlug: string
+      ign: string
+      teamName: string | null
+      elims: number
+      matchesPlayed: number
+    }
+  >()
+  if (leadDetail?.playerStats && leadDetail.playerStats.length > 0) {
+    for (const ps of leadDetail.playerStats) {
+      const prev = liveEventFraggersMap.get(ps.playerId)
+      if (prev) {
+        prev.elims += ps.elims ?? 0
+        prev.matchesPlayed += ps.matchesPlayed ?? 1
+      } else {
+        liveEventFraggersMap.set(ps.playerId, {
+          playerId: ps.playerId,
+          playerSlug: ps.playerSlug ?? '',
+          ign: ps.playerIgn,
+          teamName: ps.teamTag ?? playerTeamById.get(ps.playerId) ?? null,
+          elims: ps.elims ?? 0,
+          matchesPlayed: ps.matchesPlayed ?? 1,
+        })
+      }
+    }
+  }
+  const liveTournamentFraggers = Array.from(liveEventFraggersMap.values())
+    .sort((a, b) => b.elims - a.elims)
+    .slice(0, 5)
+    .map((row, idx) => ({
+      ...row,
+      rank: idx + 1,
+      teamLogoUrl: resolveLogo(row.teamName),
+    }))
+
   const usingPreviewFraggers = playerRankings.length === 0
   const activeFraggers = (
     usingPreviewFraggers
@@ -396,10 +441,10 @@ export default async function HomePage() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0B0814]/50 via-[#120926]/60 to-[#0B0814]/85" />
       </div>
-      {/* 1. HERO (Seamlessly blended into the full-page background) */}
+      {/* 1. HERO (Tight mobile above-the-fold + seamless desktop blend) */}
       <section
         aria-label="Welcome to EsportsTalks"
-        className="relative overflow-hidden pt-28 pb-20 text-white sm:pt-36 sm:pb-24"
+        className="relative overflow-hidden pt-20 pb-8 text-white sm:pt-36 sm:pb-24"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -410,114 +455,149 @@ export default async function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0814]/55 via-[#120926]/35 to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0814]/60 via-[#120926]/45 to-transparent"
         />
         <div className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl">
+            <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/35 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase backdrop-blur-sm sm:hidden">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              Esports Intelligence Hub
+            </span>
+            <h1 className="font-heading text-[28px] leading-[1.12] font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl">
               {shell.settings.heroHeadline || 'Esports, explained simply.'}
             </h1>
-            <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed font-medium text-white drop-shadow-sm sm:text-lg">
+            <p className="mx-auto mt-2.5 max-w-2xl text-[13px] leading-relaxed font-medium text-white/90 drop-shadow-sm sm:mt-3 sm:text-lg">
               {shell.settings.heroSubheadline ||
                 'Every player, team, tournament and rank in one place, with plain-language summaries.'}
             </p>
-            <HeroSearchButton />
+            <div className="mt-4 sm:mt-0">
+              <HeroSearchButton />
+            </div>
+
+            {/* Mobile Quick-Launch App Shortcuts */}
+            <div className="mt-5 grid grid-cols-3 gap-2 sm:hidden">
+              {[
+                { label: 'Predictions', href: '/predictions', accent: 'border-amber-400/35 bg-amber-500/15 text-amber-200' },
+                { label: 'Tournaments', href: '/tournaments', accent: 'border-violet-400/35 bg-violet-500/20 text-violet-100' },
+                { label: 'Rankings', href: '/rankings', accent: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200' },
+                { label: 'Players', href: '/players', accent: 'border-white/15 bg-black/40 text-white' },
+                { label: 'Orgs', href: '/orgs', accent: 'border-white/15 bg-black/40 text-white' },
+                { label: 'Live', href: '/live', accent: 'border-rose-400/35 bg-rose-500/20 text-rose-200' },
+              ].map((s) => (
+                <Link
+                  key={s.href}
+                  href={s.href}
+                  className={`flex items-center justify-center rounded-xl border px-2 py-2.5 text-[11px] font-bold backdrop-blur-md transition active:scale-95 ${s.accent}`}
+                >
+                  {s.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. CORE TOOLS SPOTLIGHT: Pro Index · Game Codex · Compare Pros */}
+      {/* 2. CORE TOOLS SPOTLIGHT: Swipeable on mobile, 3-col on desktop */}
       <section
         aria-label="Core EsportsTalks Tools"
-        className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 sm:pt-8"
+        className="mx-auto max-w-[1240px] px-4 pt-5 sm:px-6 sm:pt-8"
       >
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
           <div>
-            <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
+            <span className="font-mono text-[10px] font-semibold tracking-widest text-[#C4A8FF] uppercase sm:text-xs">
               Database &amp; Analysis Tools
             </span>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
-              Explore every player, rulebook, and matchup
+            <h2 className="mt-0.5 font-heading text-xl font-extrabold text-white sm:mt-1 sm:text-2xl">
+              Explore every player, rulebook &amp; matchup
             </h2>
           </div>
+          <span className="font-mono text-[10px] font-semibold text-white/45 md:hidden">
+            Swipe →
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <CyberFeatureCard
-            href="/players"
-            imageUrl="/card-pro-index.jpg"
-            imageAlt="Pro Index — Players, Orgs & Gear"
-            title="Players, Orgs & Gear"
-            description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
-            ctaLabel="Open Pro Index"
-            secondaryLinks={[
-              { label: 'Players', href: '/players' },
-              { label: 'Organisations', href: '/orgs' },
-            ]}
-          />
-          <CyberFeatureCard
-            href="/codex"
-            imageUrl="/card-game-codex.jpg"
-            imageAlt="Game Codex — Weapons, Maps & Rules"
-            title="Weapons, Maps & Rules"
-            description="Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules."
-            ctaLabel="Open Game Codex"
-          />
-          <CyberFeatureCard
-            href={`/${defaultGameSlug}/compare`}
-            imageUrl="/card-compare-pros.jpg"
-            imageAlt="Compare Pros — Head-to-Head Player Lab"
-            title="Head-to-Head Player Lab"
-            description="Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side."
-            ctaLabel="Compare Players"
-          />
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
+          <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
+            <CyberFeatureCard
+              href="/players"
+              imageUrl="/card-pro-index.jpg"
+              imageAlt="Pro Index — Players, Orgs & Gear"
+              title="Players, Orgs & Gear"
+              description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
+              ctaLabel="Open Pro Index"
+              secondaryLinks={[
+                { label: 'Players', href: '/players' },
+                { label: 'Organisations', href: '/orgs' },
+              ]}
+            />
+          </div>
+          <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
+            <CyberFeatureCard
+              href="/codex"
+              imageUrl="/card-game-codex.jpg"
+              imageAlt="Game Codex — Weapons, Maps & Rules"
+              title="Weapons, Maps & Rules"
+              description="Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules."
+              ctaLabel="Open Game Codex"
+            />
+          </div>
+          <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
+            <CyberFeatureCard
+              href={`/${defaultGameSlug}/compare`}
+              imageUrl="/card-compare-pros.jpg"
+              imageAlt="Compare Pros — Head-to-Head Player Lab"
+              title="Head-to-Head Player Lab"
+              description="Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side."
+              ctaLabel="Compare Players"
+            />
+          </div>
         </div>
       </section>
 
-      {/* 3. MATCHDAY LIVE SCOREBOARD & TOURNAMENT DESK (Unified Light + Purple Theme) */}
+      {/* 3. MATCHDAY LIVE SCOREBOARD & TOURNAMENT DESK */}
       <section
         aria-label="Matchday Live"
-        className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6"
+        className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 sm:pt-12"
       >
         <div>
-          {/* Header Row (Frosted glass over unified full-page background) */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-[#0B0814]/55 p-5 text-white shadow-md backdrop-blur-md sm:p-6">
+          {/* Header Row */}
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-white/15 bg-[#0B0814]/65 p-4 text-white shadow-md backdrop-blur-md sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-300 backdrop-blur-xs">
-                <BroadcastSignalMark className="h-5 w-5" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-300 backdrop-blur-xs sm:h-10 sm:w-10">
+                <BroadcastSignalMark className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
                     <span className="et-pulse-ring absolute inline-flex h-full w-full rounded-full bg-rose-500" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
                   </span>
-                  <span className="font-mono text-[11px] font-bold tracking-widest text-rose-300 uppercase">
+                  <span className="font-mono text-[10px] font-bold tracking-widest text-rose-300 uppercase sm:text-[11px]">
                     Matchday Live
                   </span>
                   {usingPreviewTournaments && (
-                    <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                    <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                       PREVIEW
                     </span>
                   )}
                 </div>
-                <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
+                <h2 className="truncate font-heading text-lg font-extrabold text-white sm:text-2xl">
                   {isLiveSpotlight ? 'Live Broadcasts & Standings' : 'Upcoming Major Events'}
                 </h2>
               </div>
             </div>
 
-            <div className="relative z-10 flex items-center gap-2.5">
+            <div className="relative z-10 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
               <Link
                 href="/live"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-500"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-rose-500 sm:py-2"
               >
                 Watch Live
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
-                href={`/${defaultGameSlug}/tournaments`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
+                href="/tournaments"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/20 sm:py-2"
               >
                 All Tournaments
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -572,9 +652,63 @@ export default async function HomePage() {
                   </Link>
                 </div>
 
-                {/* 8-Row Points Table */}
+                {/* 8-Row Points Table: Compact Mobile Rows + Full Desktop Table */}
                 {leadTournament.standings && leadTournament.standings.length > 0 ? (
-                  <div className="overflow-x-auto">
+                  <>
+                    {/* Mobile Compact View (no horizontal scroll!) */}
+                    <div className="divide-y divide-[#EFEAF9] sm:hidden">
+                      <div className="grid grid-cols-[28px_minmax(0,1fr)_40px_48px_52px] items-center gap-2 bg-[#190D33] px-3.5 py-2 font-mono text-[9px] font-bold tracking-wider text-white/80 uppercase">
+                        <span>#</span>
+                        <span>Squad</span>
+                        <span className="text-center">W</span>
+                        <span className="text-right">Kills</span>
+                        <span className="text-right">Pts</span>
+                      </div>
+                      {leadTournament.standings.slice(0, 8).map((row) => {
+                        const rankBadge =
+                          row.rank === 1
+                            ? 'bg-amber-400 text-[#190D33]'
+                            : row.rank === 2
+                              ? 'bg-slate-200 text-[#190D33]'
+                              : row.rank === 3
+                                ? 'bg-amber-200 text-amber-950'
+                                : 'bg-[#F5F2FB] text-[#5B5373]'
+                        return (
+                          <div
+                            key={`m-${row.rank}-${row.teamName}`}
+                            className="grid grid-cols-[28px_minmax(0,1fr)_40px_48px_52px] items-center gap-2 px-3.5 py-2.5 text-xs"
+                          >
+                            <span
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-[10px] font-extrabold tabular-nums ${rankBadge}`}
+                            >
+                              {row.rank}
+                            </span>
+                            <div className="flex min-w-0 items-center gap-2">
+                              <OrgBadge
+                                name={row.teamName}
+                                logoUrl={row.teamLogoUrl || resolveLogo(row.teamName, row.teamId)}
+                                size="sm"
+                              />
+                              <span className="truncate font-heading text-xs font-extrabold text-[#190D33]">
+                                {row.teamName}
+                              </span>
+                            </div>
+                            <span className="text-center font-mono text-[11px] font-bold text-amber-700 tabular-nums">
+                              {row.wwcd}
+                            </span>
+                            <span className="text-right font-mono text-[11px] font-semibold text-[#5B5373] tabular-nums">
+                              {row.elimPoints}
+                            </span>
+                            <span className="text-right font-mono text-sm font-extrabold text-[#5B2FA3] tabular-nums">
+                              {row.totalPoints}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* Desktop Full 8-Column Broadcast Table */}
+                    <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[560px] border-collapse text-left">
                       <thead>
                         <tr className="border-b border-[#EFEAF9] bg-[#190D33] font-mono text-[10px] font-bold tracking-wider text-white/80 uppercase">
@@ -678,7 +812,8 @@ export default async function HomePage() {
                         })}
                       </tbody>
                     </table>
-                  </div>
+                    </div>
+                  </>
                 ) : (
                   <div className="p-8 text-center text-sm text-[#5B5373]">
                     Standings will populate once Match 1 concludes.
@@ -689,66 +824,81 @@ export default async function HomePage() {
 
             {/* Right Column: Top Fraggers Watch + Other Tournaments Queue */}
             <div className="flex flex-col gap-4">
-              {/* Tournament Top Fraggers */}
-              <div className="et-card overflow-hidden bg-white p-5">
+              {/* Tournament Top Fraggers (Strictly for the live/lead tournament shown on the left!) */}
+              <div className="et-card overflow-hidden bg-white p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-2 border-b border-[#EFEAF9] pb-3">
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-[#5B2FA3] uppercase">
-                      MVP Watch
+                      MVP Watch{leadTournament ? ` · ${leadTournament.shortName || leadTournament.name}` : ''}
                     </span>
-                    <h3 className="font-heading text-base font-extrabold text-[#190D33]">
-                      Top Fraggers
+                    <h3 className="truncate font-heading text-base font-extrabold text-[#190D33]">
+                      Tournament Top Fraggers
                     </h3>
                   </div>
                   <Link
-                    href={`/${defaultGameSlug}/rankings?board=players`}
-                    className="text-xs font-bold text-[#5B2FA3] hover:underline"
+                    href={
+                      leadTournament?.slug
+                        ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
+                        : '/tournaments'
+                    }
+                    className="shrink-0 text-xs font-bold text-[#5B2FA3] hover:underline"
                   >
-                    Full board →
+                    Full stats →
                   </Link>
                 </div>
 
-                <div className="mt-3 divide-y divide-[#EFEAF9]">
-                  {activeFraggers.slice(0, 5).map((fr) => (
-                    <Link
-                      key={fr.playerId}
-                      href={
-                        fr.playerSlug
-                          ? playerProfileHref(defaultGameSlug, fr.playerSlug)
-                          : `/${defaultGameSlug}/rankings?board=players`
-                      }
-                      className="group flex items-center justify-between gap-3 py-2.5 transition hover:px-1"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-extrabold ${
-                            fr.rank === 1
-                              ? 'bg-amber-400 text-[#190D33]'
-                              : 'bg-[#F5F2FB] text-[#5B5373]'
-                          }`}
-                        >
-                          {fr.rank}
-                        </span>
-                        <OrgBadge
-                          name={fr.teamName ?? fr.ign}
-                          logoUrl={fr.teamLogoUrl}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
-                            {fr.ign}
-                          </p>
-                          <p className="truncate font-mono text-[10px] text-[#5B5373]">
-                            {fr.teamName ?? 'Free Agent'}
-                          </p>
+                {liveTournamentFraggers.length > 0 ? (
+                  <div className="mt-3 divide-y divide-[#EFEAF9]">
+                    {liveTournamentFraggers.map((fr) => (
+                      <Link
+                        key={fr.playerId}
+                        href={
+                          fr.playerSlug
+                            ? playerProfileHref(leadTournament?.gameSlug || defaultGameSlug, fr.playerSlug)
+                            : `/${leadTournament?.gameSlug || defaultGameSlug}/rankings?board=players`
+                        }
+                        className="group flex items-center justify-between gap-3 py-2.5 transition hover:px-1"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-extrabold ${
+                              fr.rank === 1
+                                ? 'bg-amber-400 text-[#190D33]'
+                                : 'bg-[#F5F2FB] text-[#5B5373]'
+                            }`}
+                          >
+                            {fr.rank}
+                          </span>
+                          <OrgBadge
+                            name={fr.teamName ?? fr.ign}
+                            logoUrl={fr.teamLogoUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
+                              {fr.ign}
+                            </p>
+                            <p className="truncate font-mono text-[10px] text-[#5B5373]">
+                              {fr.teamName ?? 'Free Agent'}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <span className="shrink-0 rounded-md bg-[#F3EEFC] px-2 py-1 font-mono text-xs font-extrabold text-[#5B2FA3] tabular-nums">
-                        {fr.elims} elims
-                      </span>
-                    </Link>
-                  ))}
-                </div>
+                        <span className="shrink-0 rounded-md bg-[#F3EEFC] px-2 py-1 font-mono text-xs font-extrabold text-[#5B2FA3] tabular-nums">
+                          {fr.elims} elims
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center">
+                    <p className="font-heading text-sm font-bold text-[#190D33]">
+                      MVP standings not started yet
+                    </p>
+                    <p className="mt-1 text-xs text-[#5B5373]">
+                      Player eliminations for {leadTournament?.shortName || leadTournament?.name || 'this tournament'} will appear here once Match 1 concludes.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Other Live / Upcoming Tournaments */}
@@ -802,27 +952,27 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. CHOOSE YOUR BATTLEGROUND (Clean Square Emblem Cards + /games link) */}
-      <section aria-label="Choose your battleground" className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      {/* 4. CHOOSE YOUR BATTLEGROUND (2-col compact on mobile, 4-col on desktop) */}
+      <section aria-label="Choose your battleground" className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 sm:pt-12">
+        <div className="mb-3.5 flex flex-wrap items-end justify-between gap-3 sm:mb-5">
           <div>
-            <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
+            <span className="font-mono text-[10px] font-semibold tracking-widest text-[#C4A8FF] uppercase sm:text-xs">
               Game Hubs
             </span>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
+            <h2 className="mt-0.5 font-heading text-xl font-extrabold text-white sm:mt-1 sm:text-2xl">
               Choose your battleground
             </h2>
           </div>
           <Link
             href="/games"
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-[#190D33]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-[#190D33] sm:px-4 sm:py-2 sm:text-xs"
           >
-            Browse all {shell.games.length} games
+            All {shell.games.length} games
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
           {featuredGames.map((g) => (
             <BattlegroundTileCard
               key={g.id}
@@ -839,7 +989,7 @@ export default async function HomePage() {
       {/* 5. ET INDIA POWER RANKING (with Org Logos) + ROSTERMANIA WIRE */}
       <section
         aria-label="Power rankings and rostermania"
-        className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6"
+        className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 sm:pt-12"
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
           {/* Left: ET India Power Ranking (Squads + Top Fraggers toggle) */}
@@ -967,8 +1117,8 @@ export default async function HomePage() {
       </section>
 
       {/* 7. COMMUNITY & WIKI CALLOUT STRIP */}
-      <section aria-label="Join EsportsTalks" className="mx-auto max-w-[1240px] px-4 pt-12 pb-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-[#190D33] p-8 text-white shadow-xl sm:p-10">
+      <section aria-label="Join EsportsTalks" className="mx-auto max-w-[1240px] px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
+        <div className="relative overflow-hidden rounded-3xl bg-[#190D33] p-5 text-white shadow-xl sm:p-10">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/Moody Purple Esports Arena Background.png"
@@ -993,17 +1143,17 @@ export default async function HomePage() {
                 Track rosters, verify match stats, or document game codex entries. Every edit is proof-checked and credited.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <Link
                 href="/contribute"
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#190D33] shadow-sm transition hover:bg-[#EDE6FA]"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#190D33] shadow-sm transition hover:bg-[#EDE6FA] sm:w-auto"
               >
                 Become a Contributor
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/glossary"
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:bg-white/20"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:bg-white/20 sm:w-auto"
               >
                 Browse Wiki Terms
               </Link>
