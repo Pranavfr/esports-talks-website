@@ -20,7 +20,7 @@ const FALLBACK_NAV = [
   { id: 'rankings', label: 'Rankings', href: '/rankings' },
   { id: 'rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
   { id: 'news', label: 'News', href: '/news' },
-  { id: 'predictions', label: 'Predictions', href: '/pickem' },
+  { id: 'predictions', label: 'Predictions', href: '/predictions' },
 ]
 
 function resolveEtNavLabel(href: string, originalLabel: string): string {
@@ -29,7 +29,7 @@ function resolveEtNavLabel(href: string, originalLabel: string): string {
   if (path === '/players') return 'Players'
   if (path === '/orgs') return 'Orgs'
   if (path === '/live') return 'Live'
-  if (path === '/pickem') return 'Predictions'
+  if (path === '/pickem' || path.startsWith('/predictions')) return 'Predictions'
   if (path === '/creators') return 'Creators'
   if (path === '/glossary') return 'Wiki'
   if (path.endsWith('/rankings')) return 'Rankings'
@@ -75,13 +75,14 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
     { id: 'mvp-players', label: 'Players', href: '/players' },
     { id: 'mvp-rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
-    { id: 'mvp-predictions', label: 'Predictions', href: '/pickem' },
+    { id: 'mvp-predictions', label: 'Predictions', href: '/predictions' },
   ]
 
   let mergedLinks = links.map((item) => {
       const lower = item.href.toLowerCase()
       if (lower === '/bgmi/tournaments') return { ...item, href: '/tournaments' }
       if (lower === '/bgmi/rankings') return { ...item, href: '/rankings' }
+      if (lower === '/pickem') return { ...item, href: '/predictions' }
       return item
     })
   for (const req of requiredMvpLinks) {

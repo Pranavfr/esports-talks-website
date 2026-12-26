@@ -87,6 +87,8 @@ function sanitizeUser(u: typeof predictorUsers.$inferSelect) {
     settledPicks: u.settledPicks,
     currentStreak: u.currentStreak,
     bestStreak: u.bestStreak,
+    isBanned: u.isBanned,
+    banReason: u.banReason,
     createdAt: u.createdAt.toISOString(),
   }
 }
@@ -261,6 +263,8 @@ export async function getPickemArenaData(userId?: string | null) {
       contests: [],
       leaderboard: [],
       rewards: [],
+      games: [],
+      upcomingTournaments: [],
       userVotes: {} as Record<string, { optionId: string; stakeCoins: number; status: string; payoutCoins: number }>,
     }
   }
@@ -350,8 +354,14 @@ export async function getPickemArenaData(userId?: string | null) {
       mode: c.mode as 'standard' | 'jackpot',
       matchLabel: c.matchLabel,
       tournamentId: c.tournamentId,
+      tournamentSlug: t?.slug ?? null,
       tournamentName: t?.shortName || t?.name || null,
+      tournamentLogoUrl: t?.logoUrl ?? null,
       gameTag: g?.shortName || g?.name || 'Esports',
+      gameSlug: g?.slug ?? 'esports',
+      gameName: g?.name ?? 'Esports',
+      gameLogoUrl: g?.logoUrl ?? null,
+      gameAccent: g?.accentColor ?? '#7C3AED',
       rewardCoins: c.rewardCoins,
       minStake: c.minStake,
       maxStake: c.maxStake,
@@ -377,6 +387,57 @@ export async function getPickemArenaData(userId?: string | null) {
     }
   })
 
+  const gameCounts = new Map<string, { open: number; total: number }>()
+  for (const c of contests) {
+    const prev = gameCounts.get(c.gameSlug) ?? { open: 0, total: 0 }
+    prev.total += 1
+    if (c.status === 'open') prev.open += 1
+    gameCounts.set(c.gameSlug, prev)
+  }
+
+  const gamesSummary = gRows
+    .map((g) => {
+      const counts = gameCounts.get(g.slug) ?? { open: 0, total: 0 }
+      return {
+        id: g.id,
+        slug: g.slug,
+        name: g.name,
+        shortName: g.shortName || g.name,
+        logoUrl: g.logoUrl ?? null,
+        accentColor: g.accentColor || '#7C3AED',
+        openCount: counts.open,
+        totalCount: counts.total,
+      }
+    })
+    .sort((a, b) => b.openCount - a.openCount || b.totalCount - a.totalCount || a.name.localeCompare(b.name))
+
+  const upcomingTournaments = tRows
+    .filter((t) => t.status === 'live' || t.status === 'upcoming')
+    .sort((a, b) => {
+      if (a.status === 'live' && b.status !== 'live') return -1
+      if (b.status === 'live' && a.status !== 'live') return 1
+      return (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0)
+    })
+    .slice(0, 6)
+    .map((t) => {
+      const g = gMap.get(t.gameId)
+      return {
+        id: t.id,
+        slug: t.slug,
+        gameSlug: g?.slug ?? 'bgmi',
+        gameName: g?.shortName || g?.name || 'Esports',
+        gameLogoUrl: g?.logoUrl ?? null,
+        name: t.name,
+        shortName: t.shortName || t.name,
+        status: t.status,
+        logoUrl: t.logoUrl ?? null,
+        bannerUrl: t.bannerUrl ?? null,
+        prizePoolInr: t.prizePoolInr,
+        prizePoolUsd: t.prizePoolUsd,
+        startsAt: t.startsAt?.toISOString() ?? '',
+      }
+    })
+
   const leaderboard = leaderRows.map((u, idx) => {
     const accuracy =
       u.settledPicks > 0 ? Math.round((u.correctPicks / u.settledPicks) * 100) : 0
@@ -400,7 +461,35 @@ export async function getPickemArenaData(userId?: string | null) {
     stock: r.stock,
   }))
 
-  return { contests, leaderboard, rewards, userVotes }
+  return {
+    contests,
+    leaderboard,
+    rewards,
+    games: gamesSummary,
+    upcomingTournaments,
+    userVotes,
+  }
+}
+
+export async function getPickemContestById(contestId: string, userId?: string | null) {
+  const arena = await getPickemArenaData(userId)
+  const contest = arena.contests.find((c) => c.id === contestId) ?? null
+  if (!contest) return null
+  const related = arena.contests
+    .filter(
+      (c) =>
+        c.id !== contest.id &&
+        (c.tournamentId && c.tournamentId === contest.tournamentId
+          ? true
+          : c.gameSlug === contest.gameSlug)
+    )
+    .slice(0, 4)
+  return {
+    contest,
+    related,
+    userVote: arena.userVotes[contest.id] ?? null,
+    leaderboard: arena.leaderboard.slice(0, 5),
+  }
 }
 
 export async function submitPickemVote(input: {
@@ -441,6 +530,11 @@ export async function submitPickemVote(input: {
       .limit(1)
 
     if (!user) throw new Error('User account not found')
+    if (user.isBanned) {
+      throw new Error(
+        `Account restricted: ${user.banReason || 'Fair-play review. Contact esportstalkks@gmail.com.'}`
+      )
+    }
 
     const existingVotes = await tx
       .select()
@@ -560,6 +654,11 @@ export async function submitRedeemRequest(input: {
       .limit(1)
 
     if (!user) throw new Error('User not found')
+    if (user.isBanned) {
+      throw new Error(
+        `Account restricted from redeeming: ${user.banReason || 'Contact esportstalkks@gmail.com.'}`
+      )
+    }
     if (user.etCoins < reward.coinCost) {
       throw new Error(`You need ${reward.coinCost - user.etCoins} more ET Coins`)
     }
@@ -607,7 +706,26 @@ export async function submitRedeemRequest(input: {
 
 export async function getCmsPickemDashboard() {
   if (!isDatabaseConfigured()) {
-    return { contests: [], tournaments: [], rewards: [], redeemRequests: [] }
+    return {
+      stats: {
+        openMarkets: 0,
+        lockedMarkets: 0,
+        settledMarkets: 0,
+        pendingRedeems: 0,
+        pendingRedeemCoins: 0,
+        circulatingCoins: 0,
+        totalUsers: 0,
+        bannedUsers: 0,
+        totalStakedOpenPot: 0,
+        totalVotes: 0,
+      },
+      contests: [],
+      tournaments: [],
+      rewards: [],
+      redeemRequests: [],
+      users: [],
+      recentTransactions: [],
+    }
   }
   await ensureDefaultRewards()
   const db = getDb()
@@ -639,9 +757,24 @@ export async function getCmsPickemDashboard() {
         username: predictorUsers.username,
         name: predictorUsers.name,
         email: predictorUsers.email,
+        etCoins: predictorUsers.etCoins,
+        totalEarned: predictorUsers.totalEarned,
+        correctPicks: predictorUsers.correctPicks,
+        settledPicks: predictorUsers.settledPicks,
+        currentStreak: predictorUsers.currentStreak,
+        bestStreak: predictorUsers.bestStreak,
+        isBanned: predictorUsers.isBanned,
+        banReason: predictorUsers.banReason,
+        createdAt: predictorUsers.createdAt,
       })
-      .from(predictorUsers),
+      .from(predictorUsers)
+      .orderBy(desc(predictorUsers.etCoins), desc(predictorUsers.totalEarned)),
   ])
+  const txRows = await db
+    .select()
+    .from(etCoinTransactions)
+    .orderBy(desc(etCoinTransactions.createdAt))
+    .limit(60)
 
   const gMap = new Map(gRows.map((g) => [g.id, g]))
   const tMap = new Map(tRows.map((t) => [t.id, t]))
@@ -733,9 +866,16 @@ export async function getCmsPickemDashboard() {
     const rw = rewardMap.get(r.rewardId)
     return {
       id: r.id,
+      userId: r.userId,
       username: u?.username ?? 'unknown',
       userName: u?.name ?? 'User',
       userEmail: u?.email ?? '',
+      userEtCoins: u?.etCoins ?? 0,
+      userTotalEarned: u?.totalEarned ?? 0,
+      userCorrectPicks: u?.correctPicks ?? 0,
+      userSettledPicks: u?.settledPicks ?? 0,
+      userIsBanned: u?.isBanned ?? false,
+      userCreatedAt: u?.createdAt?.toISOString() ?? '',
       rewardTitle: rw?.title ?? 'Reward',
       coinCost: r.coinCost,
       deliveryDetail: r.deliveryDetail,
@@ -745,11 +885,47 @@ export async function getCmsPickemDashboard() {
     }
   })
 
+  const formattedUsers = userRows.map((u) => ({
+    ...u,
+    createdAt: u.createdAt.toISOString(),
+  }))
+
+  const recentTransactions = txRows.map((tx) => ({
+    id: tx.id,
+    userId: tx.userId,
+    username: userMap.get(tx.userId)?.username ?? 'unknown',
+    type: tx.type,
+    amount: tx.amount,
+    description: tx.description,
+    referenceId: tx.referenceId,
+    createdAt: tx.createdAt.toISOString(),
+  }))
+
+  const stats = {
+    openMarkets: contests.filter((c) => c.status === 'open').length,
+    lockedMarkets: contests.filter((c) => c.status === 'locked').length,
+    settledMarkets: contests.filter((c) => c.status === 'settled' || c.status === 'void').length,
+    pendingRedeems: formattedRedeems.filter((r) => r.status === 'pending').length,
+    pendingRedeemCoins: formattedRedeems
+      .filter((r) => r.status === 'pending')
+      .reduce((sum, r) => sum + r.coinCost, 0),
+    circulatingCoins: userRows.reduce((sum, u) => sum + u.etCoins, 0),
+    totalUsers: userRows.length,
+    bannedUsers: userRows.filter((u) => u.isBanned).length,
+    totalStakedOpenPot: contests
+      .filter((c) => c.status === 'open' || c.status === 'locked')
+      .reduce((sum, c) => sum + c.totalPot, 0),
+    totalVotes: voteRows.length,
+  }
+
   return {
+    stats,
     contests,
     tournaments: tournamentPresets,
     rewards: rewardRows,
     redeemRequests: formattedRedeems,
+    users: formattedUsers,
+    recentTransactions,
   }
 }
 
@@ -1057,4 +1233,204 @@ export async function resolveCmsRedeemRequest(
 
     return { ok: true }
   })
+}
+
+export async function reopenCmsPickemContest(contestId: string, extendMinutes = 15) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const db = getDb()
+  const [contest] = await db
+    .select()
+    .from(predictionContests)
+    .where(eq(predictionContests.id, contestId))
+    .limit(1)
+  if (!contest) throw new Error('Contest not found')
+  if (contest.status !== 'locked') {
+    throw new Error('Only locked (unsettled) contests can be reopened')
+  }
+  const newLock =
+    contest.locksAt.getTime() > Date.now()
+      ? contest.locksAt
+      : new Date(Date.now() + Math.max(5, extendMinutes) * 60_000)
+  await db
+    .update(predictionContests)
+    .set({ status: 'open', locksAt: newLock })
+    .where(eq(predictionContests.id, contestId))
+  return { ok: true }
+}
+
+export async function updateCmsContestLockTime(contestId: string, locksAtIso: string) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const date = new Date(locksAtIso)
+  if (Number.isNaN(date.getTime())) throw new Error('Invalid lock date/time')
+  const db = getDb()
+  await db
+    .update(predictionContests)
+    .set({ locksAt: date })
+    .where(eq(predictionContests.id, contestId))
+  return { ok: true }
+}
+
+export async function duplicateCmsPickemContest(contestId: string, newMatchLabel?: string | null) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const db = getDb()
+  return db.transaction(async (tx) => {
+    const [orig] = await tx
+      .select()
+      .from(predictionContests)
+      .where(eq(predictionContests.id, contestId))
+      .limit(1)
+    if (!orig) throw new Error('Contest not found')
+    const opts = await tx
+      .select()
+      .from(predictionOptions)
+      .where(eq(predictionOptions.contestId, contestId))
+      .orderBy(asc(predictionOptions.sortOrder))
+
+    const [cloned] = await tx
+      .insert(predictionContests)
+      .values({
+        tournamentId: orig.tournamentId,
+        gameId: orig.gameId,
+        title: `${orig.title} (Copy)`,
+        questionType: orig.questionType,
+        mode: orig.mode,
+        matchLabel: newMatchLabel?.trim() || orig.matchLabel,
+        rewardCoins: orig.rewardCoins,
+        minStake: orig.minStake,
+        maxStake: orig.maxStake,
+        multiplier: orig.multiplier,
+        status: 'open',
+        locksAt: new Date(Date.now() + 30 * 60_000),
+      })
+      .returning()
+
+    if (opts.length > 0) {
+      await tx.insert(predictionOptions).values(
+        opts.map((o, idx) => ({
+          contestId: cloned.id,
+          label: o.label,
+          sublabel: o.sublabel,
+          logoUrl: o.logoUrl,
+          teamId: o.teamId,
+          playerId: o.playerId,
+          sortOrder: idx,
+        }))
+      )
+    }
+    return cloned
+  })
+}
+
+export async function deleteCmsPickemContest(contestId: string) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const db = getDb()
+  const existingVotes = await db
+    .select({ id: predictionVotes.id })
+    .from(predictionVotes)
+    .where(eq(predictionVotes.contestId, contestId))
+    .limit(1)
+  if (existingVotes.length > 0) {
+    throw new Error('Cannot delete a market that already has user picks. Use Void & Refund instead.')
+  }
+  await db.delete(predictionContests).where(eq(predictionContests.id, contestId))
+  return { ok: true }
+}
+
+export async function updateCmsRewardItem(
+  rewardId: string,
+  updates: {
+    title?: string
+    category?: string
+    coinCost?: number
+    description?: string | null
+    stock?: number | null
+    isActive?: boolean
+  }
+) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const db = getDb()
+  const patch: Record<string, unknown> = {}
+  if (updates.title !== undefined && updates.title.trim()) patch.title = updates.title.trim()
+  if (updates.category !== undefined) patch.category = updates.category
+  if (updates.coinCost !== undefined) patch.coinCost = Math.max(50, Math.floor(updates.coinCost))
+  if (updates.description !== undefined) patch.description = updates.description?.trim() || null
+  if (updates.stock !== undefined) patch.stock = updates.stock
+  if (updates.isActive !== undefined) patch.isActive = updates.isActive
+
+  await db.update(rewardItems).set(patch).where(eq(rewardItems.id, rewardId))
+  return { ok: true }
+}
+
+export async function deleteCmsRewardItem(rewardId: string) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const db = getDb()
+  const pending = await db
+    .select({ id: redeemRequests.id })
+    .from(redeemRequests)
+    .where(sql`${redeemRequests.rewardId} = ${rewardId} AND ${redeemRequests.status} = 'pending'`)
+    .limit(1)
+  if (pending.length > 0) {
+    throw new Error('Cannot delete a reward with pending redeem requests. Pause it instead.')
+  }
+  await db.delete(rewardItems).where(eq(rewardItems.id, rewardId))
+  return { ok: true }
+}
+
+export async function adjustPredictorCoins(
+  userId: string,
+  amount: number,
+  reason: string
+) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const delta = Math.trunc(Number(amount))
+  const cleanReason = reason.trim()
+  if (!Number.isFinite(delta) || delta === 0) throw new Error('Adjustment amount must be non-zero')
+  if (cleanReason.length < 3) throw new Error('Please provide a clear audit reason')
+
+  const db = getDb()
+  return db.transaction(async (tx) => {
+    const [user] = await tx
+      .select()
+      .from(predictorUsers)
+      .where(eq(predictorUsers.id, userId))
+      .limit(1)
+    if (!user) throw new Error('Predictor user not found')
+    const nextBalance = user.etCoins + delta
+    if (nextBalance < 0) {
+      throw new Error(`Cannot deduct below 0 ET Coins (current balance: ${user.etCoins})`)
+    }
+    await tx
+      .update(predictorUsers)
+      .set({
+        etCoins: nextBalance,
+        updatedAt: new Date(),
+      })
+      .where(eq(predictorUsers.id, userId))
+
+    await tx.insert(etCoinTransactions).values({
+      userId,
+      type: delta > 0 ? 'admin_credit' : 'admin_debit',
+      amount: delta,
+      description: `Admin adjustment: ${cleanReason}`,
+    })
+    return { ok: true, etCoins: nextBalance }
+  })
+}
+
+export async function setPredictorBanStatus(
+  userId: string,
+  isBanned: boolean,
+  banReason?: string | null
+) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  const db = getDb()
+  await db
+    .update(predictorUsers)
+    .set({
+      isBanned,
+      banReason: isBanned ? (banReason?.trim() || 'Violated fair-play policy') : null,
+      updatedAt: new Date(),
+    })
+    .where(eq(predictorUsers.id, userId))
+  return { ok: true }
 }

@@ -1,0 +1,21 @@
+import type { Metadata } from 'next'
+import { loadPredictionArenaServer } from '@/lib/predictions-server'
+import { FantasyLobbyClient } from '@/components/predictions/FantasyLobbyClient'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'Predictions & Fantasy Arena',
+  description:
+    'Live multi-game esports predictions, free ET Coins earning, Jackpot pools, leaderboards, and rewards store.',
+}
+
+export default async function PredictionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ game?: string }>
+}) {
+  const { game } = await searchParams
+  const initialData = await loadPredictionArenaServer()
+  return <FantasyLobbyClient initialData={initialData} initialGame={game ?? 'all'} />
+}
