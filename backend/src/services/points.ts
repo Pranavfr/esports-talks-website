@@ -49,8 +49,19 @@ export function scoreBrEntry(
   rules: BrScoringRules = DEFAULT_BR_SCORING_RULES,
   bonusPoints = 0
 ) {
-  const placePts = rules.placementPoints[String(placement)] ?? 0
-  const elimPts = Math.max(0, elims) * rules.elimPoints
+  const safeRules =
+    rules && typeof rules === 'object' ? rules : DEFAULT_BR_SCORING_RULES
+  const placeMap =
+    safeRules.placementPoints && typeof safeRules.placementPoints === 'object'
+      ? safeRules.placementPoints
+      : DEFAULT_BR_SCORING_RULES.placementPoints
+  const elimMultiplier =
+    typeof safeRules.elimPoints === 'number' &&
+    Number.isFinite(safeRules.elimPoints)
+      ? safeRules.elimPoints
+      : DEFAULT_BR_SCORING_RULES.elimPoints
+  const placePts = placeMap[String(placement)] ?? 0
+  const elimPts = Math.max(0, elims) * elimMultiplier
   const bonus = Number.isFinite(bonusPoints) ? bonusPoints : 0
   return {
     placementPoints: placePts,
