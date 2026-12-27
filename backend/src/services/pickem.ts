@@ -51,11 +51,11 @@ const PREDICTOR_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function getPredictorTokenSecret(): string {
-  const secret = process.env.PREDICTOR_SESSION_SECRET?.trim()
+  const secret = process.env.ET_PREDICTIONS_SECRET?.trim()
   if (secret && secret.length >= 32) return secret
   if (process.env.NODE_ENV === 'production') {
     throw new Error(
-      'PREDICTOR_SESSION_SECRET must be set to a random string of at least 32 characters in production.'
+      'ET_PREDICTIONS_SECRET must be set to a random string of at least 32 characters in production.'
     )
   }
   return secret || 'et-predictor-local-dev-only-secret-not-for-prod'
