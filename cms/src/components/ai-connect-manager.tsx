@@ -1,18 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
-  Bot,
   Check,
   Copy,
   KeyRound,
   Loader2,
   Plus,
-  ShieldCheck,
-  ShieldOff,
-  Terminal,
+  Search,
   Trash2,
 } from 'lucide-react'
 
@@ -28,33 +25,43 @@ export interface AiKeyItem {
   revokedAt: string | null
 }
 
-function CopyBlock({
-  label,
-  content,
-}: {
-  label: string
-  content: string
-}) {
+export interface AiActivityItem {
+  id: string
+  actorEmail: string
+  action: string
+  entityType: string
+  entityId: string | null
+  details: Record<string, unknown>
+  createdAt: string
+}
+
+export interface AiToolSummary {
+  name: string
+  description: string
+  properties: string[]
+}
+
+function CopyBlock({ label, content }: { label: string; content: string }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(content)
       setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      setTimeout(() => setCopied(false), 1600)
     } catch {
       /* ignore */
     }
   }
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#07040F]">
-      <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-3.5 py-2">
-        <span className="font-mono text-[10px] font-bold tracking-wider text-purple-300 uppercase">
+    <div className="overflow-hidden rounded-lg border border-white/10 bg-[#090611]">
+      <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.02] px-3 py-1.5">
+        <span className="font-mono text-[10px] font-medium tracking-wide text-slate-400 uppercase">
           {label}
         </span>
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition hover:bg-white/15"
+          className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-200 transition hover:bg-white/10"
         >
           {copied ? (
             <>
@@ -69,33 +76,107 @@ function CopyBlock({
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-slate-200">
+      <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-slate-200">
         {content}
       </pre>
     </div>
   )
 }
 
+function formatDateTime(value: string | null): string {
+  if (!value) return 'Never'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function getActivityMeta(entry: AiActivityItem): {
+  source: 'mcp' | 'key' | 'upload'
+  ok: boolean
+  summary: string
+} {
+  const d = entry.details || {}
+  const actionLower = entry.action.toLowerCase()
+  const sourceVal = typeof d.source === 'string' ? d.source.toLowerCase() : ''
+
+  let source: 'mcp' | 'key' | 'upload' = 'mcp'
+  if (
+    sourceVal.includes('upload') ||
+    actionLower.includes('upload') ||
+    actionLower.includes('image')
+  ) {
+    source = 'upload'
+  } else if (
+    sourceVal.includes('key') ||
+    actionLower.includes('key') ||
+    entry.entityType.toLowerCase().includes('key')
+  ) {
+    source = 'key'
+  }
+
+  const ok =
+    d.ok !== false &&
+    d.success !== false &&
+    d.status !== 'error' &&
+    !actionLower.includes('fail') &&
+    !actionLower.includes('error') &&
+    typeof d.error !== 'string'
+
+  const parts: string[] = []
+  if (typeof d.tool === 'string' && d.tool) parts.push(`tool=${d.tool}`)
+  if (typeof d.label === 'string' && d.label) parts.push(d.label)
+  if (typeof d.name === 'string' && d.name) parts.push(d.name)
+  if (typeof d.error === 'string' && d.error) parts.push(`err: ${d.error}`)
+  if (entry.entityId) parts.push(`id=${entry.entityId}`)
+
+  if (parts.length === 0) {
+    const fallbackEntries = Object.entries(d)
+      .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
+      .slice(0, 3)
+      .map(([k, v]) => `${k}=${String(v)}`)
+    if (fallbackEntries.length > 0) parts.push(...fallbackEntries)
+  }
+
+  return {
+    source,
+    ok,
+    summary: parts.length > 0 ? parts.join(' · ') : entry.entityType || '—',
+  }
+}
+
 export function AiConnectManager({
   initialKeys,
+  initialActivity,
+  tools,
   backendBaseUrl,
   actorEmail,
   actorRole,
   requiresReview,
 }: {
   initialKeys: AiKeyItem[]
+  initialActivity: AiActivityItem[]
+  tools: AiToolSummary[]
   backendBaseUrl: string
   actorEmail: string
   actorRole: string
   requiresReview: boolean
 }) {
+  const [activeTab, setActiveTab] = useState<'keys' | 'tools' | 'activity'>('keys')
   const [keys, setKeys] = useState<AiKeyItem[]>(initialKeys)
+  const [activity] = useState<AiActivityItem[]>(initialActivity)
   const [label, setLabel] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newRawKey, setNewRawKey] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState(false)
+  const [copiedEndpoint, setCopiedEndpoint] = useState(false)
   const [guideTab, setGuideTab] = useState<'mcp' | 'chatgpt' | 'cli'>('mcp')
+  const [toolSearch, setToolSearch] = useState('')
   const [testBusy, setTestBusy] = useState(false)
   const [testResult, setTestResult] = useState<{
     ok: boolean
@@ -107,6 +188,17 @@ export function AiConnectManager({
   const mcpUrl = `${cleanBackend}/api/ai/mcp`
   const openApiUrl = `${cleanBackend}/api/ai/openapi.json`
   const placeholderToken = newRawKey || 'YOUR_ET_AI_KEY'
+
+  const filteredTools = useMemo(() => {
+    const q = toolSearch.trim().toLowerCase()
+    if (!q) return tools
+    return tools.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.properties.some((p) => p.toLowerCase().includes(q))
+    )
+  }, [tools, toolSearch])
 
   const mcpSnippet = JSON.stringify(
     {
@@ -151,6 +243,16 @@ curl -sS "${cleanBackend}/api/ai/tools/search?q=GodLike&type=org" \\
 curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
   -H "Authorization: Bearer ${placeholderToken}"`
 
+  const copyEndpoint = async () => {
+    try {
+      await navigator.clipboard.writeText(mcpUrl)
+      setCopiedEndpoint(true)
+      setTimeout(() => setCopiedEndpoint(false), 1600)
+    } catch {
+      /* ignore */
+    }
+  }
+
   const runLiveTest = async () => {
     setTestBusy(true)
     setTestResult(null)
@@ -163,7 +265,7 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
         setTestResult({
           ok: false,
           latencyMs,
-          message: data.error || `HTTP ${res.status} from /api/ai/keys`,
+          message: data.error || `HTTP ${res.status}`,
         })
         return
       }
@@ -173,14 +275,14 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
       setTestResult({
         ok: true,
         latencyMs,
-        message: `CMS AI Bridge reachable (${activeCount} active key${activeCount === 1 ? '' : 's'} registered).`,
+        message: `Bridge healthy · ${activeCount} active key${activeCount === 1 ? '' : 's'}`,
       })
     } catch (err) {
       const latencyMs = Math.round(performance.now() - start)
       setTestResult({
         ok: false,
         latencyMs,
-        message: err instanceof Error ? err.message : 'Network error testing AI Bridge',
+        message: err instanceof Error ? err.message : 'Network error',
       })
     } finally {
       setTestBusy(false)
@@ -210,7 +312,7 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
   }
 
   const revokeKey = async (id: string) => {
-    if (!window.confirm('Revoke this AI key immediately? Any AI client using it will stop working.')) {
+    if (!window.confirm('Revoke this key immediately? Any client using it will lose access.')) {
       return
     }
     setError(null)
@@ -233,324 +335,470 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
     try {
       await navigator.clipboard.writeText(newRawKey)
       setCopiedKey(true)
-      setTimeout(() => setCopiedKey(false), 1800)
+      setTimeout(() => setCopiedKey(false), 1600)
     } catch {
       /* ignore */
     }
   }
 
+  const activeKeyCount = keys.filter((k) => k.isActive).length
+
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="rounded-2xl border border-purple-500/25 bg-gradient-to-br from-[#160D2B] via-[#110A21] to-[#0B0716] p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-purple-200 uppercase">
-              <Bot className="h-3 w-3" />
-              Bring Your Own AI · $0 Token Cost
-            </span>
-            <h1 className="mt-2.5 text-2xl font-extrabold text-white">
-              AI Connect (MCP &amp; ChatGPT Actions)
+    <div className="space-y-4">
+      {/* Top Header Bar */}
+      <div className="border-b border-white/10 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-white">
+              MCP Connector &amp; API Keys
             </h1>
-            <p className="mt-1.5 text-sm text-slate-300">
-              Connect your own <strong>Antigravity, Claude, Cursor, or ChatGPT</strong> directly
-              to EsportsTalks CMS using a personal revocable key. No database password or API
-              token sharing needed.
-            </p>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-xs">
-            <p className="font-mono text-[10px] text-slate-400 uppercase">Signed In As</p>
-            <p className="mt-0.5 font-bold text-white">{actorEmail}</p>
-            <p className="mt-1 text-slate-300">
-              Role:{' '}
-              <span className="font-mono font-semibold text-purple-300">
-                {actorRole.replace(/_/g, ' ')}
-              </span>
-              {requiresReview ? ' · Edits go to Review Queue' : ' · Direct CMS publish'}
-            </p>
-          </div>
-        </div>
-
-        {/* Security Scope Pills */}
-        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-            <div className="text-xs">
-              <p className="font-bold text-emerald-200">Allowed AI Tools</p>
-              <p className="mt-0.5 text-emerald-100/80">
-                List games, search duplicates, create/update Orgs, Teams, Players, Creators, and
-                upload validated images (max 8 MB JPEG/PNG/WebP/AVIF/GIF) to R2 CDN.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3">
-            <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-            <div className="text-xs">
-              <p className="font-bold text-rose-200">Permanently Blocked</p>
-              <p className="mt-0.5 text-rose-100/80">
-                No SQL/DB credentials, no Predictions/ET Coins/Rewards, no Team &amp; Roles, no
-                hard deletes, and instant audit logging under your email.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Generate Key Form */}
-      <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
-        <h2 className="flex items-center gap-2 text-base font-bold text-white">
-          <KeyRound className="h-4 w-4 text-purple-300" />
-          Generate Personal AI Access Key
-        </h2>
-        <form onSubmit={createKey} className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-          <input
-            type="text"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="Key label (e.g. Antigravity Laptop, My ChatGPT GPT)"
-            maxLength={64}
-            className="flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-purple-400 focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-purple-500 disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            {busy ? 'Generating...' : 'Generate Key'}
-          </button>
-        </form>
-
-        {error && (
-          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
-            {error}
-          </p>
-        )}
-
-        {newRawKey && (
-          <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/10 p-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
-              <AlertTriangle className="h-4 w-4" />
-              Copy this key now — it will never be shown again!
-            </div>
-            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
-              <code className="flex-1 overflow-x-auto rounded-lg border border-amber-400/30 bg-black/50 px-3 py-2 font-mono text-xs text-amber-100">
-                {newRawKey}
-              </code>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
               <button
                 type="button"
-                onClick={copyNewKey}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-[#190D33] transition hover:bg-amber-300"
+                onClick={copyEndpoint}
+                className="inline-flex max-w-full items-center gap-1.5 rounded border border-white/10 bg-[#110D1E] px-2 py-0.5 font-mono text-[11px] text-slate-200 transition hover:border-white/20"
+                title="Copy MCP endpoint URL"
               >
-                {copiedKey ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedKey ? 'Copied!' : 'Copy Key'}
+                <span className="truncate">{mcpUrl}</span>
+                {copiedEndpoint ? (
+                  <Check className="h-3 w-3 shrink-0 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3 w-3 shrink-0 text-slate-400" />
+                )}
               </button>
+              <span className="inline-flex items-center rounded border border-white/10 bg-[#110D1E] px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                {actorRole.replace(/_/g, ' ')} · {requiresReview ? 'Review Queue' : 'Direct Publish'}
+              </span>
+              <span className="hidden text-slate-500 sm:inline">{actorEmail}</span>
             </div>
           </div>
-        )}
+
+          {/* Primary Tab Navigation */}
+          <div className="inline-flex items-center rounded-lg border border-white/10 bg-[#0D0917] p-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab('keys')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                activeTab === 'keys'
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Keys &amp; Setup
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('tools')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium tabular-nums transition ${
+                activeTab === 'tools'
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Tools ({tools.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('activity')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium tabular-nums transition ${
+                activeTab === 'activity'
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Activity Log
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Live Connection Tester */}
-      <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-white">
-              <Activity className="h-4 w-4 text-emerald-400" />
-              Live Connection Tester
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Verify your CMS session and AI key store status right now. For testing a specific{' '}
-              <code className="text-purple-300">et_ai_...</code> Bearer key, see the{' '}
-              <strong>CLI / curl</strong> tab below.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={testBusy}
-            onClick={runLiveTest}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
-          >
-            {testBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      {/* TAB 1: Keys & Setup */}
+      {activeTab === 'keys' && (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.85fr)]">
+          {/* Left Column: Create Key + Keys Table */}
+          <section className="flex flex-col rounded-xl border border-white/10 bg-[#0D0917]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-slate-400" />
+                <h2 className="text-sm font-semibold text-white">API Keys</h2>
+                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-slate-300">
+                  {activeKeyCount} active / {keys.length} total
+                </span>
+              </div>
+              <span className="font-mono text-[10px] text-slate-500">30 req/min per key</span>
+            </div>
+
+            {/* Inline Create Key Bar */}
+            <div className="border-b border-white/10 bg-[#110D1E] px-4 py-3">
+              <form onSubmit={createKey} className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="Key label (e.g. Antigravity Workstation, Cursor)"
+                  maxLength={64}
+                  className="flex-1 rounded-md border border-white/10 bg-[#090611] px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-purple-400/70 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-purple-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-purple-500 disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {busy ? 'Generating…' : 'Generate Key'}
+                </button>
+              </form>
+
+              {error && (
+                <p className="mt-2.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs text-rose-200">
+                  {error}
+                </p>
+              )}
+
+              {newRawKey && (
+                <div className="mt-3 rounded-md border border-amber-400/35 bg-amber-500/10 p-3">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Secret shown once. Copy and store it securely now.
+                  </div>
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                    <code className="flex-1 overflow-x-auto rounded border border-amber-400/25 bg-[#090611] px-2.5 py-1.5 font-mono text-[11px] text-amber-100">
+                      {newRawKey}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={copyNewKey}
+                      className="inline-flex shrink-0 items-center justify-center gap-1 rounded bg-amber-400 px-3 py-1.5 text-xs font-semibold text-[#110D1E] transition hover:bg-amber-300"
+                    >
+                      {copiedKey ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedKey ? 'Copied' : 'Copy Secret'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Keys Table */}
+            {keys.length === 0 ? (
+              <div className="px-4 py-10 text-center text-xs text-slate-400">
+                No API keys issued yet. Create a key above to connect an MCP or REST client.
+              </div>
             ) : (
-              <Activity className="h-3.5 w-3.5" />
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-white/10 bg-white/[0.02] font-mono text-[10px] tracking-wide text-slate-400 uppercase">
+                      <th className="px-4 py-2 font-medium">Label</th>
+                      <th className="px-3 py-2 font-medium">Prefix</th>
+                      <th className="px-3 py-2 font-medium">Owner</th>
+                      <th className="px-3 py-2 text-right font-medium">Calls</th>
+                      <th className="px-3 py-2 font-medium">Last Used</th>
+                      <th className="px-3 py-2 font-medium">Status</th>
+                      <th className="px-4 py-2 text-right font-medium">Revoke</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {keys.map((k) => (
+                      <tr key={k.id} className="transition hover:bg-white/[0.02]">
+                        <td className="px-4 py-2.5 font-medium text-white">{k.label}</td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-slate-300">
+                          {k.keyPrefix}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-400">{k.ownerEmail}</td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-300">
+                          {k.usageCount}
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-400">
+                          {formatDateTime(k.lastUsedAt)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {k.isActive ? (
+                            <span className="inline-flex items-center rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+                              ACTIVE
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-300">
+                              REVOKED
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          {k.isActive ? (
+                            <button
+                              type="button"
+                              onClick={() => revokeKey(k.id)}
+                              className="inline-flex items-center gap-1 rounded border border-white/10 px-2 py-1 text-[11px] font-medium text-rose-300 transition hover:border-rose-500/40 hover:bg-rose-500/15"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Revoke
+                            </button>
+                          ) : (
+                            <span className="font-mono text-[10px] text-slate-600">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
-            {testBusy ? 'Checking...' : 'Run Status Check'}
-          </button>
-        </div>
+          </section>
 
-        {testResult && (
-          <div
-            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
-              testResult.ok
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
-            }`}
-          >
-            <span className="font-semibold">{testResult.message}</span>
-            <span className="font-mono text-[11px] opacity-80">{testResult.latencyMs} ms</span>
+          {/* Right Column: Client Setup Inspector */}
+          <aside className="flex flex-col rounded-xl border border-white/10 bg-[#0D0917]">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+              <h2 className="text-sm font-semibold text-white">Client Setup Inspector</h2>
+              <button
+                type="button"
+                disabled={testBusy}
+                onClick={runLiveTest}
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#110D1E] px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-white/20 hover:bg-white/[0.06] disabled:opacity-50"
+              >
+                {testBusy ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Activity className="h-3 w-3 text-emerald-400" />
+                )}
+                {testBusy ? 'Checking…' : 'Health Check'}
+              </button>
+            </div>
+
+            {testResult && (
+              <div
+                className={`flex items-center justify-between gap-2 border-b px-4 py-2 text-[11px] ${
+                  testResult.ok
+                    ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-200'
+                    : 'border-rose-500/20 bg-rose-500/10 text-rose-200'
+                }`}
+              >
+                <span className="font-medium">{testResult.message}</span>
+                <span className="font-mono tabular-nums opacity-80">{testResult.latencyMs} ms</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-1 border-b border-white/10 bg-[#110D1E] px-4 py-2">
+              <button
+                type="button"
+                onClick={() => setGuideTab('mcp')}
+                className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
+                  guideTab === 'mcp'
+                    ? 'bg-white/10 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                MCP (Antigravity / Cursor / Claude)
+              </button>
+              <button
+                type="button"
+                onClick={() => setGuideTab('chatgpt')}
+                className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
+                  guideTab === 'chatgpt'
+                    ? 'bg-white/10 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                ChatGPT Actions
+              </button>
+              <button
+                type="button"
+                onClick={() => setGuideTab('cli')}
+                className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
+                  guideTab === 'cli'
+                    ? 'bg-white/10 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                CLI / curl
+              </button>
+            </div>
+
+            <div className="space-y-3 p-4">
+              {guideTab === 'mcp' ? (
+                <>
+                  <p className="text-xs text-slate-400">
+                    Add to your MCP configuration and replace{' '}
+                    <code className="text-slate-200">YOUR_ET_AI_KEY</code> with an active secret.
+                  </p>
+                  <CopyBlock label="mcpServers JSON" content={mcpSnippet} />
+                  <CopyBlock label="System Prompt" content={mcpSystemPrompt} />
+                </>
+              ) : guideTab === 'chatgpt' ? (
+                <>
+                  <ol className="list-inside list-decimal space-y-1 text-xs text-slate-400">
+                    <li>Open ChatGPT → Explore GPTs → Create → Actions → Import from URL.</li>
+                    <li>
+                      Set Auth to <span className="text-slate-200">API Key → Bearer</span> with your{' '}
+                      <code className="text-slate-200">et_ai_…</code> token.
+                    </li>
+                    <li>Paste the instructions below into the GPT configuration.</li>
+                  </ol>
+                  <CopyBlock label="OpenAPI 3.1 Schema URL" content={openApiUrl} />
+                  <CopyBlock label="GPT Instructions" content={gptInstructions} />
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-400">
+                    Verify Bearer authentication and inspect tool responses directly from the shell.
+                  </p>
+                  <CopyBlock label="curl Smoke Test" content={curlSmokeTest} />
+                  <div className="rounded-lg border border-white/10 bg-[#110D1E] p-3 font-mono text-[11px] leading-relaxed text-slate-400">
+                    <div className="mb-1 text-[10px] tracking-wide text-slate-500 uppercase">
+                      REST Endpoints
+                    </div>
+                    /api/ai/tools/games · /search · /entity · /orgs · /players · /creators · /teams
+                    · /tournaments · /upload-image
+                  </div>
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* TAB 2: Tools Reference */}
+      {activeTab === 'tools' && (
+        <section className="rounded-xl border border-white/10 bg-[#0D0917]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-white">Registered MCP Tools</h2>
+              <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-slate-300">
+                {filteredTools.length} / {tools.length}
+              </span>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                value={toolSearch}
+                onChange={(e) => setToolSearch(e.target.value)}
+                placeholder="Search tool name, description, param…"
+                className="w-full rounded-md border border-white/10 bg-[#090611] py-1.5 pr-3 pl-8 text-xs text-white placeholder-slate-500 focus:border-purple-400/70 focus:outline-none"
+              />
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Connection Setup Guides */}
-      <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Terminal className="h-4 w-4 text-purple-300" />
-            Connect Your AI Client
-          </h2>
-          <div className="inline-flex flex-wrap rounded-lg border border-white/10 bg-black/40 p-1">
-            <button
-              type="button"
-              onClick={() => setGuideTab('mcp')}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-                guideTab === 'mcp' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Antigravity / Cursor / Claude (MCP)
-            </button>
-            <button
-              type="button"
-              onClick={() => setGuideTab('chatgpt')}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-                guideTab === 'chatgpt'
-                  ? 'bg-purple-600 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              ChatGPT Custom GPT (Actions)
-            </button>
-            <button
-              type="button"
-              onClick={() => setGuideTab('cli')}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-                guideTab === 'cli' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              CLI / curl
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-3">
-          {guideTab === 'mcp' ? (
-            <>
-              <p className="text-xs text-slate-300">
-                Paste this into your MCP config (Antigravity, Cursor, or Claude Desktop) and
-                replace <code className="text-purple-300">YOUR_ET_AI_KEY</code> with your key
-                above:
-              </p>
-              <CopyBlock label="Remote MCP JSON Config" content={mcpSnippet} />
-              <CopyBlock label="Recommended MCP System Prompt" content={mcpSystemPrompt} />
-              <p className="text-[11px] text-slate-400">
-                Endpoint: <code className="text-slate-200">{mcpUrl}</code> · Rate limit: 30
-                req/min per key.
-              </p>
-            </>
-          ) : guideTab === 'chatgpt' ? (
-            <>
-              <p className="text-xs text-slate-300">
-                In ChatGPT → <strong>Explore GPTs → Create → Actions</strong>:
-              </p>
-              <ol className="list-inside list-decimal space-y-1 text-xs text-slate-300">
-                <li>
-                  Click <strong>Import from URL</strong> and paste the OpenAPI Schema URL below.
-                </li>
-                <li>
-                  Set <strong>Authentication</strong> to <strong>API Key → Bearer</strong> and
-                  paste your <code className="text-purple-300">et_ai_...</code> key.
-                </li>
-                <li>Paste the recommended system instructions below into your GPT Instructions.</li>
-              </ol>
-              <CopyBlock label="OpenAPI 3.1 Schema URL" content={openApiUrl} />
-              <CopyBlock label="Recommended GPT Instructions" content={gptInstructions} />
-            </>
-          ) : (
-            <>
-              <p className="text-xs text-slate-300">
-                Smoke-test your personal <code className="text-purple-300">et_ai_...</code> key
-                from any terminal or CI script:
-              </p>
-              <CopyBlock label="curl Smoke Test Commands" content={curlSmokeTest} />
-              <p className="text-[11px] text-slate-400">
-                Available REST tool endpoints:{' '}
-                <code className="text-slate-200">/api/ai/tools/games</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/search</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/entity</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/orgs</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/players</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/creators</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/teams</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/tournaments</code>,{' '}
-                <code className="text-slate-200">/api/ai/tools/upload-image</code>.
-              </p>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Active & Revoked Keys Table */}
-      <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
-        <h2 className="text-base font-bold text-white">Keys ({keys.length})</h2>
-        {keys.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-400">
-            No AI access keys created yet. Generate one above to connect your favorite AI tool.
-          </p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-white/10 font-mono text-[10px] text-slate-400 uppercase">
-                  <th className="py-2.5 pr-3">Label</th>
-                  <th className="py-2.5 pr-3">Prefix</th>
-                  <th className="py-2.5 pr-3">Owner</th>
-                  <th className="py-2.5 pr-3">Uses</th>
-                  <th className="py-2.5 pr-3">Last Used</th>
-                  <th className="py-2.5 pr-3">Status</th>
-                  <th className="py-2.5 text-right">Action</th>
+                <tr className="border-b border-white/10 bg-white/[0.02] font-mono text-[10px] tracking-wide text-slate-400 uppercase">
+                  <th className="w-56 px-4 py-2 font-medium">Tool Name</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                  <th className="w-80 px-4 py-2 font-medium">Parameters</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
-                {keys.map((k) => (
-                  <tr key={k.id}>
-                    <td className="py-2.5 pr-3 font-semibold text-white">{k.label}</td>
-                    <td className="py-2.5 pr-3 font-mono text-purple-200">{k.keyPrefix}</td>
-                    <td className="py-2.5 pr-3 text-slate-300">{k.ownerEmail}</td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-300">{k.usageCount}</td>
-                    <td className="py-2.5 pr-3 text-slate-400">
-                      {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {k.isActive ? (
-                        <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                          ACTIVE
-                        </span>
-                      ) : (
-                        <span className="rounded-md bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
-                          REVOKED
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      {k.isActive && (
-                        <button
-                          type="button"
-                          onClick={() => revokeKey(k.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/25"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Revoke
-                        </button>
-                      )}
+              <tbody className="divide-y divide-white/[0.06]">
+                {filteredTools.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-8 text-center text-xs text-slate-500">
+                      No tools match &ldquo;{toolSearch}&rdquo;.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredTools.map((tool) => (
+                    <tr key={tool.name} className="align-top transition hover:bg-white/[0.02]">
+                      <td className="px-4 py-2.5 font-mono text-[11px] font-medium text-purple-200">
+                        {tool.name}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-300">{tool.description}</td>
+                      <td className="px-4 py-2.5">
+                        {tool.properties.length === 0 ? (
+                          <span className="font-mono text-[10px] text-slate-600">none</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {tool.properties.map((prop) => (
+                              <span
+                                key={prop}
+                                className="rounded border border-white/10 bg-[#110D1E] px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                              >
+                                {prop}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </section>
+      )}
+
+      {/* TAB 3: Activity Log */}
+      {activeTab === 'activity' && (
+        <section className="rounded-xl border border-white/10 bg-[#0D0917]">
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-white">Recent AI Activity</h2>
+              <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-slate-300">
+                {activity.length} events
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-slate-500">Latest 60 audit entries</span>
+          </div>
+
+          {activity.length === 0 ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">
+              No AI connector activity recorded yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 bg-white/[0.02] font-mono text-[10px] tracking-wide text-slate-400 uppercase">
+                    <th className="w-36 px-4 py-2 font-medium">Time</th>
+                    <th className="w-52 px-3 py-2 font-medium">Actor</th>
+                    <th className="w-56 px-3 py-2 font-medium">Action / Tool</th>
+                    <th className="w-24 px-3 py-2 font-medium">Source</th>
+                    <th className="w-20 px-3 py-2 font-medium">Status</th>
+                    <th className="px-4 py-2 font-medium">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {activity.map((entry) => {
+                    const meta = getActivityMeta(entry)
+                    return (
+                      <tr key={entry.id} className="transition hover:bg-white/[0.02]">
+                        <td className="px-4 py-2 font-mono text-[11px] tabular-nums text-slate-400">
+                          {formatDateTime(entry.createdAt)}
+                        </td>
+                        <td className="truncate px-3 py-2 text-slate-300">{entry.actorEmail}</td>
+                        <td className="px-3 py-2 font-mono text-[11px] text-white">
+                          {entry.action}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex rounded border border-white/10 bg-[#110D1E] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                            {meta.source}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {meta.ok ? (
+                            <span className="inline-flex rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+                              OK
+                            </span>
+                          ) : (
+                            <span className="inline-flex rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-300">
+                              ERR
+                            </span>
+                          )}
+                        </td>
+                        <td className="max-w-md truncate px-4 py-2 font-mono text-[11px] text-slate-400">
+                          {meta.summary}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   )
 }

@@ -12,7 +12,7 @@ export default async function AiImportPage() {
   const games = await listGamesForAi()
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
+    <div className="w-full px-4 py-5 sm:px-6 lg:px-8">
       <AiImportManager
         games={games.map((g) => ({ slug: g.slug, name: g.name }))}
         requiresReview={requiresApprovalQueue(actor)}

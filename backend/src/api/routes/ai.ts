@@ -8,32 +8,29 @@ import {
   createAiApiKey,
   executeAiMcpTool,
   getEntityDetailForAi,
+  listAiActivityForCms,
   listAiApiKeys,
   listGamesForAi,
   previewAiImport,
-  resolveActorFromAiKey,
+  resolveKeyContextFromAiKey,
   revokeAiApiKey,
   searchEntitiesForAi,
-  uploadImageBase64ForAi,
-  uploadImageFromUrlForAi,
-  upsertCreatorForAi,
-  upsertOrgForAi,
-  upsertPlayerForAi,
-  upsertTeamForAi,
-  upsertTournamentForAi,
   type AiDetailEntityType,
   type AiImportEntityType,
+  type AiKeyContext,
 } from '../../services/ai-bridge'
 
 export const aiRoutes = new Hono()
 
-async function requireAiOrCmsActor(c: Context): Promise<AdminActor | null> {
+async function requireAiOrCmsContext(c: Context): Promise<AiKeyContext | null> {
   const auth = c.req.header('authorization')
   if (auth?.startsWith('Bearer et_ai_')) {
     const rawKey = auth.slice(7).trim()
-    return resolveActorFromAiKey(rawKey)
+    return resolveKeyContextFromAiKey(rawKey)
   }
-  return getCmsActorFromContext(c)
+  const actor = await getCmsActorFromContext(c)
+  if (!actor) return null
+  return { actor, keyLabel: 'CMS Session', keyPrefix: 'session' }
 }
 
 function getErrStatus(msg: string): 400 | 403 | 429 | 500 {
@@ -88,6 +85,15 @@ aiRoutes.delete('/keys/:id', async (c) => {
   }
 })
 
+aiRoutes.get('/activity', async (c) => {
+  const actor = await getCmsActorFromContext(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const limitParam = c.req.query('limit')
+  const limit = limitParam ? Number(limitParam) : 60
+  const entries = await listAiActivityForCms(actor, limit)
+  return c.json({ ok: true, entries })
+})
+
 // ============================================================================
 // 3. Remote Streamable HTTP MCP Endpoint (Antigravity / Cursor / Claude)
 // ============================================================================
@@ -108,9 +114,9 @@ aiRoutes.post('/mcp', async (c) => {
   }
 
   const reqId = body.id ?? null
-  let actor: AdminActor | null = null
+  let keyCtx: AiKeyContext | null = null
   try {
-    actor = await requireAiOrCmsActor(c)
+    keyCtx = await requireAiOrCmsContext(c)
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Auth error'
     return c.json(
@@ -119,7 +125,7 @@ aiRoutes.post('/mcp', async (c) => {
     )
   }
 
-  if (!actor) {
+  if (!keyCtx) {
     return c.json(
       {
         jsonrpc: '2.0',
@@ -133,6 +139,7 @@ aiRoutes.post('/mcp', async (c) => {
       401
     )
   }
+  const actor: AdminActor = keyCtx.actor
 
   const method = body.method ?? ''
 
@@ -169,7 +176,11 @@ aiRoutes.post('/mcp', async (c) => {
     const toolName = String(body.params?.name ?? '')
     const args = (body.params?.arguments ?? {}) as Record<string, unknown>
     try {
-      const result = await executeAiMcpTool(actor, toolName, args)
+      const result = await executeAiMcpTool(actor, toolName, args, {
+        source: 'mcp',
+        keyLabel: keyCtx.keyLabel,
+        keyPrefix: keyCtx.keyPrefix,
+      })
       return c.json({
         jsonrpc: '2.0',
         id: reqId,
@@ -201,14 +212,14 @@ aiRoutes.post('/mcp', async (c) => {
 // 4. REST Tool Wrappers (for ChatGPT Custom GPTs / OpenAPI Actions)
 // ============================================================================
 aiRoutes.get('/tools/games', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   return c.json({ ok: true, games: await listGamesForAi() })
 })
 
 aiRoutes.get('/tools/search', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   const q = c.req.query('q') ?? ''
   const type = (c.req.query('type') ?? 'all') as
     | 'all'
@@ -221,8 +232,8 @@ aiRoutes.get('/tools/search', async (c) => {
 })
 
 aiRoutes.get('/tools/entity', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   const type = (c.req.query('type') ?? '').trim() as AiDetailEntityType
   const id = (c.req.query('id') ?? '').trim()
   if (!['org', 'team', 'player', 'creator', 'tournament'].includes(type)) {
@@ -239,12 +250,40 @@ aiRoutes.get('/tools/entity', async (c) => {
   return c.json({ ok: true, type, entity })
 })
 
+aiRoutes.get('/tools/missing-data', async (c) => {
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
+  const entityType = (c.req.query('entityType') ?? 'player').trim()
+  if (!['player', 'org', 'creator', 'tournament'].includes(entityType)) {
+    return c.json({ error: 'Invalid entityType. Use player, org, creator, or tournament.' }, 400)
+  }
+  const gameSlug = c.req.query('gameSlug') || undefined
+  const missingField = c.req.query('missingField') || 'any'
+  const limitParam = c.req.query('limit')
+  const result = await executeAiMcpTool(
+    ctx.actor,
+    'list_missing_data',
+    {
+      entityType,
+      gameSlug,
+      missingField,
+      limit: limitParam ? Number(limitParam) : undefined,
+    },
+    { source: 'rest', keyLabel: ctx.keyLabel, keyPrefix: ctx.keyPrefix }
+  )
+  return c.json({ ok: true, ...(result as Record<string, unknown>) })
+})
+
 aiRoutes.post('/tools/orgs', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   try {
     const body = (await c.req.json()) as Record<string, unknown>
-    const result = await upsertOrgForAi(actor, body)
+    const result = await executeAiMcpTool(ctx.actor, 'upsert_org', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
     return c.json({ ok: true, result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save org'
@@ -253,11 +292,15 @@ aiRoutes.post('/tools/orgs', async (c) => {
 })
 
 aiRoutes.post('/tools/players', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   try {
     const body = (await c.req.json()) as Record<string, unknown>
-    const result = await upsertPlayerForAi(actor, body)
+    const result = await executeAiMcpTool(ctx.actor, 'upsert_player', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
     return c.json({ ok: true, result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save player'
@@ -265,12 +308,33 @@ aiRoutes.post('/tools/players', async (c) => {
   }
 })
 
-aiRoutes.post('/tools/creators', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+aiRoutes.post('/tools/bulk-players', async (c) => {
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   try {
     const body = (await c.req.json()) as Record<string, unknown>
-    const result = await upsertCreatorForAi(actor, body)
+    const result = await executeAiMcpTool(ctx.actor, 'bulk_upsert_players', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
+    return c.json({ ok: true, ...(result as Record<string, unknown>) })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to bulk save players'
+    return c.json({ error: msg }, getErrStatus(msg))
+  }
+})
+
+aiRoutes.post('/tools/creators', async (c) => {
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const result = await executeAiMcpTool(ctx.actor, 'upsert_creator', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
     return c.json({ ok: true, result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save creator'
@@ -279,11 +343,15 @@ aiRoutes.post('/tools/creators', async (c) => {
 })
 
 aiRoutes.post('/tools/teams', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   try {
     const body = (await c.req.json()) as Record<string, unknown>
-    const result = await upsertTeamForAi(actor, body)
+    const result = await executeAiMcpTool(ctx.actor, 'upsert_team', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
     return c.json({ ok: true, result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save team'
@@ -292,11 +360,15 @@ aiRoutes.post('/tools/teams', async (c) => {
 })
 
 aiRoutes.post('/tools/tournaments', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   try {
     const body = (await c.req.json()) as Record<string, unknown>
-    const result = await upsertTournamentForAi(actor, body)
+    const result = await executeAiMcpTool(ctx.actor, 'upsert_tournament', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
     return c.json({ ok: true, result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save tournament'
@@ -304,9 +376,64 @@ aiRoutes.post('/tools/tournaments', async (c) => {
   }
 })
 
+aiRoutes.post('/tools/tournament-stages', async (c) => {
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const result = await executeAiMcpTool(ctx.actor, 'upsert_tournament_stage', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
+    return c.json({ ok: true, result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save tournament stage'
+    return c.json({ error: msg }, getErrStatus(msg))
+  }
+})
+
+aiRoutes.post('/tools/tournament-teams', async (c) => {
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const result = await executeAiMcpTool(ctx.actor, 'add_tournament_teams', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
+    return c.json({ ok: true, result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to add tournament teams'
+    return c.json({ error: msg }, getErrStatus(msg))
+  }
+})
+
+aiRoutes.post('/tools/transfers', async (c) => {
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const result = await executeAiMcpTool(ctx.actor, 'record_transfer', body, {
+      source: 'rest',
+      keyLabel: ctx.keyLabel,
+      keyPrefix: ctx.keyPrefix,
+    })
+    const resObj = result && typeof result === 'object' ? (result as Record<string, unknown>) : null
+    if (resObj?.ok === false) {
+      return c.json({ ok: false, error: String(resObj.error ?? 'Transfer failed') }, 400)
+    }
+    return c.json({ ok: true, result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to record transfer'
+    return c.json({ error: msg }, getErrStatus(msg))
+  }
+})
+
 aiRoutes.post('/tools/upload-image', async (c) => {
-  const actor = await requireAiOrCmsActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const ctx = await requireAiOrCmsContext(c)
+  if (!ctx) return c.json({ error: 'Unauthorized' }, 401)
   try {
     const body = (await c.req.json()) as {
       url?: string
@@ -316,20 +443,26 @@ aiRoutes.post('/tools/upload-image', async (c) => {
       mimeType?: string
     }
     if (body.url) {
-      const uploaded = await uploadImageFromUrlForAi(actor, {
-        url: body.url,
-        filename: body.filename,
-        folder: body.folder,
-      })
+      const uploaded = await executeAiMcpTool(
+        ctx.actor,
+        'upload_image_from_url',
+        { url: body.url, filename: body.filename, folder: body.folder },
+        { source: 'rest', keyLabel: ctx.keyLabel, keyPrefix: ctx.keyPrefix }
+      )
       return c.json({ ok: true, asset: uploaded })
     }
     if (body.base64) {
-      const uploaded = await uploadImageBase64ForAi(actor, {
-        base64: body.base64,
-        filename: body.filename || 'ai-upload.webp',
-        folder: body.folder,
-        mimeType: body.mimeType,
-      })
+      const uploaded = await executeAiMcpTool(
+        ctx.actor,
+        'upload_image_base64',
+        {
+          base64: body.base64,
+          filename: body.filename || 'ai-upload.webp',
+          folder: body.folder,
+          mimeType: body.mimeType,
+        },
+        { source: 'rest', keyLabel: ctx.keyLabel, keyPrefix: ctx.keyPrefix }
+      )
       return c.json({ ok: true, asset: uploaded })
     }
     return c.json({ error: 'Provide either url or base64 image data.' }, 400)

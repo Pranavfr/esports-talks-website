@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { and, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
+import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import {
   auditLogs,
@@ -11,16 +11,20 @@ import {
   players,
   teams,
   tournaments,
+  tournamentStages,
 } from '../db/schema/index'
 import { uploadMediaBuffer } from '../storage/r2'
 import { assertPermission, type AdminActor } from './rbac'
 import {
+  bulkAddTournamentTeams,
   resolveAdminActorByEmail,
+  switchPlayerOrg,
   upsertCreator,
   upsertOrg,
   upsertPlayer,
   upsertTeam,
   upsertTournament,
+  upsertTournamentStage,
 } from './cms-ops'
 
 const AI_KEY_PREFIX = 'et_ai_'
@@ -212,9 +216,40 @@ export async function revokeAiApiKey(
   return { ok: true }
 }
 
-export async function resolveActorFromAiKey(
+export interface AiKeyContext {
+  actor: AdminActor
+  keyLabel: string
+  keyPrefix: string
+}
+
+export interface AiActivityEntry {
+  id: string
+  actorEmail: string
+  action: string
+  entityType: string
+  entityId: string | null
+  details: Record<string, unknown>
+  createdAt: string
+}
+
+export interface AiToolCallMeta {
+  source?: 'mcp' | 'rest' | 'import'
+  keyLabel?: string | null
+  keyPrefix?: string | null
+}
+
+const AI_ACTIVITY_ACTIONS = [
+  'mcp_tool_call',
+  'create_ai_key',
+  'revoke_ai_key',
+  'ai_upload_image_url',
+  'ai_upload_image_base64',
+  'ai_import_upload_image',
+] as const
+
+export async function resolveKeyContextFromAiKey(
   rawKey: string | undefined
-): Promise<AdminActor | null> {
+): Promise<AiKeyContext | null> {
   if (!rawKey || !rawKey.startsWith(AI_KEY_PREFIX) || rawKey.length < 24) {
     return null
   }
@@ -244,7 +279,59 @@ export async function resolveActorFromAiKey(
     .where(eq(cmsAiKeys.id, keyRow.id))
     .catch(() => {})
 
-  return actor
+  return {
+    actor,
+    keyLabel: keyRow.label,
+    keyPrefix: keyRow.keyPrefix,
+  }
+}
+
+export async function resolveActorFromAiKey(
+  rawKey: string | undefined
+): Promise<AdminActor | null> {
+  const ctx = await resolveKeyContextFromAiKey(rawKey)
+  return ctx?.actor ?? null
+}
+
+export async function listAiActivityForCms(
+  actor: AdminActor,
+  limit = 60
+): Promise<AiActivityEntry[]> {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const safeLimit = Math.min(Math.max(1, Number(limit) || 60), 200)
+  const whereClause =
+    actor.role === 'super_admin'
+      ? inArray(auditLogs.action, [...AI_ACTIVITY_ACTIONS])
+      : and(
+          inArray(auditLogs.action, [...AI_ACTIVITY_ACTIONS]),
+          eq(auditLogs.actorEmail, actor.email.toLowerCase())
+        )
+
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      actorEmail: auditLogs.actorEmail,
+      action: auditLogs.action,
+      entityType: auditLogs.entityType,
+      entityId: auditLogs.entityId,
+      details: auditLogs.details,
+      createdAt: auditLogs.createdAt,
+    })
+    .from(auditLogs)
+    .where(whereClause)
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(safeLimit)
+
+  return rows.map((r) => ({
+    id: r.id,
+    actorEmail: r.actorEmail,
+    action: r.action,
+    entityType: r.entityType,
+    entityId: r.entityId ?? null,
+    details: (r.details ?? {}) as Record<string, unknown>,
+    createdAt: r.createdAt.toISOString(),
+  }))
 }
 
 // ============================================================================
@@ -528,8 +615,76 @@ async function resolveOrgId(input: {
   return row?.id ?? null
 }
 
-// ============================================================================
-// 3. Safe R2 Image Uploads (URL with SSRF guard + Base64)
+// Helper: Resolve tournamentId / tournamentSlug to UUID
+async function resolveTournamentId(input: {
+  tournamentId?: string | null
+  tournamentSlug?: string | null
+}): Promise<string | null> {
+  if (input.tournamentId && UUID_REGEX.test(input.tournamentId)) {
+    return input.tournamentId
+  }
+  const lookup = input.tournamentSlug?.trim()
+  if (!lookup || !isDatabaseConfigured()) return null
+  const db = getDb()
+  const [row] = await db
+    .select({ id: tournaments.id })
+    .from(tournaments)
+    .where(
+      and(
+        isNull(tournaments.archivedAt),
+        or(
+          eq(tournaments.slug, lookup.toLowerCase()),
+          ilike(tournaments.name, lookup),
+          ilike(tournaments.shortName, lookup)
+        )
+      )
+    )
+    .limit(1)
+  return row?.id ?? null
+}
+
+// Helper: Resolve playerId / playerIgn (+ optional gameId) to player record
+async function resolvePlayerRecord(input: {
+  playerId?: string | null
+  playerIgn?: string | null
+  gameId?: string | null
+}): Promise<{ id: string; ign: string; role: string; gameId: string; currentOrgId: string | null } | null> {
+  if (!isDatabaseConfigured()) return null
+  const db = getDb()
+  if (input.playerId && UUID_REGEX.test(input.playerId)) {
+    const [row] = await db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        role: players.role,
+        gameId: players.gameId,
+        currentOrgId: players.currentOrgId,
+      })
+      .from(players)
+      .where(and(isNull(players.archivedAt), eq(players.id, input.playerId)))
+      .limit(1)
+    return row ?? null
+  }
+  const ign = input.playerIgn?.trim()
+  if (!ign) return null
+  const conds = [
+    isNull(players.archivedAt),
+    or(eq(players.slug, ign.toLowerCase()), ilike(players.ign, ign)),
+  ]
+  if (input.gameId) conds.push(eq(players.gameId, input.gameId))
+  const [row] = await db
+    .select({
+      id: players.id,
+      ign: players.ign,
+      role: players.role,
+      gameId: players.gameId,
+      currentOrgId: players.currentOrgId,
+    })
+    .from(players)
+    .where(and(...conds))
+    .limit(1)
+  return row ?? null
+}
 // ============================================================================
 
 export async function uploadImageFromUrlForAi(
@@ -1075,6 +1230,499 @@ export async function applyAiImport(
 }
 
 // ============================================================================
+// 5b. Power Upgrade Helpers (Bulk Players, Missing Data, Stages, Teams, Transfers)
+// ============================================================================
+
+export type MissingDataEntityType = 'player' | 'org' | 'creator' | 'tournament'
+export type MissingDataField =
+  | 'realName'
+  | 'bio'
+  | 'photoUrl'
+  | 'logoUrl'
+  | 'bannerUrl'
+  | 'statsSourceUrls'
+  | 'any'
+
+export async function bulkUpsertPlayersForAi(
+  actor: AdminActor,
+  rawPlayers: Array<Record<string, unknown>>
+): Promise<{
+  succeeded: number
+  failed: number
+  results: Array<{
+    index: number
+    label: string
+    ok: boolean
+    queued?: boolean
+    id?: string
+    error?: string
+  }>
+}> {
+  if (!Array.isArray(rawPlayers)) {
+    throw new Error('players must be an array of player objects.')
+  }
+  if (rawPlayers.length > 25) {
+    throw new Error('bulk_upsert_players supports at most 25 players per call.')
+  }
+
+  let succeeded = 0
+  let failed = 0
+  const results: Array<{
+    index: number
+    label: string
+    ok: boolean
+    queued?: boolean
+    id?: string
+    error?: string
+  }> = []
+
+  for (let i = 0; i < rawPlayers.length; i += 1) {
+    const raw = (rawPlayers[i] ?? {}) as Record<string, unknown>
+    const label = String(raw.ign ?? raw.name ?? raw.id ?? `Row ${i + 1}`).trim()
+    try {
+      const res = (await upsertPlayerForAi(actor, raw)) as {
+        id?: string
+        queued?: boolean
+        reviewQueueId?: string
+      } | null
+      const wasQueued = Boolean(res?.queued || res?.reviewQueueId)
+      succeeded += 1
+      results.push({
+        index: i,
+        label,
+        ok: true,
+        queued: wasQueued,
+        id: res?.id ?? res?.reviewQueueId,
+      })
+    } catch (err) {
+      failed += 1
+      results.push({
+        index: i,
+        label,
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to upsert player',
+      })
+    }
+  }
+
+  return { succeeded, failed, results }
+}
+
+function isBlankString(v: unknown): boolean {
+  return typeof v !== 'string' || v.trim().length === 0
+}
+
+export async function listMissingDataForAi(params: {
+  entityType: MissingDataEntityType
+  gameSlug?: string
+  missingField?: MissingDataField
+  limit?: number
+}): Promise<{
+  entityType: MissingDataEntityType
+  missingField: MissingDataField
+  count: number
+  items: Array<Record<string, unknown>>
+}> {
+  const missingField: MissingDataField = params.missingField ?? 'any'
+  if (!isDatabaseConfigured()) {
+    return { entityType: params.entityType, missingField, count: 0, items: [] }
+  }
+  const db = getDb()
+  const safeLimit = Math.min(Math.max(1, Number(params.limit) || 30), 100)
+  const gameId = params.gameSlug
+    ? await resolveGameId({ gameSlug: params.gameSlug })
+    : null
+
+  if (params.entityType === 'player') {
+    const conds = [isNull(players.archivedAt)]
+    if (gameId) conds.push(eq(players.gameId, gameId))
+    if (missingField === 'realName') {
+      conds.push(or(isNull(players.realName), eq(players.realName, ''))!)
+    } else if (missingField === 'bio') {
+      conds.push(or(isNull(players.bio), eq(players.bio, ''))!)
+    } else if (missingField === 'photoUrl') {
+      conds.push(or(isNull(players.photoUrl), eq(players.photoUrl, ''))!)
+    } else if (missingField === 'statsSourceUrls') {
+      conds.push(sql`jsonb_array_length(${players.statsSourceUrls}) = 0`)
+    } else if (missingField === 'any') {
+      conds.push(
+        or(
+          isNull(players.realName),
+          eq(players.realName, ''),
+          isNull(players.bio),
+          eq(players.bio, ''),
+          isNull(players.photoUrl),
+          eq(players.photoUrl, ''),
+          sql`jsonb_array_length(${players.statsSourceUrls}) = 0`
+        )!
+      )
+    }
+
+    const rows = await db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        slug: players.slug,
+        gameId: players.gameId,
+        currentOrgId: players.currentOrgId,
+        role: players.role,
+        realName: players.realName,
+        bio: players.bio,
+        photoUrl: players.photoUrl,
+        statsSourceUrls: players.statsSourceUrls,
+      })
+      .from(players)
+      .where(and(...conds))
+      .orderBy(players.ign)
+      .limit(safeLimit)
+
+    const items = rows.map((r) => {
+      const missing: string[] = []
+      if (isBlankString(r.realName)) missing.push('realName')
+      if (isBlankString(r.bio)) missing.push('bio')
+      if (isBlankString(r.photoUrl)) missing.push('photoUrl')
+      if (!Array.isArray(r.statsSourceUrls) || r.statsSourceUrls.length === 0) {
+        missing.push('statsSourceUrls')
+      }
+      return { ...r, missingFields: missing }
+    })
+
+    return { entityType: 'player', missingField, count: items.length, items }
+  }
+
+  if (params.entityType === 'org') {
+    const conds = [isNull(orgs.archivedAt)]
+    if (missingField === 'logoUrl') {
+      conds.push(or(isNull(orgs.logoUrl), eq(orgs.logoUrl, ''))!)
+    } else if (missingField === 'bannerUrl') {
+      conds.push(or(isNull(orgs.bannerUrl), eq(orgs.bannerUrl, ''))!)
+    } else if (missingField === 'bio') {
+      conds.push(or(isNull(orgs.bio), eq(orgs.bio, ''))!)
+    } else if (missingField === 'any') {
+      conds.push(
+        or(
+          isNull(orgs.logoUrl),
+          eq(orgs.logoUrl, ''),
+          isNull(orgs.bannerUrl),
+          eq(orgs.bannerUrl, ''),
+          isNull(orgs.bio),
+          eq(orgs.bio, '')
+        )!
+      )
+    }
+
+    const rows = await db
+      .select({
+        id: orgs.id,
+        name: orgs.name,
+        slug: orgs.slug,
+        shortCode: orgs.shortCode,
+        region: orgs.region,
+        logoUrl: orgs.logoUrl,
+        bannerUrl: orgs.bannerUrl,
+        bio: orgs.bio,
+      })
+      .from(orgs)
+      .where(and(...conds))
+      .orderBy(orgs.name)
+      .limit(safeLimit)
+
+    const items = rows.map((r) => {
+      const missing: string[] = []
+      if (isBlankString(r.logoUrl)) missing.push('logoUrl')
+      if (isBlankString(r.bannerUrl)) missing.push('bannerUrl')
+      if (isBlankString(r.bio)) missing.push('bio')
+      return { ...r, missingFields: missing }
+    })
+
+    return { entityType: 'org', missingField, count: items.length, items }
+  }
+
+  if (params.entityType === 'creator') {
+    const conds = [isNull(orgCreators.archivedAt)]
+    if (missingField === 'realName') {
+      conds.push(or(isNull(orgCreators.realName), eq(orgCreators.realName, ''))!)
+    } else if (missingField === 'bio') {
+      conds.push(or(isNull(orgCreators.bio), eq(orgCreators.bio, ''))!)
+    } else if (missingField === 'photoUrl') {
+      conds.push(or(isNull(orgCreators.photoUrl), eq(orgCreators.photoUrl, ''))!)
+    } else if (missingField === 'any') {
+      conds.push(
+        or(
+          isNull(orgCreators.realName),
+          eq(orgCreators.realName, ''),
+          isNull(orgCreators.bio),
+          eq(orgCreators.bio, ''),
+          isNull(orgCreators.photoUrl),
+          eq(orgCreators.photoUrl, '')
+        )!
+      )
+    }
+
+    const rows = await db
+      .select({
+        id: orgCreators.id,
+        name: orgCreators.name,
+        slug: orgCreators.slug,
+        orgId: orgCreators.orgId,
+        category: orgCreators.category,
+        realName: orgCreators.realName,
+        bio: orgCreators.bio,
+        photoUrl: orgCreators.photoUrl,
+      })
+      .from(orgCreators)
+      .where(and(...conds))
+      .orderBy(orgCreators.name)
+      .limit(safeLimit)
+
+    const items = rows.map((r) => {
+      const missing: string[] = []
+      if (isBlankString(r.realName)) missing.push('realName')
+      if (isBlankString(r.bio)) missing.push('bio')
+      if (isBlankString(r.photoUrl)) missing.push('photoUrl')
+      return { ...r, missingFields: missing }
+    })
+
+    return { entityType: 'creator', missingField, count: items.length, items }
+  }
+
+  // tournament
+  const conds = [isNull(tournaments.archivedAt)]
+  if (gameId) conds.push(eq(tournaments.gameId, gameId))
+  if (missingField === 'logoUrl') {
+    conds.push(or(isNull(tournaments.logoUrl), eq(tournaments.logoUrl, ''))!)
+  } else if (missingField === 'bannerUrl') {
+    conds.push(or(isNull(tournaments.bannerUrl), eq(tournaments.bannerUrl, ''))!)
+  } else if (missingField === 'any') {
+    conds.push(
+      or(
+        isNull(tournaments.logoUrl),
+        eq(tournaments.logoUrl, ''),
+        isNull(tournaments.bannerUrl),
+        eq(tournaments.bannerUrl, '')
+      )!
+    )
+  }
+
+  const rows = await db
+    .select({
+      id: tournaments.id,
+      name: tournaments.name,
+      slug: tournaments.slug,
+      gameId: tournaments.gameId,
+      status: tournaments.status,
+      logoUrl: tournaments.logoUrl,
+      bannerUrl: tournaments.bannerUrl,
+    })
+    .from(tournaments)
+    .where(and(...conds))
+    .orderBy(tournaments.name)
+    .limit(safeLimit)
+
+  const items = rows.map((r) => {
+    const missing: string[] = []
+    if (isBlankString(r.logoUrl)) missing.push('logoUrl')
+    if (isBlankString(r.bannerUrl)) missing.push('bannerUrl')
+    return { ...r, missingFields: missing }
+  })
+
+  return { entityType: 'tournament', missingField, count: items.length, items }
+}
+
+export async function upsertTournamentStageForAi(
+  actor: AdminActor,
+  args: Record<string, unknown>
+) {
+  const tournamentId = await resolveTournamentId({
+    tournamentId: args.tournamentId as string | undefined,
+    tournamentSlug: args.tournamentSlug as string | undefined,
+  })
+  if (!tournamentId) {
+    throw new Error('Could not resolve tournament. Pass a valid tournamentId UUID or tournamentSlug.')
+  }
+  const name = typeof args.name === 'string' ? args.name.trim() : ''
+  if (!name) {
+    throw new Error('Stage name is required.')
+  }
+  return upsertTournamentStage(actor, {
+    id: typeof args.id === 'string' && args.id.trim() ? args.id.trim() : undefined,
+    tournamentId,
+    name,
+    stageType: typeof args.stageType === 'string' ? args.stageType : 'lobby_points',
+    sortOrder: args.sortOrder !== undefined ? Number(args.sortOrder) : 0,
+    qualifyCount:
+      args.qualifyCount !== undefined && args.qualifyCount !== null
+        ? Number(args.qualifyCount)
+        : null,
+    isActive: args.isActive !== undefined ? Boolean(args.isActive) : true,
+  })
+}
+
+export async function addTournamentTeamsForAi(
+  actor: AdminActor,
+  args: Record<string, unknown>
+) {
+  const tournamentId = await resolveTournamentId({
+    tournamentId: args.tournamentId as string | undefined,
+    tournamentSlug: args.tournamentSlug as string | undefined,
+  })
+  if (!tournamentId) {
+    throw new Error('Could not resolve tournament. Pass a valid tournamentId UUID or tournamentSlug.')
+  }
+
+  const orgIdSet = new Set<string>()
+  if (Array.isArray(args.orgIds)) {
+    for (const id of args.orgIds) {
+      if (typeof id === 'string' && UUID_REGEX.test(id.trim())) {
+        orgIdSet.add(id.trim())
+      }
+    }
+  }
+
+  const unresolvedOrgNames: string[] = []
+  if (Array.isArray(args.orgNames)) {
+    for (const rawName of args.orgNames) {
+      const name = String(rawName ?? '').trim()
+      if (!name) continue
+      const resolved = await resolveOrgId({ orgName: name, orgSlug: name })
+      if (resolved) orgIdSet.add(resolved)
+      else unresolvedOrgNames.push(name)
+    }
+  }
+
+  let stageId: string | null = null
+  if (typeof args.stageId === 'string' && UUID_REGEX.test(args.stageId.trim())) {
+    stageId = args.stageId.trim()
+  } else if (typeof args.stageName === 'string' && args.stageName.trim() && isDatabaseConfigured()) {
+    const db = getDb()
+    const [stage] = await db
+      .select({ id: tournamentStages.id })
+      .from(tournamentStages)
+      .where(
+        and(
+          eq(tournamentStages.tournamentId, tournamentId),
+          ilike(tournamentStages.name, args.stageName.trim())
+        )
+      )
+      .limit(1)
+    if (stage) stageId = stage.id
+  }
+
+  const res = await bulkAddTournamentTeams(actor, {
+    tournamentId,
+    orgIds: Array.from(orgIdSet),
+    teamIds: [],
+    seedType: args.seedType === 'invited' ? 'invited' : 'qualified',
+    stageId,
+  })
+
+  if (unresolvedOrgNames.length > 0 && res && typeof res === 'object') {
+    return { ...(res as Record<string, unknown>), unresolvedOrgNames }
+  }
+  return res
+}
+
+export async function recordTransferForAi(
+  actor: AdminActor,
+  args: Record<string, unknown>
+) {
+  try {
+    const gameId =
+      args.gameSlug || args.gameId
+        ? await resolveGameId({
+            gameId: args.gameId as string | undefined,
+            gameSlug: args.gameSlug as string | undefined,
+          })
+        : null
+
+    const player = await resolvePlayerRecord({
+      playerId: args.playerId as string | undefined,
+      playerIgn: args.playerIgn as string | undefined,
+      gameId,
+    })
+    if (!player) {
+      return {
+        ok: false,
+        error: 'Could not resolve player. Pass a valid playerId UUID or playerIgn (optionally with gameSlug).',
+      }
+    }
+
+    const toOrgRaw = typeof args.toOrgName === 'string' ? args.toOrgName.trim() : ''
+    let toOrgId: string | null = null
+    if (toOrgRaw && !['free agent', 'fa', 'none', 'null'].includes(toOrgRaw.toLowerCase())) {
+      toOrgId = await resolveOrgId({ orgName: toOrgRaw, orgSlug: toOrgRaw })
+      if (!toOrgId) {
+        return { ok: false, error: `Could not resolve destination org "${toOrgRaw}".` }
+      }
+    }
+
+    const transferType = String(args.transferType ?? 'permanent').toLowerCase()
+    const tenureType =
+      transferType === 'loan'
+        ? 'loan'
+        : transferType === 'stand_in'
+          ? 'stand_in'
+          : transferType === 'trial'
+            ? 'trial'
+            : 'permanent'
+    const moveMode =
+      transferType === 'loan'
+        ? 'loan_out'
+        : transferType === 'return_to_parent'
+          ? 'return_to_parent'
+          : 'replace'
+
+    const rawCred = String(args.credibility ?? 'official').toLowerCase()
+    const credibility =
+      rawCred === 'confirmed' || rawCred === 'rumor' ? rawCred : 'official'
+
+    const sourceUrl =
+      typeof args.sourceUrl === 'string' && args.sourceUrl.trim()
+        ? args.sourceUrl.trim()
+        : undefined
+    if (credibility !== 'rumor' && !sourceUrl) {
+      return {
+        ok: false,
+        error: 'sourceUrl is required for official or confirmed transfers (or set credibility to "rumor").',
+      }
+    }
+
+    const fromLabel =
+      typeof args.fromOrgName === 'string' && args.fromOrgName.trim()
+        ? args.fromOrgName.trim()
+        : 'previous team'
+    const toLabel = toOrgRaw || 'Free Agent'
+    const summary =
+      typeof args.summary === 'string' && args.summary.trim().length >= 5
+        ? args.summary.trim().slice(0, 300)
+        : `${player.ign} moved from ${fromLabel} to ${toLabel}`.slice(0, 300)
+
+    const result = await switchPlayerOrg(actor, {
+      playerId: player.id,
+      toOrgId,
+      role: typeof args.role === 'string' && args.role.trim() ? args.role.trim() : (player.role || 'Player'),
+      tenureType,
+      moveMode,
+      credibility,
+      effectiveDate:
+        typeof args.announcedAt === 'string' && args.announcedAt.trim()
+          ? args.announcedAt.trim()
+          : undefined,
+      summary,
+      sourceUrl,
+      postToTransfers: true,
+    })
+
+    return result
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed to record transfer',
+    }
+  }
+}
+
+// ============================================================================
 // 6. MCP Tool Definitions + Dispatcher + OpenAPI 3.1 Spec
 // ============================================================================
 
@@ -1274,52 +1922,281 @@ export const AI_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'bulk_upsert_players',
+    description:
+      'Batch create or update up to 25 players in one call. Each row merges safely into the existing player when id is provided.',
+    inputSchema: {
+      type: 'object',
+      required: ['players'],
+      properties: {
+        players: {
+          type: 'array',
+          description: 'Array of player objects (max 25). Same fields as upsert_player.',
+          items: { type: 'object' },
+        },
+      },
+    },
+  },
+  {
+    name: 'list_missing_data',
+    description:
+      'Find players, orgs, creators, or tournaments that are missing key fields (realName, bio, photoUrl, logoUrl, bannerUrl, statsSourceUrls) so you can batch-fill real data fast.',
+    inputSchema: {
+      type: 'object',
+      required: ['entityType'],
+      properties: {
+        entityType: {
+          type: 'string',
+          enum: ['player', 'org', 'creator', 'tournament'],
+        },
+        gameSlug: { type: 'string', description: 'Optional filter for player/tournament (e.g. "bgmi", "valorant")' },
+        missingField: {
+          type: 'string',
+          enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'any'],
+        },
+        limit: { type: 'number', description: 'Max rows to return (1-100, default 30)' },
+      },
+    },
+  },
+  {
+    name: 'upsert_tournament_stage',
+    description:
+      'Create or update a stage inside a tournament (e.g. League Stage, Grand Finals). Pass tournamentId or tournamentSlug.',
+    inputSchema: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        id: { type: 'string', description: 'Existing stage UUID when updating' },
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        name: { type: 'string' },
+        stageType: { type: 'string', enum: ['lobby_points', 'bracket', 'swiss', 'group_stage'] },
+        sortOrder: { type: 'number' },
+        qualifyCount: { type: 'number' },
+        isActive: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'add_tournament_teams',
+    description:
+      'Add participating orgs/teams to a tournament (and optionally to a specific stage). Resolves orgNames and tournamentSlug automatically.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        orgNames: { type: 'array', items: { type: 'string' } },
+        orgIds: { type: 'array', items: { type: 'string' } },
+        stageId: { type: 'string' },
+        stageName: { type: 'string' },
+        seedType: { type: 'string', enum: ['invited', 'qualified'] },
+      },
+    },
+  },
+  {
+    name: 'record_transfer',
+    description:
+      'Record a player roster transfer/move between orgs (or to Free Agent). Official/confirmed moves require sourceUrl.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        playerId: { type: 'string' },
+        playerIgn: { type: 'string' },
+        gameSlug: { type: 'string' },
+        fromOrgName: { type: 'string' },
+        toOrgName: { type: 'string' },
+        transferType: { type: 'string', enum: ['permanent', 'loan', 'stand_in', 'trial', 'return_to_parent'] },
+        credibility: { type: 'string', enum: ['official', 'confirmed', 'rumor'] },
+        sourceUrl: { type: 'string' },
+        announcedAt: { type: 'string', description: 'ISO date string' },
+      },
+    },
+  },
 ]
+
+const AI_WRITE_TOOLS = new Set([
+  'upsert_org',
+  'upsert_player',
+  'bulk_upsert_players',
+  'upsert_creator',
+  'upsert_team',
+  'upsert_tournament',
+  'upsert_tournament_stage',
+  'add_tournament_teams',
+  'record_transfer',
+  'upload_image_from_url',
+  'upload_image_base64',
+])
+
+function buildToolSummary(name: string, args: Record<string, unknown>, result: unknown): string {
+  const resObj = result && typeof result === 'object' ? (result as Record<string, unknown>) : null
+  if (name === 'bulk_upsert_players') {
+    return `Bulk players: ${resObj?.succeeded ?? 0} succeeded, ${resObj?.failed ?? 0} failed`
+  }
+  if (name === 'upsert_player') return `Player: ${String(args.ign ?? args.id ?? 'unknown')}`
+  if (name === 'upsert_org') return `Org: ${String(args.name ?? args.id ?? 'unknown')}`
+  if (name === 'upsert_creator') return `Creator: ${String(args.name ?? args.id ?? 'unknown')}`
+  if (name === 'upsert_team') return `Team: ${String(args.name ?? args.id ?? 'unknown')}`
+  if (name === 'upsert_tournament') return `Tournament: ${String(args.name ?? args.id ?? 'unknown')}`
+  if (name === 'upsert_tournament_stage') return `Stage: ${String(args.name ?? 'unknown')}`
+  if (name === 'add_tournament_teams') {
+    const count =
+      (Array.isArray(args.orgNames) ? args.orgNames.length : 0) +
+      (Array.isArray(args.orgIds) ? args.orgIds.length : 0)
+    return `Added ${count} teams to ${String(args.tournamentSlug ?? args.tournamentId ?? 'tournament')}`
+  }
+  if (name === 'record_transfer') {
+    return `Transfer: ${String(args.playerIgn ?? args.playerId ?? 'player')} -> ${String(args.toOrgName ?? 'Free Agent')}`
+  }
+  if (name === 'upload_image_from_url' || name === 'upload_image_base64') {
+    return `Uploaded image: ${String(args.filename ?? args.folder ?? 'asset')}`
+  }
+  return name
+}
+
+function logAiToolCall(
+  actor: AdminActor,
+  name: string,
+  meta: AiToolCallMeta | undefined,
+  opts: { ok: boolean; error?: string; summary: string; entityId?: string | null }
+): void {
+  if (!isDatabaseConfigured()) return
+  const db = getDb()
+  db.insert(auditLogs)
+    .values({
+      actorEmail: actor.email.toLowerCase(),
+      action: 'mcp_tool_call',
+      entityType: name,
+      entityId: opts.entityId ?? null,
+      details: {
+        source: meta?.source ?? 'mcp',
+        tool: name,
+        keyLabel: meta?.keyLabel ?? null,
+        keyPrefix: meta?.keyPrefix ?? null,
+        ok: opts.ok,
+        ...(opts.error ? { error: opts.error } : {}),
+        summary: opts.summary,
+      },
+    })
+    .catch(() => {})
+}
 
 export async function executeAiMcpTool(
   actor: AdminActor,
   name: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  meta?: AiToolCallMeta
 ): Promise<unknown> {
-  switch (name) {
-    case 'list_games':
-      return listGamesForAi()
-    case 'search_entities':
-      return searchEntitiesForAi({
-        query: String(args.query ?? ''),
-        type: (args.type as 'all' | 'org' | 'team' | 'player' | 'creator' | 'tournament') ?? 'all',
-        limit: args.limit !== undefined ? Number(args.limit) : undefined,
+  const isWrite = AI_WRITE_TOOLS.has(name)
+  try {
+    let result: unknown
+    switch (name) {
+      case 'list_games':
+        result = await listGamesForAi()
+        break
+      case 'search_entities':
+        result = await searchEntitiesForAi({
+          query: String(args.query ?? ''),
+          type: (args.type as 'all' | 'org' | 'team' | 'player' | 'creator' | 'tournament') ?? 'all',
+          limit: args.limit !== undefined ? Number(args.limit) : undefined,
+        })
+        break
+      case 'get_entity_detail':
+        result = await getEntityDetailForAi(
+          String(args.type ?? 'org') as AiDetailEntityType,
+          String(args.id ?? '')
+        )
+        break
+      case 'list_missing_data':
+        result = await listMissingDataForAi({
+          entityType: String(args.entityType ?? 'player') as MissingDataEntityType,
+          gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
+          missingField: args.missingField ? (String(args.missingField) as MissingDataField) : 'any',
+          limit: args.limit !== undefined ? Number(args.limit) : undefined,
+        })
+        break
+      case 'upsert_org':
+        result = await upsertOrgForAi(actor, args)
+        break
+      case 'upsert_player':
+        result = await upsertPlayerForAi(actor, args)
+        break
+      case 'bulk_upsert_players':
+        result = await bulkUpsertPlayersForAi(
+          actor,
+          Array.isArray(args.players) ? (args.players as Array<Record<string, unknown>>) : []
+        )
+        break
+      case 'upsert_creator':
+        result = await upsertCreatorForAi(actor, args)
+        break
+      case 'upsert_team':
+        result = await upsertTeamForAi(actor, args)
+        break
+      case 'upsert_tournament':
+        result = await upsertTournamentForAi(actor, args)
+        break
+      case 'upsert_tournament_stage':
+        result = await upsertTournamentStageForAi(actor, args)
+        break
+      case 'add_tournament_teams':
+        result = await addTournamentTeamsForAi(actor, args)
+        break
+      case 'record_transfer':
+        result = await recordTransferForAi(actor, args)
+        break
+      case 'upload_image_from_url':
+        result = await uploadImageFromUrlForAi(actor, {
+          url: String(args.url ?? ''),
+          filename: args.filename ? String(args.filename) : undefined,
+          folder: args.folder ? String(args.folder) : undefined,
+        })
+        break
+      case 'upload_image_base64':
+        result = await uploadImageBase64ForAi(actor, {
+          base64: String(args.base64 ?? ''),
+          filename: String(args.filename ?? 'upload.webp'),
+          folder: args.folder ? String(args.folder) : undefined,
+          mimeType: args.mimeType ? String(args.mimeType) : undefined,
+        })
+        break
+      default:
+        throw new Error(`Unknown or disallowed AI tool: ${name}`)
+    }
+
+    if (isWrite) {
+      const resObj =
+        result && typeof result === 'object' ? (result as Record<string, unknown>) : null
+      const logicalOk = resObj?.ok !== false
+      logAiToolCall(actor, name, meta, {
+        ok: logicalOk,
+        error: !logicalOk && typeof resObj?.error === 'string' ? resObj.error : undefined,
+        summary: buildToolSummary(name, args, result),
+        entityId:
+          typeof resObj?.id === 'string'
+            ? resObj.id
+            : typeof resObj?.reviewQueueId === 'string'
+              ? resObj.reviewQueueId
+              : typeof args.id === 'string'
+                ? args.id
+                : null,
       })
-    case 'get_entity_detail':
-      return getEntityDetailForAi(
-        String(args.type ?? 'org') as AiDetailEntityType,
-        String(args.id ?? '')
-      )
-    case 'upsert_org':
-      return upsertOrgForAi(actor, args)
-    case 'upsert_player':
-      return upsertPlayerForAi(actor, args)
-    case 'upsert_creator':
-      return upsertCreatorForAi(actor, args)
-    case 'upsert_team':
-      return upsertTeamForAi(actor, args)
-    case 'upsert_tournament':
-      return upsertTournamentForAi(actor, args)
-    case 'upload_image_from_url':
-      return uploadImageFromUrlForAi(actor, {
-        url: String(args.url ?? ''),
-        filename: args.filename ? String(args.filename) : undefined,
-        folder: args.folder ? String(args.folder) : undefined,
+    }
+
+    return result
+  } catch (err) {
+    if (isWrite) {
+      const msg = err instanceof Error ? err.message : 'Tool execution failed'
+      logAiToolCall(actor, name, meta, {
+        ok: false,
+        error: msg,
+        summary: buildToolSummary(name, args, null),
+        entityId: typeof args.id === 'string' ? args.id : null,
       })
-    case 'upload_image_base64':
-      return uploadImageBase64ForAi(actor, {
-        base64: String(args.base64 ?? ''),
-        filename: String(args.filename ?? 'upload.webp'),
-        folder: args.folder ? String(args.folder) : undefined,
-        mimeType: args.mimeType ? String(args.mimeType) : undefined,
-      })
-    default:
-      throw new Error(`Unknown or disallowed AI tool: ${name}`)
+    }
+    throw err
   }
 }
 
@@ -1488,6 +2365,132 @@ export function buildAiOpenApiSpec(baseUrl: string) {
             },
           },
           responses: { '200': { description: 'Uploaded image CDN URL' } },
+        },
+      },
+      '/api/ai/tools/missing-data': {
+        get: {
+          operationId: 'listMissingData',
+          summary: 'List entities missing key fields (realName, bio, photoUrl, logoUrl, bannerUrl, statsSourceUrls)',
+          parameters: [
+            {
+              name: 'entityType',
+              in: 'query',
+              required: true,
+              schema: { type: 'string', enum: ['player', 'org', 'creator', 'tournament'] },
+            },
+            { name: 'gameSlug', in: 'query', schema: { type: 'string' } },
+            {
+              name: 'missingField',
+              in: 'query',
+              schema: {
+                type: 'string',
+                enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'any'],
+              },
+            },
+            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+          ],
+          responses: { '200': { description: 'Entities missing requested fields' } },
+        },
+      },
+      '/api/ai/tools/bulk-players': {
+        post: {
+          operationId: 'bulkUpsertPlayers',
+          summary: 'Batch create or update up to 25 players safely',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['players'],
+                  properties: {
+                    players: { type: 'array', items: { type: 'object' }, maxItems: 25 },
+                  },
+                },
+              },
+            },
+          },
+          responses: { '200': { description: 'Batch upsert results' } },
+        },
+      },
+      '/api/ai/tools/tournament-stages': {
+        post: {
+          operationId: 'upsertTournamentStage',
+          summary: 'Create or update a tournament stage (uses MCP tool upsert_tournament_stage)',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['name'],
+                  properties: {
+                    tournamentId: { type: 'string' },
+                    tournamentSlug: { type: 'string' },
+                    name: { type: 'string' },
+                    stageType: { type: 'string' },
+                    sortOrder: { type: 'number' },
+                    qualifyCount: { type: 'number' },
+                    isActive: { type: 'boolean' },
+                  },
+                },
+              },
+            },
+          },
+          responses: { '200': { description: 'Saved stage or queued for review' } },
+        },
+      },
+      '/api/ai/tools/tournament-teams': {
+        post: {
+          operationId: 'addTournamentTeams',
+          summary: 'Add participating orgs/teams to a tournament (uses MCP tool add_tournament_teams)',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    tournamentId: { type: 'string' },
+                    tournamentSlug: { type: 'string' },
+                    orgNames: { type: 'array', items: { type: 'string' } },
+                    orgIds: { type: 'array', items: { type: 'string' } },
+                    stageId: { type: 'string' },
+                    stageName: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          responses: { '200': { description: 'Teams added or queued for review' } },
+        },
+      },
+      '/api/ai/tools/transfers': {
+        post: {
+          operationId: 'recordTransfer',
+          summary: 'Record a player transfer between orgs or to Free Agent (uses MCP tool record_transfer)',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    playerId: { type: 'string' },
+                    playerIgn: { type: 'string' },
+                    gameSlug: { type: 'string' },
+                    fromOrgName: { type: 'string' },
+                    toOrgName: { type: 'string' },
+                    transferType: { type: 'string' },
+                    credibility: { type: 'string', enum: ['official', 'confirmed', 'rumor'] },
+                    sourceUrl: { type: 'string' },
+                    announcedAt: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          responses: { '200': { description: 'Transfer recorded or queued for review' } },
         },
       },
     },
