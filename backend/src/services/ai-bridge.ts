@@ -391,9 +391,9 @@ export async function searchEntitiesForAi(params: {
   const target = params.type ?? 'all'
   const db = getDb()
 
-  const [orgRows, teamRows, playerRows, creatorRows, tourneyRows] = await Promise.all([
+  const orgRows =
     target === 'all' || target === 'org'
-      ? db
+      ? await db
           .select({
             id: orgs.id,
             name: orgs.name,
@@ -411,9 +411,10 @@ export async function searchEntitiesForAi(params: {
             )
           )
           .limit(limit)
-      : Promise.resolve([]),
+      : []
+  const teamRows =
     target === 'all' || target === 'team'
-      ? db
+      ? await db
           .select({
             id: teams.id,
             name: teams.name,
@@ -432,9 +433,10 @@ export async function searchEntitiesForAi(params: {
             )
           )
           .limit(limit)
-      : Promise.resolve([]),
+      : []
+  const playerRows =
     target === 'all' || target === 'player'
-      ? db
+      ? await db
           .select({
             id: players.id,
             ign: players.ign,
@@ -458,9 +460,10 @@ export async function searchEntitiesForAi(params: {
             )
           )
           .limit(limit)
-      : Promise.resolve([]),
+      : []
+  const creatorRows =
     target === 'all' || target === 'creator'
-      ? db
+      ? await db
           .select({
             id: orgCreators.id,
             name: orgCreators.name,
@@ -482,9 +485,10 @@ export async function searchEntitiesForAi(params: {
             )
           )
           .limit(limit)
-      : Promise.resolve([]),
+      : []
+  const tourneyRows =
     target === 'all' || target === 'tournament'
-      ? db
+      ? await db
           .select({
             id: tournaments.id,
             name: tournaments.name,
@@ -506,8 +510,7 @@ export async function searchEntitiesForAi(params: {
             )
           )
           .limit(limit)
-      : Promise.resolve([]),
-  ])
+      : []
 
   return {
     orgs: orgRows,
@@ -540,46 +543,44 @@ export async function getEntityDetailForAi(
       .where(and(isNull(orgs.archivedAt), isUuid ? eq(orgs.id, key) : eq(orgs.slug, slugLower)))
       .limit(1)
     if (!row) return null
-    const [teamRows, playerRows, creatorRows] = await Promise.all([
-      db
-        .select({
-          id: teams.id,
-          name: teams.name,
-          tag: teams.tag,
-          slug: teams.slug,
-          gameId: teams.gameId,
-          region: teams.region,
-          status: teams.status,
-        })
-        .from(teams)
-        .where(and(isNull(teams.archivedAt), eq(teams.orgId, row.id))),
-      db
-        .select({
-          id: players.id,
-          ign: players.ign,
-          realName: players.realName,
-          slug: players.slug,
-          gameId: players.gameId,
-          currentTeamId: players.currentTeamId,
-          currentOrgId: players.currentOrgId,
-          role: players.role,
-          status: players.status,
-          nationality: players.nationality,
-        })
-        .from(players)
-        .where(and(isNull(players.archivedAt), eq(players.currentOrgId, row.id))),
-      db
-        .select({
-          id: orgCreators.id,
-          name: orgCreators.name,
-          realName: orgCreators.realName,
-          slug: orgCreators.slug,
-          category: orgCreators.category,
-          status: orgCreators.status,
-        })
-        .from(orgCreators)
-        .where(and(isNull(orgCreators.archivedAt), eq(orgCreators.orgId, row.id))),
-    ])
+    const teamRows = await db
+      .select({
+        id: teams.id,
+        name: teams.name,
+        tag: teams.tag,
+        slug: teams.slug,
+        gameId: teams.gameId,
+        region: teams.region,
+        status: teams.status,
+      })
+      .from(teams)
+      .where(and(isNull(teams.archivedAt), eq(teams.orgId, row.id)))
+    const playerRows = await db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        realName: players.realName,
+        slug: players.slug,
+        gameId: players.gameId,
+        currentTeamId: players.currentTeamId,
+        currentOrgId: players.currentOrgId,
+        role: players.role,
+        status: players.status,
+        nationality: players.nationality,
+      })
+      .from(players)
+      .where(and(isNull(players.archivedAt), eq(players.currentOrgId, row.id)))
+    const creatorRows = await db
+      .select({
+        id: orgCreators.id,
+        name: orgCreators.name,
+        realName: orgCreators.realName,
+        slug: orgCreators.slug,
+        category: orgCreators.category,
+        status: orgCreators.status,
+      })
+      .from(orgCreators)
+      .where(and(isNull(orgCreators.archivedAt), eq(orgCreators.orgId, row.id)))
     return {
       ...(row as unknown as Record<string, unknown>),
       teams: teamRows,
@@ -1951,11 +1952,16 @@ export async function upsertArticleForAi(actor: AdminActor, raw: Record<string, 
 }
 
 export async function recordBrMatchForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const clean = stripUndefined(raw)
   const tournamentId = await requireTournamentId({
-    tournamentId: raw.tournamentId as string | undefined,
-    tournamentSlug: raw.tournamentSlug as string | undefined,
+    tournamentId: clean.tournamentId as string | undefined,
+    tournamentSlug: clean.tournamentSlug as string | undefined,
   })
-  return recordOrUpdateBrMatch(actor, { ...stripUndefined(raw), tournamentId })
+  return recordOrUpdateBrMatch(actor, {
+    ...clean,
+    tournamentId,
+    entries: clean.entries ?? clean.results,
+  })
 }
 
 export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<string, unknown>) {
@@ -2016,6 +2022,8 @@ export async function upsertLiveStreamForAi(actor: AdminActor, raw: Record<strin
   return upsertLiveStream(actor, {
     ...existing,
     ...clean,
+    channelName: clean.channelName ?? clean.title ?? existing.channelName,
+    embedUrl: clean.embedUrl ?? clean.streamUrl ?? existing.embedUrl,
     ...(gameId ? { gameId } : {}),
   })
 }
