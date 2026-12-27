@@ -622,7 +622,17 @@ export async function executeAiExtraMcpTool(
 ): Promise<{ handled: boolean; result?: unknown }> {
   switch (name) {
     case 'archive_entity':
-      return { handled: true, result: await archiveEntity(actor, args) }
+      return {
+        handled: true,
+        result: await archiveEntity(actor, {
+          entityType: args.entityType,
+          id: args.id,
+          restore:
+            args.restore !== undefined
+              ? Boolean(args.restore)
+              : !Boolean(args.archived),
+        }),
+      }
     case 'list_archived_entities':
       return {
         handled: true,
