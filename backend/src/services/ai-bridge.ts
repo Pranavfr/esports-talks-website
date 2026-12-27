@@ -5,7 +5,10 @@ import {
   articles,
   auditLogs,
   cmsAiKeys,
+  gameCodexCategories,
+  gameCodexEntries,
   games,
+  liveStreams,
   mediaAssets,
   orgCreators,
   orgs,
@@ -13,6 +16,7 @@ import {
   teams,
   tournaments,
   tournamentStages,
+  tournamentTiers,
 } from '../db/schema/index'
 import { uploadMediaBuffer } from '../storage/r2'
 import { assertPermission, type AdminActor } from './rbac'
@@ -1791,24 +1795,83 @@ export async function listArticlesForAi(params: {
   return rows
 }
 
+export async function getArticleForAi(idOrSlug: string) {
+  if (!isDatabaseConfigured()) return null
+  const key = idOrSlug.trim()
+  if (!key) return null
+  const db = getDb()
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)
+  const [row] = await db
+    .select()
+    .from(articles)
+    .where(isUuid ? eq(articles.id, key) : eq(articles.slug, key.toLowerCase()))
+    .limit(1)
+  return row ?? null
+}
+
 export async function upsertArticleForAi(actor: AdminActor, raw: Record<string, unknown>) {
   const clean = stripUndefined(raw)
-  const slug = String(clean.slug ?? '').trim() || String(clean.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  if (!slug || !clean.title) {
+  const id = typeof clean.id === 'string' && clean.id.trim() ? clean.id.trim() : null
+  let existing: typeof articles.$inferSelect | null = null
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(articles).where(eq(articles.id, id)).limit(1)
+    existing = row ?? null
+  } else if (typeof clean.slug === 'string' && clean.slug.trim() && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db
+      .select()
+      .from(articles)
+      .where(eq(articles.slug, clean.slug.trim().toLowerCase()))
+      .limit(1)
+    existing = row ?? null
+  }
+
+  let existingGameSlug: string | null = null
+  if (existing?.gameId && isDatabaseConfigured()) {
+    const db = getDb()
+    const [g] = await db
+      .select({ slug: games.slug })
+      .from(games)
+      .where(eq(games.id, existing.gameId))
+      .limit(1)
+    existingGameSlug = g?.slug ?? null
+  }
+
+  const title = String(clean.title ?? existing?.title ?? '').trim()
+  const slug =
+    String(clean.slug ?? existing?.slug ?? '').trim() ||
+    title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  if (!slug || !title) {
     throw new Error('title (and slug) are required to create/update an article.')
   }
   return saveArticleWithRbac(actor, {
-    id: typeof clean.id === 'string' ? clean.id : undefined,
+    id: existing?.id ?? (id ?? undefined),
     slug,
-    title: String(clean.title),
-    excerpt: clean.excerpt !== undefined ? String(clean.excerpt) : undefined,
-    contentMarkdown: clean.contentMarkdown !== undefined ? String(clean.contentMarkdown) : undefined,
-    category: String(clean.category ?? 'News'),
-    gameSlug: clean.gameSlug !== undefined ? (clean.gameSlug ? String(clean.gameSlug) : null) : undefined,
-    coverImageUrl: clean.coverImageUrl !== undefined ? String(clean.coverImageUrl) : undefined,
-    authorName: clean.authorName !== undefined ? String(clean.authorName) : undefined,
-    isEditorsPick: clean.isEditorsPick !== undefined ? Boolean(clean.isEditorsPick) : undefined,
-    status: clean.status !== undefined ? String(clean.status) : 'draft',
+    title,
+    excerpt: clean.excerpt !== undefined ? String(clean.excerpt) : (existing?.excerpt ?? undefined),
+    contentMarkdown:
+      clean.contentMarkdown !== undefined
+        ? String(clean.contentMarkdown)
+        : (existing?.contentMarkdown ?? undefined),
+    category: String(clean.category ?? existing?.category ?? 'News'),
+    gameSlug:
+      clean.gameSlug !== undefined
+        ? (clean.gameSlug ? String(clean.gameSlug) : null)
+        : existingGameSlug,
+    coverImageUrl:
+      clean.coverImageUrl !== undefined
+        ? String(clean.coverImageUrl)
+        : (existing?.coverImageUrl ?? undefined),
+    authorName:
+      clean.authorName !== undefined
+        ? String(clean.authorName)
+        : (existing?.authorName ?? undefined),
+    isEditorsPick:
+      clean.isEditorsPick !== undefined
+        ? Boolean(clean.isEditorsPick)
+        : (existing?.isEditorsPick ?? undefined),
+    status: clean.status !== undefined ? String(clean.status) : (existing?.status ?? 'draft'),
   })
 }
 
@@ -1862,12 +1925,22 @@ export async function saveRankingSnapshotForAi(actor: AdminActor, raw: Record<st
 }
 
 export async function upsertLiveStreamForAi(actor: AdminActor, raw: Record<string, unknown>) {
-  const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
-  })
+  const clean = stripUndefined(raw)
+  const id = typeof clean.id === 'string' && clean.id.trim() ? clean.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(liveStreams).where(eq(liveStreams.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+  const gameId =
+    (await resolveGameId({
+      gameId: clean.gameId as string | undefined,
+      gameSlug: clean.gameSlug as string | undefined,
+    })) ?? (typeof existing.gameId === 'string' ? existing.gameId : null)
   return upsertLiveStream(actor, {
-    ...stripUndefined(raw),
+    ...existing,
+    ...clean,
     ...(gameId ? { gameId } : {}),
   })
 }
@@ -1882,29 +1955,75 @@ export async function listCodexForAi(raw: { gameSlug?: string; gameId?: string; 
 }
 
 export async function upsertCodexCategoryForAi(actor: AdminActor, raw: Record<string, unknown>) {
-  const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
-  })
+  const clean = stripUndefined(raw)
+  const id = typeof clean.id === 'string' && clean.id.trim() ? clean.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db
+      .select()
+      .from(gameCodexCategories)
+      .where(eq(gameCodexCategories.id, id))
+      .limit(1)
+    if (row) existing = { ...row }
+  }
+  const gameId =
+    (await resolveGameId({
+      gameId: clean.gameId as string | undefined,
+      gameSlug: clean.gameSlug as string | undefined,
+    })) ?? (typeof existing.gameId === 'string' ? existing.gameId : null)
   if (!gameId) throw new Error('Could not resolve gameId for codex category.')
-  return upsertCodexCategory(actor, { ...stripUndefined(raw), gameId })
+  return upsertCodexCategory(actor, { ...existing, ...clean, gameId })
 }
 
 export async function upsertCodexEntryForAi(actor: AdminActor, raw: Record<string, unknown>) {
-  const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
-  })
+  const clean = stripUndefined(raw)
+  const id = typeof clean.id === 'string' && clean.id.trim() ? clean.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db
+      .select()
+      .from(gameCodexEntries)
+      .where(eq(gameCodexEntries.id, id))
+      .limit(1)
+    if (row) existing = { ...row }
+  }
+  const gameId =
+    (await resolveGameId({
+      gameId: clean.gameId as string | undefined,
+      gameSlug: clean.gameSlug as string | undefined,
+    })) ?? (typeof existing.gameId === 'string' ? existing.gameId : null)
   if (!gameId) throw new Error('Could not resolve gameId for codex entry.')
-  return upsertCodexEntry(actor, { ...stripUndefined(raw), gameId })
+  return upsertCodexEntry(actor, { ...existing, ...clean, gameId })
 }
 
 export async function upsertGameForAi(actor: AdminActor, raw: Record<string, unknown>) {
-  return upsertGame(actor, stripUndefined(raw))
+  const clean = stripUndefined(raw)
+  const id = typeof clean.id === 'string' && clean.id.trim() ? clean.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(games).where(eq(games.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+  return upsertGame(actor, { ...existing, ...clean })
 }
 
 export async function upsertTierForAi(actor: AdminActor, raw: Record<string, unknown>) {
-  return upsertTournamentTier(actor, stripUndefined(raw))
+  const clean = stripUndefined(raw)
+  const id = typeof clean.id === 'string' && clean.id.trim() ? clean.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db
+      .select()
+      .from(tournamentTiers)
+      .where(eq(tournamentTiers.id, id))
+      .limit(1)
+    if (row) existing = { ...row }
+  }
+  return upsertTournamentTier(actor, { ...existing, ...clean })
 }
 
 // ============================================================================
@@ -2209,6 +2328,17 @@ export const AI_MCP_TOOLS = [
         category: { type: 'string' },
         gameSlug: { type: 'string' },
         limit: { type: 'number' },
+      },
+    },
+  },
+  {
+    name: 'get_article',
+    description: 'Fetch a full article (including contentMarkdown) by UUID or slug before editing.',
+    inputSchema: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: { type: 'string', description: 'Article UUID or slug' },
       },
     },
   },
@@ -2583,6 +2713,9 @@ export async function executeAiMcpTool(
           gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
           limit: args.limit !== undefined ? Number(args.limit) : undefined,
         })
+        break
+      case 'get_article':
+        result = await getArticleForAi(String(args.id ?? ''))
         break
       case 'upsert_article':
         result = await upsertArticleForAi(actor, args)

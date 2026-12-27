@@ -601,7 +601,7 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                ChatGPT Actions
+                ChatGPT MCP
               </button>
               <button
                 type="button"
@@ -628,16 +628,40 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
                 </>
               ) : guideTab === 'chatgpt' ? (
                 <>
-                  <ol className="list-inside list-decimal space-y-1 text-xs text-slate-400">
-                    <li>Open ChatGPT → Explore GPTs → Create → Actions → Import from URL.</li>
+                  <p className="text-xs text-slate-300">
+                    Connect all <strong>{tools.length} MCP tools</strong> natively inside ChatGPT
+                    using <strong>Developer Mode</strong> (no OAuth setup needed):
+                  </p>
+                  <ol className="list-inside list-decimal space-y-1.5 text-xs text-slate-400">
                     <li>
-                      Set Auth to <span className="text-slate-200">API Key → Bearer</span> with your{' '}
-                      <code className="text-slate-200">et_ai_…</code> token.
+                      On ChatGPT web: <span className="text-slate-200">Profile → Settings → Apps &amp; Connectors</span> → turn <span className="text-slate-200">Developer Mode ON</span>.
                     </li>
-                    <li>Paste the instructions below into the GPT configuration.</li>
+                    <li>
+                      Click <span className="text-slate-200">Add custom MCP server</span> (name it <code className="text-slate-200">EsportsTalks</code>).
+                    </li>
+                    <li>
+                      Paste your personal MCP URL below (replace{' '}
+                      <code className="text-slate-200">YOUR_ET_AI_KEY</code> with your key).
+                    </li>
+                    <li>
+                      Set Authentication to <span className="text-slate-200">No authentication</span>{' '}
+                      (your revocable key inside the HTTPS path authenticates you).
+                    </li>
+                    <li>
+                      Check the acknowledgment box → <span className="text-slate-200">Create</span>, then type{' '}
+                      <code className="text-slate-200">@EsportsTalks</code> in any chat.
+                    </li>
                   </ol>
-                  <CopyBlock label="OpenAPI 3.1 Schema URL" content={openApiUrl} />
-                  <CopyBlock label="GPT Instructions" content={gptInstructions} />
+                  <CopyBlock
+                    label="Personal ChatGPT MCP URL (No Auth Mode)"
+                    content={`${mcpUrl}/${placeholderToken}`}
+                  />
+                  <CopyBlock label="System Prompt" content={mcpSystemPrompt} />
+                  <p className="text-[11px] text-slate-500">
+                    Revoking a key disables its personal URL immediately. Using Custom GPT Actions
+                    instead? Import <code className="text-slate-400">{openApiUrl}</code> with{' '}
+                    <span className="text-slate-400">Bearer</span> auth.
+                  </p>
                 </>
               ) : (
                 <>

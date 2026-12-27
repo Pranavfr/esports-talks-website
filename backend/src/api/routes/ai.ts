@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { getCmsActorFromContext } from '../middleware/cms-auth'
 import type { AdminActor } from '../../services/rbac'
+import { triggerFrontendRevalidate } from '../../services/revalidation'
 import {
   AI_MCP_TOOLS,
   applyAiImport,
@@ -95,9 +96,35 @@ aiRoutes.get('/activity', async (c) => {
 })
 
 // ============================================================================
-// 3. Remote Streamable HTTP MCP Endpoint (Antigravity / Cursor / Claude)
+// 3. Remote Streamable HTTP MCP Endpoints
+//    - POST /api/ai/mcp       (Bearer et_ai_... — Antigravity, Cursor, Claude)
+//    - POST /api/ai/mcp/:key  (URL token — ChatGPT Developer Mode native MCP)
 // ============================================================================
-aiRoutes.post('/mcp', async (c) => {
+const MCP_REVALIDATE_PATHS: Record<string, string[]> = {
+  upsert_org: ['/', '/orgs'],
+  upsert_player: ['/', '/players'],
+  bulk_upsert_players: ['/', '/players'],
+  upsert_creator: ['/', '/creators'],
+  upsert_team: ['/', '/orgs', '/players'],
+  record_transfer: ['/', '/transfers', '/players'],
+  upsert_tournament: ['/', '/tournaments', '/live'],
+  upsert_tournament_stage: ['/', '/tournaments'],
+  add_tournament_teams: ['/', '/tournaments'],
+  record_br_match: ['/', '/tournaments', '/live'],
+  record_series_match: ['/', '/tournaments', '/live'],
+  recalculate_standings: ['/', '/tournaments', '/live'],
+  save_overall_standings: ['/', '/tournaments', '/live'],
+  conclude_tournament: ['/', '/tournaments', '/live'],
+  upsert_article: ['/', '/news'],
+  save_ranking_snapshot: ['/', '/rankings'],
+  upsert_live_stream: ['/', '/live'],
+  upsert_codex_category: ['/codex'],
+  upsert_codex_entry: ['/codex'],
+  upsert_game: ['/', '/games'],
+  upsert_tier: ['/tournaments'],
+}
+
+async function handleMcpRequest(c: Context, pathKey?: string) {
   let body: {
     jsonrpc?: string
     id?: string | number | null
@@ -116,7 +143,11 @@ aiRoutes.post('/mcp', async (c) => {
   const reqId = body.id ?? null
   let keyCtx: AiKeyContext | null = null
   try {
-    keyCtx = await requireAiOrCmsContext(c)
+    if (pathKey && pathKey.startsWith('et_ai_')) {
+      keyCtx = await resolveKeyContextFromAiKey(pathKey.trim())
+    } else {
+      keyCtx = await requireAiOrCmsContext(c)
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Auth error'
     return c.json(
@@ -133,7 +164,7 @@ aiRoutes.post('/mcp', async (c) => {
         error: {
           code: -32001,
           message:
-            'Unauthorized. Provide Authorization: Bearer et_ai_... generated at admin.esportstalks.com/ai-connect.',
+            'Unauthorized. Provide Authorization: Bearer et_ai_... or use /api/ai/mcp/<et_ai_key> generated at admin.esportstalks.com/ai-connect.',
         },
       },
       401
@@ -181,6 +212,10 @@ aiRoutes.post('/mcp', async (c) => {
         keyLabel: keyCtx.keyLabel,
         keyPrefix: keyCtx.keyPrefix,
       })
+      const revalPaths = MCP_REVALIDATE_PATHS[toolName]
+      if (revalPaths) {
+        triggerFrontendRevalidate(revalPaths).catch(() => {})
+      }
       return c.json({
         jsonrpc: '2.0',
         id: reqId,
@@ -206,7 +241,10 @@ aiRoutes.post('/mcp', async (c) => {
     id: reqId,
     error: { code: -32601, message: `Method not found: ${method}` },
   })
-})
+}
+
+aiRoutes.post('/mcp', (c) => handleMcpRequest(c))
+aiRoutes.post('/mcp/:key', (c) => handleMcpRequest(c, c.req.param('key')))
 
 // ============================================================================
 // 4. REST Tool Wrappers (for ChatGPT Custom GPTs / OpenAPI Actions)
