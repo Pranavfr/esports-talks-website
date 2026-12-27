@@ -12,7 +12,6 @@ export interface OrgSearchItem {
   shortCode: string
   logoUrl?: string | null
   region: string
-  country: string
   teamsCount: number
   creatorsCount: number
 }

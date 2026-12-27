@@ -555,7 +555,7 @@ export function OrgsManager({
                           )}
                         </div>
                         <span className="truncate text-[11px] font-medium text-[#A79EC2]">
-                          {o.country} · {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
+                          {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
                         </span>
                       </div>
 
@@ -627,7 +627,7 @@ export function OrgsManager({
                     )}
                   </div>
                   <span className="truncate text-[11px] font-medium text-[#A79EC2]">
-                    {o.country} · {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
+                    {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
                   </span>
                 </div>
 
@@ -877,22 +877,10 @@ export function OrgsManager({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Country
-              </label>
-              <input
-                placeholder="India"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
-                Region
-              </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Region
+            </label>
               <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
@@ -914,7 +902,6 @@ export function OrgsManager({
                   className="mt-2 h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
                 />
               )}
-            </div>
           </div>
 
           {games.length > 0 && (

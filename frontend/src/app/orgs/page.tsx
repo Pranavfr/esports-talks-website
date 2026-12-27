@@ -16,7 +16,6 @@ import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
-import { resolveOrgCountry } from '@/lib/profile-hrefs'
 
 export const revalidate = 60
 
@@ -69,7 +68,6 @@ export default async function OrgsPage({
     shortCode: o.shortCode,
     logoUrl: o.logoUrl,
     region: o.region,
-    country: resolveOrgCountry(o.region, o.country),
     teamsCount: o.teamsCount,
     creatorsCount: o.creatorsCount,
   }))
@@ -201,11 +199,7 @@ export default async function OrgsPage({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((org) => {
               const isDisbanded = org.status.toLowerCase() === 'disbanded'
-              const displayCountry = resolveOrgCountry(org.region, org.country)
-              const locationLabel =
-                org.region && org.region.toUpperCase() !== displayCountry.toUpperCase()
-                  ? `${displayCountry} · ${org.region}`
-                  : displayCountry || org.region
+              const locationLabel = org.region || ''
 
               return (
                 <Link

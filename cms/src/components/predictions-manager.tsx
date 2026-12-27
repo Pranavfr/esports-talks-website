@@ -199,6 +199,21 @@ export function PredictionsManager({
     option: ContestOption
   } | null>(null)
   const [confirmVoid, setConfirmVoid] = useState<ContestItem | null>(null)
+  const [editLockModal, setEditLockModal] = useState<{
+    contest: ContestItem
+    value: string
+  } | null>(null)
+
+  function toLocalDateTimeInput(iso: string) {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+
+  function addMinutesToLocalInput(mins: number) {
+    return toLocalDateTimeInput(new Date(Date.now() + mins * 60_000).toISOString())
+  }
 
   // Launch Market Composer
   const [tournamentId, setTournamentId] = useState<string>(initialData.tournaments[0]?.id ?? '')
@@ -671,6 +686,22 @@ export function PredictionsManager({
                           Reopen +15m
                         </button>
                       )}
+                      {(c.status === 'open' || c.status === 'locked') && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            setEditLockModal({
+                              contest: c,
+                              value: toLocalDateTimeInput(c.locksAt),
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-violet-400/35 bg-violet-500/15 px-2.5 py-1.5 text-xs font-bold text-violet-200 hover:bg-violet-500/25"
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                          Custom Time
+                        </button>
+                      )}
 
                       {(c.status === 'open' || c.status === 'locked') && (
                         <>
@@ -858,7 +889,14 @@ export function PredictionsManager({
                 {lockMode === 'preset' ? (
                   <select
                     value={lockMinutes}
-                    onChange={(e) => setLockMinutes(Number(e.target.value))}
+                    onChange={(e) => {
+                      if (e.target.value === 'custom') {
+                        setLockMode('custom')
+                        if (!customLockIso) setCustomLockIso(addMinutesToLocalInput(lockMinutes || 60))
+                        return
+                      }
+                      setLockMinutes(Number(e.target.value))
+                    }}
                     className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
                   >
                     <option value={5}>5 minutes</option>
@@ -868,6 +906,7 @@ export function PredictionsManager({
                     <option value={180}>3 hours</option>
                     <option value={1440}>24 hours</option>
                     <option value={4320}>3 days</option>
+                    <option value="custom">Custom date &amp; time…</option>
                   </select>
                 ) : (
                   <input
@@ -1799,6 +1838,94 @@ export function PredictionsManager({
                 className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-extrabold text-white"
               >
                 Confirm Ban
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== CUSTOM LOCK TIME MODAL ==================== */}
+      {editLockModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-violet-500/35 bg-[#120E21] p-5 shadow-2xl">
+            <h3 className="flex items-center gap-2 text-lg font-extrabold text-violet-200">
+              <Clock className="h-5 w-5" />
+              Set Custom Lock Time
+            </h3>
+            <p className="text-xs text-white/70">
+              {editLockModal.contest.title}
+            </p>
+            <div>
+              <label className="mb-1.5 block font-mono text-[10px] font-bold text-white/55 uppercase">
+                Quick Extend From Now
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: '+15m', mins: 15 },
+                  { label: '+30m', mins: 30 },
+                  { label: '+1h', mins: 60 },
+                  { label: '+3h', mins: 180 },
+                  { label: '+24h', mins: 1440 },
+                ].map((preset) => (
+                  <button
+                    key={preset.mins}
+                    type="button"
+                    onClick={() =>
+                      setEditLockModal({
+                        ...editLockModal,
+                        value: addMinutesToLocalInput(preset.mins),
+                      })
+                    }
+                    className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-xs font-bold text-violet-200 hover:border-violet-400 hover:bg-violet-500/20"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="mb-1.5 block font-mono text-[10px] font-bold text-white/55 uppercase">
+                Custom Date &amp; Time
+              </label>
+              <input
+                type="datetime-local"
+                value={editLockModal.value}
+                onChange={(e) =>
+                  setEditLockModal({ ...editLockModal, value: e.target.value })
+                }
+                className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditLockModal(null)}
+                className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy || !editLockModal.value}
+                onClick={async () => {
+                  const dt = new Date(editLockModal.value)
+                  if (Number.isNaN(dt.getTime())) {
+                    notify('Please choose a valid date and time', true)
+                    return
+                  }
+                  const ok = await postAction(
+                    {
+                      action: 'update_lock',
+                      contestId: editLockModal.contest.id,
+                      locksAt: dt.toISOString(),
+                    },
+                    `Lock time updated to ${dt.toLocaleString()}`
+                  )
+                  if (ok) setEditLockModal(null)
+                }}
+                className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-violet-500 disabled:opacity-40"
+              >
+                Save Lock Time
               </button>
             </div>
           </div>

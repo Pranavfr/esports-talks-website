@@ -1050,7 +1050,7 @@ export function OrgDetailManager({
                 </span>
               </div>
               <p className="text-xs text-[#A79EC2]">
-                {org.region} · {org.country}
+                {org.region}
                 {org.headquarters ? ` · HQ: ${org.headquarters}` : ''}
                 {org.foundedYear ? ` · Founded ${org.foundedYear}` : ''}
                 {org.disbandedYear ? ` · Disbanded ${org.disbandedYear}` : ''}
@@ -1203,12 +1203,6 @@ export function OrgDetailManager({
                 <option value="inactive">Inactive</option>
                 <option value="disbanded">Disbanded</option>
               </select>
-              <input
-                value={orgCountry}
-                onChange={(e) => setOrgCountry(e.target.value)}
-                placeholder="Country"
-                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
-              />
               <select
                 value={orgRegion}
                 onChange={(e) => setOrgRegion(e.target.value)}

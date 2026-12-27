@@ -60,7 +60,7 @@ export default async function CmsOrgDetailPage({
             {org.name} [{org.shortCode}]
           </h1>
           <p className="mt-1 text-sm text-[#A79EC2]">
-            {org.country} · Manage game rosters and add/sign or remove players
+            Manage game rosters and add/sign or remove players
             directly under this organization.
           </p>
         </div>

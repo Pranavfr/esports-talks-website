@@ -48,6 +48,14 @@ function computeAge(dob: string | null | undefined): string | null {
   return `${formatDateShort(dob) ?? dob} (age ${age})`
 }
 
+function tierBadgeClass(tier?: string | null): string {
+  const t = (tier ?? '').toLowerCase()
+  if (t.startsWith('s')) return 'border-amber-400/45 bg-amber-500/20 text-amber-200'
+  if (t.startsWith('a')) return 'border-[#8E5CF6]/45 bg-[#5B2FA3]/30 text-[#D8C5FF]'
+  if (t.startsWith('b')) return 'border-sky-400/35 bg-sky-500/15 text-sky-200'
+  return 'border-white/15 bg-white/10 text-white/75'
+}
+
 export default async function PlayerProfileContent({
   gameSlug,
   slug,
@@ -493,18 +501,34 @@ export default async function PlayerProfileContent({
                   className="rounded-2xl border border-white/12 bg-[#0B0814]/75 p-4 text-white backdrop-blur-xl"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    {st.tournamentSlug ? (
-                      <Link
-                        href={tournamentProfileHref(gameSlug, st.tournamentSlug)}
-                        className="font-heading text-sm font-bold text-white hover:text-[#C4A8FF]"
-                      >
-                        {st.tournamentName}
-                      </Link>
-                    ) : (
-                      <span className="font-heading text-sm font-bold text-white">
-                        {st.tournamentName}
-                      </span>
-                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {st.tournamentTier && (
+                          <span
+                            className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${tierBadgeClass(st.tournamentTier)}`}
+                          >
+                            {st.tournamentTier}
+                          </span>
+                        )}
+                        {st.tournamentSlug ? (
+                          <Link
+                            href={tournamentProfileHref(gameSlug, st.tournamentSlug)}
+                            className="font-heading text-sm font-bold text-white hover:text-[#C4A8FF]"
+                          >
+                            {st.tournamentName}
+                          </Link>
+                        ) : (
+                          <span className="font-heading text-sm font-bold text-white">
+                            {st.tournamentName}
+                          </span>
+                        )}
+                      </div>
+                      {st.tournamentStartsAt && (
+                        <p className="mt-1 font-mono text-[10px] text-white/45">
+                          {formatDateShort(st.tournamentStartsAt)}
+                        </p>
+                      )}
+                    </div>
                     {st.teamPlacement && (
                       <span
                         className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
@@ -533,6 +557,7 @@ export default async function PlayerProfileContent({
                 <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
                   <tr>
                     <th className="px-5 py-3.5">Tournament</th>
+                    <th className="px-5 py-3.5">Date</th>
                     <th className="px-5 py-3.5">Finish</th>
                     {!nonElim && <th className="px-5 py-3.5 text-right">Elims</th>}
                     <th className="px-5 py-3.5 text-right">Prize</th>
@@ -542,16 +567,28 @@ export default async function PlayerProfileContent({
                   {player.tournamentStats.map((st) => (
                     <tr key={st.id} className="transition hover:bg-white/[0.04]">
                       <td className="px-5 py-3.5 font-heading font-semibold text-white">
-                        {st.tournamentSlug ? (
-                          <Link
-                            href={tournamentProfileHref(gameSlug, st.tournamentSlug)}
-                            className="hover:text-[#C4A8FF] hover:underline"
-                          >
-                            {st.tournamentName}
-                          </Link>
-                        ) : (
-                          st.tournamentName
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {st.tournamentTier && (
+                            <span
+                              className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${tierBadgeClass(st.tournamentTier)}`}
+                            >
+                              {st.tournamentTier}
+                            </span>
+                          )}
+                          {st.tournamentSlug ? (
+                            <Link
+                              href={tournamentProfileHref(gameSlug, st.tournamentSlug)}
+                              className="hover:text-[#C4A8FF] hover:underline"
+                            >
+                              {st.tournamentName}
+                            </Link>
+                          ) : (
+                            <span>{st.tournamentName}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap text-white/55">
+                        {st.tournamentStartsAt ? (formatDateShort(st.tournamentStartsAt) ?? '—') : '—'}
                       </td>
                       <td className="px-5 py-3.5 font-mono tabular-nums">
                         {st.teamPlacement ? (

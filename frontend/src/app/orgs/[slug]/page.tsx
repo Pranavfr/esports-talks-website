@@ -23,7 +23,7 @@ import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { GalleryLightbox } from '@/components/ui/GalleryLightbox'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { teamProfileHref, resolveOrgCountry } from '@/lib/profile-hrefs'
+import { teamProfileHref } from '@/lib/profile-hrefs'
 import { playerProfileHref } from '@/lib/player-profile'
 
 export const revalidate = 60
@@ -75,11 +75,7 @@ export default async function OrgDetailPage({
   ])
   if (!org) notFound()
 
-  const displayCountry = resolveOrgCountry(org.region, org.country)
-  const regionBadge =
-    org.region && org.region.toUpperCase() !== displayCountry.toUpperCase()
-      ? `${org.region} · ${displayCountry}`
-      : displayCountry || org.region
+  const regionBadge = org.region || ''
 
   const gameBySlug = new Map(shell.games.map((g) => [g.slug, g]))
   const credits = await cachedEntityCredits('org', org.id)
@@ -265,7 +261,6 @@ export default async function OrgDetailPage({
                   entitySlug={org.slug}
                   entityName={org.name}
                   baseSnapshot={{
-                    country: org.country,
                     region: org.region,
                     foundedYear: org.foundedYear ?? '',
                     headquarters: org.headquarters ?? '',

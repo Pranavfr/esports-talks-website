@@ -812,6 +812,37 @@ export async function getPublicOrgBySlug(slugOrId: string) {
   const combinedPlayers = [...directOrgPlayers, ...extraTenurePlayers].sort(
     (a, b) => b.totalElims - a.totalElims || a.ign.localeCompare(b.ign)
   )
+  const extraLinkedCreatorPlayerIds = Array.from(
+    new Set(
+      creatorRows
+        .filter((c) => !c.photoUrl && c.linkedPlayerId)
+        .map((c) => c.linkedPlayerId as string)
+        .filter((pid) => !combinedPlayers.some((p) => p.id === pid))
+    )
+  )
+  const extraLinkedCreatorPlayers =
+    extraLinkedCreatorPlayerIds.length > 0
+      ? await db
+        .select({ id: players.id, photoUrl: players.photoUrl })
+        .from(players)
+        .where(and(inArray(players.id, extraLinkedCreatorPlayerIds), isNull(players.archivedAt)))
+      : []
+
+  const playerPhotoById = new Map<string, string>()
+  const playerPhotoByName = new Map<string, string>()
+  for (const p of combinedPlayers) {
+    if (p.photoUrl) {
+      playerPhotoById.set(p.id, p.photoUrl)
+      playerPhotoByName.set(p.ign.trim().toLowerCase(), p.photoUrl)
+      if (p.realName) {
+        playerPhotoByName.set(p.realName.trim().toLowerCase(), p.photoUrl)
+      }
+    }
+  }
+  for (const p of extraLinkedCreatorPlayers) {
+    if (p.photoUrl) playerPhotoById.set(p.id, p.photoUrl)
+  }
+
   const allOrgMap = new Map(allOrgs.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
   return {
@@ -846,13 +877,22 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         playingAtOrgName: activeOtherOrg?.name ?? null,
       }
     }),
-    creators: creatorRows.map((c) => ({
-      ...c,
-      gameName: c.primaryGameId
-        ? (gameMap.get(c.primaryGameId)?.shortName ?? 'Game')
-        : 'All / IRL',
-      gameSlug: c.primaryGameId ? (gameMap.get(c.primaryGameId)?.slug ?? null) : null,
-    })),
+    creators: creatorRows.map((c) => {
+      const resolvedPhoto =
+        c.photoUrl ||
+        (c.linkedPlayerId ? playerPhotoById.get(c.linkedPlayerId) : null) ||
+        playerPhotoByName.get(c.name.trim().toLowerCase()) ||
+        (c.realName ? playerPhotoByName.get(c.realName.trim().toLowerCase()) : null) ||
+        null
+      return {
+        ...c,
+        photoUrl: resolvedPhoto,
+        gameName: c.primaryGameId
+          ? (gameMap.get(c.primaryGameId)?.shortName ?? 'Game')
+          : 'All / IRL',
+        gameSlug: c.primaryGameId ? (gameMap.get(c.primaryGameId)?.slug ?? null) : null,
+      }
+    }),
   }
 }
 
@@ -869,6 +909,25 @@ export async function getPublicCreatorsList(orgSlug?: string) {
     db.select().from(games),
   ])
 
+  const missingPhotoPlayerIds = Array.from(
+    new Set(
+      creatorRows
+        .filter((c) => !c.photoUrl && c.linkedPlayerId)
+        .map((c) => c.linkedPlayerId as string)
+    )
+  )
+  const fallbackPlayerRows =
+    missingPhotoPlayerIds.length > 0
+      ? await db
+          .select({ id: players.id, photoUrl: players.photoUrl })
+          .from(players)
+          .where(and(inArray(players.id, missingPhotoPlayerIds), isNull(players.archivedAt)))
+      : []
+  const fallbackPhotoByPlayerId = new Map<string, string>()
+  for (const p of fallbackPlayerRows) {
+    if (p.photoUrl) fallbackPhotoByPlayerId.set(p.id, p.photoUrl)
+  }
+
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
 
@@ -877,6 +936,9 @@ export async function getPublicCreatorsList(orgSlug?: string) {
     const game = c.primaryGameId ? gameMap.get(c.primaryGameId) : null
     return {
       ...c,
+      photoUrl:
+        c.photoUrl ||
+        (c.linkedPlayerId ? (fallbackPhotoByPlayerId.get(c.linkedPlayerId) ?? null) : null),
       orgName: org?.name ?? null,
       orgSlug: org?.slug ?? null,
       orgShortCode: org?.shortCode ?? null,
@@ -1274,25 +1336,30 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
         category: linkedCreator.category,
       }
       : null,
-    tournamentStats: statRows.map((s) => {
-      const tr = tourneyMap.get(s.tournamentId)
-      return {
-        id: s.id,
-        tournamentName: tr?.name ?? 'Tournament',
-        tournamentShortName: tr?.shortName ?? 'Event',
-        tournamentSlug: tr?.slug ?? null,
-        tournamentTier: tr?.tier ?? 'A-Tier',
-        matchesPlayed: s.matchesPlayed,
-        elims: s.elims,
-        assists: s.assists,
-        damage: s.damage,
-        mvps: s.mvps,
-        teamPlacement: s.teamPlacement,
-        prizeShareInr: s.prizeShareInr,
-        sourceUrl: s.sourceUrl,
-        notes: s.notes,
-      }
-    }),
+    tournamentStats: statRows
+      .map((s) => {
+        const tr = tourneyMap.get(s.tournamentId)
+        return {
+          id: s.id,
+          tournamentName: tr?.name ?? 'Tournament',
+          tournamentShortName: tr?.shortName ?? 'Event',
+          tournamentSlug: tr?.slug ?? null,
+          tournamentTier: tr?.tier ?? 'A-Tier',
+          tournamentStartsAt: tr?.startsAt ? tr.startsAt.toISOString() : null,
+          matchesPlayed: s.matchesPlayed,
+          elims: s.elims,
+          assists: s.assists,
+          damage: s.damage,
+          mvps: s.mvps,
+          teamPlacement: s.teamPlacement,
+          prizeShareInr: s.prizeShareInr,
+          sourceUrl: s.sourceUrl,
+          notes: s.notes,
+          _sortTime: tr?.startsAt ? tr.startsAt.getTime() : s.createdAt.getTime(),
+        }
+      })
+      .sort((a, b) => b._sortTime - a._sortTime)
+      .map(({ _sortTime: _, ...rest }) => rest),
   }
 }
 
