@@ -13,6 +13,7 @@ import { isDatabaseConfigured } from '../db/client'
 import { isR2Configured } from '../storage/r2'
 import { publicRoutes } from './routes/public'
 import { cmsRoutes } from './routes/cms'
+import { aiRoutes } from './routes/ai'
 
 const app = new Hono()
 
@@ -96,6 +97,7 @@ app.get('/health', (c) => {
 })
 
 app.route('/api/v1', publicRoutes)
+app.route('/api/ai', aiRoutes)
 app.route('/api', cmsRoutes)
 
 const port = Number(process.env.BACKEND_PORT ?? 4000)

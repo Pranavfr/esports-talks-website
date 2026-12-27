@@ -126,3 +126,22 @@ export const mediaAssets = pgTable('media_assets', {
     .notNull()
     .defaultNow(),
 })
+
+/**
+ * Per-user revocable API keys for Bring-Your-Own-AI integrations (MCP / OpenAPI).
+ * Raw secrets are NEVER stored — only the SHA-256 hash and a short display prefix.
+ */
+export const cmsAiKeys = pgTable('cms_ai_keys', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  ownerEmail: text('owner_email').notNull(),
+  label: text('label').notNull(),
+  keyPrefix: text('key_prefix').notNull(),
+  keyHash: text('key_hash').notNull().unique(),
+  isActive: boolean('is_active').notNull().default(true),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  usageCount: integer('usage_count').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+})

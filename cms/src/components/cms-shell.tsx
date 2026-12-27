@@ -37,6 +37,8 @@ import {
   KeyRound,
   Clock3,
   UserPlus,
+  Bot,
+  FileJson2,
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { PageGuideBanner } from '@/components/page-guide-banner'
@@ -103,6 +105,21 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         label: 'Game Codex',
         icon: BookOpen,
         anyOf: ['manage_codex', 'manage_games'],
+      },
+    ],
+  },
+  {
+    label: 'AI Tools',
+    items: [
+      {
+        href: '/ai-import',
+        label: 'AI Import',
+        icon: FileJson2,
+      },
+      {
+        href: '/ai-connect',
+        label: 'AI Connect',
+        icon: Bot,
       },
     ],
   },
