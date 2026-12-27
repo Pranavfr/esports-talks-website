@@ -7,6 +7,7 @@ import {
   buildAiOpenApiSpec,
   createAiApiKey,
   executeAiMcpTool,
+  getEntityDetailForAi,
   listAiApiKeys,
   listGamesForAi,
   previewAiImport,
@@ -19,6 +20,8 @@ import {
   upsertOrgForAi,
   upsertPlayerForAi,
   upsertTeamForAi,
+  upsertTournamentForAi,
+  type AiDetailEntityType,
   type AiImportEntityType,
 } from '../../services/ai-bridge'
 
@@ -217,6 +220,25 @@ aiRoutes.get('/tools/search', async (c) => {
   return c.json({ ok: true, ...(await searchEntitiesForAi({ query: q, type })) })
 })
 
+aiRoutes.get('/tools/entity', async (c) => {
+  const actor = await requireAiOrCmsActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const type = (c.req.query('type') ?? '').trim() as AiDetailEntityType
+  const id = (c.req.query('id') ?? '').trim()
+  if (!['org', 'team', 'player', 'creator', 'tournament'].includes(type)) {
+    return c.json(
+      { error: 'Invalid type. Use org, team, player, creator, or tournament.' },
+      400
+    )
+  }
+  if (!id) {
+    return c.json({ error: 'Query param id (UUID or slug) is required.' }, 400)
+  }
+  const entity = await getEntityDetailForAi(type, id)
+  if (!entity) return c.json({ error: `${type} not found` }, 404)
+  return c.json({ ok: true, type, entity })
+})
+
 aiRoutes.post('/tools/orgs', async (c) => {
   const actor = await requireAiOrCmsActor(c)
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
@@ -265,6 +287,19 @@ aiRoutes.post('/tools/teams', async (c) => {
     return c.json({ ok: true, result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to save team'
+    return c.json({ error: msg }, getErrStatus(msg))
+  }
+})
+
+aiRoutes.post('/tools/tournaments', async (c) => {
+  const actor = await requireAiOrCmsActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const result = await upsertTournamentForAi(actor, body)
+    return c.json({ ok: true, result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to save tournament'
     return c.json({ error: msg }, getErrStatus(msg))
   }
 })

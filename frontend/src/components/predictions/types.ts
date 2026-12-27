@@ -129,12 +129,13 @@ export interface PredictionArenaPayload {
   profile: PredictorProfileData | null
 }
 
-export function formatLockLabel(iso: string, status: string): string {
+export function formatLockLabel(iso: string, status: string, nowMs: number = Date.now()): string {
   if (status === 'settled') return 'Settled'
   if (status === 'void') return 'Voided'
   if (status === 'locked') return 'Locked'
-  const diff = new Date(iso).getTime() - Date.now()
+  const diff = new Date(iso).getTime() - nowMs
   if (diff <= 0) return 'Locked'
+  if (diff < 60_000) return '< 1m left'
   const mins = Math.floor(diff / 60_000)
   if (mins < 60) return `${mins}m left`
   const hrs = Math.floor(mins / 60)

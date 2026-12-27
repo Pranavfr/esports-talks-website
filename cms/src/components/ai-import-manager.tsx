@@ -11,10 +11,12 @@ import {
   Loader2,
   Send,
   Sparkles,
+  Table2,
   Upload,
+  Wand2,
 } from 'lucide-react'
 
-type EntityType = 'org' | 'player' | 'creator' | 'team'
+type EntityType = 'org' | 'player' | 'creator' | 'team' | 'tournament'
 
 interface PreviewRow {
   index: number
@@ -39,7 +41,63 @@ const ENTITY_OPTIONS: { value: EntityType; label: string; hint: string }[] = [
   { value: 'player', label: 'Players', hint: 'IGN, realName, gameSlug, orgName, role, photoUrl' },
   { value: 'creator', label: 'Creators', hint: 'Name, realName, orgName, category, photoUrl' },
   { value: 'team', label: 'Teams / Divisions', hint: 'Name, tag, gameSlug, orgName, region' },
+  { value: 'tournament', label: 'Tournaments', hint: 'Name, gameSlug, tier, prizePool, dates, venue' },
 ]
+
+function parseDelimitedLine(line: string, delimiter: string): string[] {
+  const cells: string[] = []
+  let current = ''
+  let inQuotes = false
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"'
+        i += 1
+      } else {
+        inQuotes = !inQuotes
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(current.trim())
+      current = ''
+    } else {
+      current += ch
+    }
+  }
+  cells.push(current.trim())
+  return cells
+}
+
+function convertDelimitedToJsonArray(input: string): Record<string, unknown>[] {
+  const lines = input
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim().length > 0)
+  if (lines.length < 2) {
+    throw new Error('Paste a header row plus at least 1 data row (CSV or spreadsheet TSV).')
+  }
+  const delimiter = lines[0].includes('\t') ? '\t' : ','
+  const headers = parseDelimitedLine(lines[0], delimiter).map((h) => h.trim())
+  if (headers.length === 0 || headers.every((h) => !h)) {
+    throw new Error('Header row is empty.')
+  }
+  return lines.slice(1).map((line) => {
+    const values = parseDelimitedLine(line, delimiter)
+    const obj: Record<string, unknown> = {}
+    headers.forEach((key, idx) => {
+      if (!key) return
+      const val = values[idx] ?? ''
+      if (val === 'true') obj[key] = true
+      else if (val === 'false') obj[key] = false
+      else if (val !== '' && /^-?\d+(\.\d+)?$/.test(val) && !/^0\d+/.test(val)) {
+        obj[key] = Number(val)
+      } else {
+        obj[key] = val
+      }
+    })
+    return obj
+  })
+}
 
 export function AiImportManager({
   games,
@@ -60,6 +118,9 @@ export function AiImportManager({
   const [uploading, setUploading] = useState(false)
   const [uploadedAssets, setUploadedAssets] = useState<{ name: string; url: string }[]>([])
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
+  const [autoFilledStatus, setAutoFilledStatus] = useState<{ url: string; label: string } | null>(
+    null
+  )
 
   const gameSlugsList = useMemo(
     () => games.map((g) => g.slug).join(', ') || 'bgmi, valorant, cs2, lol, dota2, free-fire',
@@ -121,6 +182,28 @@ export function AiImportManager({
     "region": "IN",
     "status": "active",
     "logoUrl": ""
+  }
+]`,
+      tournament: `[
+  {
+    "name": "BGMI Pro Series 2026",
+    "shortName": "BPS 2026",
+    "gameSlug": "bgmi",
+    "tier": "A",
+    "status": "upcoming",
+    "region": "IN",
+    "organizer": "Example Organizer",
+    "venue": "Online",
+    "isLan": false,
+    "isOfficialCircuit": false,
+    "prizePoolInr": 1000000,
+    "prizePoolUsd": 12000,
+    "startsAt": "2026-06-01",
+    "endsAt": "2026-06-15",
+    "logoUrl": "",
+    "bannerUrl": "",
+    "formatSummary": "Brief factual format summary",
+    "sourceUrl": "https://liquipedia.net/..."
   }
 ]`,
     }
@@ -233,6 +316,43 @@ Rules:
     }
   }
 
+  const handleAutoFillUrl = async (url: string) => {
+    const emptyFieldRegex = /"(logoUrl|photoUrl|bannerUrl)"(\s*:\s*)""/i
+    if (emptyFieldRegex.test(rawJson)) {
+      let matchedField = 'field'
+      const updated = rawJson.replace(emptyFieldRegex, (_full, field: string, sep: string) => {
+        matchedField = field
+        return `"${field}"${sep}${JSON.stringify(url)}`
+      })
+      setRawJson(updated)
+      setPreviewRows(null)
+      setApplyResults(null)
+      setAutoFilledStatus({ url, label: `Filled ${matchedField}!` })
+    } else {
+      try {
+        await navigator.clipboard.writeText(url)
+      } catch {
+        /* ignore */
+      }
+      setAutoFilledStatus({ url, label: 'Copied (no empty slot)' })
+    }
+    setTimeout(() => setAutoFilledStatus(null), 2000)
+  }
+
+  const handleConvertCsvTsv = () => {
+    setError(null)
+    try {
+      const converted = convertDelimitedToJsonArray(rawJson)
+      setRawJson(JSON.stringify(converted, null, 2))
+      setPreviewRows(null)
+      setApplyResults(null)
+    } catch (err) {
+      setError(
+        `CSV/TSV conversion failed: ${err instanceof Error ? err.message : 'Check your input.'}`
+      )
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Banner */}
@@ -254,7 +374,7 @@ Rules:
       {/* Step 1: Entity & Prompt */}
       <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
         <h2 className="text-sm font-bold text-white">1. Choose Entity Type &amp; Copy AI Prompt</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
           {ENTITY_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -335,17 +455,29 @@ Rules:
                     <p className="truncate font-mono text-[10px] text-slate-400">{a.url}</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(a.url)
-                    setCopiedUrl(a.url)
-                    setTimeout(() => setCopiedUrl(null), 1500)
-                  }}
-                  className="shrink-0 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15"
-                >
-                  {copiedUrl === a.url ? 'Copied!' : 'Copy URL'}
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleAutoFillUrl(a.url)}
+                    className="inline-flex items-center gap-1 rounded-md border border-purple-400/35 bg-purple-500/15 px-2.5 py-1 text-[11px] font-semibold text-purple-100 transition hover:bg-purple-500/30"
+                  >
+                    <Wand2 className="h-3 w-3" />
+                    {autoFilledStatus?.url === a.url
+                      ? autoFilledStatus.label
+                      : 'Auto-fill URL into JSON'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(a.url)
+                      setCopiedUrl(a.url)
+                      setTimeout(() => setCopiedUrl(null), 1500)
+                    }}
+                    className="shrink-0 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15"
+                  >
+                    {copiedUrl === a.url ? 'Copied!' : 'Copy URL'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -354,10 +486,21 @@ Rules:
 
       {/* Step 3: Paste JSON */}
       <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-          <FileJson2 className="h-4 w-4 text-purple-300" />
-          3. Paste JSON Returned by Your AI
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+            <FileJson2 className="h-4 w-4 text-purple-300" />
+            3. Paste JSON Returned by Your AI (or Spreadsheet CSV/TSV)
+          </h2>
+          <button
+            type="button"
+            disabled={busy || !rawJson.trim()}
+            onClick={handleConvertCsvTsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-white/15 disabled:opacity-50"
+          >
+            <Table2 className="h-3.5 w-3.5 text-purple-300" />
+            Convert CSV/TSV
+          </button>
+        </div>
         <textarea
           value={rawJson}
           onChange={(e) => {

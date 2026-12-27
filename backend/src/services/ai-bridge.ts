@@ -20,6 +20,7 @@ import {
   upsertOrg,
   upsertPlayer,
   upsertTeam,
+  upsertTournament,
 } from './cms-ops'
 
 const AI_KEY_PREFIX = 'et_ai_'
@@ -409,6 +410,76 @@ export async function searchEntitiesForAi(params: {
   }
 }
 
+export type AiDetailEntityType = 'org' | 'team' | 'player' | 'creator' | 'tournament'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function getEntityDetailForAi(
+  entityType: AiDetailEntityType,
+  idOrSlug: string
+): Promise<Record<string, unknown> | null> {
+  if (!isDatabaseConfigured()) return null
+  const key = idOrSlug.trim()
+  if (!key) return null
+  const db = getDb()
+  const isUuid = UUID_REGEX.test(key)
+  const slugLower = key.toLowerCase()
+
+  if (entityType === 'org') {
+    const [row] = await db
+      .select()
+      .from(orgs)
+      .where(and(isNull(orgs.archivedAt), isUuid ? eq(orgs.id, key) : eq(orgs.slug, slugLower)))
+      .limit(1)
+    return (row as unknown as Record<string, unknown>) ?? null
+  }
+  if (entityType === 'player') {
+    const [row] = await db
+      .select()
+      .from(players)
+      .where(
+        and(isNull(players.archivedAt), isUuid ? eq(players.id, key) : eq(players.slug, slugLower))
+      )
+      .limit(1)
+    return (row as unknown as Record<string, unknown>) ?? null
+  }
+  if (entityType === 'creator') {
+    const [row] = await db
+      .select()
+      .from(orgCreators)
+      .where(
+        and(
+          isNull(orgCreators.archivedAt),
+          isUuid ? eq(orgCreators.id, key) : eq(orgCreators.slug, slugLower)
+        )
+      )
+      .limit(1)
+    return (row as unknown as Record<string, unknown>) ?? null
+  }
+  if (entityType === 'team') {
+    const [row] = await db
+      .select()
+      .from(teams)
+      .where(and(isNull(teams.archivedAt), isUuid ? eq(teams.id, key) : eq(teams.slug, slugLower)))
+      .limit(1)
+    return (row as unknown as Record<string, unknown>) ?? null
+  }
+  if (entityType === 'tournament') {
+    const [row] = await db
+      .select()
+      .from(tournaments)
+      .where(
+        and(
+          isNull(tournaments.archivedAt),
+          isUuid ? eq(tournaments.id, key) : eq(tournaments.slug, slugLower)
+        )
+      )
+      .limit(1)
+    return (row as unknown as Record<string, unknown>) ?? null
+  }
+  return null
+}
+
 // Helper: Resolve gameSlug / gameId to UUID
 async function resolveGameId(input: {
   gameId?: string | null
@@ -675,11 +746,42 @@ export async function upsertTeamForAi(
   })
 }
 
+export async function upsertTournamentForAi(
+  actor: AdminActor,
+  raw: Record<string, unknown>
+) {
+  const gameId = await resolveGameId({
+    gameId: raw.gameId as string | undefined,
+    gameSlug: raw.gameSlug as string | undefined,
+  })
+  if (!gameId) {
+    throw new Error(
+      `Could not resolve gameId. Pass a valid gameId UUID or gameSlug (e.g. "bgmi", "valorant", "cs2", "lol", "dota2", "free-fire").`
+    )
+  }
+
+  return upsertTournament(actor, {
+    ...raw,
+    gameId,
+    name: raw.name,
+    shortName: raw.shortName ?? String(raw.name ?? '').slice(0, 40),
+    tier: raw.tier ?? 'C',
+    status: raw.status ?? 'draft',
+    region: raw.region ?? 'IN',
+    organizer: raw.organizer ?? 'TBA',
+    venue: raw.venue ?? 'Online',
+    isLan: Boolean(raw.isLan ?? false),
+    isOfficialCircuit: Boolean(raw.isOfficialCircuit ?? false),
+    prizePoolInr: raw.prizePoolInr !== undefined ? Number(raw.prizePoolInr) : 0,
+    prizePoolUsd: raw.prizePoolUsd !== undefined ? Number(raw.prizePoolUsd) : 0,
+  })
+}
+
 // ============================================================================
 // 5. Bulk AI JSON Import (Step 1: Zero-Setup Preview & Apply)
 // ============================================================================
 
-export type AiImportEntityType = 'org' | 'player' | 'creator' | 'team'
+export type AiImportEntityType = 'org' | 'player' | 'creator' | 'team' | 'tournament'
 
 export interface AiImportPreviewRow {
   index: number
@@ -708,7 +810,7 @@ export async function previewAiImport(
     if (!label || label.startsWith('Row ')) {
       warnings.push('Missing required name/ign')
     }
-    if (entityType === 'player' || entityType === 'team') {
+    if (entityType === 'player' || entityType === 'team' || entityType === 'tournament') {
       const gameId = await resolveGameId({
         gameId: raw.gameId as string | undefined,
         gameSlug: raw.gameSlug as string | undefined,
@@ -731,7 +833,9 @@ export async function previewAiImport(
           ? search.teams
           : entityType === 'player'
             ? search.players
-            : search.creators
+            : entityType === 'tournament'
+              ? search.tournaments
+              : search.creators
 
     const exact = bucket.find((b) => {
       const bName = ('ign' in b ? b.ign : b.name).toLowerCase()
@@ -746,7 +850,9 @@ export async function previewAiImport(
         label: 'ign' in exact ? exact.ign : exact.name,
         slug: exact.slug,
       }
-      if (!raw.id) {
+      if ('verifiedLocked' in exact && exact.verifiedLocked && actor.role !== 'super_admin') {
+        warnings.push(`"${existingMatch.label}" is verified & locked by Super Admin.`)
+      } else if (!raw.id) {
         warnings.push(`Matches existing record "${existingMatch.label}" — will update if ID attached or review carefully.`)
       }
     }
@@ -799,6 +905,7 @@ export async function applyAiImport(
       else if (entityType === 'player') res = await upsertPlayerForAi(actor, raw)
       else if (entityType === 'creator') res = await upsertCreatorForAi(actor, raw)
       else if (entityType === 'team') res = await upsertTeamForAi(actor, raw)
+      else if (entityType === 'tournament') res = await upsertTournamentForAi(actor, raw)
       else throw new Error(`Unsupported entityType: ${entityType}`)
 
       const obj = (res ?? {}) as { id?: string; queued?: boolean; reviewQueueId?: string }
@@ -948,6 +1055,54 @@ export const AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'get_entity_detail',
+    description:
+      'Fetch the full existing record for an org, team, player, creator, or tournament by UUID or slug. Always read before updating so existing fields are not wiped.',
+    inputSchema: {
+      type: 'object',
+      required: ['type', 'id'],
+      properties: {
+        type: {
+          type: 'string',
+          enum: ['org', 'team', 'player', 'creator', 'tournament'],
+        },
+        id: { type: 'string', description: 'Entity UUID or slug' },
+      },
+    },
+  },
+  {
+    name: 'upsert_tournament',
+    description:
+      'Create or update a tournament. Pass gameSlug (e.g. "bgmi", "valorant") or gameId. Respects verifiedLocked and routes Contributors to the review queue.',
+    inputSchema: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        id: { type: 'string', description: 'Existing tournament UUID when updating' },
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
+        name: { type: 'string' },
+        shortName: { type: 'string' },
+        slug: { type: 'string' },
+        tier: { type: 'string', description: 'e.g. S, A, B, C' },
+        status: { type: 'string', enum: ['draft', 'upcoming', 'live', 'completed'] },
+        region: { type: 'string', description: 'e.g. IN, SEA, EU, NA, GLOBAL' },
+        organizer: { type: 'string' },
+        venue: { type: 'string' },
+        isLan: { type: 'boolean' },
+        isOfficialCircuit: { type: 'boolean' },
+        prizePoolInr: { type: 'number' },
+        prizePoolUsd: { type: 'number' },
+        startsAt: { type: 'string', description: 'ISO date string' },
+        endsAt: { type: 'string', description: 'ISO date string' },
+        logoUrl: { type: 'string' },
+        bannerUrl: { type: 'string' },
+        formatSummary: { type: 'string' },
+        sourceUrl: { type: 'string' },
+      },
+    },
+  },
+  {
     name: 'upload_image_from_url',
     description:
       'Download a public raster image (JPEG/PNG/WebP/AVIF/GIF, max 8 MB) and upload it to EsportsTalks R2 CDN. Returns the permanent CDN URL.',
@@ -958,6 +1113,21 @@ export const AI_MCP_TOOLS = [
         url: { type: 'string', description: 'Public HTTPS image URL' },
         filename: { type: 'string' },
         folder: { type: 'string', description: 'e.g. orgs, players, creators' },
+      },
+    },
+  },
+  {
+    name: 'upload_image_base64',
+    description:
+      'Upload a base64-encoded raster image (JPEG/PNG/WebP/AVIF/GIF, max 8 MB) to EsportsTalks R2 CDN. Returns the permanent CDN URL.',
+    inputSchema: {
+      type: 'object',
+      required: ['base64', 'filename'],
+      properties: {
+        base64: { type: 'string', description: 'Raw base64 string or data:image/...;base64,...' },
+        filename: { type: 'string', description: 'e.g. logo.webp' },
+        folder: { type: 'string', description: 'e.g. orgs, players, creators, tournaments' },
+        mimeType: { type: 'string', description: 'e.g. image/webp, image/png' },
       },
     },
   },
@@ -977,6 +1147,11 @@ export async function executeAiMcpTool(
         type: (args.type as 'all' | 'org' | 'team' | 'player' | 'creator' | 'tournament') ?? 'all',
         limit: args.limit !== undefined ? Number(args.limit) : undefined,
       })
+    case 'get_entity_detail':
+      return getEntityDetailForAi(
+        String(args.type ?? 'org') as AiDetailEntityType,
+        String(args.id ?? '')
+      )
     case 'upsert_org':
       return upsertOrgForAi(actor, args)
     case 'upsert_player':
@@ -985,6 +1160,8 @@ export async function executeAiMcpTool(
       return upsertCreatorForAi(actor, args)
     case 'upsert_team':
       return upsertTeamForAi(actor, args)
+    case 'upsert_tournament':
+      return upsertTournamentForAi(actor, args)
     case 'upload_image_from_url':
       return uploadImageFromUrlForAi(actor, {
         url: String(args.url ?? ''),
@@ -1050,6 +1227,28 @@ export function buildAiOpenApiSpec(baseUrl: string) {
           responses: { '200': { description: 'Matching entities' } },
         },
       },
+      '/api/ai/tools/entity': {
+        get: {
+          operationId: 'getEntityDetail',
+          summary: 'Fetch full existing entity record by type and UUID or slug before updating',
+          parameters: [
+            {
+              name: 'type',
+              in: 'query',
+              required: true,
+              schema: {
+                type: 'string',
+                enum: ['org', 'team', 'player', 'creator', 'tournament'],
+              },
+            },
+            { name: 'id', in: 'query', required: true, schema: { type: 'string' } },
+          ],
+          responses: {
+            '200': { description: 'Full entity record' },
+            '404': { description: 'Entity not found' },
+          },
+        },
+      },
       '/api/ai/tools/orgs': {
         post: {
           operationId: 'upsertOrg',
@@ -1104,6 +1303,21 @@ export function buildAiOpenApiSpec(baseUrl: string) {
             content: {
               'application/json': {
                 schema: { type: 'object', required: ['name', 'tag'] },
+              },
+            },
+          },
+          responses: { '200': { description: 'Saved or queued for review' } },
+        },
+      },
+      '/api/ai/tools/tournaments': {
+        post: {
+          operationId: 'upsertTournament',
+          summary: 'Create or update a tournament (respects verifiedLocked and review queue)',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: { type: 'object', required: ['name'] },
               },
             },
           },

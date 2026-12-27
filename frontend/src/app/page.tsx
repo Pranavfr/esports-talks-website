@@ -642,16 +642,16 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.65fr_1fr]">
             {/* Left: Architectural Tournament Standings Board */}
             {leadTournament && (
-              <div className="et-card flex flex-col justify-between overflow-hidden bg-white">
+              <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl">
                 {/* Tournament Header */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFEAF9] bg-[#FAF8FE] px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-white/[0.04] px-5 py-4 sm:px-6">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusPill status={leadTournament.status} />
-                      <span className="rounded-md bg-[#EDE6FA] px-2 py-0.5 font-mono text-[10px] font-bold text-[#5B2FA3] uppercase">
+                      <span className="rounded-md border border-[#8E5CF6]/35 bg-[#8E5CF6]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                         {leadTournament.gameSlug} · {leadTournament.tier}
                       </span>
-                      <span className="font-mono text-[11px] text-[#5B5373]">
+                      <span className="font-mono text-[11px] text-white/60">
                         {formatDateShort(leadTournament.startsAt) ?? 'Live'}
                       </span>
                     </div>
@@ -661,12 +661,12 @@ export default async function HomePage() {
                           ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
                           : `/${leadTournament.gameSlug}/tournaments`
                       }
-                      className="mt-1.5 block truncate font-heading text-lg font-extrabold text-[#190D33] transition-colors hover:text-[#5B2FA3] sm:text-xl"
+                      className="mt-1.5 block truncate font-heading text-lg font-extrabold text-white transition-colors hover:text-[#C4A8FF] sm:text-xl"
                     >
                       {leadTournament.name}
                     </Link>
                     {leadTournament.formatSummary && (
-                      <p className="mt-0.5 truncate text-xs text-[#5B5373]">
+                      <p className="mt-0.5 truncate text-xs text-white/60">
                         {leadTournament.formatSummary}
                       </p>
                     )}
@@ -678,7 +678,7 @@ export default async function HomePage() {
                         ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
                         : `/${leadTournament.gameSlug}/tournaments`
                     }
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#190D33] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#8E5CF6] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#9D70F8]"
                   >
                     Full Standings
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -689,8 +689,8 @@ export default async function HomePage() {
                 {leadTournament.standings && leadTournament.standings.length > 0 ? (
                   <>
                     {/* Mobile Compact View (no horizontal scroll!) */}
-                    <div className="divide-y divide-[#EFEAF9] sm:hidden">
-                      <div className="grid grid-cols-[28px_minmax(0,1fr)_40px_48px_52px] items-center gap-2 bg-[#190D33] px-3.5 py-2 font-mono text-[9px] font-bold tracking-wider text-white/80 uppercase">
+                    <div className="divide-y divide-white/10 sm:hidden">
+                      <div className="grid grid-cols-[28px_minmax(0,1fr)_40px_48px_52px] items-center gap-2 bg-white/[0.06] px-3.5 py-2 font-mono text-[9px] font-bold tracking-wider text-white/70 uppercase">
                         <span>#</span>
                         <span>Squad</span>
                         <span className="text-center">W</span>
@@ -705,7 +705,7 @@ export default async function HomePage() {
                               ? 'bg-slate-200 text-[#190D33]'
                               : row.rank === 3
                                 ? 'bg-amber-200 text-amber-950'
-                                : 'bg-[#F5F2FB] text-[#5B5373]'
+                                : 'bg-white/10 text-white/75'
                         return (
                           <div
                             key={`m-${row.rank}-${row.teamName}`}
@@ -722,17 +722,17 @@ export default async function HomePage() {
                                 logoUrl={row.teamLogoUrl || resolveLogo(row.teamName, row.teamId)}
                                 size="sm"
                               />
-                              <span className="truncate font-heading text-xs font-extrabold text-[#190D33]">
+                              <span className="truncate font-heading text-xs font-extrabold text-white">
                                 {row.teamName}
                               </span>
                             </div>
-                            <span className="text-center font-mono text-[11px] font-bold text-amber-700 tabular-nums">
+                            <span className="text-center font-mono text-[11px] font-bold text-amber-300 tabular-nums">
                               {row.wwcd}
                             </span>
-                            <span className="text-right font-mono text-[11px] font-semibold text-[#5B5373] tabular-nums">
+                            <span className="text-right font-mono text-[11px] font-semibold text-white/70 tabular-nums">
                               {row.elimPoints}
                             </span>
-                            <span className="text-right font-mono text-sm font-extrabold text-[#5B2FA3] tabular-nums">
+                            <span className="text-right font-mono text-sm font-extrabold text-[#C4A8FF] tabular-nums">
                               {row.totalPoints}
                             </span>
                           </div>
@@ -744,7 +744,7 @@ export default async function HomePage() {
                     <div className="hidden overflow-x-auto sm:block">
                       <table className="w-full min-w-[560px] border-collapse text-left">
                         <thead>
-                          <tr className="border-b border-[#EFEAF9] bg-[#190D33] font-mono text-[10px] font-bold tracking-wider text-white/80 uppercase">
+                          <tr className="border-b border-white/10 bg-white/[0.06] font-mono text-[10px] font-bold tracking-wider text-white/70 uppercase">
                             <th className="py-3 pl-5 pr-2 w-12">#</th>
                             <th className="py-3 px-2">Squad</th>
                             <th className="py-3 px-2 text-center">M</th>
@@ -752,10 +752,10 @@ export default async function HomePage() {
                             <th className="py-3 px-2 text-right">Place</th>
                             <th className="py-3 px-2 text-right">Elims</th>
                             <th className="py-3 px-2 text-right">Last</th>
-                            <th className="py-3 pl-3 pr-5 text-right bg-[#2B1459] text-white">Total</th>
+                            <th className="py-3 pl-3 pr-5 text-right bg-[#8E5CF6]/20 text-white">Total</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFEAF9] text-xs">
+                        <tbody className="divide-y divide-white/10 text-xs">
                           {leadTournament.standings.slice(0, 8).map((row) => {
                             const maxPts = Math.max(leadTournament.standings[0]?.totalPoints ?? 1, 1)
                             const pct = Math.max(15, Math.round((row.totalPoints / maxPts) * 100))
@@ -766,12 +766,12 @@ export default async function HomePage() {
                                   ? 'bg-slate-200 text-[#190D33]'
                                   : row.rank === 3
                                     ? 'bg-amber-200 text-amber-950'
-                                    : 'bg-[#F5F2FB] text-[#5B5373]'
+                                    : 'bg-white/10 text-white/75'
 
                             return (
                               <tr
                                 key={`${row.rank}-${row.teamName}`}
-                                className="group transition-colors hover:bg-[#FAF8FE]"
+                                className="group transition-colors hover:bg-white/[0.05]"
                               >
                                 <td className="py-2.5 pl-5 pr-2">
                                   <span
@@ -788,52 +788,52 @@ export default async function HomePage() {
                                       size="sm"
                                     />
                                     <div className="min-w-0">
-                                      <p className="truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3] sm:text-sm">
+                                      <p className="truncate font-heading text-xs font-extrabold text-white group-hover:text-[#C4A8FF] sm:text-sm">
                                         {row.teamName}
                                       </p>
                                     </div>
                                   </div>
                                 </td>
-                                <td className="py-2.5 px-2 text-center font-mono text-[#5B5373] tabular-nums">
+                                <td className="py-2.5 px-2 text-center font-mono text-white/65 tabular-nums">
                                   {row.matchesPlayed}
                                 </td>
                                 <td className="py-2.5 px-2 text-center font-mono tabular-nums">
                                   {row.wwcd > 0 ? (
-                                    <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 font-bold text-amber-800">
+                                    <span className="inline-flex items-center rounded-md border border-amber-400/30 bg-amber-400/15 px-1.5 py-0.5 font-bold text-amber-300">
                                       {row.wwcd}
                                     </span>
                                   ) : (
-                                    <span className="text-[#8B82A3]">0</span>
+                                    <span className="text-white/35">0</span>
                                   )}
                                 </td>
-                                <td className="py-2.5 px-2 text-right font-mono text-[#5B5373] tabular-nums">
+                                <td className="py-2.5 px-2 text-right font-mono text-white/65 tabular-nums">
                                   {row.placementPoints}
                                 </td>
-                                <td className="py-2.5 px-2 text-right font-mono font-semibold text-[#190D33] tabular-nums">
+                                <td className="py-2.5 px-2 text-right font-mono font-semibold text-white/90 tabular-nums">
                                   {row.elimPoints}
                                 </td>
                                 <td className="py-2.5 px-2 text-right font-mono tabular-nums">
                                   {row.lastMatchPoints !== null ? (
                                     <span
                                       className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-bold ${row.lastMatchPoints >= 15
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-[#F5F2FB] text-[#5B5373]'
+                                        ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
+                                        : 'bg-white/10 text-white/70'
                                         }`}
                                     >
                                       +{row.lastMatchPoints}
                                     </span>
                                   ) : (
-                                    <span className="text-[#8B82A3]">—</span>
+                                    <span className="text-white/35">—</span>
                                   )}
                                 </td>
-                                <td className="bg-[#FAF8FE] py-2.5 pl-3 pr-5 text-right">
+                                <td className="bg-white/[0.04] py-2.5 pl-3 pr-5 text-right">
                                   <div className="flex flex-col items-end">
-                                    <span className="font-mono text-sm font-extrabold text-[#5B2FA3] tabular-nums">
+                                    <span className="font-mono text-sm font-extrabold text-[#C4A8FF] tabular-nums">
                                       {row.totalPoints}
                                     </span>
-                                    <div className="mt-1 h-1 w-14 overflow-hidden rounded-full bg-[#E2DAF2]">
+                                    <div className="mt-1 h-1 w-14 overflow-hidden rounded-full bg-white/15">
                                       <div
-                                        className="h-full rounded-full bg-[#5B2FA3]"
+                                        className="h-full rounded-full bg-[#8E5CF6]"
                                         style={{ width: `${pct}%` }}
                                       />
                                     </div>
@@ -847,7 +847,7 @@ export default async function HomePage() {
                     </div>
                   </>
                 ) : (
-                  <div className="p-8 text-center text-sm text-[#5B5373]">
+                  <div className="p-8 text-center text-sm text-white/60">
                     Standings will populate once Match 1 concludes.
                   </div>
                 )}
@@ -857,13 +857,13 @@ export default async function HomePage() {
             {/* Right Column: Top Fraggers Watch + Other Tournaments Queue */}
             <div className="flex flex-col gap-4">
               {/* Tournament Top Fraggers (Strictly for the live/lead tournament shown on the left!) */}
-              <div className="et-card overflow-hidden bg-white p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2 border-b border-[#EFEAF9] pb-3">
+              <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 p-4 text-white shadow-xl backdrop-blur-xl sm:p-5">
+                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
                   <div className="min-w-0">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-[#5B2FA3] uppercase">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-[#C4A8FF] uppercase">
                       MVP Watch{leadTournament ? ` · ${leadTournament.shortName || leadTournament.name}` : ''}
                     </span>
-                    <h3 className="truncate font-heading text-base font-extrabold text-[#190D33]">
+                    <h3 className="truncate font-heading text-base font-extrabold text-white">
                       Tournament Top Fraggers
                     </h3>
                   </div>
@@ -873,14 +873,14 @@ export default async function HomePage() {
                         ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
                         : '/tournaments'
                     }
-                    className="shrink-0 text-xs font-bold text-[#5B2FA3] hover:underline"
+                    className="shrink-0 text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
                   >
                     Full stats →
                   </Link>
                 </div>
 
                 {liveTournamentFraggers.length > 0 ? (
-                  <div className="mt-3 divide-y divide-[#EFEAF9]">
+                  <div className="mt-3 divide-y divide-white/10">
                     {liveTournamentFraggers.map((fr) => (
                       <Link
                         key={fr.playerId}
@@ -895,7 +895,7 @@ export default async function HomePage() {
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-extrabold ${fr.rank === 1
                               ? 'bg-amber-400 text-[#190D33]'
-                              : 'bg-[#F5F2FB] text-[#5B5373]'
+                              : 'bg-white/10 text-white/75'
                               }`}
                           >
                             {fr.rank}
@@ -906,15 +906,15 @@ export default async function HomePage() {
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
+                            <p className="truncate font-heading text-xs font-extrabold text-white group-hover:text-[#C4A8FF]">
                               {fr.ign}
                             </p>
-                            <p className="truncate font-mono text-[10px] text-[#5B5373]">
+                            <p className="truncate font-mono text-[10px] text-white/60">
                               {fr.teamName ?? 'Free Agent'}
                             </p>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-md bg-[#F3EEFC] px-2 py-1 font-mono text-xs font-extrabold text-[#5B2FA3] tabular-nums">
+                        <span className="shrink-0 rounded-md border border-[#8E5CF6]/35 bg-[#8E5CF6]/20 px-2 py-1 font-mono text-xs font-extrabold text-[#C4A8FF] tabular-nums">
                           {fr.elims} elims
                         </span>
                       </Link>
@@ -922,10 +922,10 @@ export default async function HomePage() {
                   </div>
                 ) : (
                   <div className="py-8 text-center">
-                    <p className="font-heading text-sm font-bold text-[#190D33]">
+                    <p className="font-heading text-sm font-bold text-white">
                       MVP standings not started yet
                     </p>
-                    <p className="mt-1 text-xs text-[#5B5373]">
+                    <p className="mt-1 text-xs text-white/60">
                       Player eliminations for {leadTournament?.shortName || leadTournament?.name || 'this tournament'} will appear here once Match 1 concludes.
                     </p>
                   </div>
@@ -943,9 +943,9 @@ export default async function HomePage() {
                         ? tournamentProfileHref(t.gameSlug, t.slug)
                         : `/${t.gameSlug}/tournaments`
                     }
-                    className="et-surface-interactive group flex items-center gap-3.5 p-3.5"
+                    className="group flex items-center gap-3.5 rounded-2xl border border-white/15 bg-[#0B0814]/80 p-3.5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60 hover:bg-[#140E24]/90"
                   >
-                    <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F5F2FB]">
+                    <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
                       <Media
                         src={t.bannerUrl || t.logoUrl}
                         alt={t.name}
@@ -958,21 +958,21 @@ export default async function HomePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <StatusPill status={t.status} />
-                        <span className="font-mono text-[10px] font-bold text-[#5B2FA3] uppercase">
+                        <span className="font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                           {t.gameSlug} · {t.tier}
                         </span>
                       </div>
-                      <h3 className="mt-1 truncate font-heading text-xs font-extrabold text-[#190D33] group-hover:text-[#5B2FA3]">
+                      <h3 className="mt-1 truncate font-heading text-xs font-extrabold text-white group-hover:text-[#C4A8FF]">
                         {t.name}
                       </h3>
-                      <p className="mt-0.5 truncate font-mono text-[10px] text-[#5B5373]">
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-white/60">
                         {leader
                           ? `Leading: ${leader}`
                           : `Starts ${formatDateShort(t.startsAt) ?? 'Soon'}`}
                       </p>
                     </div>
                     <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-[#8B82A3] transition group-hover:text-[#5B2FA3]"
+                      className="h-4 w-4 shrink-0 text-white/50 transition group-hover:text-[#C4A8FF]"
                       aria-hidden="true"
                     />
                   </Link>

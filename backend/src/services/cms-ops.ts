@@ -1945,6 +1945,17 @@ export async function addPlayerTournamentStat(
     throw new Error('Tournament is verified & locked by Super Admin.')
   }
 
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'player_tournament_stats',
+      entityId: input.tournamentId,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
+
   const [existingStat] = await db
     .select({ id: playerTournamentStats.id })
     .from(playerTournamentStats)
@@ -2446,6 +2457,17 @@ export async function bulkAddTournamentTeams(
   }
   assertPermission(actor, 'manage_tournaments', t.gameId)
 
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_participants',
+      entityId: t.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: t.sourceUrl ?? null,
+    })
+  }
+
   const resolvedTeamIds = new Set<string>(input.teamIds)
 
   for (const orgId of input.orgIds) {
@@ -2539,6 +2561,17 @@ export async function massSaveTournamentDesk(
     throw new Error('Tournament is verified & locked by Super Admin.')
   }
   assertPermission(actor, 'manage_player_stats', t.gameId)
+
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_desk',
+      entityId: t.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
 
   const teamPlacementById = new Map<string, number | null>()
 
@@ -2694,6 +2727,17 @@ export async function updateTournamentParticipantStage(
   }
   assertPermission(actor, 'manage_tournaments', t.gameId)
 
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_participant_stage',
+      entityId: tournamentId,
+      action: 'update',
+      payload: { tournamentId, teamId, stageId },
+      sourceUrl: t.sourceUrl ?? null,
+    })
+  }
+
   await db
     .update(tournamentParticipants)
     .set({ stageId: stageId || null })
@@ -2722,6 +2766,17 @@ export async function removeTournamentParticipant(
     throw new Error('Tournament is verified & locked by Super Admin.')
   }
   assertPermission(actor, 'manage_tournaments', t.gameId)
+
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_participant',
+      entityId: `${tournamentId}:${teamId}`,
+      action: 'update',
+      payload: { tournamentId, teamId, operation: 'remove' },
+      sourceUrl: t.sourceUrl ?? null,
+    })
+  }
 
   await db
     .delete(tournamentParticipants)
@@ -3574,6 +3629,17 @@ export async function upsertTournamentStage(
   }
   assertPermission(actor, 'manage_tournaments', t.gameId)
 
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_stage',
+      entityId: input.id ?? t.id,
+      action: input.id ? 'update' : 'create',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: t.sourceUrl ?? null,
+    })
+  }
+
   const values = {
     tournamentId: t.id,
     name: input.name,
@@ -3681,7 +3747,7 @@ export async function recordOrUpdateBrMatch(
           tournamentId: t.id,
           stageId: input.stageId ?? null,
           groupName: input.groupName ?? null,
-          matchNumber: existingMatches.length + 1,
+          matchNumber: Math.max(0, ...existingMatches.map((m) => m.matchNumber ?? 0)) + 1,
           title: input.title,
           mapName: input.mapName ?? null,
           status: input.status,
@@ -3815,7 +3881,7 @@ export async function recordOrUpdateSeriesMatch(
           tournamentId: t.id,
           stageId: input.stageId ?? null,
           groupName: input.groupName ?? input.seriesDetails.group ?? null,
-          matchNumber: existingMatches.length + 1,
+          matchNumber: Math.max(0, ...existingMatches.map((m) => m.matchNumber ?? 0)) + 1,
           title: input.title,
           mapName: input.seriesDetails.maps[0]?.map ?? null,
           status: input.status,
@@ -4283,6 +4349,17 @@ export async function saveTournamentOverallStandings(
   }
   assertPermission(actor, 'manage_player_stats', t.gameId)
 
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_overall_standings',
+      entityId: t.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: t.sourceUrl ?? null,
+    })
+  }
+
   const targetStageId = input.stageId ?? null
   const elimWeight = t.scoringRules?.elimPoints ?? 1
 
@@ -4410,6 +4487,17 @@ export async function concludeTournament(actor: AdminActor, rawInput: unknown) {
     throw new Error('Tournament is verified & locked by Super Admin.')
   }
   assertPermission(actor, 'manage_player_stats', t.gameId)
+
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'tournament_conclude',
+      entityId: t.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? t.sourceUrl ?? null,
+    })
+  }
 
   const [gameRow, matchRows, overrideRows, participantRows, teamRows] =
     await Promise.all([
@@ -4617,7 +4705,13 @@ export async function concludeTournament(actor: AdminActor, rawInput: unknown) {
     },
   })
 
-  return { ok: true, status: 'completed' as const, rankedTeams: rankedTeams.length }
+  return {
+    ok: true,
+    status: 'completed' as const,
+    rankedTeams: rankedTeams.length,
+    rankedCount: rankedTeams.length,
+    championTeamId: rankedTeams[0]?.teamId ?? null,
+  }
 }
 
 export async function listArticlesAll(gameSlug?: string) {

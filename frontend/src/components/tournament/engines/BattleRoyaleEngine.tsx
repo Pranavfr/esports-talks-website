@@ -154,7 +154,7 @@ export function BattleRoyaleEngine({
                       {row.wwcd}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-white/80">
-                      {row.elimPoints}
+                      {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-extrabold tabular-nums text-[#C4A8FF]">
                       {row.totalPoints}

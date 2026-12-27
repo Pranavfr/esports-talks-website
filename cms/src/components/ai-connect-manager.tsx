@@ -2,16 +2,18 @@
 
 import { useState } from 'react'
 import {
+  Activity,
+  AlertTriangle,
+  Bot,
   Check,
   Copy,
   KeyRound,
+  Loader2,
   Plus,
   ShieldCheck,
   ShieldOff,
   Terminal,
   Trash2,
-  Bot,
-  AlertTriangle,
 } from 'lucide-react'
 
 export interface AiKeyItem {
@@ -93,7 +95,13 @@ export function AiConnectManager({
   const [error, setError] = useState<string | null>(null)
   const [newRawKey, setNewRawKey] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState(false)
-  const [guideTab, setGuideTab] = useState<'mcp' | 'chatgpt'>('mcp')
+  const [guideTab, setGuideTab] = useState<'mcp' | 'chatgpt' | 'cli'>('mcp')
+  const [testBusy, setTestBusy] = useState(false)
+  const [testResult, setTestResult] = useState<{
+    ok: boolean
+    latencyMs: number
+    message: string
+  } | null>(null)
 
   const cleanBackend = backendBaseUrl.replace(/\/$/, '')
   const mcpUrl = `${cleanBackend}/api/ai/mcp`
@@ -115,12 +123,69 @@ export function AiConnectManager({
     2
   )
 
+  const mcpSystemPrompt = `You are connected to the EsportsTalks CMS via MCP tools.
+Follow these rules strictly:
+1. Call list_games first when adding players, teams, or tournaments to get valid gameSlug values.
+2. Always call search_entities BEFORE creating any org, team, player, creator, or tournament to avoid duplicates.
+3. Always call get_entity_detail BEFORE updating an existing record so you preserve existing fields instead of wiping them.
+4. For images, call upload_image_from_url (or upload_image_base64) to store them safely on R2 CDN, then attach the returned URL to logoUrl, bannerUrl, or photoUrl.
+5. Respect verifiedLocked tournaments and never invent missing facts — ask if required data is unknown.`
+
   const gptInstructions = `You are a data assistant connected to the EsportsTalks CMS via scoped Actions.
 Rules:
-1. Always call listGames first when adding players or teams to get valid gameSlug values.
-2. Always call searchEntities BEFORE creating any org, team, player, or creator to prevent duplicates.
-3. If an image URL is given, call uploadImage first so EsportsTalks stores it safely on Cloudflare R2, then attach the returned url to logoUrl/bannerUrl/photoUrl.
-4. Keep edits factual and ask the user for missing required fields instead of guessing.`
+1. Always call listGames first when adding players, teams, or tournaments to get valid gameSlug values.
+2. Always call searchEntities BEFORE creating any org, team, player, creator, or tournament to prevent duplicates.
+3. Always call getEntityDetail before updating an existing record so existing fields are not wiped.
+4. If an image URL is given, call uploadImage first so EsportsTalks stores it safely on Cloudflare R2, then attach the returned url to logoUrl/bannerUrl/photoUrl.
+5. Keep edits factual and ask the user for missing required fields instead of guessing.`
+
+  const curlSmokeTest = `# 1. List active games (verifies your Bearer key works)
+curl -sS "${cleanBackend}/api/ai/tools/games" \\
+  -H "Authorization: Bearer ${placeholderToken}"
+
+# 2. Search existing records before creating duplicates
+curl -sS "${cleanBackend}/api/ai/tools/search?q=GodLike&type=org" \\
+  -H "Authorization: Bearer ${placeholderToken}"
+
+# 3. Fetch full record before updating (avoids wiping fields)
+curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
+  -H "Authorization: Bearer ${placeholderToken}"`
+
+  const runLiveTest = async () => {
+    setTestBusy(true)
+    setTestResult(null)
+    const start = performance.now()
+    try {
+      const res = await fetch('/api/ai/keys', { cache: 'no-store' })
+      const latencyMs = Math.round(performance.now() - start)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setTestResult({
+          ok: false,
+          latencyMs,
+          message: data.error || `HTTP ${res.status} from /api/ai/keys`,
+        })
+        return
+      }
+      const list: AiKeyItem[] = Array.isArray(data.keys) ? data.keys : []
+      const activeCount = list.filter((k) => k.isActive).length
+      setKeys(list)
+      setTestResult({
+        ok: true,
+        latencyMs,
+        message: `CMS AI Bridge reachable (${activeCount} active key${activeCount === 1 ? '' : 's'} registered).`,
+      })
+    } catch (err) {
+      const latencyMs = Math.round(performance.now() - start)
+      setTestResult({
+        ok: false,
+        latencyMs,
+        message: err instanceof Error ? err.message : 'Network error testing AI Bridge',
+      })
+    } finally {
+      setTestBusy(false)
+    }
+  }
 
   const createKey = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -285,6 +350,49 @@ Rules:
         )}
       </div>
 
+      {/* Live Connection Tester */}
+      <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-white">
+              <Activity className="h-4 w-4 text-emerald-400" />
+              Live Connection Tester
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Verify your CMS session and AI key store status right now. For testing a specific{' '}
+              <code className="text-purple-300">et_ai_...</code> Bearer key, see the{' '}
+              <strong>CLI / curl</strong> tab below.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={testBusy}
+            onClick={runLiveTest}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+          >
+            {testBusy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Activity className="h-3.5 w-3.5" />
+            )}
+            {testBusy ? 'Checking...' : 'Run Status Check'}
+          </button>
+        </div>
+
+        {testResult && (
+          <div
+            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+              testResult.ok
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+            }`}
+          >
+            <span className="font-semibold">{testResult.message}</span>
+            <span className="font-mono text-[11px] opacity-80">{testResult.latencyMs} ms</span>
+          </div>
+        )}
+      </div>
+
       {/* Connection Setup Guides */}
       <div className="rounded-2xl border border-white/10 bg-[#100A1F] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -292,7 +400,7 @@ Rules:
             <Terminal className="h-4 w-4 text-purple-300" />
             Connect Your AI Client
           </h2>
-          <div className="inline-flex rounded-lg border border-white/10 bg-black/40 p-1">
+          <div className="inline-flex flex-wrap rounded-lg border border-white/10 bg-black/40 p-1">
             <button
               type="button"
               onClick={() => setGuideTab('mcp')}
@@ -313,6 +421,15 @@ Rules:
             >
               ChatGPT Custom GPT (Actions)
             </button>
+            <button
+              type="button"
+              onClick={() => setGuideTab('cli')}
+              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+                guideTab === 'cli' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              CLI / curl
+            </button>
           </div>
         </div>
 
@@ -325,12 +442,13 @@ Rules:
                 above:
               </p>
               <CopyBlock label="Remote MCP JSON Config" content={mcpSnippet} />
+              <CopyBlock label="Recommended MCP System Prompt" content={mcpSystemPrompt} />
               <p className="text-[11px] text-slate-400">
                 Endpoint: <code className="text-slate-200">{mcpUrl}</code> · Rate limit: 30
                 req/min per key.
               </p>
             </>
-          ) : (
+          ) : guideTab === 'chatgpt' ? (
             <>
               <p className="text-xs text-slate-300">
                 In ChatGPT → <strong>Explore GPTs → Create → Actions</strong>:
@@ -347,6 +465,26 @@ Rules:
               </ol>
               <CopyBlock label="OpenAPI 3.1 Schema URL" content={openApiUrl} />
               <CopyBlock label="Recommended GPT Instructions" content={gptInstructions} />
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-slate-300">
+                Smoke-test your personal <code className="text-purple-300">et_ai_...</code> key
+                from any terminal or CI script:
+              </p>
+              <CopyBlock label="curl Smoke Test Commands" content={curlSmokeTest} />
+              <p className="text-[11px] text-slate-400">
+                Available REST tool endpoints:{' '}
+                <code className="text-slate-200">/api/ai/tools/games</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/search</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/entity</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/orgs</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/players</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/creators</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/teams</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/tournaments</code>,{' '}
+                <code className="text-slate-200">/api/ai/tools/upload-image</code>.
+              </p>
             </>
           )}
         </div>

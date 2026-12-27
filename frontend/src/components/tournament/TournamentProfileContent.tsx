@@ -366,6 +366,7 @@ export default async function TournamentProfileContent({
               <LeaguePointsEngine
                 gameSlug={gameSlug}
                 matches={filteredMatches}
+                standings={displayedStandings}
               />
             )}
 

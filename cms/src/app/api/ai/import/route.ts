@@ -18,9 +18,9 @@ export async function POST(req: NextRequest) {
       items?: Record<string, unknown>[]
     }
     const entityType = body.entityType
-    if (!entityType || !['org', 'player', 'creator', 'team'].includes(entityType)) {
+    if (!entityType || !['org', 'player', 'creator', 'team', 'tournament'].includes(entityType)) {
       return NextResponse.json(
-        { error: 'Invalid entityType. Use org, player, creator, or team.' },
+        { error: 'Invalid entityType. Use org, player, creator, team, or tournament.' },
         { status: 400 }
       )
     }

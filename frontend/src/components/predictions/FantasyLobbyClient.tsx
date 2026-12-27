@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -95,6 +95,15 @@ export function FantasyLobbyClient({
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [search, setSearch] = useState('')
   const [syncing, setSyncing] = useState(false)
+  const [nowMs, setNowMs] = useState<number | null>(null)
+
+  useEffect(() => {
+    setNowMs(Date.now())
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now())
+    }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   // Persistent Pick Slip state
   const [queued, setQueued] = useState<QueuedPick | null>(null)
@@ -668,6 +677,7 @@ export function FantasyLobbyClient({
         <MarketCard
           contest={featuredContest}
           featured
+          nowMs={nowMs}
           userVote={arena.userVotes[featuredContest.id]}
           queuedOptionId={
             queued?.contest.id === featuredContest.id ? queued.option.id : null
@@ -685,6 +695,7 @@ export function FantasyLobbyClient({
                 <MarketCard
                   key={c.id}
                   contest={c}
+                  nowMs={nowMs}
                   userVote={arena.userVotes[c.id]}
                   queuedOptionId={queued?.contest.id === c.id ? queued.option.id : null}
                   onPick={handleSelectOption}
@@ -706,6 +717,7 @@ export function FantasyLobbyClient({
                 <MarketCard
                   key={c.id}
                   contest={c}
+                  nowMs={nowMs}
                   userVote={arena.userVotes[c.id]}
                   queuedOptionId={queued?.contest.id === c.id ? queued.option.id : null}
                   onPick={handleSelectOption}
@@ -847,19 +859,21 @@ export function FantasyLobbyClient({
 function MarketCard({
   contest,
   featured = false,
+  nowMs,
   userVote,
   queuedOptionId,
   onPick,
 }: {
   contest: PickemContestItem
   featured?: boolean
+  nowMs: number | null
   userVote?: { optionId: string; stakeCoins: number; status: string; payoutCoins: number }
   queuedOptionId: string | null
   onPick: (contest: PickemContestItem, option: PickemOptionItem) => void
 }) {
   const isJackpot = contest.mode === 'jackpot'
   const isLocked = contest.status !== 'open'
-  const lockLabel = formatLockLabel(contest.locksAt, contest.status)
+  const lockLabel = formatLockLabel(contest.locksAt, contest.status, nowMs ?? undefined)
 
   return (
     <article

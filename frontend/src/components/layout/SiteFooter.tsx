@@ -83,25 +83,46 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
           </div>
 
           {columns.length > 0 ? (
-            columns.slice(0, 3).map((col, idx) => (
-              <div key={`${col.title}-${idx}`}>
-                <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
-                  {col.title}
-                </p>
-                <ul className="mt-3 space-y-2 text-sm">
-                  {col.links.map((link, lIdx) => (
-                    <li key={`${link.href}-${lIdx}`}>
-                      <Link
-                        href={link.href}
-                        className="text-white/75 transition hover:text-white"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
+            <>
+              {columns.map((col, idx) => (
+                <div key={`${col.title}-${idx}`}>
+                  <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
+                    {col.title}
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {col.links.map((link, lIdx) => (
+                      <li key={`${link.href}-${lIdx}`}>
+                        <Link
+                          href={link.href}
+                          className="text-white/75 transition hover:text-white"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {footerNav.length > 0 && (
+                <div>
+                  <p className="font-mono text-xs font-bold tracking-wider text-[#C4A8FF] uppercase">
+                    More Links
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {footerNav.map((item) => (
+                      <li key={item.id}>
+                        <Link
+                          href={item.href}
+                          className="text-white/75 transition hover:text-white"
+                        >
+                          {item.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
           ) : (
             <>
               <div>
@@ -116,7 +137,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   </li>
                   <li>
                     <Link
-                      href={`/${defaultGameSlug}/tournaments`}
+                      href="/tournaments"
                       className="text-white/75 transition hover:text-white"
                     >
                       Tournaments &amp; Brackets
@@ -124,7 +145,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   </li>
                   <li>
                     <Link
-                      href={`/${defaultGameSlug}/rankings`}
+                      href="/rankings"
                       className="text-white/75 transition hover:text-white"
                     >
                       Power Index (Teams)
@@ -147,7 +168,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/pickem" className="text-white/75 transition hover:text-white">
+                    <Link href="/predictions" className="text-white/75 transition hover:text-white">
                       Predictions (Pick&apos;Em)
                     </Link>
                   </li>

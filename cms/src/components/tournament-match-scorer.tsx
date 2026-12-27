@@ -285,7 +285,7 @@ export function TournamentMatchScorer({
   const [playerStatsMap, setPlayerStatsMap] = useState<
     Record<
       string,
-      { playerId: string; teamId: string; elims: number; assists: number; damage: number; isMvp: boolean }
+      { playerId: string; teamId: string | null; elims: number; assists: number; damage: number; isMvp: boolean }
     >
   >({})
 
@@ -447,7 +447,7 @@ export function TournamentMatchScorer({
     for (const ps of m.playerStats ?? []) {
       pMap[ps.playerId] = {
         playerId: ps.playerId,
-        teamId: ps.teamId ?? '',
+        teamId: ps.teamId ?? null,
         elims: ps.elims,
         assists: ps.assists,
         damage: ps.damage,
