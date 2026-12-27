@@ -50,7 +50,7 @@ import {
 
 const AI_KEY_PREFIX = 'et_ai_'
 const AI_RATE_WINDOW_MS = 60_000
-const AI_RATE_MAX_PER_MIN = 30
+const AI_RATE_MAX_PER_MIN = 90
 const aiKeyRateMap = new Map<string, { count: number; resetAt: number }>()
 
 function sha256Hex(raw: string): string {
@@ -539,7 +539,53 @@ export async function getEntityDetailForAi(
       .from(orgs)
       .where(and(isNull(orgs.archivedAt), isUuid ? eq(orgs.id, key) : eq(orgs.slug, slugLower)))
       .limit(1)
-    return (row as unknown as Record<string, unknown>) ?? null
+    if (!row) return null
+    const [teamRows, playerRows, creatorRows] = await Promise.all([
+      db
+        .select({
+          id: teams.id,
+          name: teams.name,
+          tag: teams.tag,
+          slug: teams.slug,
+          gameId: teams.gameId,
+          region: teams.region,
+          status: teams.status,
+        })
+        .from(teams)
+        .where(and(isNull(teams.archivedAt), eq(teams.orgId, row.id))),
+      db
+        .select({
+          id: players.id,
+          ign: players.ign,
+          realName: players.realName,
+          slug: players.slug,
+          gameId: players.gameId,
+          currentTeamId: players.currentTeamId,
+          currentOrgId: players.currentOrgId,
+          role: players.role,
+          status: players.status,
+          nationality: players.nationality,
+        })
+        .from(players)
+        .where(and(isNull(players.archivedAt), eq(players.currentOrgId, row.id))),
+      db
+        .select({
+          id: orgCreators.id,
+          name: orgCreators.name,
+          realName: orgCreators.realName,
+          slug: orgCreators.slug,
+          category: orgCreators.category,
+          status: orgCreators.status,
+        })
+        .from(orgCreators)
+        .where(and(isNull(orgCreators.archivedAt), eq(orgCreators.orgId, row.id))),
+    ])
+    return {
+      ...(row as unknown as Record<string, unknown>),
+      teams: teamRows,
+      players: playerRows,
+      creators: creatorRows,
+    }
   }
   if (entityType === 'player') {
     const [row] = await db
@@ -570,7 +616,36 @@ export async function getEntityDetailForAi(
       .from(teams)
       .where(and(isNull(teams.archivedAt), isUuid ? eq(teams.id, key) : eq(teams.slug, slugLower)))
       .limit(1)
-    return (row as unknown as Record<string, unknown>) ?? null
+    if (!row) return null
+    const playerRows = await db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        realName: players.realName,
+        slug: players.slug,
+        gameId: players.gameId,
+        currentTeamId: players.currentTeamId,
+        currentOrgId: players.currentOrgId,
+        role: players.role,
+        status: players.status,
+        nationality: players.nationality,
+      })
+      .from(players)
+      .where(
+        and(
+          isNull(players.archivedAt),
+          row.orgId
+            ? or(
+                eq(players.currentTeamId, row.id),
+                and(eq(players.currentOrgId, row.orgId), eq(players.gameId, row.gameId))
+              )
+            : eq(players.currentTeamId, row.id)
+        )
+      )
+    return {
+      ...(row as unknown as Record<string, unknown>),
+      players: playerRows,
+    }
   }
   if (entityType === 'tournament') {
     const [row] = await db
