@@ -309,8 +309,9 @@ export function CmsShell({
     }
     void loadNotifications()
     const timer = window.setInterval(() => {
+      if (document.hidden) return
       void loadNotifications()
-    }, 45_000)
+    }, 180_000)
     const onRefreshEvent = () => {
       void loadNotifications()
     }

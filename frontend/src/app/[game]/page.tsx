@@ -17,7 +17,7 @@ import { formatDateShort, formatPrizePool } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 60
+export const revalidate = 300
 
 export async function generateMetadata({
   params,

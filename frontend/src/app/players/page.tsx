@@ -11,7 +11,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
 import { playerProfileHref, isNonElimGame } from '@/lib/player-profile'
 
-export const revalidate = 60
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'Players',

@@ -125,6 +125,22 @@ const MCP_REVALIDATE_PATHS: Record<string, string[]> = {
   upsert_tier: ['/tournaments'],
 }
 
+const MCP_REVAL_COOLDOWN_MS = 30_000
+const lastRevalAtByPath = new Map<string, number>()
+
+function debouncedMcpRevalidate(paths: string[]) {
+  const now = Date.now()
+  const due = paths.filter((p) => {
+    const last = lastRevalAtByPath.get(p) ?? 0
+    if (now - last < MCP_REVAL_COOLDOWN_MS) return false
+    lastRevalAtByPath.set(p, now)
+    return true
+  })
+  if (due.length > 0) {
+    triggerFrontendRevalidate(due).catch(() => {})
+  }
+}
+
 async function handleMcpRequest(c: Context, pathKey?: string) {
   let body: {
     jsonrpc?: string
@@ -215,7 +231,7 @@ async function handleMcpRequest(c: Context, pathKey?: string) {
       })
       const revalPaths = MCP_REVALIDATE_PATHS[toolName]
       if (revalPaths) {
-        triggerFrontendRevalidate(revalPaths).catch(() => {})
+        debouncedMcpRevalidate(revalPaths)
       }
       return c.json({
         jsonrpc: '2.0',

@@ -40,7 +40,7 @@ import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 60
+export const revalidate = 300
 
 function OrgBadge({
   name,

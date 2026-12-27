@@ -26,7 +26,7 @@ import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 60
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'Power Rankings',

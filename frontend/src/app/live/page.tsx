@@ -9,7 +9,7 @@ import { LivePlayerClient } from '@/components/live/LivePlayerClient'
 import { formatDateShort } from '@/lib/format'
 import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 15
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Live',

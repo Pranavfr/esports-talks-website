@@ -49,7 +49,7 @@ export const CACHE_TAGS = {
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS]
 
-const DEFAULT_REVALIDATE = 30
+const DEFAULT_REVALIDATE = 300
 
 export const cachedShellData = unstable_cache(
   () => getPublicShellData(),
