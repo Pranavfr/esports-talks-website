@@ -1340,6 +1340,68 @@ export type MissingDataField =
   | 'statsSourceUrls'
   | 'any'
 
+export async function bulkUpsertCreatorsForAi(
+  actor: AdminActor,
+  items: Array<Record<string, unknown>>
+) {
+  const list = items.slice(0, 25)
+  const results: Array<{ index: number; name: string; ok: boolean; id?: string; error?: string }> = []
+  let succeeded = 0
+  let failed = 0
+
+  for (let i = 0; i < list.length; i += 1) {
+    const raw = list[i] ?? {}
+    const label = String(raw.name ?? raw.id ?? `Creator ${i + 1}`).trim()
+    try {
+      const res = (await upsertCreatorForAi(actor, raw)) as { id?: string; reviewQueueId?: string }
+      succeeded += 1
+      results.push({ index: i, name: label, ok: true, id: res?.id ?? res?.reviewQueueId })
+    } catch (err) {
+      failed += 1
+      results.push({
+        index: i,
+        name: label,
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to upsert creator',
+      })
+    }
+  }
+
+  return { succeeded, failed, total: list.length, results }
+}
+
+export async function listMediaAssetsForAi(params: {
+  query?: string
+  folder?: string
+  limit?: number
+}) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const limit = Math.min(Math.max(1, params.limit ?? 30), 60)
+  const conds = []
+  if (params.query?.trim()) {
+    const pattern = `%${params.query.trim()}%`
+    conds.push(ilike(mediaAssets.filename, pattern))
+  }
+  if (params.folder?.trim()) {
+    conds.push(eq(mediaAssets.folder, params.folder.trim()))
+  }
+  return db
+    .select({
+      id: mediaAssets.id,
+      filename: mediaAssets.filename,
+      url: mediaAssets.url,
+      folder: mediaAssets.folder,
+      mimeType: mediaAssets.mimeType,
+      sizeBytes: mediaAssets.sizeBytes,
+      createdAt: mediaAssets.createdAt,
+    })
+    .from(mediaAssets)
+    .where(conds.length > 0 ? and(...conds) : undefined)
+    .orderBy(desc(mediaAssets.createdAt))
+    .limit(limit)
+}
+
 export async function bulkUpsertPlayersForAi(
   actor: AdminActor,
   rawPlayers: Array<Record<string, unknown>>
@@ -2159,6 +2221,8 @@ export const AI_MCP_TOOLS = [
         description: { type: 'string' },
         logoUrl: { type: 'string' },
         bannerUrl: { type: 'string' },
+        galleryUrls: { type: 'array', items: { type: 'string' } },
+        socials: { type: 'object', description: 'e.g. { instagram, youtube, x, website, discord }' },
         sourceUrl: { type: 'string' },
       },
     },
@@ -2179,10 +2243,14 @@ export const AI_MCP_TOOLS = [
         gameId: { type: 'string' },
         orgName: { type: 'string' },
         orgSlug: { type: 'string' },
+        currentTeamId: { type: 'string', description: 'Specific team/division UUID' },
         nationality: { type: 'string' },
         role: { type: 'string' },
         status: { type: 'string', enum: ['active', 'inactive', 'retired', 'free_agent', 'benched'] },
         photoUrl: { type: 'string' },
+        bannerUrl: { type: 'string' },
+        galleryUrls: { type: 'array', items: { type: 'string' } },
+        socials: { type: 'object', description: 'e.g. { instagram, youtube, x, twitch, kick, liquipedia }' },
         bio: { type: 'string' },
         statsSourceUrls: { type: 'array', items: { type: 'string' } },
         sourceUrl: { type: 'string', description: 'Appended to statsSourceUrls without wiping existing links' },
@@ -2192,22 +2260,57 @@ export const AI_MCP_TOOLS = [
   {
     name: 'upsert_creator',
     description:
-      'Create or update a content creator or streamer, optionally linked to an org or game.',
+      'Create or update a content creator or streamer, optionally linked to an org, game, or pro player profile. On updates (when id is provided), omitted fields are preserved automatically.',
     inputSchema: {
       type: 'object',
-      required: ['name'],
       properties: {
-        id: { type: 'string' },
+        id: { type: 'string', description: 'Existing creator UUID when updating' },
         name: { type: 'string' },
+        slug: { type: 'string', description: 'Preserved automatically on update if omitted' },
         realName: { type: 'string' },
         orgName: { type: 'string' },
         orgSlug: { type: 'string' },
         primaryGameSlug: { type: 'string' },
+        linkedPlayerId: { type: 'string', description: 'UUID of linked pro-player record if creator is also a player/founder' },
         category: { type: 'string' },
         status: { type: 'string', enum: ['active', 'inactive'] },
         photoUrl: { type: 'string' },
+        bannerUrl: { type: 'string' },
+        galleryUrls: { type: 'array', items: { type: 'string' } },
+        socials: { type: 'object', description: 'e.g. { instagram, youtube, x, twitch, kick, discord }' },
+        channels: { type: 'array', items: { type: 'string' } },
+        followersLabel: { type: 'string' },
         bio: { type: 'string' },
         sourceUrl: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'bulk_upsert_creators',
+    description:
+      'Batch create or update up to 25 content creators in one call. Each row merges safely with its existing DB record when id is passed.',
+    inputSchema: {
+      type: 'object',
+      required: ['creators'],
+      properties: {
+        creators: {
+          type: 'array',
+          description: 'Array of creator objects (max 25). Supports id, name, realName, orgName, photoUrl, socials, linkedPlayerId, bio, etc.',
+          items: { type: 'object' },
+        },
+      },
+    },
+  },
+  {
+    name: 'list_media_assets',
+    description:
+      'Search images already uploaded to the EsportsTalks Cloudflare R2 Media Library so you can attach existing CDN URLs to creators, players, orgs, or articles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Filename substring (e.g. "mortal", "dynamo", "godl")' },
+        folder: { type: 'string', description: 'Optional folder filter (e.g. creators, players, orgs)' },
+        limit: { type: 'number', description: 'Max assets to return (1-60)' },
       },
     },
   },
@@ -2650,6 +2753,7 @@ const AI_WRITE_TOOLS = new Set([
   'upsert_org',
   'upsert_player',
   'bulk_upsert_players',
+  'bulk_upsert_creators',
   'upsert_creator',
   'upsert_team',
   'upsert_tournament',
@@ -2676,6 +2780,9 @@ function buildToolSummary(name: string, args: Record<string, unknown>, result: u
   const resObj = result && typeof result === 'object' ? (result as Record<string, unknown>) : null
   if (name === 'bulk_upsert_players') {
     return `Bulk players: ${resObj?.succeeded ?? 0} succeeded, ${resObj?.failed ?? 0} failed`
+  }
+  if (name === 'bulk_upsert_creators') {
+    return `Bulk creators: ${resObj?.succeeded ?? 0} succeeded, ${resObj?.failed ?? 0} failed`
   }
   if (name === 'upsert_player') return `Player: ${String(args.ign ?? args.id ?? 'unknown')}`
   if (name === 'upsert_org') return `Org: ${String(args.name ?? args.id ?? 'unknown')}`
@@ -2770,6 +2877,19 @@ export async function executeAiMcpTool(
           actor,
           Array.isArray(args.players) ? (args.players as Array<Record<string, unknown>>) : []
         )
+        break
+      case 'bulk_upsert_creators':
+        result = await bulkUpsertCreatorsForAi(
+          actor,
+          Array.isArray(args.creators) ? (args.creators as Array<Record<string, unknown>>) : []
+        )
+        break
+      case 'list_media_assets':
+        result = await listMediaAssetsForAi({
+          query: args.query ? String(args.query) : undefined,
+          folder: args.folder ? String(args.folder) : undefined,
+          limit: args.limit !== undefined ? Number(args.limit) : undefined,
+        })
         break
       case 'upsert_creator':
         result = await upsertCreatorForAi(actor, args)

@@ -105,6 +105,7 @@ const MCP_REVALIDATE_PATHS: Record<string, string[]> = {
   upsert_player: ['/', '/players'],
   bulk_upsert_players: ['/', '/players'],
   upsert_creator: ['/', '/creators'],
+  bulk_upsert_creators: ['/', '/creators'],
   upsert_team: ['/', '/orgs', '/players'],
   record_transfer: ['/', '/transfers', '/players'],
   upsert_tournament: ['/', '/tournaments', '/live'],
