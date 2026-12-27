@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import {
+  articles,
   auditLogs,
   cmsAiKeys,
   games,
@@ -17,15 +18,31 @@ import { uploadMediaBuffer } from '../storage/r2'
 import { assertPermission, type AdminActor } from './rbac'
 import {
   bulkAddTournamentTeams,
+  concludeTournament,
+  recordOrUpdateBrMatch,
+  recordOrUpdateSeriesMatch,
+  recalculateTournamentStandingsFromMatches,
   resolveAdminActorByEmail,
+  saveArticleWithRbac,
+  saveRankingSnapshot,
+  saveTournamentOverallStandings,
   switchPlayerOrg,
   upsertCreator,
+  upsertGame,
+  upsertLiveStream,
   upsertOrg,
   upsertPlayer,
   upsertTeam,
   upsertTournament,
   upsertTournamentStage,
+  upsertTournamentTier,
 } from './cms-ops'
+import {
+  listCodexDataForGame,
+  listCodexOverviewForCms,
+  upsertCodexCategory,
+  upsertCodexEntry,
+} from './codex-ops'
 
 const AI_KEY_PREFIX = 'et_ai_'
 const AI_RATE_WINDOW_MS = 60_000
@@ -1723,6 +1740,174 @@ export async function recordTransferForAi(
 }
 
 // ============================================================================
+// 5b. Full-CMS Automation Wrappers (Articles, Matches, Rankings, Streams, Codex, Games, Tiers)
+// ============================================================================
+
+async function requireTournamentId(raw: {
+  tournamentId?: string
+  tournamentSlug?: string
+}): Promise<string> {
+  const found = await resolveTournamentId(raw)
+  if (!found) {
+    throw new Error('Could not resolve tournament. Pass a valid tournamentId UUID or tournamentSlug.')
+  }
+  return found
+}
+
+export async function listArticlesForAi(params: {
+  status?: string
+  category?: string
+  gameSlug?: string
+  limit?: number
+}) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const limit = Math.min(Math.max(1, params.limit ?? 25), 100)
+  let gameIdFilter: string | null = null
+  if (params.gameSlug) {
+    gameIdFilter = await resolveGameId({ gameSlug: params.gameSlug })
+  }
+  const conds = []
+  if (params.status) conds.push(eq(articles.status, params.status))
+  if (params.category) conds.push(ilike(articles.category, params.category))
+  if (gameIdFilter) conds.push(eq(articles.gameId, gameIdFilter))
+  const rows = await db
+    .select({
+      id: articles.id,
+      slug: articles.slug,
+      title: articles.title,
+      category: articles.category,
+      status: articles.status,
+      authorName: articles.authorName,
+      coverImageUrl: articles.coverImageUrl,
+      excerpt: articles.excerpt,
+      publishedAt: articles.publishedAt,
+      updatedAt: articles.updatedAt,
+    })
+    .from(articles)
+    .where(conds.length > 0 ? and(...conds) : undefined)
+    .orderBy(desc(articles.updatedAt))
+    .limit(limit)
+  return rows
+}
+
+export async function upsertArticleForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const clean = stripUndefined(raw)
+  const slug = String(clean.slug ?? '').trim() || String(clean.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  if (!slug || !clean.title) {
+    throw new Error('title (and slug) are required to create/update an article.')
+  }
+  return saveArticleWithRbac(actor, {
+    id: typeof clean.id === 'string' ? clean.id : undefined,
+    slug,
+    title: String(clean.title),
+    excerpt: clean.excerpt !== undefined ? String(clean.excerpt) : undefined,
+    contentMarkdown: clean.contentMarkdown !== undefined ? String(clean.contentMarkdown) : undefined,
+    category: String(clean.category ?? 'News'),
+    gameSlug: clean.gameSlug !== undefined ? (clean.gameSlug ? String(clean.gameSlug) : null) : undefined,
+    coverImageUrl: clean.coverImageUrl !== undefined ? String(clean.coverImageUrl) : undefined,
+    authorName: clean.authorName !== undefined ? String(clean.authorName) : undefined,
+    isEditorsPick: clean.isEditorsPick !== undefined ? Boolean(clean.isEditorsPick) : undefined,
+    status: clean.status !== undefined ? String(clean.status) : 'draft',
+  })
+}
+
+export async function recordBrMatchForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const tournamentId = await requireTournamentId({
+    tournamentId: raw.tournamentId as string | undefined,
+    tournamentSlug: raw.tournamentSlug as string | undefined,
+  })
+  return recordOrUpdateBrMatch(actor, { ...stripUndefined(raw), tournamentId })
+}
+
+export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const tournamentId = await requireTournamentId({
+    tournamentId: raw.tournamentId as string | undefined,
+    tournamentSlug: raw.tournamentSlug as string | undefined,
+  })
+  return recordOrUpdateSeriesMatch(actor, { ...stripUndefined(raw), tournamentId })
+}
+
+export async function recalculateStandingsForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const tournamentId = await requireTournamentId({
+    tournamentId: raw.tournamentId as string | undefined,
+    tournamentSlug: raw.tournamentSlug as string | undefined,
+  })
+  return recalculateTournamentStandingsFromMatches(actor, tournamentId)
+}
+
+export async function saveOverallStandingsForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const tournamentId = await requireTournamentId({
+    tournamentId: raw.tournamentId as string | undefined,
+    tournamentSlug: raw.tournamentSlug as string | undefined,
+  })
+  return saveTournamentOverallStandings(actor, { ...stripUndefined(raw), tournamentId })
+}
+
+export async function concludeTournamentForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const tournamentId = await requireTournamentId({
+    tournamentId: raw.tournamentId as string | undefined,
+    tournamentSlug: raw.tournamentSlug as string | undefined,
+  })
+  return concludeTournament(actor, { ...stripUndefined(raw), tournamentId })
+}
+
+export async function saveRankingSnapshotForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const gameId = await resolveGameId({
+    gameId: raw.gameId as string | undefined,
+    gameSlug: raw.gameSlug as string | undefined,
+  })
+  if (!gameId) throw new Error('Could not resolve gameId. Pass a valid gameSlug or gameId.')
+  return saveRankingSnapshot(actor, { ...stripUndefined(raw), gameId })
+}
+
+export async function upsertLiveStreamForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const gameId = await resolveGameId({
+    gameId: raw.gameId as string | undefined,
+    gameSlug: raw.gameSlug as string | undefined,
+  })
+  return upsertLiveStream(actor, {
+    ...stripUndefined(raw),
+    ...(gameId ? { gameId } : {}),
+  })
+}
+
+export async function listCodexForAi(raw: { gameSlug?: string; gameId?: string; categoryId?: string }) {
+  if (!raw.gameSlug && !raw.gameId) {
+    return listCodexOverviewForCms()
+  }
+  const gameId = await resolveGameId({ gameId: raw.gameId, gameSlug: raw.gameSlug })
+  if (!gameId) throw new Error('Could not resolve gameSlug/gameId for codex.')
+  return listCodexDataForGame(gameId, raw.categoryId)
+}
+
+export async function upsertCodexCategoryForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const gameId = await resolveGameId({
+    gameId: raw.gameId as string | undefined,
+    gameSlug: raw.gameSlug as string | undefined,
+  })
+  if (!gameId) throw new Error('Could not resolve gameId for codex category.')
+  return upsertCodexCategory(actor, { ...stripUndefined(raw), gameId })
+}
+
+export async function upsertCodexEntryForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const gameId = await resolveGameId({
+    gameId: raw.gameId as string | undefined,
+    gameSlug: raw.gameSlug as string | undefined,
+  })
+  if (!gameId) throw new Error('Could not resolve gameId for codex entry.')
+  return upsertCodexEntry(actor, { ...stripUndefined(raw), gameId })
+}
+
+export async function upsertGameForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  return upsertGame(actor, stripUndefined(raw))
+}
+
+export async function upsertTierForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  return upsertTournamentTier(actor, stripUndefined(raw))
+}
+
+// ============================================================================
 // 6. MCP Tool Definitions + Dispatcher + OpenAPI 3.1 Spec
 // ============================================================================
 
@@ -2014,6 +2199,238 @@ export const AI_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'list_articles',
+    description: 'List or filter newsroom articles (id, slug, title, category, status, authorName).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['draft', 'in_review', 'published'] },
+        category: { type: 'string' },
+        gameSlug: { type: 'string' },
+        limit: { type: 'number' },
+      },
+    },
+  },
+  {
+    name: 'upsert_article',
+    description:
+      'Create, edit, or publish a newsroom article (Markdown supported). Contributors are automatically saved as status "in_review".',
+    inputSchema: {
+      type: 'object',
+      required: ['title'],
+      properties: {
+        id: { type: 'string' },
+        slug: { type: 'string' },
+        title: { type: 'string' },
+        excerpt: { type: 'string' },
+        contentMarkdown: { type: 'string' },
+        category: { type: 'string' },
+        gameSlug: { type: 'string' },
+        coverImageUrl: { type: 'string' },
+        authorName: { type: 'string' },
+        isEditorsPick: { type: 'boolean' },
+        status: { type: 'string', enum: ['draft', 'in_review', 'published'] },
+      },
+    },
+  },
+  {
+    name: 'record_br_match',
+    description: 'Record or update a Battle Royale / lobby match scorecard with team placements, elims, and optional player stats.',
+    inputSchema: {
+      type: 'object',
+      required: ['title', 'results'],
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        matchId: { type: 'string' },
+        stageId: { type: 'string' },
+        title: { type: 'string' },
+        mapName: { type: 'string' },
+        status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
+        results: { type: 'array', items: { type: 'object' } },
+        playerStats: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'record_series_match',
+    description: 'Record or update a H2H / BO3 / BO5 / MOBA / 1v1 series match and map breakdown.',
+    inputSchema: {
+      type: 'object',
+      required: ['title'],
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        matchId: { type: 'string' },
+        stageId: { type: 'string' },
+        title: { type: 'string' },
+        teamAId: { type: 'string' },
+        teamBId: { type: 'string' },
+        teamAScore: { type: 'number' },
+        teamBScore: { type: 'number' },
+        status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
+        seriesDetails: { type: 'object' },
+      },
+    },
+  },
+  {
+    name: 'recalculate_standings',
+    description: 'Recompute tournament standings and player stats rollups from logged matches.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'save_overall_standings',
+    description: 'Save manual overall or stage-scoped standings override rows for a tournament.',
+    inputSchema: {
+      type: 'object',
+      required: ['rows'],
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        stageId: { type: 'string' },
+        rows: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'conclude_tournament',
+    description: 'Finalize placements and mark a tournament as completed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        stageId: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'save_ranking_snapshot',
+    description: 'Publish a team or player power ranking snapshot for a game/circuit.',
+    inputSchema: {
+      type: 'object',
+      required: ['boardType', 'entries'],
+      properties: {
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
+        boardType: { type: 'string', enum: ['teams', 'players'] },
+        circuitName: { type: 'string' },
+        snapshotLabel: { type: 'string' },
+        entries: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'upsert_live_stream',
+    description: 'Add, update, or toggle a live YouTube/Twitch/Kick broadcast stream.',
+    inputSchema: {
+      type: 'object',
+      required: ['title', 'platform', 'streamUrl'],
+      properties: {
+        id: { type: 'string' },
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
+        title: { type: 'string' },
+        platform: { type: 'string', enum: ['youtube', 'twitch', 'kick', 'other'] },
+        streamUrl: { type: 'string' },
+        isLive: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'list_codex',
+    description: 'List Game Codex overview or categories + entries for a specific game.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
+        categoryId: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'upsert_codex_category',
+    description: 'Create or update a Game Codex category and its attribute schema.',
+    inputSchema: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        id: { type: 'string' },
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        description: { type: 'string' },
+        attributeSchema: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'upsert_codex_entry',
+    description: 'Create or update a Game Codex entry (weapon, agent, map, item, spec).',
+    inputSchema: {
+      type: 'object',
+      required: ['categoryId', 'name'],
+      properties: {
+        id: { type: 'string' },
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
+        categoryId: { type: 'string' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        subtitle: { type: 'string' },
+        summary: { type: 'string' },
+        descriptionMarkdown: { type: 'string' },
+        imageUrl: { type: 'string' },
+        attributes: { type: 'object' },
+      },
+    },
+  },
+  {
+    name: 'upsert_game',
+    description: 'Create or update an esports game title (requires manage_games permission).',
+    inputSchema: {
+      type: 'object',
+      required: ['slug', 'name'],
+      properties: {
+        id: { type: 'string' },
+        slug: { type: 'string' },
+        name: { type: 'string' },
+        shortName: { type: 'string' },
+        engineType: { type: 'string' },
+        platformType: { type: 'string' },
+        logoUrl: { type: 'string' },
+        bannerUrl: { type: 'string' },
+        isActive: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'upsert_tier',
+    description: 'Create or update a tournament tier (e.g. S-Tier, A-Tier, requires manage_tiers permission).',
+    inputSchema: {
+      type: 'object',
+      required: ['slug', 'name'],
+      properties: {
+        id: { type: 'string' },
+        slug: { type: 'string' },
+        name: { type: 'string' },
+        shortLabel: { type: 'string' },
+        description: { type: 'string' },
+        badgeColor: { type: 'string' },
+        sortOrder: { type: 'number' },
+        isActive: { type: 'boolean' },
+      },
+    },
+  },
 ]
 
 const AI_WRITE_TOOLS = new Set([
@@ -2026,6 +2443,18 @@ const AI_WRITE_TOOLS = new Set([
   'upsert_tournament_stage',
   'add_tournament_teams',
   'record_transfer',
+  'upsert_article',
+  'record_br_match',
+  'record_series_match',
+  'recalculate_standings',
+  'save_overall_standings',
+  'conclude_tournament',
+  'save_ranking_snapshot',
+  'upsert_live_stream',
+  'upsert_codex_category',
+  'upsert_codex_entry',
+  'upsert_game',
+  'upsert_tier',
   'upload_image_from_url',
   'upload_image_base64',
 ])
@@ -2146,6 +2575,57 @@ export async function executeAiMcpTool(
         break
       case 'record_transfer':
         result = await recordTransferForAi(actor, args)
+        break
+      case 'list_articles':
+        result = await listArticlesForAi({
+          status: args.status ? String(args.status) : undefined,
+          category: args.category ? String(args.category) : undefined,
+          gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
+          limit: args.limit !== undefined ? Number(args.limit) : undefined,
+        })
+        break
+      case 'upsert_article':
+        result = await upsertArticleForAi(actor, args)
+        break
+      case 'record_br_match':
+        result = await recordBrMatchForAi(actor, args)
+        break
+      case 'record_series_match':
+        result = await recordSeriesMatchForAi(actor, args)
+        break
+      case 'recalculate_standings':
+        result = await recalculateStandingsForAi(actor, args)
+        break
+      case 'save_overall_standings':
+        result = await saveOverallStandingsForAi(actor, args)
+        break
+      case 'conclude_tournament':
+        result = await concludeTournamentForAi(actor, args)
+        break
+      case 'save_ranking_snapshot':
+        result = await saveRankingSnapshotForAi(actor, args)
+        break
+      case 'upsert_live_stream':
+        result = await upsertLiveStreamForAi(actor, args)
+        break
+      case 'list_codex':
+        result = await listCodexForAi({
+          gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
+          gameId: args.gameId ? String(args.gameId) : undefined,
+          categoryId: args.categoryId ? String(args.categoryId) : undefined,
+        })
+        break
+      case 'upsert_codex_category':
+        result = await upsertCodexCategoryForAi(actor, args)
+        break
+      case 'upsert_codex_entry':
+        result = await upsertCodexEntryForAi(actor, args)
+        break
+      case 'upsert_game':
+        result = await upsertGameForAi(actor, args)
+        break
+      case 'upsert_tier':
+        result = await upsertTierForAi(actor, args)
         break
       case 'upload_image_from_url':
         result = await uploadImageFromUrlForAi(actor, {
