@@ -650,16 +650,35 @@ function pathBasenameSafe(pathname: string): string {
 // 4. Scoped Entity Write Wrappers (All Route Through RBAC + Review Queue)
 // ============================================================================
 
+function stripUndefined(obj: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v
+  }
+  return out
+}
+
 export async function upsertOrgForAi(
   actor: AdminActor,
   raw: Record<string, unknown>
 ) {
+  const cleanRaw = stripUndefined(raw)
+  const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(orgs).where(eq(orgs.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+
   return upsertOrg(actor, {
-    ...raw,
-    name: raw.name,
-    shortCode: raw.shortCode ?? raw.tag ?? undefined,
-    region: raw.region ?? 'IN',
-    status: raw.status ?? 'active',
+    ...existing,
+    ...cleanRaw,
+    name: cleanRaw.name ?? existing.name,
+    slug: cleanRaw.slug ?? existing.slug,
+    shortCode: cleanRaw.shortCode ?? cleanRaw.tag ?? existing.shortCode ?? undefined,
+    region: cleanRaw.region ?? existing.region ?? 'IN',
+    status: cleanRaw.status ?? existing.status ?? 'active',
   })
 }
 
@@ -667,28 +686,75 @@ export async function upsertPlayerForAi(
   actor: AdminActor,
   raw: Record<string, unknown>
 ) {
-  const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
-  })
+  const cleanRaw = stripUndefined(raw)
+  const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(players).where(eq(players.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+
+  const gameId =
+    (await resolveGameId({
+      gameId: cleanRaw.gameId as string | undefined,
+      gameSlug: cleanRaw.gameSlug as string | undefined,
+    })) ??
+    (typeof existing.gameId === 'string' ? existing.gameId : null)
   if (!gameId) {
     throw new Error(
-      `Could not resolve gameId. Pass a valid gameId UUID or gameSlug (e.g. "bgmi", "valorant", "cs2", "lol", "dota2", "free-fire").`
+      `Could not resolve gameId. Pass a valid gameId UUID or gameSlug (e.g. "bgmi", "valorant", "cs2", "lol", "dota2", "free-fire", "chess").`
     )
   }
-  const currentOrgId = await resolveOrgId({
-    orgId: (raw.currentOrgId ?? raw.orgId) as string | undefined,
-    orgSlug: raw.orgSlug as string | undefined,
-    orgName: raw.orgName as string | undefined,
-  })
+
+  const hasOrgInput =
+    cleanRaw.currentOrgId !== undefined ||
+    cleanRaw.orgId !== undefined ||
+    cleanRaw.orgSlug !== undefined ||
+    cleanRaw.orgName !== undefined
+  const resolvedOrgId = hasOrgInput
+    ? await resolveOrgId({
+        orgId: (cleanRaw.currentOrgId ?? cleanRaw.orgId) as string | undefined,
+        orgSlug: cleanRaw.orgSlug as string | undefined,
+        orgName: cleanRaw.orgName as string | undefined,
+      })
+    : undefined
+
+  // Preserve existing statsSourceUrls and merge any new sourceUrl/statsSourceUrls
+  const existingUrls = Array.isArray(existing.statsSourceUrls)
+    ? (existing.statsSourceUrls as string[]).filter(Boolean)
+    : []
+  const incomingUrls = Array.isArray(cleanRaw.statsSourceUrls)
+    ? (cleanRaw.statsSourceUrls as string[]).filter(Boolean)
+    : []
+  const incomingSingle =
+    typeof cleanRaw.sourceUrl === 'string' && cleanRaw.sourceUrl.trim()
+      ? [cleanRaw.sourceUrl.trim()]
+      : []
+  const mergedStatsUrls =
+    incomingUrls.length > 0
+      ? Array.from(new Set([...existingUrls, ...incomingUrls, ...incomingSingle]))
+      : incomingSingle.length > 0
+        ? Array.from(new Set([...existingUrls, ...incomingSingle]))
+        : existingUrls
 
   return upsertPlayer(actor, {
-    ...raw,
+    ...existing,
+    ...cleanRaw,
     gameId,
-    currentOrgId: currentOrgId ?? raw.currentOrgId ?? null,
-    ign: raw.ign ?? raw.name,
-    role: raw.role ?? 'Player',
-    status: raw.status ?? 'active',
+    currentOrgId: hasOrgInput
+      ? (resolvedOrgId ?? cleanRaw.currentOrgId ?? null)
+      : (existing.currentOrgId ?? null),
+    currentTeamId:
+      cleanRaw.currentTeamId !== undefined
+        ? cleanRaw.currentTeamId
+        : (existing.currentTeamId ?? null),
+    ign: cleanRaw.ign ?? cleanRaw.name ?? existing.ign,
+    slug: cleanRaw.slug ?? existing.slug,
+    nationality: cleanRaw.nationality ?? existing.nationality,
+    role: cleanRaw.role ?? existing.role ?? 'Player',
+    status: cleanRaw.status ?? existing.status ?? 'active',
+    statsSourceUrls: mergedStatsUrls,
   })
 }
 
@@ -696,23 +762,50 @@ export async function upsertCreatorForAi(
   actor: AdminActor,
   raw: Record<string, unknown>
 ) {
-  const primaryGameId = await resolveGameId({
-    gameId: (raw.primaryGameId ?? raw.gameId) as string | undefined,
-    gameSlug: (raw.primaryGameSlug ?? raw.gameSlug) as string | undefined,
-  })
-  const orgId = await resolveOrgId({
-    orgId: raw.orgId as string | undefined,
-    orgSlug: raw.orgSlug as string | undefined,
-    orgName: raw.orgName as string | undefined,
-  })
+  const cleanRaw = stripUndefined(raw)
+  const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(orgCreators).where(eq(orgCreators.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+
+  const hasGameInput =
+    cleanRaw.primaryGameId !== undefined ||
+    cleanRaw.gameId !== undefined ||
+    cleanRaw.primaryGameSlug !== undefined ||
+    cleanRaw.gameSlug !== undefined
+  const primaryGameId = hasGameInput
+    ? await resolveGameId({
+        gameId: (cleanRaw.primaryGameId ?? cleanRaw.gameId) as string | undefined,
+        gameSlug: (cleanRaw.primaryGameSlug ?? cleanRaw.gameSlug) as string | undefined,
+      })
+    : undefined
+
+  const hasOrgInput =
+    cleanRaw.orgId !== undefined ||
+    cleanRaw.orgSlug !== undefined ||
+    cleanRaw.orgName !== undefined
+  const orgId = hasOrgInput
+    ? await resolveOrgId({
+        orgId: cleanRaw.orgId as string | undefined,
+        orgSlug: cleanRaw.orgSlug as string | undefined,
+        orgName: cleanRaw.orgName as string | undefined,
+      })
+    : undefined
 
   return upsertCreator(actor, {
-    ...raw,
-    name: raw.name,
-    orgId: orgId ?? raw.orgId ?? null,
-    primaryGameId: primaryGameId ?? raw.primaryGameId ?? null,
-    category: raw.category ?? 'Content Creator',
-    status: raw.status ?? 'active',
+    ...existing,
+    ...cleanRaw,
+    name: cleanRaw.name ?? existing.name,
+    slug: cleanRaw.slug ?? existing.slug,
+    orgId: hasOrgInput ? (orgId ?? cleanRaw.orgId ?? null) : (existing.orgId ?? null),
+    primaryGameId: hasGameInput
+      ? (primaryGameId ?? cleanRaw.primaryGameId ?? null)
+      : (existing.primaryGameId ?? null),
+    category: cleanRaw.category ?? existing.category ?? 'Content Creator',
+    status: cleanRaw.status ?? existing.status ?? 'active',
   })
 }
 
@@ -720,29 +813,52 @@ export async function upsertTeamForAi(
   actor: AdminActor,
   raw: Record<string, unknown>
 ) {
-  const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
-  })
+  const cleanRaw = stripUndefined(raw)
+  const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(teams).where(eq(teams.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+
+  const gameId =
+    (await resolveGameId({
+      gameId: cleanRaw.gameId as string | undefined,
+      gameSlug: cleanRaw.gameSlug as string | undefined,
+    })) ??
+    (typeof existing.gameId === 'string' ? existing.gameId : null)
   if (!gameId) {
     throw new Error(
       `Could not resolve gameId. Pass a valid gameId UUID or gameSlug (e.g. "bgmi", "valorant", "cs2").`
     )
   }
-  const orgId = await resolveOrgId({
-    orgId: raw.orgId as string | undefined,
-    orgSlug: raw.orgSlug as string | undefined,
-    orgName: raw.orgName as string | undefined,
-  })
+
+  const hasOrgInput =
+    cleanRaw.orgId !== undefined ||
+    cleanRaw.orgSlug !== undefined ||
+    cleanRaw.orgName !== undefined
+  const orgId = hasOrgInput
+    ? await resolveOrgId({
+        orgId: cleanRaw.orgId as string | undefined,
+        orgSlug: cleanRaw.orgSlug as string | undefined,
+        orgName: cleanRaw.orgName as string | undefined,
+      })
+    : undefined
 
   return upsertTeam(actor, {
-    ...raw,
+    ...existing,
+    ...cleanRaw,
     gameId,
-    orgId: orgId ?? raw.orgId ?? null,
-    name: raw.name,
-    tag: raw.tag ?? String(raw.name ?? '').slice(0, 5).toUpperCase(),
-    region: raw.region ?? 'IN',
-    status: raw.status ?? 'active',
+    orgId: hasOrgInput ? (orgId ?? cleanRaw.orgId ?? null) : (existing.orgId ?? null),
+    name: cleanRaw.name ?? existing.name,
+    slug: cleanRaw.slug ?? existing.slug,
+    tag:
+      cleanRaw.tag ??
+      existing.tag ??
+      String(cleanRaw.name ?? existing.name ?? '').slice(0, 5).toUpperCase(),
+    region: cleanRaw.region ?? existing.region ?? 'IN',
+    status: cleanRaw.status ?? existing.status ?? 'active',
   })
 }
 
@@ -750,10 +866,21 @@ export async function upsertTournamentForAi(
   actor: AdminActor,
   raw: Record<string, unknown>
 ) {
-  const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
-  })
+  const cleanRaw = stripUndefined(raw)
+  const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
+  let existing: Record<string, unknown> = {}
+  if (id && isDatabaseConfigured()) {
+    const db = getDb()
+    const [row] = await db.select().from(tournaments).where(eq(tournaments.id, id)).limit(1)
+    if (row) existing = { ...row }
+  }
+
+  const gameId =
+    (await resolveGameId({
+      gameId: cleanRaw.gameId as string | undefined,
+      gameSlug: cleanRaw.gameSlug as string | undefined,
+    })) ??
+    (typeof existing.gameId === 'string' ? existing.gameId : null)
   if (!gameId) {
     throw new Error(
       `Could not resolve gameId. Pass a valid gameId UUID or gameSlug (e.g. "bgmi", "valorant", "cs2", "lol", "dota2", "free-fire").`
@@ -761,19 +888,33 @@ export async function upsertTournamentForAi(
   }
 
   return upsertTournament(actor, {
-    ...raw,
+    ...existing,
+    ...cleanRaw,
     gameId,
-    name: raw.name,
-    shortName: raw.shortName ?? String(raw.name ?? '').slice(0, 40),
-    tier: raw.tier ?? 'C',
-    status: raw.status ?? 'draft',
-    region: raw.region ?? 'IN',
-    organizer: raw.organizer ?? 'TBA',
-    venue: raw.venue ?? 'Online',
-    isLan: Boolean(raw.isLan ?? false),
-    isOfficialCircuit: Boolean(raw.isOfficialCircuit ?? false),
-    prizePoolInr: raw.prizePoolInr !== undefined ? Number(raw.prizePoolInr) : 0,
-    prizePoolUsd: raw.prizePoolUsd !== undefined ? Number(raw.prizePoolUsd) : 0,
+    name: cleanRaw.name ?? existing.name,
+    slug: cleanRaw.slug ?? existing.slug,
+    shortName:
+      cleanRaw.shortName ??
+      existing.shortName ??
+      String(cleanRaw.name ?? existing.name ?? '').slice(0, 40),
+    tier: cleanRaw.tier ?? existing.tier ?? 'C',
+    status: cleanRaw.status ?? existing.status ?? 'draft',
+    region: cleanRaw.region ?? existing.region ?? 'IN',
+    organizer: cleanRaw.organizer ?? existing.organizer ?? 'TBA',
+    venue: cleanRaw.venue ?? existing.venue ?? 'Online',
+    isLan: cleanRaw.isLan !== undefined ? Boolean(cleanRaw.isLan) : Boolean(existing.isLan ?? false),
+    isOfficialCircuit:
+      cleanRaw.isOfficialCircuit !== undefined
+        ? Boolean(cleanRaw.isOfficialCircuit)
+        : Boolean(existing.isOfficialCircuit ?? false),
+    prizePoolInr:
+      cleanRaw.prizePoolInr !== undefined
+        ? Number(cleanRaw.prizePoolInr)
+        : Number(existing.prizePoolInr ?? 0),
+    prizePoolUsd:
+      cleanRaw.prizePoolUsd !== undefined
+        ? Number(cleanRaw.prizePoolUsd)
+        : Number(existing.prizePoolUsd ?? 0),
   })
 }
 
@@ -990,14 +1131,15 @@ export const AI_MCP_TOOLS = [
   {
     name: 'upsert_player',
     description:
-      'Create or update a pro esports player. Pass gameSlug (e.g. "bgmi", "valorant") or gameId, and optional orgName/orgSlug.',
+      'Create or update a pro esports player. On updates (when id is provided), omitted fields are preserved automatically — only the fields you pass are updated. Pass ign (+ gameSlug/gameId) when creating. Pass gameSlug (e.g. "bgmi", "valorant", "chess") or gameId, and optional orgName/orgSlug.',
     inputSchema: {
       type: 'object',
-      required: ['ign'],
       properties: {
-        id: { type: 'string' },
+        id: { type: 'string', description: 'Existing player UUID when updating' },
         ign: { type: 'string' },
+        slug: { type: 'string', description: 'Preserved automatically on update if omitted' },
         realName: { type: 'string' },
+        birthDate: { type: 'string', description: 'YYYY-MM-DD' },
         gameSlug: { type: 'string' },
         gameId: { type: 'string' },
         orgName: { type: 'string' },
@@ -1007,7 +1149,8 @@ export const AI_MCP_TOOLS = [
         status: { type: 'string', enum: ['active', 'inactive', 'retired', 'free_agent', 'benched'] },
         photoUrl: { type: 'string' },
         bio: { type: 'string' },
-        sourceUrl: { type: 'string' },
+        statsSourceUrls: { type: 'array', items: { type: 'string' } },
+        sourceUrl: { type: 'string', description: 'Appended to statsSourceUrls without wiping existing links' },
       },
     },
   },
