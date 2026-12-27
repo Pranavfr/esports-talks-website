@@ -139,17 +139,29 @@ export function RewardsStoreClient({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((rw) => {
           const canAfford = (user?.etCoins ?? 0) >= rw.coinCost
+          const outOfStock = rw.stock !== null && rw.stock <= 0
           return (
             <div
               key={rw.id}
               className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#11131C] p-4"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="rounded bg-white/[0.07] px-2 py-0.5 font-mono text-[10px] font-bold text-violet-300 uppercase">
-                    {rw.category}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs font-extrabold text-amber-300 tabular-nums">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded bg-white/[0.07] px-2 py-0.5 font-mono text-[10px] font-bold text-violet-300 uppercase">
+                      {rw.category}
+                    </span>
+                    {outOfStock ? (
+                      <span className="rounded bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300 uppercase">
+                        Out of Stock
+                      </span>
+                    ) : rw.stock !== null ? (
+                      <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] font-semibold text-white/60 tabular-nums">
+                        {rw.stock} left
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-extrabold text-amber-300 tabular-nums">
                     <Coins className="h-3.5 w-3.5" />
                     {rw.coinCost}
                   </span>
@@ -164,26 +176,32 @@ export function RewardsStoreClient({
 
               <button
                 type="button"
-                disabled={Boolean(user && !canAfford)}
+                disabled={outOfStock || Boolean(user && !canAfford)}
                 onClick={() => {
+                  if (outOfStock) return
                   if (!user) {
                     setAuthOpen(true)
                     return
                   }
+                  setDeliveryDetail('')
                   setTarget(rw)
                 }}
                 className={`mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition ${
-                  !user || canAfford
-                    ? 'bg-emerald-500 text-[#06150E] hover:bg-emerald-400'
-                    : 'cursor-not-allowed bg-white/[0.05] text-white/40'
+                  outOfStock
+                    ? 'cursor-not-allowed bg-white/[0.05] text-white/40'
+                    : !user || canAfford
+                      ? 'bg-emerald-500 text-[#06150E] hover:bg-emerald-400'
+                      : 'cursor-not-allowed bg-white/[0.05] text-white/40'
                 }`}
               >
                 <Gift className="h-3.5 w-3.5" />
-                {!user
-                  ? 'Sign In to Redeem'
-                  : canAfford
-                    ? 'Redeem Now'
-                    : `Need ${rw.coinCost - user.etCoins} More ET`}
+                {outOfStock
+                  ? 'Out of Stock'
+                  : !user
+                    ? 'Sign In to Redeem'
+                    : canAfford
+                      ? 'Redeem Now'
+                      : `Need ${rw.coinCost - user.etCoins} More ET`}
               </button>
             </div>
           )
@@ -201,23 +219,43 @@ export function RewardsStoreClient({
             {arena.profile.redeemRequests.map((r) => (
               <div
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#090A0F] px-3 py-2 text-xs"
+                className="flex flex-col gap-1.5 rounded-lg bg-[#090A0F] px-3 py-2.5 text-xs"
               >
-                <div>
-                  <p className="font-bold text-white">{r.rewardTitle}</p>
-                  <p className="text-[11px] text-white/50">{r.deliveryDetail}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-white">{r.rewardTitle}</p>
+                    <p className="text-[11px] text-white/50">
+                      {r.deliveryDetail} · <span className="font-mono text-amber-300">{r.coinCost} ET</span> ·{' '}
+                      {new Date(r.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                      r.status === 'fulfilled'
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : r.status === 'rejected'
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : 'bg-amber-500/20 text-amber-300'
+                    }`}
+                  >
+                    {r.status}
+                  </span>
                 </div>
-                <span
-                  className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                    r.status === 'fulfilled'
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : r.status === 'rejected'
-                        ? 'bg-rose-500/20 text-rose-300'
-                        : 'bg-amber-500/20 text-amber-300'
-                  }`}
-                >
-                  {r.status}
-                </span>
+                {r.adminNote && (
+                  <p
+                    className={`rounded-md border px-2.5 py-1.5 font-mono text-[11px] ${
+                      r.status === 'rejected'
+                        ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    }`}
+                  >
+                    {r.adminNote}
+                  </p>
+                )}
               </div>
             ))}
           </div>
@@ -231,7 +269,10 @@ export function RewardsStoreClient({
               <h3 className="font-heading text-lg font-extrabold">{target.title}</h3>
               <button
                 type="button"
-                onClick={() => setTarget(null)}
+                onClick={() => {
+                  setTarget(null)
+                  setDeliveryDetail('')
+                }}
                 className="rounded-lg bg-white/10 p-1.5 text-white/70"
               >
                 <X className="h-4 w-4" />

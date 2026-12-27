@@ -112,6 +112,8 @@ export function RostermaniaWireClient({
     return items.filter((tr) => {
       if (typeFilter === 'rumour') {
         if (!tr.credibility.toLowerCase().includes('rumo')) return false
+      } else if (typeFilter === 'confirmed') {
+        if (tr.credibility.toLowerCase().includes('rumo')) return false
       } else if (typeFilter) {
         if (tr.transferType.toLowerCase() !== typeFilter) return false
       }
@@ -145,10 +147,10 @@ export function RostermaniaWireClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
             {[
               { label: 'Total', value: counts.total, filter: '' },
-              { label: 'Confirmed', value: counts.confirmed, filter: 'signed', accent: 'text-emerald-300' },
+              { label: 'Confirmed', value: counts.confirmed, filter: 'confirmed', accent: 'text-emerald-300' },
               { label: 'Rumours', value: counts.rumours, filter: 'rumour', accent: 'text-amber-300' },
               { label: 'Releases', value: counts.releases, filter: 'released', accent: 'text-rose-300' },
             ].map((stat) => {

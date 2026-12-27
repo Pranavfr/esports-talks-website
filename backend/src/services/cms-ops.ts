@@ -1,4 +1,4 @@
-import { eq, asc, desc, isNull, isNotNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
+import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import { tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
@@ -832,6 +832,7 @@ export async function deleteTeam(actor: AdminActor, teamId: string) {
     .limit(1)
   if (!existing) throw new Error('Team not found')
 
+  assertPermission(actor, 'hard_delete')
   assertPermission(actor, 'manage_teams', existing.gameId)
   await db.delete(teams).where(eq(teams.id, teamId))
 
@@ -938,13 +939,35 @@ export async function recalculatePlayerStats(playerId: string) {
 
   const [tStats, mStats] = await Promise.all([
     db
-      .select()
+      .select({
+        tournamentId: playerTournamentStats.tournamentId,
+        elims: playerTournamentStats.elims,
+        matchesPlayed: playerTournamentStats.matchesPlayed,
+      })
       .from(playerTournamentStats)
-      .where(eq(playerTournamentStats.playerId, playerId)),
+      .innerJoin(tournaments, eq(playerTournamentStats.tournamentId, tournaments.id))
+      .where(
+        and(
+          eq(playerTournamentStats.playerId, playerId),
+          isNull(tournaments.archivedAt),
+          ne(tournaments.status, 'draft')
+        )
+      ),
     db
-      .select()
+      .select({
+        matchId: playerMatchStats.matchId,
+        elims: playerMatchStats.elims,
+      })
       .from(playerMatchStats)
-      .where(eq(playerMatchStats.playerId, playerId)),
+      .innerJoin(matches, eq(playerMatchStats.matchId, matches.id))
+      .innerJoin(tournaments, eq(matches.tournamentId, tournaments.id))
+      .where(
+        and(
+          eq(playerMatchStats.playerId, playerId),
+          isNull(tournaments.archivedAt),
+          ne(tournaments.status, 'draft')
+        )
+      ),
   ])
 
   const matchIds = Array.from(new Set(mStats.map((m) => m.matchId)))
@@ -1700,6 +1723,16 @@ export async function endPlayerTenure(actor: AdminActor, rawInput: unknown) {
     .limit(1)
   if (!player) throw new Error('Player not found')
   assertPermission(actor, 'manage_players', player.gameId)
+  if (requiresApprovalQueue(actor)) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'roster_tenure',
+      entityId: input.tenureId ?? player.id,
+      action: 'update',
+      payload: rawInput as Record<string, unknown>,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+  }
 
   const openTenures = await db
     .select()
@@ -1902,34 +1935,60 @@ export async function addPlayerTournamentStat(
   if (!player) throw new Error('Player not found')
   assertPermission(actor, 'manage_player_stats', player.gameId)
 
-  const [created] = await db
-    .insert(playerTournamentStats)
-    .values({
-      playerId: player.id,
-      tournamentId: input.tournamentId,
-      teamId: input.teamId ?? player.currentTeamId,
-      orgId: input.orgId ?? player.currentOrgId,
-      matchesPlayed: input.matchesPlayed,
-      elims: input.elims,
-      assists: input.assists,
-      damage: input.damage,
-      mvps: input.mvps,
-      teamPlacement: input.teamPlacement ?? null,
-      prizeShareInr: input.prizeShareInr,
-      sourceUrl: input.sourceUrl,
-      notes: input.notes ?? null,
-    })
-    .returning()
+  const [t] = await db
+    .select({ id: tournaments.id, gameId: tournaments.gameId, verifiedLocked: tournaments.verifiedLocked })
+    .from(tournaments)
+    .where(eq(tournaments.id, input.tournamentId))
+    .limit(1)
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+
+  const [existingStat] = await db
+    .select({ id: playerTournamentStats.id })
+    .from(playerTournamentStats)
+    .where(
+      and(
+        eq(playerTournamentStats.playerId, player.id),
+        eq(playerTournamentStats.tournamentId, input.tournamentId)
+      )
+    )
+    .limit(1)
+
+  const statValues = {
+    playerId: player.id,
+    tournamentId: input.tournamentId,
+    teamId: input.teamId ?? player.currentTeamId,
+    orgId: input.orgId ?? player.currentOrgId,
+    matchesPlayed: input.matchesPlayed,
+    elims: input.elims,
+    assists: input.assists,
+    damage: input.damage,
+    mvps: input.mvps,
+    teamPlacement: input.teamPlacement ?? null,
+    prizeShareInr: input.prizeShareInr,
+    sourceUrl: input.sourceUrl,
+    notes: input.notes ?? null,
+  }
+
+  const [saved] = existingStat
+    ? await db
+        .update(playerTournamentStats)
+        .set(statValues)
+        .where(eq(playerTournamentStats.id, existingStat.id))
+        .returning()
+    : await db.insert(playerTournamentStats).values(statValues).returning()
 
   await recalculatePlayerStats(player.id)
   await writeAudit({
     actor,
-    action: 'add_player_tournament_stat',
+    action: existingStat ? 'update_player_tournament_stat' : 'add_player_tournament_stat',
     entityType: 'player_tournament_stats',
-    entityId: created.id,
+    entityId: saved.id,
     afterData: input,
   })
-  return created
+  return saved
 }
 
 export async function listTournamentsFull() {
@@ -1958,6 +2017,21 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
   assertPermission(actor, 'manage_tournaments', input.gameId)
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.name)
+
+  if (input.id) {
+    const [existing] = await db
+      .select({ id: tournaments.id, gameId: tournaments.gameId, verifiedLocked: tournaments.verifiedLocked })
+      .from(tournaments)
+      .where(eq(tournaments.id, input.id))
+      .limit(1)
+    if (!existing) throw new Error('Tournament not found')
+    if (!canAccessGame(actor, existing.gameId)) {
+      throw new Error('Permission denied: tournament belongs to a game outside your scope.')
+    }
+    if (existing.verifiedLocked && actor.role !== 'super_admin') {
+      throw new Error('Tournament is verified & locked by Super Admin.')
+    }
+  }
 
   if (requiresApprovalQueue(actor) && input.status !== 'draft') {
     return queueReviewSubmission({
@@ -2672,10 +2746,15 @@ export async function toggleTournamentLock(
   tournamentId: string,
   locked: boolean
 ) {
-  if (actor.role !== 'super_admin' && actor.role !== 'stats_lead') {
-    throw new Error('Only Super Admin or Stats Lead can lock/unlock tournaments.')
-  }
   const db = getDb()
+  const [existing] = await db
+    .select({ id: tournaments.id, gameId: tournaments.gameId })
+    .from(tournaments)
+    .where(eq(tournaments.id, tournamentId))
+    .limit(1)
+  if (!existing) throw new Error('Tournament not found')
+  assertPermission(actor, 'lock_verified', existing.gameId)
+
   const [updated] = await db
     .update(tournaments)
     .set({ verifiedLocked: locked })
@@ -3097,6 +3176,30 @@ export async function listArchivedEntities(
     }
   }
 
+  if (!entityType || entityType === 'team') {
+    const rows = await db
+      .select({
+        id: teams.id,
+        name: teams.name,
+        tag: teams.tag,
+        archivedAt: teams.archivedAt,
+      })
+      .from(teams)
+      .where(isNotNull(teams.archivedAt))
+      .orderBy(desc(teams.archivedAt))
+    for (const r of rows) {
+      if (r.archivedAt) {
+        items.push({
+          id: r.id,
+          entityType: 'team',
+          name: `${r.name} [${r.tag}]`,
+          subtitle: 'Team',
+          archivedAt: r.archivedAt,
+        })
+      }
+    }
+  }
+
   if (!entityType || entityType === 'player') {
     const rows = await db
       .select({
@@ -3484,9 +3587,15 @@ export async function upsertTournamentStage(
     ? await db
         .update(tournamentStages)
         .set(values)
-        .where(eq(tournamentStages.id, input.id))
+        .where(
+          and(
+            eq(tournamentStages.id, input.id),
+            eq(tournamentStages.tournamentId, t.id)
+          )
+        )
         .returning()
     : await db.insert(tournamentStages).values(values).returning()
+  if (!saved) throw new Error('Stage not found for this tournament')
 
   await writeAudit({
     actor,
@@ -3511,10 +3620,14 @@ export async function deleteTournamentStage(actor: AdminActor, id: string) {
     .from(tournaments)
     .where(eq(tournaments.id, st.tournamentId))
     .limit(1)
-  if (t) {
-    if (t.verifiedLocked && actor.role !== 'super_admin') {
-      throw new Error('Tournament is verified & locked by Super Admin.')
-    }
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  if (!canAccessGame(actor, t.gameId)) {
+    throw new Error('Permission denied: tournament belongs to a game outside your scope.')
+  }
+  if (!hasPermission(actor, 'hard_delete')) {
     assertPermission(actor, 'manage_tournaments', t.gameId)
   }
   await db.delete(tournamentStages).where(eq(tournamentStages.id, id))
@@ -3560,7 +3673,7 @@ export async function recordOrUpdateBrMatch(
           status: input.status,
           streamUrl: input.streamUrl ?? null,
         })
-        .where(eq(matches.id, input.matchId))
+        .where(and(eq(matches.id, input.matchId), eq(matches.tournamentId, t.id)))
         .returning()
     : await db
         .insert(matches)
@@ -3576,6 +3689,7 @@ export async function recordOrUpdateBrMatch(
           scheduledAt: new Date(),
         })
         .returning()
+  if (!savedMatch) throw new Error('Match not found for this tournament')
 
   await db.delete(matchResultsBr).where(eq(matchResultsBr.matchId, savedMatch.id))
   const rows = input.entries.map((e) => {
@@ -3693,7 +3807,7 @@ export async function recordOrUpdateSeriesMatch(
           teamBScore: input.teamBScore,
           seriesDetails: input.seriesDetails,
         })
-        .where(eq(matches.id, input.matchId))
+        .where(and(eq(matches.id, input.matchId), eq(matches.tournamentId, t.id)))
         .returning()
     : await db
         .insert(matches)
@@ -3714,6 +3828,7 @@ export async function recordOrUpdateSeriesMatch(
           scheduledAt: new Date(),
         })
         .returning()
+  if (!savedMatch) throw new Error('Match not found for this tournament')
 
   const prevPMatch = await db
     .select()
@@ -3930,10 +4045,14 @@ export async function deleteTournamentMatch(actor: AdminActor, matchId: string) 
     .from(tournaments)
     .where(eq(tournaments.id, m.tournamentId))
     .limit(1)
-  if (t) {
-    if (t.verifiedLocked && actor.role !== 'super_admin') {
-      throw new Error('Tournament is verified & locked by Super Admin.')
-    }
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  if (!canAccessGame(actor, t.gameId)) {
+    throw new Error('Permission denied: tournament belongs to a game outside your scope.')
+  }
+  if (!hasPermission(actor, 'hard_delete')) {
     assertPermission(actor, 'manage_player_stats', t.gameId)
   }
 
@@ -5086,11 +5205,66 @@ export async function deleteCreator(actor: AdminActor, id: string) {
 }
 
 export async function deleteTournament(actor: AdminActor, id: string) {
-  return hardDeleteEntity<{ id: string; slug: string }>(actor, tournaments, id, 'tournament')
+  assertPermission(actor, 'hard_delete')
+  const db = getDb()
+  const [tStats, mRows] = await Promise.all([
+    db
+      .select({ playerId: playerTournamentStats.playerId })
+      .from(playerTournamentStats)
+      .where(eq(playerTournamentStats.tournamentId, id)),
+    db
+      .select({ id: matches.id })
+      .from(matches)
+      .where(eq(matches.tournamentId, id)),
+  ])
+  const affectedPlayers = new Set<string>(tStats.map((s) => s.playerId))
+  if (mRows.length > 0) {
+    const mStats = await db
+      .select({ playerId: playerMatchStats.playerId })
+      .from(playerMatchStats)
+      .where(inArray(playerMatchStats.matchId, mRows.map((m) => m.id)))
+    for (const ms of mStats) affectedPlayers.add(ms.playerId)
+  }
+
+  const deleted = await hardDeleteEntity<{ id: string; slug: string }>(actor, tournaments, id, 'tournament')
+
+  for (const pid of affectedPlayers) {
+    await recalculatePlayerStats(pid)
+  }
+  return deleted
 }
 
 export async function deleteRankingSnapshot(actor: AdminActor, id: string) {
-  return hardDeleteEntity<{ id: string }>(actor, rankingsSnapshots, id, 'rankings_snapshot')
+  const deleted = await hardDeleteEntity<{
+    id: string
+    gameId: string
+    boardType: string
+    circuitName: string
+    isLatest: boolean
+  }>(actor, rankingsSnapshots, id, 'rankings_snapshot')
+
+  if (deleted.isLatest) {
+    const db = getDb()
+    const [nextLatest] = await db
+      .select({ id: rankingsSnapshots.id })
+      .from(rankingsSnapshots)
+      .where(
+        and(
+          eq(rankingsSnapshots.gameId, deleted.gameId),
+          eq(rankingsSnapshots.boardType, deleted.boardType),
+          eq(rankingsSnapshots.circuitName, deleted.circuitName)
+        )
+      )
+      .orderBy(desc(rankingsSnapshots.publishedAt))
+      .limit(1)
+    if (nextLatest) {
+      await db
+        .update(rankingsSnapshots)
+        .set({ isLatest: true })
+        .where(eq(rankingsSnapshots.id, nextLatest.id))
+    }
+  }
+  return deleted
 }
 
 export async function deleteTransfer(actor: AdminActor, id: string) {

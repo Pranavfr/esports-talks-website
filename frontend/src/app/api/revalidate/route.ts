@@ -1,12 +1,23 @@
+import crypto from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { CACHE_TAGS } from '@/lib/cache'
 
 export async function POST(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET
-  const provided = request.headers.get('x-revalidate-secret')
+  if (!secret) {
+    return NextResponse.json(
+      { error: 'Revalidation secret is not configured' },
+      { status: 500 }
+    )
+  }
 
-  if (secret && provided !== secret) {
+  const provided = request.headers.get('x-revalidate-secret') ?? ''
+  const secretBuf = Buffer.from(secret)
+  const providedBuf = Buffer.from(provided)
+  if (
+    secretBuf.length !== providedBuf.length ||
+    !crypto.timingSafeEqual(secretBuf, providedBuf)
+  ) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -16,11 +27,10 @@ export async function POST(request: NextRequest) {
       tags?: string[]
     }
 
-    const paths = Array.isArray(body.paths) && body.paths.length > 0 ? body.paths : ['/']
+    const paths =
+      Array.isArray(body.paths) && body.paths.length > 0 ? body.paths : []
     const tags =
-      Array.isArray(body.tags) && body.tags.length > 0
-        ? body.tags
-        : Object.values(CACHE_TAGS)
+      Array.isArray(body.tags) && body.tags.length > 0 ? body.tags : []
 
     for (const p of paths) {
       if (typeof p === 'string' && p.startsWith('/')) {

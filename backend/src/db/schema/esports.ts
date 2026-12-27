@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   timestamp,
+  index,
 } from 'drizzle-orm/pg-core'
 
 export interface PlayerGearConfig {
@@ -145,7 +146,9 @@ export const orgAliases = pgTable('org_aliases', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('org_aliases_org_id_idx').on(t.orgId),
+])
 
 /**
  * Game-specific Team / Roster (optionally linked to a parent Organization).
@@ -172,7 +175,11 @@ export const teams = pgTable('teams', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('teams_org_id_idx').on(t.orgId),
+  index('teams_game_id_idx').on(t.gameId),
+  index('teams_slug_idx').on(t.slug),
+])
 
 /**
  * Player Profiles linked to Game + Current Org/Team + Hybrid Verified Career Stats.
@@ -221,7 +228,11 @@ export const players = pgTable('players', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('players_game_id_idx').on(t.gameId),
+  index('players_current_team_id_idx').on(t.currentTeamId),
+  index('players_slug_idx').on(t.slug),
+])
 
 /**
  * Career History (auto-logged on Org/Team switch + manual historical entries).
@@ -242,7 +253,10 @@ export const rosterTenures = pgTable('roster_tenures', {
   isCurrent: boolean('is_current').notNull().default(true),
   sourceUrl: text('source_url'),
   notes: text('notes'),
-})
+}, (t) => [
+  index('roster_tenures_player_id_idx').on(t.playerId),
+  index('roster_tenures_org_id_idx').on(t.orgId),
+])
 
 export const transfers = pgTable('transfers', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -271,7 +285,10 @@ export const transfers = pgTable('transfers', {
   announcedAt: timestamp('announced_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('transfers_game_id_idx').on(t.gameId),
+  index('transfers_player_id_idx').on(t.playerId),
+])
 
 /**
  * Content Creators, Streamers, YouTubers, Coaches & Casters signed to an Org (or independent).
@@ -303,4 +320,7 @@ export const orgCreators = pgTable('org_creators', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('org_creators_org_id_idx').on(t.orgId),
+  index('org_creators_slug_idx').on(t.slug),
+])

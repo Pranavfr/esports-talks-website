@@ -1,7 +1,8 @@
 import crypto from 'node:crypto'
-import { asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import {
+  auditLogs,
   etCoinTransactions,
   games,
   predictionContests,
@@ -15,11 +16,50 @@ import {
   tournamentParticipants,
   tournaments,
 } from '../db/schema'
+import type { AdminActor } from './rbac'
 
-const TOKEN_SECRET =
-  process.env.PREDICTOR_SESSION_SECRET ||
-  process.env.CMS_JWT_SECRET ||
-  'et-predictor-dev-secret-change-in-prod'
+async function writePickemAuditLog(
+  dbOrTx: Pick<ReturnType<typeof getDb>, 'insert'>,
+  actor: AdminActor | undefined,
+  params: {
+    action: string
+    entityType: string
+    entityId?: string | null
+    beforeData?: Record<string, unknown> | null
+    afterData?: Record<string, unknown> | null
+    details?: Record<string, unknown>
+  }
+) {
+  if (!actor) return
+  await dbOrTx.insert(auditLogs).values({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    action: params.action,
+    entityType: params.entityType,
+    entityId: params.entityId ?? null,
+    beforeData: params.beforeData ?? null,
+    afterData: params.afterData ?? null,
+    details: {
+      actorDisplayName: actor.displayName,
+      actorRole: actor.role,
+      ...(params.details ?? {}),
+    },
+  })
+}
+
+const PREDICTOR_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function getPredictorTokenSecret(): string {
+  const secret = process.env.PREDICTOR_SESSION_SECRET?.trim()
+  if (secret && secret.length >= 32) return secret
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'PREDICTOR_SESSION_SECRET must be set to a random string of at least 32 characters in production.'
+    )
+  }
+  return secret || 'et-predictor-local-dev-only-secret-not-for-prod'
+}
 
 export const PREDICTOR_COOKIE_NAME = 'et_predictor_session'
 
@@ -42,7 +82,7 @@ export function signPredictorToken(userId: string): string {
   const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 // 30 days
   const payload = Buffer.from(JSON.stringify({ uid: userId, exp })).toString('base64url')
   const sig = crypto
-    .createHmac('sha256', TOKEN_SECRET)
+    .createHmac('sha256', getPredictorTokenSecret())
     .update(payload)
     .digest('base64url')
   return `${payload}.${sig}`
@@ -50,10 +90,12 @@ export function signPredictorToken(userId: string): string {
 
 export function verifyPredictorToken(token: string | undefined | null): string | null {
   if (!token) return null
-  const [payload, sig] = token.split('.')
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+  const [payload, sig] = parts
   if (!payload || !sig) return null
   const expected = crypto
-    .createHmac('sha256', TOKEN_SECRET)
+    .createHmac('sha256', getPredictorTokenSecret())
     .update(payload)
     .digest('base64url')
   const sigBuf = Buffer.from(sig)
@@ -66,7 +108,12 @@ export function verifyPredictorToken(token: string | undefined | null): string |
       uid?: string
       exp?: number
     }
-    if (!parsed.uid || !parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
+    if (
+      typeof parsed.uid !== 'string' ||
+      !PREDICTOR_UUID_RE.test(parsed.uid) ||
+      !parsed.exp ||
+      parsed.exp < Math.floor(Date.now() / 1000)
+    ) {
       return null
     }
     return parsed.uid
@@ -168,6 +215,11 @@ export async function loginPredictor(input: { identifier: string; password: stri
   const user = rows[0]
   if (!user || !verifyPassword(password, user.passwordHash)) {
     throw new Error('Invalid User ID / email or password')
+  }
+  if (user.isBanned) {
+    throw new Error(
+      `Account restricted: ${user.banReason || 'Fair-play review. Contact esportstalkks@gmail.com.'}`
+    )
   }
 
   return {
@@ -302,6 +354,7 @@ export async function getPickemArenaData(userId?: string | null) {
         currentStreak: predictorUsers.currentStreak,
       })
       .from(predictorUsers)
+      .where(eq(predictorUsers.isBanned, false))
       .orderBy(desc(predictorUsers.totalEarned), desc(predictorUsers.correctPicks))
       .limit(15),
     db
@@ -568,13 +621,23 @@ export async function submitPickemVote(input: {
         )
       }
 
-      if (user.etCoins < finalStake) {
-        throw new Error(`Not enough ET Coins. You need ${finalStake} more ET Coins.`)
-      }
-      await tx
+      const [debitedUser] = await tx
         .update(predictorUsers)
-        .set({ etCoins: user.etCoins - finalStake, updatedAt: new Date() })
-        .where(eq(predictorUsers.id, user.id))
+        .set({
+          etCoins: sql`${predictorUsers.etCoins} - ${finalStake}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(predictorUsers.id, user.id),
+            gte(predictorUsers.etCoins, finalStake)
+          )
+        )
+        .returning({ etCoins: predictorUsers.etCoins })
+
+      if (!debitedUser) {
+        throw new Error(`Not enough ET Coins. You need ${finalStake} ET Coins.`)
+      }
 
       await tx.insert(etCoinTransactions).values({
         userId: user.id,
@@ -642,16 +705,34 @@ export async function submitRedeemRequest(input: {
       throw new Error(`You need ${reward.coinCost - user.etCoins} more ET Coins`)
     }
 
-    await tx
+    const [debitedUser] = await tx
       .update(predictorUsers)
-      .set({ etCoins: user.etCoins - reward.coinCost, updatedAt: new Date() })
-      .where(eq(predictorUsers.id, user.id))
+      .set({
+        etCoins: sql`${predictorUsers.etCoins} - ${reward.coinCost}`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(predictorUsers.id, user.id),
+          gte(predictorUsers.etCoins, reward.coinCost)
+        )
+      )
+      .returning({ etCoins: predictorUsers.etCoins })
+
+    if (!debitedUser) {
+      throw new Error(`Not enough ET Coins. You need ${reward.coinCost} ET Coins.`)
+    }
 
     if (reward.stock !== null) {
-      await tx
+      const [decremented] = await tx
         .update(rewardItems)
-        .set({ stock: reward.stock - 1 })
-        .where(eq(rewardItems.id, reward.id))
+        .set({ stock: sql`${rewardItems.stock} - 1` })
+        .where(and(eq(rewardItems.id, reward.id), sql`${rewardItems.stock} > 0`))
+        .returning({ id: rewardItems.id })
+
+      if (!decremented) {
+        throw new Error('Reward is out of stock')
+      }
     }
 
     const [reqRow] = await tx
@@ -675,7 +756,7 @@ export async function submitRedeemRequest(input: {
 
     return {
       ok: true,
-      etCoins: user.etCoins - reward.coinCost,
+      etCoins: debitedUser.etCoins,
       requestId: reqRow.id,
     }
   })
@@ -908,26 +989,29 @@ export async function getCmsPickemDashboard() {
   }
 }
 
-export async function createCmsPickemContest(input: {
-  tournamentId?: string | null
-  gameId?: string | null
-  title: string
-  questionType: string
-  mode: 'standard' | 'jackpot'
-  matchLabel?: string | null
-  rewardCoins: number
-  minStake: number
-  maxStake: number
-  multiplier: number
-  locksAt: string
-  options: {
-    label: string
-    sublabel?: string | null
-    logoUrl?: string | null
-    teamId?: string | null
-    playerId?: string | null
-  }[]
-}) {
+export async function createCmsPickemContest(
+  input: {
+    tournamentId?: string | null
+    gameId?: string | null
+    title: string
+    questionType: string
+    mode: 'standard' | 'jackpot'
+    matchLabel?: string | null
+    rewardCoins: number
+    minStake: number
+    maxStake: number
+    multiplier: number
+    locksAt: string
+    options: {
+      label: string
+      sublabel?: string | null
+      logoUrl?: string | null
+      teamId?: string | null
+      playerId?: string | null
+    }[]
+  },
+  actor?: AdminActor
+) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   if (!input.title.trim()) throw new Error('Question title is required')
   if (input.options.length < 2) throw new Error('Add at least 2 options')
@@ -974,21 +1058,59 @@ export async function createCmsPickemContest(input: {
       }))
     )
 
+    await writePickemAuditLog(tx, actor, {
+      action: 'create_pickem_contest',
+      entityType: 'prediction_contest',
+      entityId: contest.id,
+      afterData: {
+        title: contest.title,
+        mode: contest.mode,
+        status: contest.status,
+        rewardCoins: contest.rewardCoins,
+        multiplier: contest.multiplier,
+        locksAt: contest.locksAt.toISOString(),
+      },
+      details: {
+        matchLabel: contest.matchLabel,
+        optionCount: input.options.length,
+      },
+    })
+
     return contest
   })
 }
 
-export async function lockCmsPickemContest(contestId: string) {
+export async function lockCmsPickemContest(contestId: string, actor?: AdminActor) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
-  await db
+  const [updated] = await db
     .update(predictionContests)
     .set({ status: 'locked' })
-    .where(eq(predictionContests.id, contestId))
+    .where(
+      and(eq(predictionContests.id, contestId), eq(predictionContests.status, 'open'))
+    )
+    .returning()
+
+  if (!updated) {
+    throw new Error('Contest not found or is not currently open')
+  }
+
+  await writePickemAuditLog(db, actor, {
+    action: 'lock_pickem_contest',
+    entityType: 'prediction_contest',
+    entityId: contestId,
+    beforeData: { status: 'open' },
+    afterData: { status: 'locked' },
+    details: { title: updated.title },
+  })
   return { ok: true }
 }
 
-export async function settleCmsPickemContest(contestId: string, winningOptionId: string) {
+export async function settleCmsPickemContest(
+  contestId: string,
+  winningOptionId: string,
+  actor?: AdminActor
+) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
 
@@ -1004,21 +1126,60 @@ export async function settleCmsPickemContest(contestId: string, winningOptionId:
       throw new Error('Contest is already finalized')
     }
 
-    await tx
+    const [winningOption] = await tx
+      .select()
+      .from(predictionOptions)
+      .where(
+        and(
+          eq(predictionOptions.id, winningOptionId),
+          eq(predictionOptions.contestId, contestId)
+        )
+      )
+      .limit(1)
+
+    if (!winningOption) {
+      throw new Error('Winning option does not belong to this contest')
+    }
+
+    const [settledContest] = await tx
       .update(predictionContests)
       .set({
         status: 'settled',
         winningOptionId,
         settledAt: new Date(),
       })
-      .where(eq(predictionContests.id, contestId))
+      .where(
+        and(
+          eq(predictionContests.id, contestId),
+          inArray(predictionContests.status, ['open', 'locked'])
+        )
+      )
+      .returning()
+
+    if (!settledContest) {
+      throw new Error('Contest is already finalized')
+    }
 
     const votes = await tx
       .select()
       .from(predictionVotes)
       .where(eq(predictionVotes.contestId, contestId))
 
-    if (votes.length === 0) return { ok: true, settledVotes: 0 }
+    if (votes.length === 0) {
+      await writePickemAuditLog(tx, actor, {
+        action: 'settle_pickem_contest',
+        entityType: 'prediction_contest',
+        entityId: contestId,
+        beforeData: { status: contest.status },
+        afterData: { status: 'settled', winningOptionId },
+        details: {
+          title: contest.title,
+          winningOptionLabel: winningOption.label,
+          settledVotes: 0,
+        },
+      })
+      return { ok: true, settledVotes: 0 }
+    }
 
     const userIds = Array.from(new Set(votes.map((v) => v.userId)))
     const users = await tx
@@ -1029,15 +1190,17 @@ export async function settleCmsPickemContest(contestId: string, winningOptionId:
 
     for (const v of votes) {
       const user = userMap.get(v.userId)
-      if (!user) continue
+      if (!user || user.isBanned) continue
       const won = v.optionId === winningOptionId
       if (won) {
         const payout =
           contest.mode === 'jackpot'
             ? v.stakeCoins * contest.multiplier
             : contest.rewardCoins
-        const newStreak = user.currentStreak + 1
-        const newBest = Math.max(user.bestStreak, newStreak)
+        const earnedIncrement =
+          contest.mode === 'jackpot'
+            ? v.stakeCoins * (contest.multiplier - 1)
+            : contest.rewardCoins
 
         await tx
           .update(predictionVotes)
@@ -1047,12 +1210,12 @@ export async function settleCmsPickemContest(contestId: string, winningOptionId:
         await tx
           .update(predictorUsers)
           .set({
-            etCoins: user.etCoins + payout,
-            totalEarned: user.totalEarned + payout,
-            correctPicks: user.correctPicks + 1,
-            settledPicks: user.settledPicks + 1,
-            currentStreak: newStreak,
-            bestStreak: newBest,
+            etCoins: sql`${predictorUsers.etCoins} + ${payout}`,
+            totalEarned: sql`${predictorUsers.totalEarned} + ${earnedIncrement}`,
+            correctPicks: sql`${predictorUsers.correctPicks} + 1`,
+            settledPicks: sql`${predictorUsers.settledPicks} + 1`,
+            currentStreak: sql`${predictorUsers.currentStreak} + 1`,
+            bestStreak: sql`GREATEST(${predictorUsers.bestStreak}, ${predictorUsers.currentStreak} + 1)`,
             updatedAt: new Date(),
           })
           .where(eq(predictorUsers.id, user.id))
@@ -1075,7 +1238,7 @@ export async function settleCmsPickemContest(contestId: string, winningOptionId:
         await tx
           .update(predictorUsers)
           .set({
-            settledPicks: user.settledPicks + 1,
+            settledPicks: sql`${predictorUsers.settledPicks} + 1`,
             currentStreak: 0,
             updatedAt: new Date(),
           })
@@ -1083,11 +1246,24 @@ export async function settleCmsPickemContest(contestId: string, winningOptionId:
       }
     }
 
+    await writePickemAuditLog(tx, actor, {
+      action: 'settle_pickem_contest',
+      entityType: 'prediction_contest',
+      entityId: contestId,
+      beforeData: { status: contest.status },
+      afterData: { status: 'settled', winningOptionId },
+      details: {
+        title: contest.title,
+        winningOptionLabel: winningOption.label,
+        settledVotes: votes.length,
+      },
+    })
+
     return { ok: true, settledVotes: votes.length }
   })
 }
 
-export async function voidCmsPickemContest(contestId: string) {
+export async function voidCmsPickemContest(contestId: string, actor?: AdminActor) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
 
@@ -1103,10 +1279,20 @@ export async function voidCmsPickemContest(contestId: string) {
       throw new Error('Contest is already finalized')
     }
 
-    await tx
+    const [voidedContest] = await tx
       .update(predictionContests)
       .set({ status: 'void', settledAt: new Date() })
-      .where(eq(predictionContests.id, contestId))
+      .where(
+        and(
+          eq(predictionContests.id, contestId),
+          inArray(predictionContests.status, ['open', 'locked'])
+        )
+      )
+      .returning()
+
+    if (!voidedContest) {
+      throw new Error('Contest is already finalized')
+    }
 
     const votes = await tx
       .select()
@@ -1138,17 +1324,29 @@ export async function voidCmsPickemContest(contestId: string) {
       }
     }
 
+    await writePickemAuditLog(tx, actor, {
+      action: 'void_pickem_contest',
+      entityType: 'prediction_contest',
+      entityId: contestId,
+      beforeData: { status: contest.status },
+      afterData: { status: 'void' },
+      details: { title: contest.title, refundedVotes: votes.length },
+    })
+
     return { ok: true }
   })
 }
 
-export async function createCmsRewardItem(input: {
-  title: string
-  category: string
-  coinCost: number
-  description?: string | null
-  stock?: number | null
-}) {
+export async function createCmsRewardItem(
+  input: {
+    title: string
+    category: string
+    coinCost: number
+    description?: string | null
+    stock?: number | null
+  },
+  actor?: AdminActor
+) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
   const [created] = await db
@@ -1162,13 +1360,27 @@ export async function createCmsRewardItem(input: {
       isActive: true,
     })
     .returning()
+
+  await writePickemAuditLog(db, actor, {
+    action: 'create_reward_item',
+    entityType: 'reward_item',
+    entityId: created.id,
+    afterData: {
+      title: created.title,
+      category: created.category,
+      coinCost: created.coinCost,
+      stock: created.stock,
+    },
+  })
+
   return created
 }
 
 export async function resolveCmsRedeemRequest(
   requestId: string,
   status: 'fulfilled' | 'rejected',
-  adminNote?: string | null
+  adminNote?: string | null,
+  actor?: AdminActor
 ) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
@@ -1183,14 +1395,32 @@ export async function resolveCmsRedeemRequest(
     if (!reqRow) throw new Error('Redeem request not found')
     if (reqRow.status !== 'pending') throw new Error('Request is already resolved')
 
-    await tx
+    if (status === 'fulfilled') {
+      const [user] = await tx
+        .select({ isBanned: predictorUsers.isBanned })
+        .from(predictorUsers)
+        .where(eq(predictorUsers.id, reqRow.userId))
+        .limit(1)
+      if (user?.isBanned) {
+        throw new Error('Cannot fulfill a redeem request for a banned user. Reject it instead.')
+      }
+    }
+
+    const [resolved] = await tx
       .update(redeemRequests)
       .set({
         status,
         adminNote: adminNote?.trim() || null,
         resolvedAt: new Date(),
       })
-      .where(eq(redeemRequests.id, requestId))
+      .where(
+        and(eq(redeemRequests.id, requestId), eq(redeemRequests.status, 'pending'))
+      )
+      .returning()
+
+    if (!resolved) {
+      throw new Error('Request is already resolved')
+    }
 
     if (status === 'rejected') {
       await tx
@@ -1201,6 +1431,13 @@ export async function resolveCmsRedeemRequest(
         })
         .where(eq(predictorUsers.id, reqRow.userId))
 
+      await tx
+        .update(rewardItems)
+        .set({ stock: sql`${rewardItems.stock} + 1` })
+        .where(
+          and(eq(rewardItems.id, reqRow.rewardId), sql`${rewardItems.stock} IS NOT NULL`)
+        )
+
       await tx.insert(etCoinTransactions).values({
         userId: reqRow.userId,
         type: 'refund',
@@ -1210,11 +1447,28 @@ export async function resolveCmsRedeemRequest(
       })
     }
 
+    await writePickemAuditLog(tx, actor, {
+      action: 'resolve_redeem_request',
+      entityType: 'redeem_request',
+      entityId: requestId,
+      beforeData: { status: 'pending' },
+      afterData: { status, adminNote: adminNote?.trim() || null },
+      details: {
+        userId: reqRow.userId,
+        rewardId: reqRow.rewardId,
+        coinCost: reqRow.coinCost,
+      },
+    })
+
     return { ok: true }
   })
 }
 
-export async function reopenCmsPickemContest(contestId: string, extendMinutes = 15) {
+export async function reopenCmsPickemContest(
+  contestId: string,
+  extendMinutes = 15,
+  actor?: AdminActor
+) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
   const [contest] = await db
@@ -1230,26 +1484,61 @@ export async function reopenCmsPickemContest(contestId: string, extendMinutes = 
     contest.locksAt.getTime() > Date.now()
       ? contest.locksAt
       : new Date(Date.now() + Math.max(5, extendMinutes) * 60_000)
-  await db
+  const [updated] = await db
     .update(predictionContests)
     .set({ status: 'open', locksAt: newLock })
-    .where(eq(predictionContests.id, contestId))
+    .where(
+      and(eq(predictionContests.id, contestId), eq(predictionContests.status, 'locked'))
+    )
+    .returning()
+
+  if (!updated) {
+    throw new Error('Only locked (unsettled) contests can be reopened')
+  }
+
+  await writePickemAuditLog(db, actor, {
+    action: 'reopen_pickem_contest',
+    entityType: 'prediction_contest',
+    entityId: contestId,
+    beforeData: { status: 'locked', locksAt: contest.locksAt.toISOString() },
+    afterData: { status: 'open', locksAt: newLock.toISOString() },
+    details: { title: updated.title, extendMinutes },
+  })
   return { ok: true }
 }
 
-export async function updateCmsContestLockTime(contestId: string, locksAtIso: string) {
+export async function updateCmsContestLockTime(
+  contestId: string,
+  locksAtIso: string,
+  actor?: AdminActor
+) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const date = new Date(locksAtIso)
   if (Number.isNaN(date.getTime())) throw new Error('Invalid lock date/time')
   const db = getDb()
-  await db
+  const [updated] = await db
     .update(predictionContests)
     .set({ locksAt: date })
     .where(eq(predictionContests.id, contestId))
+    .returning()
+
+  if (!updated) throw new Error('Contest not found')
+
+  await writePickemAuditLog(db, actor, {
+    action: 'update_pickem_lock_time',
+    entityType: 'prediction_contest',
+    entityId: contestId,
+    afterData: { locksAt: date.toISOString() },
+    details: { title: updated.title },
+  })
   return { ok: true }
 }
 
-export async function duplicateCmsPickemContest(contestId: string, newMatchLabel?: string | null) {
+export async function duplicateCmsPickemContest(
+  contestId: string,
+  newMatchLabel?: string | null,
+  actor?: AdminActor
+) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
   return db.transaction(async (tx) => {
@@ -1296,11 +1585,20 @@ export async function duplicateCmsPickemContest(contestId: string, newMatchLabel
         }))
       )
     }
+
+    await writePickemAuditLog(tx, actor, {
+      action: 'duplicate_pickem_contest',
+      entityType: 'prediction_contest',
+      entityId: cloned.id,
+      afterData: { title: cloned.title, matchLabel: cloned.matchLabel },
+      details: { sourceContestId: contestId, optionCount: opts.length },
+    })
+
     return cloned
   })
 }
 
-export async function deleteCmsPickemContest(contestId: string) {
+export async function deleteCmsPickemContest(contestId: string, actor?: AdminActor) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
   const existingVotes = await db
@@ -1311,7 +1609,19 @@ export async function deleteCmsPickemContest(contestId: string) {
   if (existingVotes.length > 0) {
     throw new Error('Cannot delete a market that already has user picks. Use Void & Refund instead.')
   }
-  await db.delete(predictionContests).where(eq(predictionContests.id, contestId))
+  const [deleted] = await db
+    .delete(predictionContests)
+    .where(eq(predictionContests.id, contestId))
+    .returning()
+
+  if (deleted) {
+    await writePickemAuditLog(db, actor, {
+      action: 'delete_pickem_contest',
+      entityType: 'prediction_contest',
+      entityId: contestId,
+      beforeData: { title: deleted.title, status: deleted.status },
+    })
+  }
   return { ok: true }
 }
 
@@ -1324,7 +1634,8 @@ export async function updateCmsRewardItem(
     description?: string | null
     stock?: number | null
     isActive?: boolean
-  }
+  },
+  actor?: AdminActor
 ) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
@@ -1336,11 +1647,25 @@ export async function updateCmsRewardItem(
   if (updates.stock !== undefined) patch.stock = updates.stock
   if (updates.isActive !== undefined) patch.isActive = updates.isActive
 
-  await db.update(rewardItems).set(patch).where(eq(rewardItems.id, rewardId))
+  const [updated] = await db
+    .update(rewardItems)
+    .set(patch)
+    .where(eq(rewardItems.id, rewardId))
+    .returning()
+
+  if (!updated) throw new Error('Reward item not found')
+
+  await writePickemAuditLog(db, actor, {
+    action: 'update_reward_item',
+    entityType: 'reward_item',
+    entityId: rewardId,
+    afterData: patch,
+    details: { title: updated.title },
+  })
   return { ok: true }
 }
 
-export async function deleteCmsRewardItem(rewardId: string) {
+export async function deleteCmsRewardItem(rewardId: string, actor?: AdminActor) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
   const pending = await db
@@ -1351,14 +1676,27 @@ export async function deleteCmsRewardItem(rewardId: string) {
   if (pending.length > 0) {
     throw new Error('Cannot delete a reward with pending redeem requests. Pause it instead.')
   }
-  await db.delete(rewardItems).where(eq(rewardItems.id, rewardId))
+  const [deleted] = await db
+    .delete(rewardItems)
+    .where(eq(rewardItems.id, rewardId))
+    .returning()
+
+  if (deleted) {
+    await writePickemAuditLog(db, actor, {
+      action: 'delete_reward_item',
+      entityType: 'reward_item',
+      entityId: rewardId,
+      beforeData: { title: deleted.title, coinCost: deleted.coinCost },
+    })
+  }
   return { ok: true }
 }
 
 export async function adjustPredictorCoins(
   userId: string,
   amount: number,
-  reason: string
+  reason: string,
+  actor?: AdminActor
 ) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const delta = Math.trunc(Number(amount))
@@ -1368,23 +1706,35 @@ export async function adjustPredictorCoins(
 
   const db = getDb()
   return db.transaction(async (tx) => {
-    const [user] = await tx
-      .select()
-      .from(predictorUsers)
-      .where(eq(predictorUsers.id, userId))
-      .limit(1)
-    if (!user) throw new Error('Predictor user not found')
-    const nextBalance = user.etCoins + delta
-    if (nextBalance < 0) {
-      throw new Error(`Cannot deduct below 0 ET Coins (current balance: ${user.etCoins})`)
-    }
-    await tx
+    const [updatedUser] = await tx
       .update(predictorUsers)
       .set({
-        etCoins: nextBalance,
+        etCoins: sql`${predictorUsers.etCoins} + ${delta}`,
         updatedAt: new Date(),
       })
-      .where(eq(predictorUsers.id, userId))
+      .where(
+        delta < 0
+          ? and(
+              eq(predictorUsers.id, userId),
+              gte(predictorUsers.etCoins, Math.abs(delta))
+            )
+          : eq(predictorUsers.id, userId)
+      )
+      .returning({
+        id: predictorUsers.id,
+        username: predictorUsers.username,
+        etCoins: predictorUsers.etCoins,
+      })
+
+    if (!updatedUser) {
+      const [exists] = await tx
+        .select({ etCoins: predictorUsers.etCoins })
+        .from(predictorUsers)
+        .where(eq(predictorUsers.id, userId))
+        .limit(1)
+      if (!exists) throw new Error('Predictor user not found')
+      throw new Error(`Cannot deduct below 0 ET Coins (current balance: ${exists.etCoins})`)
+    }
 
     await tx.insert(etCoinTransactions).values({
       userId,
@@ -1392,24 +1742,51 @@ export async function adjustPredictorCoins(
       amount: delta,
       description: `Admin adjustment: ${cleanReason}`,
     })
-    return { ok: true, etCoins: nextBalance }
+
+    await writePickemAuditLog(tx, actor, {
+      action: 'adjust_predictor_coins',
+      entityType: 'predictor_user',
+      entityId: userId,
+      afterData: { etCoins: updatedUser.etCoins, delta },
+      details: { username: updatedUser.username, reason: cleanReason },
+    })
+
+    return { ok: true, etCoins: updatedUser.etCoins }
   })
 }
 
 export async function setPredictorBanStatus(
   userId: string,
   isBanned: boolean,
-  banReason?: string | null
+  banReason?: string | null,
+  actor?: AdminActor
 ) {
   if (!isDatabaseConfigured()) throw new Error('Database is not configured')
   const db = getDb()
-  await db
+  const resolvedReason = isBanned
+    ? banReason?.trim() || 'Violated fair-play policy'
+    : null
+  const [updated] = await db
     .update(predictorUsers)
     .set({
       isBanned,
-      banReason: isBanned ? (banReason?.trim() || 'Violated fair-play policy') : null,
+      banReason: resolvedReason,
       updatedAt: new Date(),
     })
     .where(eq(predictorUsers.id, userId))
+    .returning({
+      id: predictorUsers.id,
+      username: predictorUsers.username,
+    })
+
+  if (!updated) throw new Error('Predictor user not found')
+
+  await writePickemAuditLog(db, actor, {
+    action: isBanned ? 'ban_predictor_user' : 'unban_predictor_user',
+    entityType: 'predictor_user',
+    entityId: userId,
+    afterData: { isBanned, banReason: resolvedReason },
+    details: { username: updated.username },
+  })
   return { ok: true }
 }

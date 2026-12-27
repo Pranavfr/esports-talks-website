@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -63,6 +63,11 @@ export function PredictionShell({
 
   const modalOpen = showAuthModal ?? internalAuthOpen
   const user = profile?.user ?? null
+
+  useEffect(() => {
+    setAuthMode(initialAuthMode)
+    setAuthError(null)
+  }, [initialAuthMode, showAuthModal])
 
   function openAuth(mode: 'register' | 'login') {
     setAuthMode(mode)

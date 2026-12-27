@@ -6,7 +6,7 @@ interface RankDeltaProps {
 export function RankDelta({ rank, previousRank }: RankDeltaProps) {
   if (previousRank == null) {
     return (
-      <span className="text-xs font-medium text-[#5F5875]">
+      <span className="text-xs font-medium text-slate-400">
         <span aria-hidden="true">—</span>
         <span className="sr-only">No change</span>
       </span>
@@ -16,7 +16,7 @@ export function RankDelta({ rank, previousRank }: RankDeltaProps) {
   const diff = previousRank - rank
   if (diff > 0) {
     return (
-      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#166534]">
+      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-400">
         <span aria-hidden="true">▲</span>
         <span>{diff}</span>
         <span className="sr-only">Up {diff} places</span>
@@ -26,7 +26,7 @@ export function RankDelta({ rank, previousRank }: RankDeltaProps) {
   if (diff < 0) {
     const abs = Math.abs(diff)
     return (
-      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#991B1B]">
+      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-rose-400">
         <span aria-hidden="true">▼</span>
         <span>{abs}</span>
         <span className="sr-only">Down {abs} places</span>
@@ -35,7 +35,7 @@ export function RankDelta({ rank, previousRank }: RankDeltaProps) {
   }
 
   return (
-    <span className="text-xs font-medium text-[#5F5875]">
+    <span className="text-xs font-medium text-slate-400">
       <span aria-hidden="true">—</span>
       <span className="sr-only">Unchanged</span>
     </span>

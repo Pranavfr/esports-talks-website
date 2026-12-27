@@ -136,7 +136,7 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         href: '/predictions',
         label: 'Predictions & Coins',
         icon: Sparkles,
-        anyOf: ['manage_tournaments', 'manage_articles'],
+        anyOf: ['manage_predictions'],
       },
       {
         href: '/reviews',

@@ -3,6 +3,7 @@ export type AdminRole =
   | 'team_coordinator'
   | 'managing_editor'
   | 'stats_lead'
+  | 'predictions_manager'
   | 'game_reviewer'
   | 'game_editor'
   | 'tournament_scorer'
@@ -51,6 +52,7 @@ export type CmsPermission =
   | 'manage_players'
   | 'manage_creators'
   | 'manage_tournaments'
+  | 'manage_predictions'
   | 'manage_player_stats'
   | 'lock_verified'
   | 'manage_rankings'
@@ -76,6 +78,7 @@ export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'manage_players',
   'manage_creators',
   'manage_tournaments',
+  'manage_predictions',
   'manage_player_stats',
   'lock_verified',
   'manage_rankings',
@@ -140,6 +143,12 @@ export const PERMISSION_METADATA: Record<
     label: 'Tournaments & Participants',
     group: 'Stats',
     description: 'Create tournaments and link competing orgs and rosters.',
+  },
+  manage_predictions: {
+    label: 'Predictions & ET Coins',
+    group: 'Editorial',
+    description:
+      'Manage pick\'em contests, settle/void markets, rewards store, redeem requests, and predictor accounts.',
   },
   manage_player_stats: {
     label: 'Match & Tournament Stats',
@@ -273,6 +282,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'view_audit',
     'review_queue',
   ],
+  predictions_manager: ['manage_predictions'],
   game_reviewer: [
     'manage_codex',
     'manage_orgs',
@@ -405,6 +415,11 @@ export const ROLE_DESCRIPTIONS: Record<
     label: 'Stats & Tournaments Lead',
     summary:
       'Verifies tournaments, standings, player finishes, rankings, content creators, approves all queues, and locks completed tournaments.',
+  },
+  predictions_manager: {
+    label: 'Predictions Manager',
+    summary:
+      'Manages pick\'em prediction markets, settlements, ET Coin rewards, redeem requests, and predictor moderation.',
   },
   game_reviewer: {
     label: 'Game Reviewer (Game Moderator)',

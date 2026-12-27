@@ -21,6 +21,7 @@ export interface BrStandingRow {
   wwcd: number
   placementPoints: number
   elimPoints: number
+  rawElims?: number
   bonusPoints: number
   totalPoints: number
   lastMatchPoints: number | null

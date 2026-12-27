@@ -10,6 +10,7 @@ interface MatchVersusCardProps {
   teamBLogoUrl?: string | null
   teamAScore: number
   teamBScore: number
+  matchLabel?: string
 }
 
 function TeamSlot({
@@ -65,6 +66,7 @@ export function MatchVersusCard({
   teamBLogoUrl,
   teamAScore,
   teamBScore,
+  matchLabel = 'Matchup',
 }: MatchVersusCardProps) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#120926] p-5 text-white shadow-xl sm:p-7">
@@ -107,7 +109,7 @@ export function MatchVersusCard({
               </span>
             </div>
             <span className="font-mono text-[10px] tracking-wider text-white/65 uppercase">
-              1v1 Head-to-Head
+              {matchLabel}
             </span>
           </div>
 

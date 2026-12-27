@@ -5,7 +5,7 @@ import { getDb, isDatabaseConfigured } from '../db/client'
 import { games, orgs, players, teams } from '../db/schema/esports'
 import { tournaments } from '../db/schema/tournaments'
 import { auditLogs, communitySubmissions } from '../db/schema/editorial'
-import { assertPermission, type AdminActor } from './rbac'
+import { assertPermission, canAccessGame, type AdminActor } from './rbac'
 import { triggerFrontendRevalidate } from './revalidation'
 
 const BLOCKED_URL_HOSTS = new Set([
@@ -29,9 +29,35 @@ function isValidProofUrl(raw: string): boolean {
   }
 }
 
+const URL_PROPOSED_FIELDS = new Set([
+  'instagram',
+  'youtube',
+  'x',
+  'twitch',
+  'kick',
+  'liquipedia',
+  'websiteUrl',
+  'sourceUrl',
+])
+
+function sanitizeSafeHttpUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return undefined
+    }
+    return parsed.toString()
+  } catch {
+    return undefined
+  }
+}
+
 export const CreateCommunitySubmissionSchema = z.object({
   entityType: z.enum(['player', 'org', 'team', 'tournament', 'transfer']),
-  entityId: z.string().trim().min(1).nullable().optional(),
+  entityId: z.string().trim().uuid('Invalid entity ID').nullable().optional(),
   entitySlug: z.string().trim().max(160).nullable().optional(),
   entityName: z.string().trim().min(2).max(160),
   gameSlug: z.string().trim().max(64).nullable().optional(),
@@ -135,6 +161,23 @@ export async function createCommunitySubmission(
     trackingCode = generateTrackingCode()
   }
 
+  // Sanitize URL fields in proposedChanges to allow only http:// or https:// URLs
+  const sanitizedProposedChanges: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(input.proposedChanges)) {
+    if (URL_PROPOSED_FIELDS.has(k)) {
+      const safe = sanitizeSafeHttpUrl(v)
+      if (typeof v === 'string' && v.trim() !== '' && !safe) {
+        throw new Error(`Invalid URL for field "${k}": only http:// and https:// URLs are allowed.`)
+      }
+      if (safe) sanitizedProposedChanges[k] = safe
+    } else {
+      sanitizedProposedChanges[k] = v
+    }
+  }
+  if (Object.keys(sanitizedProposedChanges).length === 0) {
+    throw new Error('Please provide at least one valid updated or new field.')
+  }
+
   const [created] = await db
     .insert(communitySubmissions)
     .values({
@@ -147,7 +190,7 @@ export async function createCommunitySubmission(
       action: effectiveAction,
       groupKey,
       baseSnapshot: input.baseSnapshot,
-      proposedChanges: input.proposedChanges,
+      proposedChanges: sanitizedProposedChanges,
       proofUrl: input.proofUrl,
       note: input.note ?? null,
       submitterHandle: input.submitterHandle.replace(/^@+/, ''),
@@ -426,6 +469,17 @@ export async function reviewCommunitySubmission(
     throw new Error(`Submission is already ${sub.status}`)
   }
 
+  if (sub.gameSlug) {
+    const [gRow] = await db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.slug, sub.gameSlug))
+      .limit(1)
+    if (gRow && !canAccessGame(actor, gRow.id)) {
+      throw new Error('Permission denied: you do not have access to this game.')
+    }
+  }
+
   if (decision === 'approved' && sub.action === 'update' && sub.entityId) {
     const p = sub.proposedChanges
     if (sub.entityType === 'player') {
@@ -435,10 +489,19 @@ export async function reviewCommunitySubmission(
         .where(eq(players.id, sub.entityId))
         .limit(1)
       if (existing) {
+        if (!canAccessGame(actor, existing.gameId)) {
+          throw new Error('Permission denied: player belongs to a game outside your scope.')
+        }
+        if (existing.isVerified && actor.role !== 'super_admin') {
+          throw new Error('Player is verified and cannot be auto-merged by community submission.')
+        }
         const nextSocials = { ...existing.socials }
-        if (typeof p.instagram === 'string') nextSocials.instagram = p.instagram
-        if (typeof p.youtube === 'string') nextSocials.youtube = p.youtube
-        if (typeof p.x === 'string') nextSocials.x = p.x
+        const safeIg = sanitizeSafeHttpUrl(p.instagram)
+        const safeYt = sanitizeSafeHttpUrl(p.youtube)
+        const safeX = sanitizeSafeHttpUrl(p.x)
+        if (safeIg) nextSocials.instagram = safeIg
+        if (safeYt) nextSocials.youtube = safeYt
+        if (safeX) nextSocials.x = safeX
 
         const nextGear = { ...existing.gearConfig }
         if (typeof p.device === 'string') nextGear.device = p.device
@@ -478,10 +541,17 @@ export async function reviewCommunitySubmission(
         .where(eq(orgs.id, sub.entityId))
         .limit(1)
       if (existing) {
+        if (existing.isVerified && actor.role !== 'super_admin') {
+          throw new Error('Organization is verified and cannot be auto-merged by community submission.')
+        }
         const nextSocials = { ...existing.socials }
-        if (typeof p.instagram === 'string') nextSocials.instagram = p.instagram
-        if (typeof p.youtube === 'string') nextSocials.youtube = p.youtube
-        if (typeof p.x === 'string') nextSocials.x = p.x
+        const safeIg = sanitizeSafeHttpUrl(p.instagram)
+        const safeYt = sanitizeSafeHttpUrl(p.youtube)
+        const safeX = sanitizeSafeHttpUrl(p.x)
+        if (safeIg) nextSocials.instagram = safeIg
+        if (safeYt) nextSocials.youtube = safeYt
+        if (safeX) nextSocials.x = safeX
+        const safeWebsite = sanitizeSafeHttpUrl(p.websiteUrl)
 
         await db
           .update(orgs)
@@ -501,9 +571,7 @@ export async function reviewCommunitySubmission(
             ...(typeof p.bio === 'string' && p.bio.trim()
               ? { bio: p.bio.trim() }
               : {}),
-            ...(typeof p.websiteUrl === 'string' && p.websiteUrl.trim()
-              ? { websiteUrl: p.websiteUrl.trim() }
-              : {}),
+            ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
             ...(p.foundedYear && !Number.isNaN(Number(p.foundedYear))
               ? { foundedYear: Number(p.foundedYear) }
               : {}),
@@ -513,23 +581,36 @@ export async function reviewCommunitySubmission(
           .where(eq(orgs.id, sub.entityId))
       }
     } else if (sub.entityType === 'tournament') {
-      await db
-        .update(tournaments)
-        .set({
-          ...(typeof p.formatSummary === 'string' && p.formatSummary.trim()
-            ? { formatSummary: p.formatSummary.trim() }
-            : {}),
-          ...(typeof p.venue === 'string' && p.venue.trim()
-            ? { venue: p.venue.trim() }
-            : {}),
-          ...(typeof p.organizer === 'string' && p.organizer.trim()
-            ? { organizer: p.organizer.trim() }
-            : {}),
-          ...(p.prizePoolInr && !Number.isNaN(Number(p.prizePoolInr))
-            ? { prizePoolInr: Number(p.prizePoolInr) }
-            : {}),
-        })
+      const [existing] = await db
+        .select()
+        .from(tournaments)
         .where(eq(tournaments.id, sub.entityId))
+        .limit(1)
+      if (existing) {
+        if (!canAccessGame(actor, existing.gameId)) {
+          throw new Error('Permission denied: tournament belongs to a game outside your scope.')
+        }
+        if (existing.verifiedLocked && actor.role !== 'super_admin') {
+          throw new Error('Tournament is verified & locked and cannot be auto-merged by community submission.')
+        }
+        await db
+          .update(tournaments)
+          .set({
+            ...(typeof p.formatSummary === 'string' && p.formatSummary.trim()
+              ? { formatSummary: p.formatSummary.trim() }
+              : {}),
+            ...(typeof p.venue === 'string' && p.venue.trim()
+              ? { venue: p.venue.trim() }
+              : {}),
+            ...(typeof p.organizer === 'string' && p.organizer.trim()
+              ? { organizer: p.organizer.trim() }
+              : {}),
+            ...(p.prizePoolInr && !Number.isNaN(Number(p.prizePoolInr))
+              ? { prizePoolInr: Number(p.prizePoolInr) }
+              : {}),
+          })
+          .where(eq(tournaments.id, sub.entityId))
+      }
     }
   }
 

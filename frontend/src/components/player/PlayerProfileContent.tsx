@@ -119,7 +119,7 @@ export default async function PlayerProfileContent({
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -226,16 +226,20 @@ export default async function PlayerProfileContent({
                     <span>{player.currentOrg.name}</span>
                   </Link>
                 ) : player.teamName ? (
-                  <Link
-                    href={teamProfileHref(
-                      gameSlug,
-                      player.teamName.toLowerCase().replace(/\s+/g, '-')
-                    )}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white"
-                  >
-                    <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
-                    <span>{player.teamName}</span>
-                  </Link>
+                  'teamSlug' in player && typeof player.teamSlug === 'string' && player.teamSlug ? (
+                    <Link
+                      href={teamProfileHref(gameSlug, player.teamSlug)}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#8E5CF6]/60 hover:bg-white/15"
+                    >
+                      <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                      <span>{player.teamName}</span>
+                    </Link>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white">
+                      <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                      <span>{player.teamName}</span>
+                    </span>
+                  )
                 ) : (
                   <span className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-xs text-white/70">
                     Free Agent
@@ -681,6 +685,20 @@ export default async function PlayerProfileContent({
                     </p>
                   </div>
                   <CopySensitivityButton code={gear.sensitivityCode} />
+                </div>
+              )}
+
+              {gear.crosshairCode && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/20 p-4">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+                      Crosshair Code
+                    </p>
+                    <p className="truncate font-mono text-sm font-bold text-white">
+                      {gear.crosshairCode}
+                    </p>
+                  </div>
+                  <CopySensitivityButton code={gear.crosshairCode} />
                 </div>
               )}
             </div>

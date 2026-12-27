@@ -14,9 +14,13 @@ const API_LIMIT = 60
 const rateStore = new Map<string, RateBucket>()
 
 function getClientIp(request: NextRequest): string {
+  const vercelFwd = request.headers.get('x-vercel-forwarded-for')
+  if (vercelFwd) return vercelFwd.split(',')[0]?.trim() || 'unknown'
+  const realIp = request.headers.get('x-real-ip')
+  if (realIp) return realIp.trim()
   const fwd = request.headers.get('x-forwarded-for')
   if (fwd) return fwd.split(',')[0]?.trim() || 'unknown'
-  return request.headers.get('x-real-ip') || 'unknown'
+  return 'unknown'
 }
 
 function checkRateLimit(key: string, limit: number): { allowed: boolean; retryAfter: number } {
@@ -60,12 +64,15 @@ export function middleware(request: NextRequest) {
     request.headers.get('purpose') === 'prefetch' ||
     request.headers.get('rsc') === '1'
 
-  if (!isStaticAsset && !pathname.startsWith('/_next/') && !isPrefetch) {
+  if (!isStaticAsset && !pathname.startsWith('/_next/') && (!isPrefetch || isApi)) {
     const ua = request.headers.get('user-agent') || ''
     if (BLOCKED_BOT_RE.test(ua)) {
-      return new NextResponse(
-        'Access denied: Automated scraping and bulk data harvesting are strictly prohibited on EsportsTalks.',
-        { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+      return applySecurityHeaders(
+        new NextResponse(
+          'Access denied: Automated scraping and bulk data harvesting are strictly prohibited on EsportsTalks.',
+          { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+        ),
+        isApi
       )
     }
 
@@ -78,15 +85,18 @@ export function middleware(request: NextRequest) {
         isApi ? API_LIMIT : PAGE_LIMIT
       )
       if (!allowed) {
-        return new NextResponse(
-          'Too many requests. Automated scraping and continuous polling are not permitted.',
-          {
-            status: 429,
-            headers: {
-              'Content-Type': 'text/plain; charset=utf-8',
-              'Retry-After': String(retryAfter),
-            },
-          }
+        return applySecurityHeaders(
+          new NextResponse(
+            'Too many requests. Automated scraping and continuous polling are not permitted.',
+            {
+              status: 429,
+              headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Retry-After': String(retryAfter),
+              },
+            }
+          ),
+          isApi
         )
       }
     }

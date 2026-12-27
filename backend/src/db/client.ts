@@ -22,15 +22,18 @@ export function getDb() {
   }
 
   if (!globalForDb.__etPgPool) {
-    const cleanUrl = url.replace(/[?&]sslmode=require/, '')
+    const parsedUrl = new URL(url)
+    parsedUrl.searchParams.delete('sslmode')
+    const cleanUrl = parsedUrl.toString()
     const isSupabase =
-      cleanUrl.includes('supabase.co') || cleanUrl.includes('supabase.com')
+      parsedUrl.hostname.includes('supabase.co') ||
+      parsedUrl.hostname.includes('supabase.com')
 
     globalForDb.__etPgPool = new Pool({
       connectionString: cleanUrl,
-      max: 10,
-      idleTimeoutMillis: 20000,
-      connectionTimeoutMillis: 25000,
+      max: 3,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 8000,
       ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
     })
     globalForDb.__etPgPool.on('error', (err) => {

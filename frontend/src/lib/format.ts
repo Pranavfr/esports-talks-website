@@ -78,14 +78,29 @@ export function toEmbedUrl(rawUrl?: string | null, platform?: string | null): st
       }
     }
     if (host === 'youtu.be') {
-      const id = url.pathname.replace('/', '')
+      const id = url.pathname.slice(1).split('/')[0]
       if (id) return `https://www.youtube.com/embed/${id}`
     }
     if (host.includes('twitch.tv')) {
       if (host === 'player.twitch.tv') return rawUrl
       const channel = url.pathname.replace('/', '').split('/')[0]
       if (channel) {
-        return `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=localhost`
+        const parents = new Set<string>(['esportstalks.com', 'www.esportstalks.com'])
+        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+        if (siteUrl) {
+          try {
+            parents.add(new URL(siteUrl).hostname)
+          } catch {
+            // ignore invalid NEXT_PUBLIC_SITE_URL
+          }
+        }
+        if (process.env.NODE_ENV !== 'production') {
+          parents.add('localhost')
+        }
+        const parentParams = [...parents]
+          .map((p) => `parent=${encodeURIComponent(p)}`)
+          .join('&')
+        return `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&${parentParams}`
       }
     }
     if (platform?.toLowerCase() === 'youtube' && !rawUrl.includes('/embed/')) {

@@ -9,9 +9,7 @@ export default async function CmsPredictionsPage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
-  const canManage =
-    hasPermission(actor, 'manage_tournaments') ||
-    hasPermission(actor, 'manage_articles')
+  const canManage = hasPermission(actor, 'manage_predictions')
 
   if (!canManage) {
     return (

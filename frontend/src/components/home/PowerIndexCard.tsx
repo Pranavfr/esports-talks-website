@@ -189,9 +189,9 @@ export function PowerIndexCard({
             href={
               tab === 'squads'
                 ? `/${gameSlug}/rankings`
-                : `/${gameSlug}/rankings?board=players`
+                : `/${gameSlug}/rankings?type=players`
             }
-            className="hidden text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline sm:inline"
+            className="inline-flex shrink-0 items-center text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
           >
             Full table →
           </Link>

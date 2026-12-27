@@ -540,7 +540,11 @@ export function MarketDetailClient({
               type="button"
               disabled={submitting}
               onClick={confirmPick}
-              className="w-full rounded-xl bg-emerald-500 py-3 text-xs font-extrabold text-[#06150E] uppercase"
+              className={`w-full rounded-xl py-3 text-xs font-extrabold uppercase transition ${
+                isJackpot
+                  ? 'bg-amber-400 text-[#190D33] hover:bg-amber-300'
+                  : 'bg-emerald-500 text-[#06150E] hover:bg-emerald-400'
+              }`}
             >
               {submitting
                 ? 'Saving...'

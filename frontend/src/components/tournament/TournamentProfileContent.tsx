@@ -46,6 +46,23 @@ export default async function TournamentProfileContent({
       ? stageParam
       : null
 
+  const activeStageObj = activeStage
+    ? tournament.stages.find((s) => s.name === activeStage) ?? null
+    : null
+
+  const displayedStandings =
+    (activeStage && tournament.stageStandings?.[activeStage]) ||
+    tournament.standings
+
+  const displayedParticipants = activeStage
+    ? tournament.participants.filter((p) => {
+        const meta = p as typeof p & { stageId?: string | null; stageName?: string | null }
+        if (meta.stageId && activeStageObj) return meta.stageId === activeStageObj.id
+        if (meta.stageName) return meta.stageName === activeStage
+        return true
+      })
+    : tournament.participants
+
   const filteredMatches = activeStage
     ? tournament.matches.filter((m) => m.stageName === activeStage)
     : tournament.matches
@@ -56,7 +73,7 @@ export default async function TournamentProfileContent({
     if (p.teamTag) teamLogos[p.teamTag.toLowerCase()] = p.teamLogoUrl ?? null
   }
 
-  const leader = tournament.standings?.[0]?.teamName ?? null
+  const leader = displayedStandings?.[0]?.teamName ?? null
   const currentStageLabel =
     activeStage ?? tournament.stages[tournament.stages.length - 1]?.name ?? null
 
@@ -81,7 +98,7 @@ export default async function TournamentProfileContent({
       <PageBackdrop src="/Tournament Trophy Podium.jpg" />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -316,7 +333,7 @@ export default async function TournamentProfileContent({
             {tournament.engineType === 'battle_royale' && (
               <BattleRoyaleEngine
                 gameSlug={gameSlug}
-                standings={tournament.standings}
+                standings={displayedStandings}
                 matches={filteredMatches}
                 playerStats={tournament.playerStats}
               />
@@ -444,7 +461,7 @@ export default async function TournamentProfileContent({
             <div className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
-                  Participants ({tournament.participants.length})
+                  Participants ({displayedParticipants.length})
                 </h2>
                 <SuggestDataButton
                   entityType="tournament"
@@ -462,13 +479,13 @@ export default async function TournamentProfileContent({
                   variant="compact"
                 />
               </div>
-              {tournament.participants.length === 0 ? (
+              {displayedParticipants.length === 0 ? (
                 <p className="mt-2 text-xs text-white/60">
                   Teams will be listed once confirmed.
                 </p>
               ) : (
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  {tournament.participants.map((p) => (
+                  {displayedParticipants.map((p) => (
                     <Link
                       key={p.id}
                       href={

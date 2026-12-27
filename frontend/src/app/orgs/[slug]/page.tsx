@@ -137,7 +137,7 @@ export default async function OrgDetailPage({
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -518,9 +518,10 @@ export default async function OrgDetailPage({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {org.teams.map((tm) => {
               const game = gameBySlug.get(tm.gameSlug)
-              const divisionPlayers = org.players.filter(
-                (p) => p.currentTeamId === tm.id || p.gameSlug === tm.gameSlug
-              )
+              const hasTeamScopedPlayers = org.players.some((p) => p.currentTeamId === tm.id)
+              const divisionPlayers = hasTeamScopedPlayers
+                ? org.players.filter((p) => p.currentTeamId === tm.id)
+                : org.players.filter((p) => !p.currentTeamId && p.gameSlug === tm.gameSlug)
               return (
                 <div
                   key={tm.id}

@@ -99,25 +99,57 @@ export function MarkdownBody({
             </a>
           ),
           table: ({ children }) => (
-            <div className="overflow-x-auto rounded-xl border border-[#E4DCF4] bg-white">
+            <div
+              className={`overflow-x-auto rounded-xl border ${
+                isDark
+                  ? 'border-white/15 bg-[#120D21]'
+                  : 'border-[#E4DCF4] bg-white'
+              }`}
+            >
               <table className="w-full border-collapse text-left text-sm">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-[#F6F3FC] text-xs font-bold uppercase tracking-wider text-[#2A1556]">
+            <thead
+              className={`text-xs font-bold uppercase tracking-wider ${
+                isDark
+                  ? 'bg-white/10 text-[#C4A8FF]'
+                  : 'bg-[#F6F3FC] text-[#2A1556]'
+              }`}
+            >
               {children}
             </thead>
           ),
           th: ({ children }) => (
-            <th className="border-b border-[#E4DCF4] px-4 py-2.5">{children}</th>
+            <th
+              className={`border-b px-4 py-2.5 ${
+                isDark ? 'border-white/15' : 'border-[#E4DCF4]'
+              }`}
+            >
+              {children}
+            </th>
           ),
           td: ({ children }) => (
-            <td className="border-b border-[#E4DCF4] px-4 py-2.5">{children}</td>
+            <td
+              className={`border-b px-4 py-2.5 ${
+                isDark
+                  ? 'border-white/10 text-[#E8E2F5]'
+                  : 'border-[#E4DCF4] text-[#1E1633]'
+              }`}
+            >
+              {children}
+            </td>
           ),
           img: ({ src, alt }) => (
-            <figure className="my-4 overflow-hidden rounded-2xl border border-[#E4DCF4] bg-white">
+            <figure
+              className={`my-4 overflow-hidden rounded-2xl border ${
+                isDark
+                  ? 'border-white/15 bg-[#120D21]'
+                  : 'border-[#E4DCF4] bg-white'
+              }`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
@@ -126,14 +158,24 @@ export function MarkdownBody({
                 className="max-h-[460px] w-full object-cover"
               />
               {alt && (
-                <figcaption className="px-4 py-2 text-xs text-[#5F5875]">
+                <figcaption
+                  className={`px-4 py-2 text-xs ${
+                    isDark ? 'text-white/60' : 'text-[#5F5875]'
+                  }`}
+                >
                   {alt}
                 </figcaption>
               )}
             </figure>
           ),
           code: ({ children }) => (
-            <code className="rounded bg-[#F6F3FC] px-1.5 py-0.5 text-sm text-[#3B1D6E]">
+            <code
+              className={`rounded px-1.5 py-0.5 text-sm ${
+                isDark
+                  ? 'bg-white/10 text-[#C4A8FF]'
+                  : 'bg-[#F6F3FC] text-[#3B1D6E]'
+              }`}
+            >
               {children}
             </code>
           ),

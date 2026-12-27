@@ -232,8 +232,38 @@ export async function getPublishedArticles(
 export async function getArticleBySlug(
   slug: string
 ): Promise<ArticleData | null> {
-  const all = await getPublishedArticles()
-  return all.find((a) => a.slug === slug) ?? null
+  if (!isDatabaseConfigured()) return null
+  const db = getDb()
+  const [a] = await db
+    .select()
+    .from(articles)
+    .where(and(eq(articles.slug, slug), eq(articles.status, 'published')))
+    .limit(1)
+  if (!a) return null
+  let gameSlug: string | null = null
+  if (a.gameId) {
+    const [g] = await db
+      .select({ slug: games.slug })
+      .from(games)
+      .where(eq(games.id, a.gameId))
+      .limit(1)
+    gameSlug = g?.slug ?? null
+  }
+  return {
+    id: a.id,
+    slug: a.slug,
+    title: a.title,
+    excerpt: a.excerpt,
+    contentMarkdown: a.contentMarkdown,
+    coverImageUrl: a.coverImageUrl,
+    category: a.category,
+    tags: a.tags,
+    gameSlug,
+    authorName: a.authorName,
+    isEditorsPick: a.isEditorsPick,
+    status: a.status,
+    publishedAt: a.publishedAt.toISOString(),
+  }
 }
 
 export async function getTournamentsList(
@@ -288,7 +318,7 @@ export async function getTournamentsList(
 
     const tOverrides = overrideRows.filter((o) => o.tournamentId === t.id)
     const overallOverrides = tOverrides.filter((o) => o.stageId === null)
-    const pickedOverrides = overallOverrides.length > 0 ? overallOverrides : tOverrides
+    const pickedOverrides = overallOverrides
 
     let standings: BrStandingRow[]
     if (
@@ -504,9 +534,13 @@ export async function getTeamRankings(
   const db = getDb()
   const [gameRows, snapRows, entryRows, teamRows] = await Promise.all([
     db.select().from(games).where(eq(games.slug, gameSlug)).limit(1),
-    db.select().from(rankingsSnapshots).where(eq(rankingsSnapshots.isLatest, true)),
+    db
+      .select()
+      .from(rankingsSnapshots)
+      .where(eq(rankingsSnapshots.isLatest, true))
+      .orderBy(desc(rankingsSnapshots.publishedAt)),
     db.select().from(rankingEntries).orderBy(asc(rankingEntries.rank)),
-    db.select().from(teams),
+    db.select().from(teams).where(isNull(teams.archivedAt)),
   ])
 
   const game = gameRows[0]
@@ -527,7 +561,7 @@ export async function getTeamRankings(
   }
   const teamMap = new Map(teamRows.map((t) => [t.id, t]))
   return entryRows
-    .filter((e) => e.snapshotId === snap.id && e.teamId)
+    .filter((e) => e.snapshotId === snap.id && e.teamId && teamMap.has(e.teamId))
     .map((e) => {
       const t = teamMap.get(e.teamId!)
       return {
@@ -1355,8 +1389,7 @@ export async function getPublicTournamentDetail(
     const stageOverrideRows = targetStageId
       ? overrideRows.filter((o) => o.stageId === targetStageId)
       : overrideRows.filter((o) => o.stageId === null)
-    const fallbackOverallOverrides =
-      !targetStageId && stageOverrideRows.length === 0 ? overrideRows : stageOverrideRows
+    const fallbackOverallOverrides = stageOverrideRows
 
     if (
       (t.standingsMode === 'manual' && fallbackOverallOverrides.length > 0) ||
@@ -1530,6 +1563,8 @@ export async function getPublicTournamentDetail(
       const o = p.orgId ? orgMap.get(p.orgId) : null
       return {
         id: p.id,
+        stageId: p.stageId ?? null,
+        stageName: p.stageId ? (stageMap.get(p.stageId) ?? null) : null,
         teamName: tm?.name ?? 'Team',
         teamTag: tm?.tag ?? 'TM',
         teamSlug: tm?.slug ?? '',
@@ -1903,15 +1938,16 @@ export async function getPlayerRankings(gameSlug = 'bgmi') {
           eq(rankingsSnapshots.isLatest, true)
         )
       )
+      .orderBy(desc(rankingsSnapshots.publishedAt))
       .limit(1),
     db.select().from(rankingEntries).orderBy(asc(rankingEntries.rank)),
-    db.select().from(players).where(eq(players.gameId, game.id)),
+    db.select().from(players).where(and(eq(players.gameId, game.id), isNull(players.archivedAt))),
   ])
   const snap = snapRows[0]
   if (!snap) return []
   const playerMap = new Map(playerRows.map((p) => [p.id, p]))
   return entryRows
-    .filter((e) => e.snapshotId === snap.id && e.playerId)
+    .filter((e) => e.snapshotId === snap.id && e.playerId && playerMap.has(e.playerId))
     .map((e) => {
       const pl = playerMap.get(e.playerId!)
       return {
@@ -1968,7 +2004,7 @@ export async function getPublicCodexHighlights() {
         imageUrl: gameCodexEntries.imageUrl,
       })
       .from(gameCodexEntries)
-      .where(isNull(gameCodexEntries.archivedAt))
+      .where(and(isNull(gameCodexEntries.archivedAt), eq(gameCodexEntries.isActive, true)))
       .orderBy(asc(gameCodexEntries.sortOrder), asc(gameCodexEntries.name)),
   ])
 

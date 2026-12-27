@@ -6,6 +6,7 @@ import {
   jsonb,
   timestamp,
   boolean,
+  index,
 } from 'drizzle-orm/pg-core'
 import { games, orgs, teams, players, type GalleryImageItem } from './esports'
 
@@ -66,7 +67,10 @@ export const tournaments = pgTable('tournaments', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('tournaments_game_id_idx').on(t.gameId),
+  index('tournaments_slug_idx').on(t.slug),
+])
 
 export const tournamentStages = pgTable('tournament_stages', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -78,7 +82,9 @@ export const tournamentStages = pgTable('tournament_stages', {
   qualifyCount: integer('qualify_count'),
   sortOrder: integer('sort_order').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
-})
+}, (t) => [
+  index('tournament_stages_tournament_id_idx').on(t.tournamentId),
+])
 
 /**
  * Final team placements & prize payouts for past & completed tournaments.
@@ -104,7 +110,10 @@ export const tournamentParticipants = pgTable('tournament_participants', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('tournament_participants_tournament_id_idx').on(t.tournamentId),
+  index('tournament_participants_org_id_idx').on(t.orgId),
+])
 
 export type BracketSection =
   | 'group'
@@ -156,7 +165,9 @@ export const matches = pgTable('matches', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('matches_tournament_id_idx').on(t.tournamentId),
+])
 
 export const matchResultsBr = pgTable('match_results_br', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -172,7 +183,9 @@ export const matchResultsBr = pgTable('match_results_br', {
   bonusPoints: integer('bonus_points').notNull().default(0),
   totalPoints: integer('total_points').notNull().default(0),
   isWwcd: boolean('is_wwcd').notNull().default(false),
-})
+}, (t) => [
+  index('match_results_br_match_id_idx').on(t.matchId),
+])
 
 /**
  * Published Overall Points Table overrides (per-stage or tournament-wide),
@@ -202,7 +215,10 @@ export const tournamentStandingsOverrides = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
-  }
+  },
+  (t) => [
+    index('tournament_standings_overrides_tournament_id_idx').on(t.tournamentId),
+  ]
 )
 
 export const playerMatchStats = pgTable('player_match_stats', {
@@ -218,7 +234,10 @@ export const playerMatchStats = pgTable('player_match_stats', {
   assists: integer('assists').notNull().default(0),
   damage: integer('damage').notNull().default(0),
   isMvp: boolean('is_mvp').notNull().default(false),
-})
+}, (t) => [
+  index('player_match_stats_match_id_idx').on(t.matchId),
+  index('player_match_stats_player_id_idx').on(t.playerId),
+])
 
 /**
  * Per-tournament aggregated career stats for a player (with proof/source URL).
@@ -245,4 +264,8 @@ export const playerTournamentStats = pgTable('player_tournament_stats', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-})
+}, (t) => [
+  index('player_tournament_stats_player_id_idx').on(t.playerId),
+  index('player_tournament_stats_tournament_id_idx').on(t.tournamentId),
+  index('player_tournament_stats_org_id_idx').on(t.orgId),
+])

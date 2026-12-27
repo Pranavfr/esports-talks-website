@@ -23,6 +23,34 @@ const API_WINDOW_MS = 60_000
 const PUBLIC_API_LIMIT = 60
 const apiRateStore = new Map<string, { count: number; resetAt: number }>()
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://esportstalks.com',
+  'https://www.esportstalks.com',
+  'https://admin.esportstalks.com',
+  'https://esportstalks.in',
+  'https://www.esportstalks.in',
+]
+
+function getAllowedOrigins(): Set<string> {
+  const allowed = new Set(DEFAULT_ALLOWED_ORIGINS)
+  for (const envUrl of [process.env.FRONTEND_URL, process.env.CMS_URL]) {
+    if (!envUrl) continue
+    try {
+      allowed.add(new URL(envUrl.trim()).origin)
+    } catch {
+      // ignore invalid origin URLs
+    }
+  }
+  return allowed
+}
+
+const LOCALHOST_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+
+app.use('/api/*', async (c, next) => {
+  c.header('X-Content-Type-Options', 'nosniff')
+  return next()
+})
+
 app.use('/api/v1/*', async (c, next) => {
   const ua = c.req.header('user-agent') || ''
   if (BLOCKED_API_BOT_RE.test(ua)) {
@@ -63,7 +91,15 @@ app.use('/api/v1/*', async (c, next) => {
 app.use(
   '*',
   cors({
-    origin: (origin) => origin || '*',
+    origin: (origin) => {
+      if (!origin) return null
+      const allowed = getAllowedOrigins()
+      if (allowed.has(origin)) return origin
+      if (process.env.NODE_ENV !== 'production' && LOCALHOST_ORIGIN_RE.test(origin)) {
+        return origin
+      }
+      return null
+    },
     credentials: true,
   })
 )
