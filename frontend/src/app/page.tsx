@@ -21,9 +21,9 @@ import {
   cachedCreatorsList,
 } from '@/lib/cache'
 import { HeroSearchButton } from '@/components/home/HeroSearchButton'
+import { BattlegroundScroller } from '@/components/home/BattlegroundScroller'
 import { PowerIndexCard } from '@/components/home/PowerIndexCard'
 import {
-  BattlegroundTileCard,
   CyberFeatureCard,
   EditorialBriefCard,
   RostermaniaWireItem,
@@ -280,19 +280,18 @@ export default async function HomePage() {
     return logoByName.get(clean) ?? logoByName.get(teamName.toLowerCase()) ?? null
   }
 
-  // Featured games: all-time top 6 esports titles (BGMI always included)
+  // All games for horizontal left-to-right scroll (top flagship titles first)
   const TOP_GAME_SLUGS = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'free-fire']
-  const featuredGames = TOP_GAME_SLUGS
-    .map((slug) => shell.games.find((g) => g.slug === slug))
-    .filter((g): g is NonNullable<typeof g> => Boolean(g))
-  if (featuredGames.length < 6) {
-    const seen = new Set(featuredGames.map((g) => g.slug))
-    for (const g of shell.games) {
-      if (featuredGames.length >= 6) break
-      if (!seen.has(g.slug)) {
-        featuredGames.push(g)
-        seen.add(g.slug)
-      }
+  const orderedGames = [
+    ...TOP_GAME_SLUGS.map((slug) => shell.games.find((g) => g.slug === slug)).filter(
+      (g): g is NonNullable<typeof g> => Boolean(g)
+    ),
+  ]
+  const seenGameSlugs = new Set(orderedGames.map((g) => g.slug))
+  for (const g of shell.games) {
+    if (!seenGameSlugs.has(g.slug)) {
+      orderedGames.push(g)
+      seenGameSlugs.add(g.slug)
     }
   }
 
@@ -1004,18 +1003,15 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
-          {featuredGames.map((g) => (
-            <BattlegroundTileCard
-              key={g.id}
-              href={`/${g.slug}`}
-              logoUrl={g.logoUrl}
-              shortLabel={g.shortName || g.slug}
-              title={g.name}
-              subtitle="Tournaments · Rosters · Ranks"
-            />
-          ))}
-        </div>
+        <BattlegroundScroller
+          games={orderedGames.map((g) => ({
+            id: g.id,
+            slug: g.slug,
+            name: g.name,
+            shortName: g.shortName,
+            logoUrl: g.logoUrl,
+          }))}
+        />
       </section>
 
       {/* 5. ET INDIA POWER RANKING (with Org Logos) + ROSTERMANIA WIRE */}

@@ -551,6 +551,9 @@ export async function submitPickemVote(input: {
       .limit(1)
 
     const existing = existingVotes[0]
+    if (existing) {
+      throw new Error('Your pick is already confirmed and locked for this prediction.')
+    }
     let finalStake = 0
 
     if (contest.mode === 'jackpot') {
@@ -565,59 +568,29 @@ export async function submitPickemVote(input: {
         )
       }
 
-      const previousStake = existing?.stakeCoins ?? 0
-      const delta = finalStake - previousStake
-
-      if (delta > 0) {
-        if (user.etCoins < delta) {
-          throw new Error(`Not enough ET Coins. You need ${delta} more ET Coins.`)
-        }
-        await tx
-          .update(predictorUsers)
-          .set({ etCoins: user.etCoins - delta, updatedAt: new Date() })
-          .where(eq(predictorUsers.id, user.id))
-
-        await tx.insert(etCoinTransactions).values({
-          userId: user.id,
-          type: 'stake',
-          amount: -delta,
-          description: `Staked on "${contest.title}"`,
-          referenceId: contest.id,
-        })
-      } else if (delta < 0) {
-        const refund = -delta
-        await tx
-          .update(predictorUsers)
-          .set({ etCoins: user.etCoins + refund, updatedAt: new Date() })
-          .where(eq(predictorUsers.id, user.id))
-
-        await tx.insert(etCoinTransactions).values({
-          userId: user.id,
-          type: 'refund',
-          amount: refund,
-          description: `Adjusted stake on "${contest.title}"`,
-          referenceId: contest.id,
-        })
+      if (user.etCoins < finalStake) {
+        throw new Error(`Not enough ET Coins. You need ${finalStake} more ET Coins.`)
       }
-    }
-
-    if (existing) {
       await tx
-        .update(predictionVotes)
-        .set({
-          optionId: opt.id,
-          stakeCoins: finalStake,
-          updatedAt: new Date(),
-        })
-        .where(eq(predictionVotes.id, existing.id))
-    } else {
-      await tx.insert(predictionVotes).values({
-        contestId: contest.id,
+        .update(predictorUsers)
+        .set({ etCoins: user.etCoins - finalStake, updatedAt: new Date() })
+        .where(eq(predictorUsers.id, user.id))
+
+      await tx.insert(etCoinTransactions).values({
         userId: user.id,
-        optionId: opt.id,
-        stakeCoins: finalStake,
+        type: 'stake',
+        amount: -finalStake,
+        description: `Staked on "${contest.title}"`,
+        referenceId: contest.id,
       })
     }
+
+    await tx.insert(predictionVotes).values({
+      contestId: contest.id,
+      userId: user.id,
+      optionId: opt.id,
+      stakeCoins: finalStake,
+    })
 
     const [updatedUser] = await tx
       .select({ etCoins: predictorUsers.etCoins })

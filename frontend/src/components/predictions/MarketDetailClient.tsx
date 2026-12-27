@@ -63,6 +63,10 @@ export function MarketDetailClient({
 
   const isJackpot = contest.mode === 'jackpot'
   const isLocked = contest.status !== 'open'
+  const hasPicked = Boolean(userVote)
+  const lockedOption = userVote
+    ? contest.options.find((o) => o.id === userVote.optionId) ?? null
+    : null
   const user = profile?.user ?? null
 
   function notify(text: string, error = false) {
@@ -79,13 +83,20 @@ export function MarketDetailClient({
       profile: PredictorProfileData | null
     }
     const updated = json.contests.find((c) => c.id === contest.id)
-    if (updated) setContest(updated)
-    setUserVote(json.userVotes[contest.id] ?? null)
+    const nextVote = json.userVotes[contest.id] ?? null
+    if (updated) {
+      setContest(updated)
+      if (nextVote) {
+        const pickedOpt = updated.options.find((o) => o.id === nextVote.optionId) ?? null
+        setSelectedOpt(pickedOpt)
+      }
+    }
+    setUserVote(nextVote)
     setProfile(json.profile)
   }
 
   async function confirmPick() {
-    if (!selectedOpt) return
+    if (!selectedOpt || hasPicked || isLocked) return
     if (!user) {
       setAuthMode('register')
       setAuthOpen(true)
@@ -144,7 +155,7 @@ export function MarketDetailClient({
               </p>
             </div>
 
-            {isJackpot && !isLocked && (
+            {isJackpot && !isLocked && !hasPicked && (
               <div className="space-y-1.5">
                 <label className="block font-mono text-[10px] font-bold text-amber-300 uppercase">
                   Stake ({contest.minStake}–{contest.maxStake} ET Coins)
@@ -169,23 +180,35 @@ export function MarketDetailClient({
               </span>
             </div>
 
-            {!isLocked && (
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={confirmPick}
-                className={`w-full rounded-xl py-2.5 text-xs font-extrabold uppercase transition ${
-                  isJackpot
-                    ? 'bg-amber-400 text-[#090A0F] hover:bg-amber-300'
-                    : 'bg-emerald-500 text-[#06150E] hover:bg-emerald-400'
-                }`}
-              >
-                {submitting
-                  ? 'Saving...'
-                  : !user
-                    ? 'Create ID & Lock Pick'
-                    : 'Confirm Pick'}
-              </button>
+            {hasPicked ? (
+              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-2.5 text-center">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold text-emerald-300 uppercase">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Pick Locked
+                </p>
+                <p className="mt-1 text-[11px] text-white/65">
+                  Confirmed for <span className="font-semibold text-white">{lockedOption?.label ?? selectedOpt.label}</span>. Picks cannot be changed.
+                </p>
+              </div>
+            ) : (
+              !isLocked && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={confirmPick}
+                  className={`w-full rounded-xl py-2.5 text-xs font-extrabold uppercase transition ${
+                    isJackpot
+                      ? 'bg-amber-400 text-[#090A0F] hover:bg-amber-300'
+                      : 'bg-emerald-500 text-[#06150E] hover:bg-emerald-400'
+                  }`}
+                >
+                  {submitting
+                    ? 'Saving...'
+                    : !user
+                      ? 'Create ID & Lock Pick'
+                      : 'Confirm Pick'}
+                </button>
+              )
             )}
           </>
         )}
@@ -400,30 +423,37 @@ export function MarketDetailClient({
       {/* ALL CONTENDERS & SENTIMENT BREAKDOWN */}
       <section className="rounded-xl border border-white/[0.08] bg-[#11131C] p-4 sm:p-5">
         <h2 className="mb-3 font-heading text-base font-extrabold text-white">
-          {isLocked ? `Final Results (${contest.options.length} Options)` : `Pick Your Winner (${contest.options.length} Options)`}
+          {isLocked
+            ? `Final Results (${contest.options.length} Options)`
+            : hasPicked
+              ? `Your Pick Is Locked (${contest.options.length} Options)`
+              : `Pick Your Winner (${contest.options.length} Options)`}
         </h2>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {contest.options.map((opt) => {
             const picked = userVote?.optionId === opt.id
             const selected = selectedOpt?.id === opt.id
             const winner = contest.winningOptionId === opt.id
+            const disabled = isLocked || hasPicked
             return (
               <button
                 key={opt.id}
                 type="button"
-                disabled={isLocked}
-                onClick={() => setSelectedOpt(opt)}
+                disabled={disabled}
+                onClick={() => {
+                  if (!disabled) setSelectedOpt(opt)
+                }}
                 className={`relative flex min-h-[60px] items-center justify-between gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition ${
                   winner
                     ? 'border-emerald-400 bg-emerald-500/20'
-                    : selected
-                      ? isJackpot
-                        ? 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/50'
-                        : 'border-violet-400 bg-violet-600/20 ring-1 ring-violet-400/50'
-                      : picked
-                        ? 'border-emerald-500/50 bg-emerald-500/10'
+                    : picked
+                      ? 'border-emerald-500/60 bg-emerald-500/15 ring-1 ring-emerald-400/40'
+                      : selected
+                        ? isJackpot
+                          ? 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/50'
+                          : 'border-violet-400 bg-violet-600/20 ring-1 ring-violet-400/50'
                         : 'border-white/[0.08] bg-[#090A0F] hover:border-violet-400/50'
-                }`}
+                } disabled:cursor-default`}
               >
                 <div
                   aria-hidden="true"
@@ -480,7 +510,18 @@ export function MarketDetailClient({
         </div>
 
         {/* Mobile/Tablet Confirm CTA */}
-        {!isLocked && selectedOpt && (
+        {!isLocked && hasPicked && (
+          <div className="mt-4 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-4 py-3 text-center xl:hidden">
+            <p className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold text-emerald-300 uppercase">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Pick Locked — {lockedOption?.label ?? 'Confirmed'}
+            </p>
+            <p className="mt-0.5 text-[11px] text-white/65">
+              Once confirmed, your pick cannot be changed.
+            </p>
+          </div>
+        )}
+        {!isLocked && !hasPicked && selectedOpt && (
           <div className="mt-4 space-y-2 border-t border-white/[0.08] pt-3 xl:hidden">
             {isJackpot && (
               <div className="flex items-center justify-between gap-2">

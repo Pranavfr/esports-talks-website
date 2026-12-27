@@ -128,19 +128,21 @@ export function FantasyLobbyClient({
 
   function handleSelectOption(contest: PickemContestItem, option: PickemOptionItem) {
     if (contest.status !== 'open') return
-    const existingStake = arena.userVotes[contest.id]?.stakeCoins
+    if (arena.userVotes[contest.id]) {
+      notify('Your pick is already confirmed and locked for this prediction.')
+      return
+    }
     setQueued({ contest, option })
-    setStakeInput(
-      contest.mode === 'jackpot'
-        ? existingStake && existingStake >= contest.minStake
-          ? existingStake
-          : contest.minStake
-        : 0
-    )
+    setStakeInput(contest.mode === 'jackpot' ? contest.minStake : 0)
   }
 
   async function handleConfirmPick() {
     if (!queued) return
+    if (arena.userVotes[queued.contest.id]) {
+      setQueued(null)
+      notify('Your pick is already confirmed and locked for this prediction.', true)
+      return
+    }
     if (!user) {
       setAuthMode('register')
       setAuthOpen(true)
@@ -535,19 +537,6 @@ export function FantasyLobbyClient({
     >
       {/* 1. TOP BROADCAST SPONSOR HOLDING RIBBON */}
       <SponsorSlot variant="banner" />
-
-      {/* 1b. CLEAR 100% FREE-TO-PLAY COMPLIANCE STRIP */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-1.5 text-[11px]">
-        <span className="font-mono font-bold text-emerald-300">
-          100% FREE TO PLAY · Zero real money required or accepted · Earn virtual ET Coins only
-        </span>
-        <Link
-          href="/predictions/rules"
-          className="font-mono font-bold text-emerald-200 underline hover:text-white"
-        >
-          Official Rules &amp; Claim Terms →
-        </Link>
-      </div>
 
       {/* 2. MOBILE HORIZONTAL GAME LOBBY STRIP */}
       <div className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 lg:hidden">
@@ -970,7 +959,7 @@ function MarketCard({
               <button
                 key={opt.id}
                 type="button"
-                disabled={isLocked}
+                disabled={isLocked || Boolean(userVote)}
                 onClick={() => onPick(contest, opt)}
                 className={`relative flex min-h-[48px] items-center justify-between gap-2 overflow-hidden rounded-lg border px-2.5 py-2 text-left transition ${
                   isWinner

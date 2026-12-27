@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeftRight, GitCompare } from 'lucide-react'
+import { ArrowLeftRight } from 'lucide-react'
 import { cachedPlayersList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { PlayerCompareForm } from '@/components/compare/PlayerCompareForm'
 import { Media } from '@/components/ui/Media'
 import { playerProfileHref } from '@/lib/player-profile'
 
@@ -93,8 +94,8 @@ export default async function GameComparePage({
         />
       </div>
 
-      {/* HERO + SELECTORS */}
-      <header className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      {/* HERO + SEARCHABLE SELECTORS */}
+      <header className="relative z-20 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
         <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
           Head-to-Head Analytics
         </p>
@@ -102,68 +103,23 @@ export default async function GameComparePage({
           Compare {gameName} Players
         </h1>
         <p className="mt-1.5 text-sm text-white/75">
-          Select two pros to compare career eliminations, matches played, and efficiency side by side.
+          Search and select two pros to compare career eliminations, matches played, and efficiency side by side.
         </p>
 
-        <form
-          method="GET"
-          action={`/${gameSlug}/compare`}
-          className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-[1fr_1fr_auto]"
-        >
-          <div>
-            <label
-              htmlFor="player-a"
-              className="block font-mono text-[11px] font-bold tracking-wider text-white/65 uppercase"
-            >
-              Player A
-            </label>
-            <select
-              id="player-a"
-              name="a"
-              defaultValue={a ?? ''}
-              className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 text-sm text-white focus:border-[#8E5CF6] focus:outline-none"
-            >
-              <option value="">Select Player A…</option>
-              {players.map((p) => (
-                <option key={p.id} value={p.slug}>
-                  {p.ign} ({p.teamName ?? 'Free Agent'})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="player-b"
-              className="block font-mono text-[11px] font-bold tracking-wider text-white/65 uppercase"
-            >
-              Player B
-            </label>
-            <select
-              id="player-b"
-              name="b"
-              defaultValue={b ?? ''}
-              className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 text-sm text-white focus:border-[#8E5CF6] focus:outline-none"
-            >
-              <option value="">Select Player B…</option>
-              {players.map((p) => (
-                <option key={p.id} value={p.slug}>
-                  {p.ign} ({p.teamName ?? 'Free Agent'})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-end">
-            <button
-              type="submit"
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#5B2FA3] px-6 text-sm font-bold text-white transition hover:bg-[#6E3BC2] md:w-auto"
-            >
-              <GitCompare className="h-4 w-4" aria-hidden="true" />
-              Compare
-            </button>
-          </div>
-        </form>
+        <PlayerCompareForm
+          gameSlug={gameSlug}
+          initialA={a ?? ''}
+          initialB={b ?? ''}
+          players={players.map((p) => ({
+            id: p.id,
+            slug: p.slug,
+            ign: p.ign,
+            realName: p.realName,
+            teamName: p.teamName,
+            role: p.role,
+            photoUrl: p.photoUrl,
+          }))}
+        />
       </header>
 
       {!playerA || !playerB ? (
