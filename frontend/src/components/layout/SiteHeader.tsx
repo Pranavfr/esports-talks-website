@@ -18,7 +18,7 @@ const FALLBACK_NAV = [
   { id: 'orgs', label: 'Orgs', href: '/orgs' },
   { id: 'players', label: 'Players', href: '/players' },
   { id: 'rankings', label: 'Rankings', href: '/rankings' },
-  { id: 'rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
+  { id: 'rostermania', label: 'Rostermania', href: '/transfers' },
   { id: 'news', label: 'News', href: '/news' },
   { id: 'predictions', label: 'Predictions', href: '/predictions' },
 ]
@@ -74,7 +74,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     { id: 'mvp-tournaments', label: 'Tournaments', href: '/tournaments' },
     { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
     { id: 'mvp-players', label: 'Players', href: '/players' },
-    { id: 'mvp-rostermania', label: 'Rostermania', href: '/bgmi/transfers' },
+    { id: 'mvp-rostermania', label: 'Rostermania', href: '/transfers' },
     { id: 'mvp-predictions', label: 'Predictions', href: '/predictions' },
   ]
 
@@ -82,6 +82,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
       const lower = item.href.toLowerCase()
       if (lower === '/bgmi/tournaments') return { ...item, href: '/tournaments' }
       if (lower === '/bgmi/rankings') return { ...item, href: '/rankings' }
+      if (lower === '/bgmi/transfers') return { ...item, href: '/transfers' }
       if (lower === '/pickem') return { ...item, href: '/predictions' }
       return item
     })

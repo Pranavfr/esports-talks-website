@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Coins, Flame, Ticket, Wallet } from 'lucide-react'
+import { Coins, Flame, Ticket, Undo2, Wallet } from 'lucide-react'
 import { PredictionShell } from './PredictionShell'
 import { SponsorSlot } from './SponsorSlot'
 import type { PredictionArenaPayload } from './types'
@@ -15,12 +15,52 @@ export function MyPicksClient({
   const [arena, setArena] = useState(initialData)
   const [tab, setTab] = useState<'active' | 'settled' | 'ledger'>('active')
   const [authOpen, setAuthOpen] = useState(false)
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
 
   const user = arena.profile?.user ?? null
 
   async function refresh() {
     const res = await fetch('/api/pickem/arena', { cache: 'no-store' })
     if (res.ok) setArena((await res.json()) as PredictionArenaPayload)
+  }
+
+  async function handleWithdraw(contestId: string, title: string, stakeCoins: number) {
+    const confirmMsg =
+      stakeCoins > 0
+        ? `Withdraw your pick for "${title}" and refund ${stakeCoins} ET Coins?`
+        : `Withdraw your pick for "${title}"?`
+    if (!window.confirm(confirmMsg)) return
+
+    setWithdrawingId(contestId)
+    setNotice(null)
+    try {
+      const res = await fetch('/api/pickem/vote', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contestId }),
+      })
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string
+        refundedCoins?: number
+      }
+      if (!res.ok) {
+        setNotice({ kind: 'error', text: data.error || 'Could not withdraw pick' })
+        return
+      }
+      setNotice({
+        kind: 'success',
+        text:
+          data.refundedCoins && data.refundedCoins > 0
+            ? `Pick withdrawn. ${data.refundedCoins} ET Coins refunded.`
+            : 'Pick withdrawn successfully.',
+      })
+      await refresh()
+    } catch {
+      setNotice({ kind: 'error', text: 'Network error while withdrawing pick' })
+    } finally {
+      setWithdrawingId(null)
+    }
   }
 
   const myContests = arena.contests
@@ -114,6 +154,18 @@ export function MyPicksClient({
             ))}
           </div>
 
+          {notice && (
+            <div
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                notice.kind === 'success'
+                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                  : 'border-rose-500/35 bg-rose-500/10 text-rose-300'
+              }`}
+            >
+              {notice.text}
+            </div>
+          )}
+
           {(tab === 'active' || tab === 'settled') && (
             <div className="space-y-2.5">
               {(tab === 'active' ? activePicks : settledPicks).length === 0 ? (
@@ -133,13 +185,16 @@ export function MyPicksClient({
                   const winnerOpt = contest.winningOptionId
                     ? contest.options.find((o) => o.id === contest.winningOptionId)
                     : null
+                  const canWithdraw =
+                    vote.status === 'pending' &&
+                    contest.status === 'open' &&
+                    new Date(contest.locksAt).getTime() > Date.now()
                   return (
-                    <Link
+                    <div
                       key={contest.id}
-                      href={`/predictions/${contest.id}`}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#11131C] p-4 hover:border-violet-500/45"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#11131C] p-4 transition hover:border-violet-500/45"
                     >
-                      <div className="min-w-0">
+                      <Link href={`/predictions/${contest.id}`} className="min-w-0 flex-1">
                         <p className="font-mono text-[10px] text-white/45 uppercase">
                           {contest.gameTag} · {contest.tournamentName || 'Esports'}
                         </p>
@@ -155,25 +210,40 @@ export function MyPicksClient({
                             Official Winner: <strong>{winnerOpt.label}</strong>
                           </p>
                         )}
-                      </div>
-                      <span
-                        className={`rounded-md px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
-                          vote.status === 'won'
-                            ? 'bg-emerald-500/20 text-emerald-300'
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {canWithdraw && (
+                          <button
+                            type="button"
+                            disabled={withdrawingId === contest.id}
+                            onClick={() =>
+                              void handleWithdraw(contest.id, contest.title, vote.stakeCoins)
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-rose-300 uppercase transition hover:border-rose-400/60 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <Undo2 className="h-3 w-3" />
+                            {withdrawingId === contest.id ? 'Withdrawing…' : 'Withdraw'}
+                          </button>
+                        )}
+                        <span
+                          className={`rounded-md px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                            vote.status === 'won'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : vote.status === 'lost'
+                                ? 'bg-rose-500/20 text-rose-300'
+                                : vote.status === 'void'
+                                  ? 'bg-white/10 text-white/70'
+                                  : 'bg-amber-500/15 text-amber-300'
+                          }`}
+                        >
+                          {vote.status === 'won'
+                            ? `Won +${vote.payoutCoins} ET`
                             : vote.status === 'lost'
-                              ? 'bg-rose-500/20 text-rose-300'
-                              : vote.status === 'void'
-                                ? 'bg-white/10 text-white/70'
-                                : 'bg-amber-500/15 text-amber-300'
-                        }`}
-                      >
-                        {vote.status === 'won'
-                          ? `Won +${vote.payoutCoins} ET`
-                          : vote.status === 'lost'
-                            ? 'Missed'
-                            : vote.status}
-                      </span>
-                    </Link>
+                              ? 'Missed'
+                              : vote.status}
+                        </span>
+                      </div>
+                    </div>
                   )
                 })
               )}

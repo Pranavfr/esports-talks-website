@@ -15,20 +15,30 @@ export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.in'
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.com'
   ).replace(/\/$/, '')
 
   const staticRoutes = [
     '',
+    '/games',
+    '/tournaments',
+    '/rankings',
+    '/codex',
+    '/transfers',
     '/news',
     '/orgs',
     '/players',
     '/creators',
     '/live',
-    '/pickem',
-    '/contribute',
+    '/predictions',
+    '/predictions/leaderboard',
+    '/predictions/rewards',
+    '/predictions/rules',
     '/contributors',
     '/glossary',
+    '/about',
+    '/contact',
+    '/privacy',
   ].map((path) => ({
     url: `${baseUrl}${path}`,
     lastModified: new Date(),

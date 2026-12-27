@@ -30,7 +30,7 @@ export default async function CmsApplicationsPage() {
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.FRONTEND_URL ||
-    'https://www.esportstalks.in'
+    'https://www.esportstalks.com'
 
   return (
     <div className="space-y-6">

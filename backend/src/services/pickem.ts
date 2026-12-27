@@ -669,6 +669,89 @@ export async function submitPickemVote(input: {
   })
 }
 
+export async function withdrawPickemVote(userId: string, contestId: string) {
+  if (!isDatabaseConfigured()) throw new Error('Database is not configured')
+  if (!userId || !contestId) {
+    throw new Error('userId and contestId are required')
+  }
+  const db = getDb()
+
+  return db.transaction(async (tx) => {
+    const [contest] = await tx
+      .select({
+        id: predictionContests.id,
+        title: predictionContests.title,
+        status: predictionContests.status,
+        isUnlocked: sql<boolean>`${predictionContests.locksAt} > NOW()`,
+      })
+      .from(predictionContests)
+      .where(eq(predictionContests.id, contestId))
+      .limit(1)
+
+    if (!contest) {
+      throw new Error('Prediction not found')
+    }
+    if (contest.status !== 'open' || !contest.isUnlocked) {
+      throw new Error('This prediction is already locked and cannot be withdrawn')
+    }
+
+    const [deletedVote] = await tx
+      .delete(predictionVotes)
+      .where(
+        and(
+          eq(predictionVotes.contestId, contestId),
+          eq(predictionVotes.userId, userId),
+          eq(predictionVotes.status, 'pending')
+        )
+      )
+      .returning()
+
+    if (!deletedVote) {
+      throw new Error('No pending pick found to withdraw for this prediction')
+    }
+
+    const refundedCoins = deletedVote.stakeCoins > 0 ? deletedVote.stakeCoins : 0
+    let balance = 0
+
+    if (refundedCoins > 0) {
+      const [updatedUser] = await tx
+        .update(predictorUsers)
+        .set({
+          etCoins: sql`${predictorUsers.etCoins} + ${refundedCoins}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(predictorUsers.id, userId))
+        .returning({ etCoins: predictorUsers.etCoins })
+
+      if (!updatedUser) {
+        throw new Error('User account not found')
+      }
+      balance = updatedUser.etCoins
+
+      await tx.insert(etCoinTransactions).values({
+        userId,
+        type: 'refund',
+        amount: refundedCoins,
+        description: `Withdrawn pick refund: "${contest.title}"`,
+        referenceId: contest.id,
+      })
+    } else {
+      const [userRow] = await tx
+        .select({ etCoins: predictorUsers.etCoins })
+        .from(predictorUsers)
+        .where(eq(predictorUsers.id, userId))
+        .limit(1)
+      balance = userRow?.etCoins ?? 0
+    }
+
+    return {
+      ok: true,
+      refundedCoins,
+      balance,
+    }
+  })
+}
+
 export async function submitRedeemRequest(input: {
   userId: string
   rewardId: string

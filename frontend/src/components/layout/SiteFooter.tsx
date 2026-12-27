@@ -161,7 +161,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   </li>
                   <li>
                     <Link
-                      href={`/${defaultGameSlug}/transfers`}
+                      href="/transfers"
                       className="text-white/75 transition hover:text-white"
                     >
                       Rostermania Transfers

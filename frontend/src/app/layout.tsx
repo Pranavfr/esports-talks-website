@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   description:
     'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.in'
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.com'
   ),
   openGraph: {
     title: 'EsportsTalks — Esports, explained simply',

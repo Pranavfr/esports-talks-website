@@ -31,9 +31,7 @@ import {
 } from '@/components/ui/EsportsCards'
 import {
   BroadcastSignalMark,
-  RosterCrosshairMark,
-  CodexBlueprintMark,
-  CompareVersusMark,
+  PowerLeaderboardMark,
   RostermaniaVectorMark,
 } from '@/components/home/EditorialMarks'
 import { Media } from '@/components/ui/Media'
@@ -90,146 +88,6 @@ function OrgBadge({
     </span>
   )
 }
-
-const PREVIEW_TOURNAMENTS = [
-  {
-    id: 'preview-bmps',
-    slug: '',
-    gameSlug: 'bgmi',
-    name: 'Battlegrounds Mobile India Pro Series 2026',
-    shortName: 'BMPS 2026',
-    tier: 'S-Tier',
-    status: 'live' as const,
-    formatSummary: '16-Squad Grand Finals · 18 Matches · Erangel / Miramar / Sanhok',
-    startsAt: new Date().toISOString(),
-    bannerUrl: '/Neon Esports Championship Arena.png',
-    logoUrl: '/logo.png',
-    standings: [
-      { rank: 1, teamId: 'p1', teamName: 'S8UL Esports', teamTag: 'S8UL', teamLogoUrl: null as string | null, matchesPlayed: 18, totalPoints: 180, elimPoints: 112, placementPoints: 68, bonusPoints: 0, wwcd: 4, lastMatchPoints: 23, lastMatchLabel: 'M18' },
-      { rank: 2, teamId: 'p2', teamName: 'GodLike Esports', teamTag: 'GODL', teamLogoUrl: null as string | null, matchesPlayed: 18, totalPoints: 159, elimPoints: 98, placementPoints: 61, bonusPoints: 0, wwcd: 3, lastMatchPoints: 16, lastMatchLabel: 'M18' },
-      { rank: 3, teamId: 'p3', teamName: 'Orangutan', teamTag: 'OG', teamLogoUrl: null as string | null, matchesPlayed: 18, totalPoints: 148, elimPoints: 91, placementPoints: 57, bonusPoints: 0, wwcd: 2, lastMatchPoints: 14, lastMatchLabel: 'M18' },
-    ],
-    isPreview: true,
-  },
-  {
-    id: 'preview-vct',
-    slug: '',
-    gameSlug: 'valorant',
-    name: 'VALORANT Challengers South Asia Split 2',
-    shortName: 'VCL SA',
-    tier: 'A-Tier',
-    status: 'live' as const,
-    formatSummary: 'Double-Elimination Playoffs · Bo3 / Bo5 LAN',
-    startsAt: new Date().toISOString(),
-    bannerUrl: null,
-    logoUrl: null,
-    standings: [
-      { rank: 1, teamId: 'p4', teamName: 'Orangutan', teamTag: 'OG', teamLogoUrl: null as string | null, matchesPlayed: 5, totalPoints: 2, elimPoints: 0, placementPoints: 0, bonusPoints: 0, wwcd: 0, lastMatchPoints: null, lastMatchLabel: null },
-    ],
-    isPreview: true,
-  },
-  {
-    id: 'preview-bgis',
-    slug: '',
-    gameSlug: 'bgmi',
-    name: 'BGIS 2026 International Showdown',
-    shortName: 'BGIS 2026',
-    tier: 'S-Tier',
-    status: 'upcoming' as const,
-    formatSummary: 'LAN Arena Finals · ₹2,00,00,000 Prize Pool',
-    startsAt: new Date(Date.now() + 5 * 86400_000).toISOString(),
-    bannerUrl: null,
-    logoUrl: null,
-    standings: [],
-    isPreview: true,
-  },
-]
-
-const PREVIEW_RANKINGS = [
-  { rank: 1, teamId: 'prev-1', teamSlug: '', teamName: 'S8UL Esports', teamTag: 'S8UL', points: 1480 },
-  { rank: 2, teamId: 'prev-2', teamSlug: '', teamName: 'GodLike Esports', teamTag: 'GODL', points: 1365 },
-  { rank: 3, teamId: 'prev-3', teamSlug: '', teamName: 'Orangutan', teamTag: 'OG', points: 1240 },
-  { rank: 4, teamId: 'prev-4', teamSlug: '', teamName: 'Team XSpark', teamTag: 'TX', points: 1120 },
-  { rank: 5, teamId: 'prev-5', teamSlug: '', teamName: 'Revenant Esports', teamTag: 'RNT', points: 995 },
-]
-
-const PREVIEW_FRAGGERS = [
-  { rank: 1, playerId: 'prev-p1', playerSlug: '', ign: 'Akop', teamName: 'Orangutan', elims: 171, matchesPlayed: 32 },
-  { rank: 2, playerId: 'prev-p2', playerSlug: '', ign: 'Jonathan', teamName: 'GodLike Esports', elims: 158, matchesPlayed: 30 },
-  { rank: 3, playerId: 'prev-p3', playerSlug: '', ign: 'Goblin', teamName: 'S8UL Esports', elims: 149, matchesPlayed: 29 },
-  { rank: 4, playerId: 'prev-p4', playerSlug: '', ign: 'Spower', teamName: 'GodLike Esports', elims: 141, matchesPlayed: 28 },
-  { rank: 5, playerId: 'prev-p5', playerSlug: '', ign: 'TraceGod', teamName: 'Revenant Esports', elims: 134, matchesPlayed: 27 },
-]
-
-const PREVIEW_TRANSFERS = [
-  {
-    id: 'prev-tr-1',
-    gameSlug: 'bgmi',
-    playerIgn: 'Jonathan',
-    playerSlug: '',
-    fromTeamName: 'Entity Gaming',
-    toTeamName: 'GodLike Esports',
-    credibility: 'Confirmed',
-  },
-  {
-    id: 'prev-tr-2',
-    gameSlug: 'bgmi',
-    playerIgn: 'Goblin',
-    playerSlug: '',
-    fromTeamName: 'Team Soul',
-    toTeamName: 'S8UL Esports',
-    credibility: 'Official',
-  },
-  {
-    id: 'prev-tr-3',
-    gameSlug: 'mlbb',
-    playerIgn: 'Bennyqt',
-    playerSlug: '',
-    fromTeamName: 'ONIC Esports',
-    toTeamName: 'S8UL Esports (Loan)',
-    credibility: 'Loan',
-  },
-  {
-    id: 'prev-tr-4',
-    gameSlug: 'bgmi',
-    playerIgn: 'Mavi',
-    playerSlug: '',
-    fromTeamName: 'Global Esports',
-    toTeamName: 'Free Agent',
-    credibility: 'Rumor',
-  },
-]
-
-const PREVIEW_ARTICLES = [
-  {
-    id: 'prev-art-1',
-    slug: '',
-    title: 'Inside the Zone: How India’s Top IGLs Read Endgame Circles in 2026',
-    excerpt:
-      'A plain-language tactical breakdown of late-game rotations, vehicle splits, and utility timing across S-Tier lobbies.',
-    coverImageUrl: '/Esports Arena Collage Banner.png',
-    category: 'Tactics',
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: 'prev-art-2',
-    slug: '',
-    title: 'Rostermania Report: Loan Deals & Dual-Org Contracts Explained',
-    excerpt: 'How multi-game organizations structure loan spells across BGMI and MLBB.',
-    coverImageUrl: null,
-    category: 'Rostermania',
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: 'prev-art-3',
-    slug: '',
-    title: 'ET India Power Ranking Methodology: Points, LAN Weighting & Consistency',
-    excerpt: 'Why S-Tier LAN placements carry double weight in the monthly leaderboard.',
-    coverImageUrl: null,
-    category: 'Rankings',
-    publishedAt: new Date().toISOString(),
-  },
-]
 
 export default async function HomePage() {
   const [shell, homeSections, tournaments, articles, transfers, teams, orgs, players, creators] =
@@ -295,19 +153,14 @@ export default async function HomePage() {
     }
   }
 
-  // Tournaments (real or preview fallback)
+  // Tournaments (real DB data only — no fake preview fallbacks)
   const liveTournaments = tournaments.filter((t) => t.status === 'live').slice(0, 4)
   const upcomingTournaments = tournaments
     .filter((t) => t.status === 'upcoming')
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
     .slice(0, 4)
-  const realSpotlight =
+  const spotlightTournaments =
     liveTournaments.length > 0 ? liveTournaments : upcomingTournaments
-
-  const usingPreviewTournaments = realSpotlight.length === 0
-  const spotlightTournaments = usingPreviewTournaments
-    ? PREVIEW_TOURNAMENTS
-    : realSpotlight.map((t) => ({ ...t, isPreview: false }))
 
   const spotlightSorted = [...spotlightTournaments].sort((a, b) => {
     const aHas = (a.standings?.length ?? 0) > 0 ? 1 : 0
@@ -316,23 +169,19 @@ export default async function HomePage() {
     return 0
   })
 
-  const isLiveSpotlight =
-    liveTournaments.length > 0 || usingPreviewTournaments
-  const leadTournament = spotlightSorted[0]
+  const isLiveSpotlight = liveTournaments.length > 0
+  const leadTournament = spotlightSorted[0] ?? null
   const queueTournaments = spotlightSorted.slice(1, 4)
 
-  // Rankings (real or preview fallback)
-  const usingPreviewRankings = rankings.length === 0
-  const activeRankings = (usingPreviewRankings ? PREVIEW_RANKINGS : rankings.slice(0, 5)).map(
-    (row) => ({
-      rank: row.rank,
-      teamId: row.teamId,
-      teamSlug: row.teamSlug,
-      teamName: row.teamName,
-      points: row.points,
-      logoUrl: resolveLogo(row.teamName, row.teamId),
-    })
-  )
+  // Rankings (real DB data only)
+  const activeRankings = rankings.slice(0, 5).map((row) => ({
+    rank: row.rank,
+    teamId: row.teamId,
+    teamSlug: row.teamSlug,
+    teamName: row.teamName,
+    points: row.points,
+    logoUrl: resolveLogo(row.teamName, row.teamId),
+  }))
 
   const playerTeamById = new Map<string, string | null>()
   const playerPhotoById = new Map<string, string>()
@@ -341,10 +190,9 @@ export default async function HomePage() {
     if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
   }
 
-  const leadDetail =
-    !usingPreviewTournaments && leadTournament?.slug
-      ? await cachedTournamentDetail(leadTournament.gameSlug, leadTournament.slug)
-      : null
+  const leadDetail = leadTournament?.slug
+    ? await cachedTournamentDetail(leadTournament.gameSlug, leadTournament.slug)
+    : null
 
   // Live tournament MVP Watch (strictly stats from leadTournament, NOT overall career!)
   const liveEventFraggersMap = new Map<
@@ -385,36 +233,23 @@ export default async function HomePage() {
       teamLogoUrl: resolveLogo(row.teamName),
     }))
 
-  const usingPreviewFraggers = playerRankings.length === 0
-  const activeFraggers = (
-    usingPreviewFraggers
-      ? PREVIEW_FRAGGERS
-      : playerRankings.slice(0, 5).map((p) => ({
-        rank: p.rank,
-        playerId: p.playerId,
-        playerSlug: p.playerSlug,
-        ign: p.playerIgn,
-        teamName: playerTeamById.get(p.playerId) ?? null,
-        elims: p.points,
-        matchesPlayed: p.eventsCount,
-      }))
-  ).map((row) => ({
-    ...row,
-    teamLogoUrl: resolveLogo(row.teamName),
-    photoUrl: playerPhotoById.get(row.playerId) ?? null,
+  const activeFraggers = playerRankings.slice(0, 5).map((p) => ({
+    rank: p.rank,
+    playerId: p.playerId,
+    playerSlug: p.playerSlug,
+    ign: p.playerIgn,
+    teamName: playerTeamById.get(p.playerId) ?? null,
+    elims: p.points,
+    matchesPlayed: p.eventsCount,
+    teamLogoUrl: resolveLogo(playerTeamById.get(p.playerId) ?? null),
+    photoUrl: playerPhotoById.get(p.playerId) ?? null,
   }))
 
-  // Rostermania (real or preview fallback)
-  const usingPreviewTransfers = transfers.length === 0
-  const activeTransfers = usingPreviewTransfers
-    ? PREVIEW_TRANSFERS
-    : transfers.slice(0, 4)
+  // Rostermania (real DB data only)
+  const activeTransfers = transfers.slice(0, 4)
 
-  // Editorial Stories (real + pad with preview if empty)
-  const usingPreviewArticles = articles.length === 0
-  const activeArticles = usingPreviewArticles
-    ? PREVIEW_ARTICLES
-    : articles.slice(0, 4)
+  // Editorial Stories (real DB data only)
+  const activeArticles = articles.slice(0, 4)
   const leadArticle = activeArticles[0] ?? null
   const secondaryArticles = activeArticles.slice(1, 4)
 
@@ -608,11 +443,6 @@ export default async function HomePage() {
                   <span className="font-mono text-[10px] font-bold tracking-widest text-rose-300 uppercase sm:text-[11px]">
                     Matchday Live
                   </span>
-                  {usingPreviewTournaments && (
-                    <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
-                      PREVIEW
-                    </span>
-                  )}
                 </div>
                 <h2 className="truncate font-heading text-lg font-extrabold text-white sm:text-2xl">
                   {isLiveSpotlight ? 'Live Broadcasts & Standings' : 'Upcoming Major Events'}
@@ -641,7 +471,7 @@ export default async function HomePage() {
           {/* 2-Column Broadcast Desk: Left = Full 8-Row Standings Board, Right = Top Fraggers + Queue */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.65fr_1fr]">
             {/* Left: Architectural Tournament Standings Board */}
-            {leadTournament && (
+            {leadTournament ? (
               <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl">
                 {/* Tournament Header */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-white/[0.04] px-5 py-4 sm:px-6">
@@ -852,6 +682,22 @@ export default async function HomePage() {
                   </div>
                 )}
               </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/15 bg-[#0B0814]/80 px-6 py-14 text-center text-white shadow-xl backdrop-blur-xl">
+                <p className="font-heading text-lg font-extrabold text-white">
+                  No live or upcoming tournaments right now
+                </p>
+                <p className="mt-1.5 max-w-md text-xs text-white/60 sm:text-sm">
+                  Live match standings and tournament schedules will appear here as soon as the next event is published.
+                </p>
+                <Link
+                  href="/tournaments"
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+                >
+                  Browse Past Tournaments
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
             )}
 
             {/* Right Column: Top Fraggers Watch + Other Tournaments Queue */}
@@ -1021,22 +867,57 @@ export default async function HomePage() {
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
           {/* Left: ET India Power Ranking (Squads + Top Fraggers toggle) */}
-          <PowerIndexCard
-            gameSlug={defaultGameSlug}
-            gameLogoUrl={defaultGame?.logoUrl ?? null}
-            gameName={defaultGame?.shortName || defaultGame?.name || defaultGameSlug.toUpperCase()}
-            squads={activeRankings}
-            fraggers={activeFraggers}
-            isPreviewSquads={usingPreviewRankings}
-            isPreviewFraggers={usingPreviewFraggers}
-          />
+          {activeRankings.length > 0 || activeFraggers.length > 0 ? (
+            <PowerIndexCard
+              gameSlug={defaultGameSlug}
+              gameLogoUrl={defaultGame?.logoUrl ?? null}
+              gameName={defaultGame?.shortName || defaultGame?.name || defaultGameSlug.toUpperCase()}
+              squads={activeRankings}
+              fraggers={activeFraggers}
+              isPreviewSquads={false}
+              isPreviewFraggers={false}
+            />
+          ) : (
+            <StatPulseShell
+              icon={
+                defaultGame?.logoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={defaultGame.logoUrl}
+                    alt={defaultGame.shortName || defaultGame.name || defaultGameSlug}
+                    className="h-7 w-7 rounded-md object-contain"
+                  />
+                ) : (
+                  <PowerLeaderboardMark className="h-5 w-5" />
+                )
+              }
+              eyebrow={`${defaultGameSlug.toUpperCase()} · ET India Power Ranking`}
+              title="Top Ranked Organizations"
+              rightSlot={
+                <Link
+                  href={`/${defaultGameSlug}/rankings`}
+                  className="inline-flex shrink-0 items-center text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
+                >
+                  Full table →
+                </Link>
+              }
+            >
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-10 text-center">
+                <p className="font-heading text-sm font-bold text-white">
+                  No rankings published yet
+                </p>
+                <p className="mt-1 text-xs text-white/60">
+                  Team and player power rankings for {defaultGame?.shortName || defaultGame?.name || defaultGameSlug.toUpperCase()} will appear here once events are scored.
+                </p>
+              </div>
+            </StatPulseShell>
+          )}
 
           {/* Right: Rostermania Timeline Wire with Org Logos */}
           <StatPulseShell
             icon={<RostermaniaVectorMark className="h-5 w-5" />}
             eyebrow="Rostermania Feed"
             title="Latest Transfers & Loans"
-            isPreview={usingPreviewTransfers}
             rightSlot={
               <Link
                 href={`/${defaultGameSlug}/transfers`}
@@ -1046,40 +927,51 @@ export default async function HomePage() {
               </Link>
             }
           >
-            <div className="relative space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-[2px] before:bg-gradient-to-b before:from-[#8E5CF6] before:to-white/10">
-              {activeTransfers.map((tr) => {
-                const fromLogo = resolveLogo(tr.fromTeamName)
-                const toLogo = resolveLogo(tr.toTeamName)
-                return (
-                  <RostermaniaWireItem
-                    key={tr.id}
-                    playerHref={
-                      tr.playerSlug
-                        ? playerProfileHref(tr.gameSlug, tr.playerSlug)
-                        : `/${tr.gameSlug}/transfers`
-                    }
-                    playerIgn={tr.playerIgn}
-                    credibility={tr.credibility}
-                    fromName={tr.fromTeamName ?? 'Free Agent'}
-                    toName={tr.toTeamName ?? 'Free Agent'}
-                    fromBadge={
-                      <OrgBadge
-                        name={tr.fromTeamName ?? 'FA'}
-                        logoUrl={fromLogo}
-                        size="sm"
-                      />
-                    }
-                    toBadge={
-                      <OrgBadge
-                        name={tr.toTeamName ?? 'FA'}
-                        logoUrl={toLogo}
-                        size="sm"
-                      />
-                    }
-                  />
-                )
-              })}
-            </div>
+            {activeTransfers.length > 0 ? (
+              <div className="relative space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-[2px] before:bg-gradient-to-b before:from-[#8E5CF6] before:to-white/10">
+                {activeTransfers.map((tr) => {
+                  const fromLogo = resolveLogo(tr.fromTeamName)
+                  const toLogo = resolveLogo(tr.toTeamName)
+                  return (
+                    <RostermaniaWireItem
+                      key={tr.id}
+                      playerHref={
+                        tr.playerSlug
+                          ? playerProfileHref(tr.gameSlug, tr.playerSlug)
+                          : `/${tr.gameSlug}/transfers`
+                      }
+                      playerIgn={tr.playerIgn}
+                      credibility={tr.credibility}
+                      fromName={tr.fromTeamName ?? 'Free Agent'}
+                      toName={tr.toTeamName ?? 'Free Agent'}
+                      fromBadge={
+                        <OrgBadge
+                          name={tr.fromTeamName ?? 'FA'}
+                          logoUrl={fromLogo}
+                          size="sm"
+                        />
+                      }
+                      toBadge={
+                        <OrgBadge
+                          name={tr.toTeamName ?? 'FA'}
+                          logoUrl={toLogo}
+                          size="sm"
+                        />
+                      }
+                    />
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-10 text-center">
+                <p className="font-heading text-sm font-bold text-white">
+                  No verified roster moves yet
+                </p>
+                <p className="mt-1 text-xs text-white/60">
+                  Confirmed signings, loans, and departures will appear here as soon as they are published.
+                </p>
+              </div>
+            )}
           </StatPulseShell>
         </div>
       </section>
@@ -1095,11 +987,6 @@ export default async function HomePage() {
               <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
                 Breaking &amp; Top Stories
               </span>
-              {usingPreviewArticles && (
-                <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
-                  PREVIEW
-                </span>
-              )}
             </div>
             <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
               Stories &amp; deep dives
@@ -1113,7 +1000,7 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        {leadArticle && (
+        {leadArticle ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
             <CyberFeatureCard
               href={leadArticle.slug ? `/news/${leadArticle.slug}` : '/news'}
@@ -1142,6 +1029,22 @@ export default async function HomePage() {
                 />
               ))}
             </div>
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-white/15 bg-[#0B0814]/80 px-6 py-12 text-center text-white shadow-xl backdrop-blur-xl">
+            <p className="font-heading text-base font-extrabold text-white">
+              No stories published yet
+            </p>
+            <p className="mt-1 text-xs text-white/60 sm:text-sm">
+              Editorial breakdowns, tournament recaps, and tactical guides will appear here once published.
+            </p>
+            <Link
+              href="/news"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+            >
+              Visit Newsroom
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
         )}
       </section>
