@@ -47,6 +47,11 @@ import {
   upsertCodexCategory,
   upsertCodexEntry,
 } from './codex-ops'
+import {
+  AI_EXTRA_MCP_TOOLS,
+  AI_EXTRA_WRITE_TOOLS,
+  executeAiExtraMcpTool,
+} from './ai-cms-full'
 
 const AI_KEY_PREFIX = 'et_ai_'
 const AI_RATE_WINDOW_MS = 60_000
@@ -2747,6 +2752,7 @@ export const AI_MCP_TOOLS = [
       },
     },
   },
+  ...AI_EXTRA_MCP_TOOLS,
 ]
 
 const AI_WRITE_TOOLS = new Set([
@@ -2774,6 +2780,7 @@ const AI_WRITE_TOOLS = new Set([
   'upsert_tier',
   'upload_image_from_url',
   'upload_image_base64',
+  ...AI_EXTRA_WRITE_TOOLS,
 ])
 
 function buildToolSummary(name: string, args: Record<string, unknown>, result: unknown): string {
@@ -2978,8 +2985,13 @@ export async function executeAiMcpTool(
           mimeType: args.mimeType ? String(args.mimeType) : undefined,
         })
         break
-      default:
-        throw new Error(`Unknown or disallowed AI tool: ${name}`)
+      default: {
+        const extra = await executeAiExtraMcpTool(actor, name, args)
+        if (!extra.handled) {
+          throw new Error(`Unknown or disallowed AI tool: ${name}`)
+        }
+        result = extra.result
+      }
     }
 
     if (isWrite) {
