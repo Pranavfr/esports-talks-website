@@ -310,16 +310,65 @@ export async function getPickemArenaData(userId?: string | null) {
     .select()
     .from(predictionContests)
     .orderBy(desc(predictionContests.createdAt))
-  const optionRows = await db
-    .select()
-    .from(predictionOptions)
-    .orderBy(asc(predictionOptions.sortOrder))
-  const voteRows = await db.select().from(predictionVotes)
-  const [tRows, gRows] = await Promise.all([
-    db.select().from(tournaments).where(isNull(tournaments.archivedAt)),
-    db.select().from(games),
-  ])
-  const [leaderRows, rewardRows] = await Promise.all([
+
+  const contestTournamentIds = Array.from(
+    new Set(contestRows.map((c) => c.tournamentId).filter((id): id is string => Boolean(id)))
+  )
+
+  const [optionRows, voteRows, tRows, gRows, leaderRows, rewardRows] = await Promise.all([
+    db
+      .select({
+        id: predictionOptions.id,
+        contestId: predictionOptions.contestId,
+        label: predictionOptions.label,
+        sublabel: predictionOptions.sublabel,
+        logoUrl: predictionOptions.logoUrl,
+      })
+      .from(predictionOptions)
+      .orderBy(asc(predictionOptions.sortOrder)),
+    db
+      .select({
+        contestId: predictionVotes.contestId,
+        userId: predictionVotes.userId,
+        optionId: predictionVotes.optionId,
+        stakeCoins: predictionVotes.stakeCoins,
+        status: predictionVotes.status,
+        payoutCoins: predictionVotes.payoutCoins,
+      })
+      .from(predictionVotes),
+    db
+      .select({
+        id: tournaments.id,
+        slug: tournaments.slug,
+        gameId: tournaments.gameId,
+        name: tournaments.name,
+        shortName: tournaments.shortName,
+        status: tournaments.status,
+        logoUrl: tournaments.logoUrl,
+        bannerUrl: tournaments.bannerUrl,
+        prizePoolInr: tournaments.prizePoolInr,
+        prizePoolUsd: tournaments.prizePoolUsd,
+        startsAt: tournaments.startsAt,
+      })
+      .from(tournaments)
+      .where(
+        and(
+          isNull(tournaments.archivedAt),
+          contestTournamentIds.length > 0
+            ? sql`(${tournaments.status} IN ('live', 'upcoming') OR ${inArray(tournaments.id, contestTournamentIds)})`
+            : inArray(tournaments.status, ['live', 'upcoming'])
+        )
+      ),
+    db
+      .select({
+        id: games.id,
+        slug: games.slug,
+        name: games.name,
+        shortName: games.shortName,
+        logoUrl: games.logoUrl,
+        accentColor: games.accentColor,
+      })
+      .from(games),
     db
       .select({
         username: predictorUsers.username,
@@ -351,16 +400,25 @@ export async function getPickemArenaData(userId?: string | null) {
     optionsByContest.set(o.contestId, list)
   }
 
-  const votesByContest = new Map<string, (typeof voteRows)[number][]>()
+  const voteStatsByContest = new Map<
+    string,
+    { totalVotes: number; totalPot: number; byOption: Map<string, number> }
+  >()
   const userVotes: Record<
     string,
     { optionId: string; stakeCoins: number; status: string; payoutCoins: number }
   > = {}
 
   for (const v of voteRows) {
-    const list = votesByContest.get(v.contestId) ?? []
-    list.push(v)
-    votesByContest.set(v.contestId, list)
+    let stats = voteStatsByContest.get(v.contestId)
+    if (!stats) {
+      stats = { totalVotes: 0, totalPot: 0, byOption: new Map() }
+      voteStatsByContest.set(v.contestId, stats)
+    }
+    stats.totalVotes += 1
+    stats.totalPot += v.stakeCoins
+    stats.byOption.set(v.optionId, (stats.byOption.get(v.optionId) ?? 0) + 1)
+
     if (userId && v.userId === userId) {
       userVotes[v.contestId] = {
         optionId: v.optionId,
@@ -374,9 +432,9 @@ export async function getPickemArenaData(userId?: string | null) {
   const contests = contestRows.map((c) => {
     const t = c.tournamentId ? tMap.get(c.tournamentId) : null
     const g = c.gameId ? gMap.get(c.gameId) : t ? gMap.get(t.gameId) : null
-    const cVotes = votesByContest.get(c.id) ?? []
-    const totalVotes = cVotes.length
-    const totalPot = cVotes.reduce((acc, v) => acc + v.stakeCoins, 0)
+    const cStats = voteStatsByContest.get(c.id)
+    const totalVotes = cStats?.totalVotes ?? 0
+    const totalPot = cStats?.totalPot ?? 0
     const cOpts = optionsByContest.get(c.id) ?? []
 
     const effectiveStatus =
@@ -407,7 +465,7 @@ export async function getPickemArenaData(userId?: string | null) {
       totalVotes,
       totalPot,
       options: cOpts.map((opt) => {
-        const optVotes = cVotes.filter((v) => v.optionId === opt.id).length
+        const optVotes = cStats?.byOption.get(opt.id) ?? 0
         const communityPct =
           totalVotes > 0 ? Math.round((optVotes / totalVotes) * 100) : 0
         return {
