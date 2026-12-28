@@ -129,6 +129,9 @@ export const adminUsers = pgTable('admin_users', {
   displayName: text('display_name').notNull(),
   passwordHash: text('password_hash'),
   role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | contributor | writer
+  avatarUrl: text('avatar_url'),
+  bio: text('bio'),
+  socials: jsonb('socials').$type<Record<string, string>>().notNull().default({}),
   assignedGameIds: jsonb('assigned_game_ids').$type<string[]>().notNull().default([]),
   allGamesAccess: boolean('all_games_access').notNull().default(false),
   customPermissions: jsonb('custom_permissions').$type<string[]>().notNull().default([]),

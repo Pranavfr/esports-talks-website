@@ -80,10 +80,11 @@ export default async function ContributorsPage() {
                   </span>
                   <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
                     <Media
-                      src={null}
+                      src={c.avatarUrl}
                       alt={c.displayName}
                       fallbackText={c.displayName}
                       className="h-full w-full"
+                      imgClassName="h-full w-full object-cover"
                       rounded="none"
                     />
                   </div>
@@ -125,10 +126,11 @@ export default async function ContributorsPage() {
                       >
                         <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
                           <Media
-                            src={null}
+                            src={c.avatarUrl}
                             alt={c.displayName}
                             fallbackText={c.displayName}
                             className="h-full w-full"
+                            imgClassName="h-full w-full object-cover"
                             rounded="none"
                           />
                         </div>
