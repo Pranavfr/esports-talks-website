@@ -42,6 +42,7 @@ import {
 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { PageGuideBanner } from '@/components/page-guide-banner'
+import { ProfileOnboardingModal } from '@/components/profile-onboarding-modal'
 import { readApiJson } from '@/lib/api-client'
 
 interface NavItemConfig {
@@ -58,6 +59,7 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
     items: [
       { href: '/', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/activity', label: 'My Activity', icon: Activity },
+      { href: '/profile', label: 'My Profile', icon: UserCheck },
       {
         href: '/news',
         label: 'Newsroom',
@@ -256,6 +258,7 @@ export function CmsShell({
 
   const [syncing, setSyncing] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null)
 
   const [passwordModalOpen, setPasswordModalOpen] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -938,17 +941,23 @@ export function CmsShell({
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FFC93C] sm:right-2.5 sm:top-2.5 sm:h-2.5 sm:w-2.5" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setPwMsg(null)
-                setPasswordModalOpen(true)
-              }}
-              title={`${email}${role ? ` (${role})` : ''} — Click to change password`}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#34206B] bg-[#231048] font-display text-xs font-bold text-white transition hover:bg-[#34206B] sm:h-11 sm:w-11 sm:text-sm"
+            <Link
+              href="/profile"
+              prefetch={false}
+              title={`${email}${role ? ` (${role})` : ''} — My Public Profile`}
+              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-[#34206B] bg-[#231048] font-display text-xs font-bold text-white transition hover:border-[#6B2CD9] hover:bg-[#34206B] sm:h-11 sm:w-11 sm:text-sm"
             >
-              {initials}
-            </button>
+              {profileAvatarUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={profileAvatarUrl}
+                  alt={email}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initials
+              )}
+            </Link>
 
             <button
               type="button"
@@ -973,6 +982,12 @@ export function CmsShell({
           </div>
         </main>
       </div>
+
+      <ProfileOnboardingModal
+        email={email}
+        pathname={pathname}
+        onAvatarLoaded={(url) => setProfileAvatarUrl(url)}
+      />
 
       <ModalDialog
         open={passwordModalOpen}
