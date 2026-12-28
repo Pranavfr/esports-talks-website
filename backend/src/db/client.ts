@@ -223,3 +223,25 @@ export function getDb(): Database {
 export function ciLike(column: SQLWrapper, pattern: string) {
   return sql`lower(${column}) like lower(${pattern})`
 }
+
+/**
+ * Runs an `inArray(...)` query in batches of `chunkSize` (default 80) so queries
+ * never exceed Cloudflare D1's 100-bound-parameter SQLITE_ERROR limit.
+ */
+export async function queryInChunks<TId, TResult>(
+  ids: readonly TId[],
+  fetcher: (chunk: TId[]) => Promise<TResult[]>,
+  chunkSize = 80
+): Promise<TResult[]> {
+  if (ids.length === 0) return []
+  const unique = Array.from(new Set(ids))
+  if (unique.length <= chunkSize) {
+    return fetcher(unique)
+  }
+  const chunks: TId[][] = []
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    chunks.push(unique.slice(i, i + chunkSize))
+  }
+  const results = await Promise.all(chunks.map((chunk) => fetcher(chunk)))
+  return results.flat()
+}
