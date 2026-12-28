@@ -181,6 +181,16 @@ export const teams = pgTable('teams', {
   index('teams_slug_idx').on(t.slug),
 ])
 
+export interface PlayerAchievementItem {
+  id?: string
+  title: string
+  category?: string // mvp | fmvp | champion | best_fragger | best_igl | runner_up | award
+  gameSlug?: string
+  tournamentName?: string
+  year?: string
+  sourceUrl?: string
+}
+
 /**
  * Player Profiles linked to Game + Current Org/Team + Hybrid Verified Career Stats.
  */
@@ -208,6 +218,7 @@ export const players = pgTable('players', {
   bio: text('bio'),
   gearConfig: jsonb('gear_config').$type<PlayerGearConfig>().notNull().default({}),
   socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+  achievements: jsonb('achievements').$type<PlayerAchievementItem[]>().notNull().default([]),
 
   // Hybrid career finishes tracking + mandatory source justification
   statsMode: text('stats_mode').notNull().default('hybrid'), // hybrid | tracked_only | manual_override

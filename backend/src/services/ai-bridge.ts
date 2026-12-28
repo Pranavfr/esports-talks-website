@@ -23,6 +23,7 @@ import { assertPermission, type AdminActor } from './rbac'
 import {
   bulkAddTournamentTeams,
   concludeTournament,
+  listRankingsAdmin,
   recordOrUpdateBrMatch,
   recordOrUpdateSeriesMatch,
   recalculateTournamentStandingsFromMatches,
@@ -2120,11 +2121,50 @@ export async function recordBrMatchForAi(actor: AdminActor, raw: Record<string, 
 }
 
 export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const clean = stripUndefined(raw)
   const tournamentId = await requireTournamentId({
-    tournamentId: raw.tournamentId as string | undefined,
-    tournamentSlug: raw.tournamentSlug as string | undefined,
+    tournamentId: clean.tournamentId as string | undefined,
+    tournamentSlug: clean.tournamentSlug as string | undefined,
   })
-  return recordOrUpdateSeriesMatch(actor, { ...stripUndefined(raw), tournamentId })
+  const rawSeries = (clean.seriesDetails ?? {}) as Record<string, unknown>
+  const rawMaps = Array.isArray(clean.maps)
+    ? clean.maps
+    : Array.isArray(rawSeries.maps)
+      ? rawSeries.maps
+      : []
+  const normalizedMaps = rawMaps.map((m) => {
+    const row = (m ?? {}) as Record<string, unknown>
+    const teamA = Number(row.teamA ?? 0)
+    const teamB = Number(row.teamB ?? 0)
+    const winner =
+      row.winner === 'teamA' || row.winner === 'teamB' || row.winner === 'draw'
+        ? row.winner
+        : teamA > teamB
+          ? 'teamA'
+          : teamB > teamA
+            ? 'teamB'
+            : 'draw'
+    return {
+      map: String(row.map ?? ''),
+      ...(row.mode ? { mode: String(row.mode) } : {}),
+      teamA,
+      teamB,
+      winner,
+    }
+  })
+  const seriesDetails = {
+    ...rawSeries,
+    ...(clean.format ? { format: String(clean.format) } : {}),
+    ...(clean.bracketSide ? { bracketSide: String(clean.bracketSide) } : {}),
+    ...(clean.bracketRound ? { bracketRound: String(clean.bracketRound) } : {}),
+    ...(clean.matchCode ? { matchCode: String(clean.matchCode) } : {}),
+    maps: normalizedMaps,
+  }
+  return recordOrUpdateSeriesMatch(actor, {
+    ...clean,
+    tournamentId,
+    seriesDetails,
+  })
 }
 
 export async function recalculateStandingsForAi(actor: AdminActor, raw: Record<string, unknown>) {
@@ -2152,12 +2192,58 @@ export async function concludeTournamentForAi(actor: AdminActor, raw: Record<str
 }
 
 export async function saveRankingSnapshotForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const clean = stripUndefined(raw)
   const gameId = await resolveGameId({
-    gameId: raw.gameId as string | undefined,
-    gameSlug: raw.gameSlug as string | undefined,
+    gameId: clean.gameId as string | undefined,
+    gameSlug: clean.gameSlug as string | undefined,
   })
   if (!gameId) throw new Error('Could not resolve gameId. Pass a valid gameSlug or gameId.')
-  return saveRankingSnapshot(actor, { ...stripUndefined(raw), gameId })
+  const rawEntries = Array.isArray(clean.entries) ? clean.entries : []
+  const db = getDb()
+  const resolvedEntries = []
+  for (const item of rawEntries) {
+    const e = (item ?? {}) as Record<string, unknown>
+    let teamId = typeof e.teamId === 'string' && e.teamId.trim() ? e.teamId.trim() : null
+    let playerId = typeof e.playerId === 'string' && e.playerId.trim() ? e.playerId.trim() : null
+    if (!teamId && typeof e.teamSlug === 'string' && e.teamSlug.trim() && isDatabaseConfigured()) {
+      const [t] = await db
+        .select({ id: teams.id })
+        .from(teams)
+        .where(and(eq(teams.gameId, gameId), eq(teams.slug, e.teamSlug.trim())))
+        .limit(1)
+      teamId = t?.id ?? null
+    }
+    if (!playerId && typeof e.playerSlug === 'string' && e.playerSlug.trim() && isDatabaseConfigured()) {
+      const [p] = await db
+        .select({ id: players.id })
+        .from(players)
+        .where(and(eq(players.gameId, gameId), eq(players.slug, e.playerSlug.trim())))
+        .limit(1)
+      playerId = p?.id ?? null
+    }
+    resolvedEntries.push({
+      teamId,
+      playerId,
+      rank: Number(e.rank ?? 1),
+      previousRank: e.previousRank !== undefined && e.previousRank !== null ? Number(e.previousRank) : null,
+      points: Number(e.points ?? 0),
+      eventsCount: Number(e.eventsCount ?? 1),
+    })
+  }
+  return saveRankingSnapshot(actor, {
+    ...clean,
+    gameId,
+    circuitName:
+      typeof clean.circuitName === 'string' && clean.circuitName.trim().length >= 2
+        ? clean.circuitName.trim()
+        : 'ET Power Index',
+    snapshotLabel:
+      typeof clean.snapshotLabel === 'string' && clean.snapshotLabel.trim().length >= 2
+        ? clean.snapshotLabel.trim()
+        : new Date().toISOString().slice(0, 10),
+    decayPercent: clean.decayPercent !== undefined ? Number(clean.decayPercent) : 75,
+    entries: resolvedEntries,
+  })
 }
 
 export async function upsertLiveStreamForAi(actor: AdminActor, raw: Record<string, unknown>) {
@@ -2665,7 +2751,8 @@ export const AI_MCP_TOOLS = [
   },
   {
     name: 'record_series_match',
-    description: 'Record or update a H2H / BO3 / BO5 / MOBA / 1v1 series match and map breakdown.',
+    description:
+      'Record or update a H2H / BO1-BO7 / MOBA / 1v1 series match with bracket skeleton metadata (upper/lower/grand_final) and per-map breakdown (map, optional mode, teamA/teamB score, winner).',
     inputSchema: {
       type: 'object',
       required: ['title'],
@@ -2674,12 +2761,38 @@ export const AI_MCP_TOOLS = [
         tournamentSlug: { type: 'string' },
         matchId: { type: 'string' },
         stageId: { type: 'string' },
+        groupName: { type: 'string' },
         title: { type: 'string' },
         teamAId: { type: 'string' },
         teamBId: { type: 'string' },
         teamAScore: { type: 'number' },
         teamBScore: { type: 'number' },
         status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
+        format: { type: 'string', description: 'Series format, e.g. BO1, BO3, BO5, BO7.' },
+        bracketSide: {
+          type: 'string',
+          enum: ['upper', 'lower', 'grand_final', 'group', 'swiss', 'playin', 'decider'],
+          description: 'Places the match cleanly inside Upper Bracket, Lower Bracket, Grand Final, etc.',
+        },
+        bracketRound: {
+          type: 'string',
+          description: 'Round label, e.g. Quarterfinals, Semifinals, Upper Final, Lower Round 1.',
+        },
+        matchCode: { type: 'string', description: 'Optional ordering code, e.g. UB-QF1, LB-R1, GF.' },
+        maps: {
+          type: 'array',
+          description: 'Per-map breakdown: { map, mode?, teamA, teamB, winner? }.',
+          items: {
+            type: 'object',
+            properties: {
+              map: { type: 'string' },
+              mode: { type: 'string', description: 'Optional game mode (e.g. Hardpoint, Search & Destroy, Control).' },
+              teamA: { type: 'number' },
+              teamB: { type: 'number' },
+              winner: { type: 'string', enum: ['teamA', 'teamB', 'draw'] },
+            },
+          },
+        },
         seriesDetails: { type: 'object' },
       },
     },
@@ -2722,8 +2835,49 @@ export const AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'update_player_achievements',
+    description:
+      'Set or append individual player achievements (MVP, FMVP, Best Fragger, Best IGL, Champion, awards, etc.) per game without overwriting other profile fields.',
+    inputSchema: {
+      type: 'object',
+      required: ['playerId', 'achievements'],
+      properties: {
+        playerId: { type: 'string', description: 'Player UUID or slug.' },
+        mode: {
+          type: 'string',
+          enum: ['replace', 'append'],
+          description: 'replace (default) sets the full list; append adds new awards.',
+        },
+        achievements: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['title'],
+            properties: {
+              title: { type: 'string', description: 'e.g. Finals MVP, Best Fragger, 2x Champion' },
+              category: { type: 'string', description: 'e.g. mvp, fmvp, champion, best_fragger, best_igl, runner_up, award' },
+              gameSlug: { type: 'string' },
+              tournamentName: { type: 'string' },
+              year: { type: 'string' },
+              sourceUrl: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: 'list_rankings',
+    description: 'List published team and player power ranking snapshots across games (powers /rankings page).',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
     name: 'save_ranking_snapshot',
-    description: 'Publish a team or player power ranking snapshot for a game/circuit.',
+    description:
+      'Publish a team or player power ranking snapshot for a game/circuit. Entries accept teamId/teamSlug or playerId/playerSlug.',
     inputSchema: {
       type: 'object',
       required: ['boardType', 'entries'],
@@ -2731,9 +2885,25 @@ export const AI_MCP_TOOLS = [
         gameSlug: { type: 'string' },
         gameId: { type: 'string' },
         boardType: { type: 'string', enum: ['teams', 'players'] },
-        circuitName: { type: 'string' },
-        snapshotLabel: { type: 'string' },
-        entries: { type: 'array', items: { type: 'object' } },
+        circuitName: { type: 'string', description: 'Optional circuit name (default: ET Power Index).' },
+        snapshotLabel: { type: 'string', description: 'Optional label (default: today YYYY-MM-DD).' },
+        decayPercent: { type: 'number', description: 'Optional decay % (0-100, default: 75).' },
+        entries: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              teamId: { type: 'string' },
+              teamSlug: { type: 'string' },
+              playerId: { type: 'string' },
+              playerSlug: { type: 'string' },
+              rank: { type: 'number' },
+              previousRank: { type: 'number' },
+              points: { type: 'number' },
+              eventsCount: { type: 'number' },
+            },
+          },
+        },
       },
     },
   },
@@ -3033,6 +3203,58 @@ export async function executeAiMcpTool(
         break
       case 'conclude_tournament':
         result = await concludeTournamentForAi(actor, args)
+        break
+      case 'update_player_achievements': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const rawPlayer = String(args.playerId ?? '').trim()
+        if (!rawPlayer) throw new Error('playerId (UUID or slug) is required')
+        const db = getDb()
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawPlayer)
+        const [playerRow] = await db
+          .select()
+          .from(players)
+          .where(isUuid ? eq(players.id, rawPlayer) : eq(players.slug, rawPlayer))
+          .limit(1)
+        if (!playerRow) throw new Error('Player not found')
+        assertPermission(actor, 'manage_players', playerRow.gameId)
+        const incoming = Array.isArray(args.achievements) ? args.achievements : []
+        const cleaned = incoming
+          .map((item) => {
+            const a = (item ?? {}) as Record<string, unknown>
+            const title = String(a.title ?? '').trim()
+            if (!title) return null
+            return {
+              title,
+              ...(a.category ? { category: String(a.category).trim() } : {}),
+              ...(a.gameSlug ? { gameSlug: String(a.gameSlug).trim() } : {}),
+              ...(a.tournamentName ? { tournamentName: String(a.tournamentName).trim() } : {}),
+              ...(a.year ? { year: String(a.year).trim() } : {}),
+              ...(a.sourceUrl ? { sourceUrl: String(a.sourceUrl).trim() } : {}),
+            }
+          })
+          .filter((x): x is NonNullable<typeof x> => Boolean(x))
+        const nextAchievements =
+          args.mode === 'append'
+            ? [...(playerRow.achievements ?? []), ...cleaned]
+            : cleaned
+        const [updated] = await db
+          .update(players)
+          .set({ achievements: nextAchievements })
+          .where(eq(players.id, playerRow.id))
+          .returning({ id: players.id, ign: players.ign, achievements: players.achievements })
+        await db.insert(auditLogs).values({
+          actorEmail: actor.email.toLowerCase(),
+          action: 'update_player_achievements',
+          entityType: 'player',
+          entityId: playerRow.id,
+          afterData: { count: nextAchievements.length },
+          details: { source: 'mcp', ign: playerRow.ign },
+        })
+        result = updated
+        break
+      }
+      case 'list_rankings':
+        result = await listRankingsAdmin()
         break
       case 'save_ranking_snapshot':
         result = await saveRankingSnapshotForAi(actor, args)

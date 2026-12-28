@@ -1313,6 +1313,7 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     baselineCutoffDate: player.baselineCutoffDate,
     statsSourceNote: player.statsSourceNote,
     statsSourceUrls: player.statsSourceUrls,
+    achievements: player.achievements ?? [],
     totalElims: player.totalElims,
     matchesPlayed: player.matchesPlayed,
     gearConfig: player.gearConfig,

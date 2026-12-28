@@ -126,7 +126,13 @@ export type BracketSection =
   | 'third_place'
 
 export interface MatchSeriesDetails {
-  maps?: { map: string; teamA: number; teamB: number }[]
+  maps?: {
+    map: string
+    mode?: string
+    teamA: number
+    teamB: number
+    winner?: 'teamA' | 'teamB' | 'draw'
+  }[]
   round?: string
   roundOrder?: number
   bracketSide?: BracketSection

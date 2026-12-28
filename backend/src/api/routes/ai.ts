@@ -149,6 +149,7 @@ const MCP_REVALIDATE_PATHS: Record<string, string[]> = {
 const MCP_REVALIDATE_TAGS: Record<string, string[]> = {
   upsert_org: ['orgs', 'home'],
   upsert_player: ['players', 'home'],
+  update_player_achievements: ['players'],
   bulk_upsert_players: ['players', 'home'],
   upsert_creator: ['creators', 'home'],
   bulk_upsert_creators: ['creators', 'home'],

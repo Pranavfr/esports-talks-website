@@ -644,8 +644,10 @@ export const matchSeriesDetailsSchema = z
       .array(
         z.object({
           map: z.string().trim().min(1).max(60),
+          mode: z.string().trim().max(60).optional(),
           teamA: z.number().int().min(0).max(99),
           teamB: z.number().int().min(0).max(99),
+          winner: z.enum(['teamA', 'teamB', 'draw']).optional(),
         })
       )
       .default([]),
