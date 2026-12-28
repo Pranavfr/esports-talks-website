@@ -19,6 +19,7 @@ export interface AiKeyItem {
   label: string
   keyPrefix: string
   isActive: boolean
+  rateLimitPerMin?: number | null
   lastUsedAt: string | null
   usageCount: number
   createdAt: string
@@ -311,6 +312,27 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
     }
   }
 
+  const updateRateLimit = async (id: string, value: string) => {
+    setError(null)
+    const rateLimitPerMin = value === '' ? null : Number(value)
+    try {
+      const res = await fetch(`/api/ai/keys/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rateLimitPerMin }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to update rate limit')
+      setKeys((prev) =>
+        prev.map((k) =>
+          k.id === id ? { ...k, rateLimitPerMin: data.rateLimitPerMin ?? null } : k
+        )
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update rate limit')
+    }
+  }
+
   const revokeKey = async (id: string) => {
     if (!window.confirm('Revoke this key immediately? Any client using it will lose access.')) {
       return
@@ -496,6 +518,7 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
                       <th className="px-3 py-2 font-medium">Prefix</th>
                       <th className="px-3 py-2 font-medium">Owner</th>
                       <th className="px-3 py-2 text-right font-medium">Calls</th>
+                      <th className="px-3 py-2 font-medium">Rate / Min</th>
                       <th className="px-3 py-2 font-medium">Last Used</th>
                       <th className="px-3 py-2 font-medium">Status</th>
                       <th className="px-4 py-2 text-right font-medium">Revoke</th>
@@ -511,6 +534,36 @@ curl -sS "${cleanBackend}/api/ai/tools/entity?type=org&id=godlike-esports" \\
                         <td className="px-3 py-2.5 text-slate-400">{k.ownerEmail}</td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-300">
                           {k.usageCount}
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-slate-300">
+                          {actorRole === 'super_admin' && k.isActive ? (
+                            <select
+                              aria-label={`Rate limit for ${k.label}`}
+                              value={
+                                k.rateLimitPerMin === null || k.rateLimitPerMin === undefined
+                                  ? ''
+                                  : String(k.rateLimitPerMin)
+                              }
+                              onChange={(e) => updateRateLimit(k.id, e.target.value)}
+                              className="rounded border border-white/15 bg-[#110D1E] px-1.5 py-0.5 font-mono text-[11px] text-slate-200 focus:border-violet-400 focus:outline-none"
+                            >
+                              <option value="">Role default</option>
+                              <option value="0">Unlimited</option>
+                              <option value="90">90 / min</option>
+                              <option value="180">180 / min</option>
+                              <option value="300">300 / min</option>
+                              <option value="600">600 / min</option>
+                              <option value="1200">1200 / min</option>
+                            </select>
+                          ) : (
+                            <span className="text-slate-400">
+                              {k.rateLimitPerMin === 0
+                                ? 'Unlimited'
+                                : k.rateLimitPerMin
+                                  ? `${k.rateLimitPerMin}/min`
+                                  : 'Default'}
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-400">
                           {formatDateTime(k.lastUsedAt)}

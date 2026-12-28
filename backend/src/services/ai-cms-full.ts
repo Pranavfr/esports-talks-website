@@ -3,6 +3,7 @@ import { getDb, isDatabaseConfigured } from '../db/client'
 import { mediaAssets, pages } from '../db/schema/index'
 import { deleteMediaObject } from '../storage/r2'
 import { assertPermission, hasPermission, type AdminActor } from './rbac'
+import { getAlertsAdminDashboard, sendCmsAlertCampaign } from './activity-alerts'
 import {
   addManualTenure,
   addPlayerTournamentStat,
@@ -568,6 +569,53 @@ export const AI_EXTRA_MCP_TOOLS = [
     },
   },
   {
+    name: 'list_cms_alerts',
+    description:
+      'View CMS alert campaigns, automated alert rules, and active recipient list (Super Admin only).',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'send_cms_alert',
+    description:
+      'Send an in-CMS inbox alert/notification campaign to all active CMS users, a specific role group, or specific user emails (Super Admin only).',
+    inputSchema: {
+      type: 'object',
+      required: ['audienceType', 'title', 'message'],
+      properties: {
+        audienceType: {
+          type: 'string',
+          enum: ['all', 'users', 'role'],
+          description: 'Send to all active CMS users, selected emails, or a single role.',
+        },
+        targetEmails: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Required when audienceType is "users".',
+        },
+        targetRole: {
+          type: 'string',
+          description: 'Required when audienceType is "role" (e.g. contributor, game_editor).',
+        },
+        category: {
+          type: 'string',
+          description: 'Optional category label (default: announcement).',
+        },
+        severity: {
+          type: 'string',
+          enum: ['info', 'success', 'warning', 'critical'],
+          description: 'Visual severity badge (default: info).',
+        },
+        title: { type: 'string', description: 'Short alert headline (2-140 chars).' },
+        message: { type: 'string', description: 'Alert message body (2-2000 chars).' },
+        actionUrl: { type: 'string', description: 'Optional relative CMS link (e.g. /tournaments).' },
+        actionLabel: { type: 'string', description: 'Optional CTA button label.' },
+      },
+    },
+  },
+  {
     name: 'set_predictor_ban',
     description: 'Ban or unban a predictor account (requires manage_predictions).',
     inputSchema: {
@@ -613,6 +661,7 @@ export const AI_EXTRA_WRITE_TOOLS = new Set([
   'resolve_redeem_request',
   'adjust_predictor_coins',
   'set_predictor_ban',
+  'send_cms_alert',
 ])
 
 export async function executeAiExtraMcpTool(
@@ -925,6 +974,26 @@ export async function executeAiExtraMcpTool(
           String(args.reason ?? ''),
           actor
         ),
+      }
+    case 'list_cms_alerts':
+      return {
+        handled: true,
+        result: await getAlertsAdminDashboard(actor),
+      }
+    case 'send_cms_alert':
+      return {
+        handled: true,
+        result: await sendCmsAlertCampaign(actor, {
+          audienceType: args.audienceType,
+          targetEmails: Array.isArray(args.targetEmails) ? args.targetEmails : [],
+          targetRole: args.targetRole ? String(args.targetRole) : undefined,
+          category: args.category ? String(args.category) : 'announcement',
+          severity: args.severity ? String(args.severity) : 'info',
+          title: String(args.title ?? ''),
+          message: String(args.message ?? ''),
+          actionUrl: args.actionUrl ? String(args.actionUrl) : undefined,
+          actionLabel: args.actionLabel ? String(args.actionLabel) : undefined,
+        }),
       }
     case 'set_predictor_ban':
       assertPermission(actor, 'manage_predictions')

@@ -138,6 +138,7 @@ export const cmsAiKeys = pgTable('cms_ai_keys', {
   keyPrefix: text('key_prefix').notNull(),
   keyHash: text('key_hash').notNull().unique(),
   isActive: boolean('is_active').notNull().default(true),
+  rateLimitPerMin: integer('rate_limit_per_min'),
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
   usageCount: integer('usage_count').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true })

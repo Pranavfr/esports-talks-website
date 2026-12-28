@@ -62,7 +62,24 @@ function sha256Hex(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex')
 }
 
-function checkAiRateLimit(keyId: string): void {
+function getDefaultAiRateLimitForRole(role: string): number {
+  if (role === 'super_admin') return 0 // Unlimited by default for Super Admins
+  if (role === 'managing_editor' || role === 'stats_lead') return 180
+  return AI_RATE_MAX_PER_MIN
+}
+
+function getEffectiveAiRateLimit(
+  role: string,
+  customLimit: number | null | undefined
+): number {
+  if (customLimit !== null && customLimit !== undefined && Number.isFinite(customLimit)) {
+    return Math.max(0, Math.floor(customLimit))
+  }
+  return getDefaultAiRateLimitForRole(role)
+}
+
+function checkAiRateLimit(keyId: string, maxPerMin: number): void {
+  if (maxPerMin <= 0) return // 0 = unlimited
   const now = Date.now()
   if (aiKeyRateMap.size > 2000) {
     for (const [k, v] of aiKeyRateMap) {
@@ -75,8 +92,10 @@ function checkAiRateLimit(keyId: string): void {
     return
   }
   bucket.count += 1
-  if (bucket.count > AI_RATE_MAX_PER_MIN) {
-    throw new Error('AI API key rate limit exceeded (30 requests/minute). Please slow down.')
+  if (bucket.count > maxPerMin) {
+    throw new Error(
+      `AI API key rate limit exceeded (${maxPerMin} requests/minute). Ask a Super Admin to raise your limit in CMS -> AI Connect.`
+    )
   }
 }
 
@@ -122,6 +141,7 @@ export interface AiKeySummary {
   label: string
   keyPrefix: string
   isActive: boolean
+  rateLimitPerMin: number | null
   lastUsedAt: string | null
   usageCount: number
   createdAt: string
@@ -169,6 +189,7 @@ export async function createAiApiKey(
       label: inserted.label,
       keyPrefix: inserted.keyPrefix,
       isActive: inserted.isActive,
+      rateLimitPerMin: inserted.rateLimitPerMin ?? null,
       lastUsedAt: inserted.lastUsedAt?.toISOString() ?? null,
       usageCount: inserted.usageCount,
       createdAt: inserted.createdAt.toISOString(),
@@ -195,11 +216,51 @@ export async function listAiApiKeys(actor: AdminActor): Promise<AiKeySummary[]> 
     label: r.label,
     keyPrefix: r.keyPrefix,
     isActive: r.isActive,
+    rateLimitPerMin: r.rateLimitPerMin ?? null,
     lastUsedAt: r.lastUsedAt?.toISOString() ?? null,
     usageCount: r.usageCount,
     createdAt: r.createdAt.toISOString(),
     revokedAt: r.revokedAt?.toISOString() ?? null,
   }))
+}
+
+export async function updateAiKeyRateLimit(
+  actor: AdminActor,
+  keyId: string,
+  rateLimitPerMin: number | null
+): Promise<{ ok: true; id: string; rateLimitPerMin: number | null }> {
+  if (actor.role !== 'super_admin') {
+    throw new Error('Forbidden: Only Super Admins can customize AI API key rate limits.')
+  }
+  if (!isDatabaseConfigured()) {
+    throw new Error('Database not configured')
+  }
+  let sanitized: number | null = null
+  if (rateLimitPerMin !== null && rateLimitPerMin !== undefined) {
+    const n = Math.floor(Number(rateLimitPerMin))
+    if (!Number.isFinite(n) || n < 0 || n > 10_000) {
+      throw new Error('rateLimitPerMin must be null (role default), 0 (unlimited), or 1–10000')
+    }
+    sanitized = n
+  }
+  const db = getDb()
+  const [updated] = await db
+    .update(cmsAiKeys)
+    .set({ rateLimitPerMin: sanitized })
+    .where(eq(cmsAiKeys.id, keyId))
+    .returning({ id: cmsAiKeys.id, ownerEmail: cmsAiKeys.ownerEmail, label: cmsAiKeys.label })
+  if (!updated) {
+    throw new Error('AI key not found')
+  }
+  await db.insert(auditLogs).values({
+    actorEmail: actor.email.toLowerCase(),
+    action: 'update_ai_key_rate_limit',
+    entityType: 'cms_ai_key',
+    entityId: updated.id,
+    afterData: { rateLimitPerMin: sanitized },
+    details: { ownerEmail: updated.ownerEmail, label: updated.label },
+  })
+  return { ok: true, id: updated.id, rateLimitPerMin: sanitized }
 }
 
 export async function revokeAiApiKey(
@@ -291,10 +352,11 @@ export async function resolveKeyContextFromAiKey(
 
   if (!keyRow || keyRow.revokedAt) return null
 
-  checkAiRateLimit(keyRow.id)
-
   const actor = await resolveAdminActorByEmail(keyRow.ownerEmail)
   if (!actor) return null
+
+  const effectiveLimit = getEffectiveAiRateLimit(actor.role, keyRow.rateLimitPerMin)
+  checkAiRateLimit(keyRow.id, effectiveLimit)
 
   // Update telemetry non-destructively
   db.update(cmsAiKeys)

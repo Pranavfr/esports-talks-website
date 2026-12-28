@@ -16,6 +16,7 @@ import {
   resolveKeyContextFromAiKey,
   revokeAiApiKey,
   searchEntitiesForAi,
+  updateAiKeyRateLimit,
   type AiDetailEntityType,
   type AiImportEntityType,
   type AiKeyContext,
@@ -70,6 +71,26 @@ aiRoutes.post('/keys', async (c) => {
     return c.json({ ok: true, ...created })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to create key'
+    return c.json({ error: msg }, getErrStatus(msg))
+  }
+})
+
+aiRoutes.patch('/keys/:id', async (c) => {
+  const actor = await getCmsActorFromContext(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      rateLimitPerMin?: number | null
+    }
+    const rawLimit = body.rateLimitPerMin
+    const normalized =
+      rawLimit === null || rawLimit === undefined || String(rawLimit) === ''
+        ? null
+        : Number(rawLimit)
+    const updated = await updateAiKeyRateLimit(actor, c.req.param('id'), normalized)
+    return c.json(updated)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to update key rate limit'
     return c.json({ error: msg }, getErrStatus(msg))
   }
 })
