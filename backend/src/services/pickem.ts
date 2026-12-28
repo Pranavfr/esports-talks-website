@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import {
   auditLogs,
@@ -914,16 +914,51 @@ export async function getCmsPickemDashboard() {
   ])
   const [tRows, gRows, partRows] = await Promise.all([
     db
-      .select()
+      .select({
+        id: tournaments.id,
+        gameId: tournaments.gameId,
+        name: tournaments.name,
+        shortName: tournaments.shortName,
+        status: tournaments.status,
+        startsAt: tournaments.startsAt,
+      })
       .from(tournaments)
       .where(isNull(tournaments.archivedAt))
       .orderBy(desc(tournaments.startsAt)),
-    db.select().from(games),
-    db.select().from(tournamentParticipants),
+    db
+      .select({
+        id: games.id,
+        shortName: games.shortName,
+        name: games.name,
+      })
+      .from(games),
+    db
+      .select({
+        tournamentId: tournamentParticipants.tournamentId,
+        teamId: tournamentParticipants.teamId,
+      })
+      .from(tournamentParticipants),
   ])
   const [teamRows, playerRows] = await Promise.all([
-    db.select().from(teams).where(isNull(teams.archivedAt)),
-    db.select().from(players).where(isNull(players.archivedAt)),
+    db
+      .select({
+        id: teams.id,
+        name: teams.name,
+        tag: teams.tag,
+        logoUrl: teams.logoUrl,
+      })
+      .from(teams)
+      .where(isNull(teams.archivedAt)),
+    db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        role: players.role,
+        photoUrl: players.photoUrl,
+        currentTeamId: players.currentTeamId,
+      })
+      .from(players)
+      .where(and(isNull(players.archivedAt), isNotNull(players.currentTeamId))),
   ])
   const [rewardRows, redeemRows, userRows] = await Promise.all([
     db.select().from(rewardItems).orderBy(asc(rewardItems.sortOrder)),

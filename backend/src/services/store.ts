@@ -421,6 +421,54 @@ export async function getTournamentsList(
   return gameSlug ? mapped.filter((t) => t.gameSlug === gameSlug) : mapped
 }
 
+export async function getTournamentDirectoryList(gameSlug?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [tRows, gRows] = await Promise.all([
+    db
+      .select({
+        id: tournaments.id,
+        slug: tournaments.slug,
+        gameId: tournaments.gameId,
+        name: tournaments.name,
+        shortName: tournaments.shortName,
+        tier: tournaments.tier,
+        status: tournaments.status,
+        bannerUrl: tournaments.bannerUrl,
+        logoUrl: tournaments.logoUrl,
+        prizePoolInr: tournaments.prizePoolInr,
+        prizePoolUsd: tournaments.prizePoolUsd,
+        startsAt: tournaments.startsAt,
+        endsAt: tournaments.endsAt,
+      })
+      .from(tournaments)
+      .where(and(isNull(tournaments.archivedAt), ne(tournaments.status, 'draft')))
+      .orderBy(desc(tournaments.startsAt)),
+    db.select({ id: games.id, slug: games.slug }).from(games),
+  ])
+  const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
+  const mapped = tRows.map((t) => ({
+    id: t.id,
+    slug: t.slug,
+    gameId: t.gameId,
+    gameSlug: gameMap.get(t.gameId) ?? 'bgmi',
+    name: t.name,
+    shortName: t.shortName,
+    tier: t.tier,
+    status: (t.status === 'live' || t.status === 'completed' ? t.status : 'upcoming') as
+      | 'live'
+      | 'upcoming'
+      | 'completed',
+    bannerUrl: t.bannerUrl ?? null,
+    logoUrl: t.logoUrl ?? null,
+    prizePoolInr: t.prizePoolInr,
+    prizePoolUsd: t.prizePoolUsd,
+    startsAt: t.startsAt?.toISOString() ?? new Date().toISOString(),
+    endsAt: t.endsAt?.toISOString() ?? new Date().toISOString(),
+  }))
+  return gameSlug ? mapped.filter((t) => t.gameSlug === gameSlug) : mapped
+}
+
 export async function getTeamsList(gameSlug?: string): Promise<TeamData[]> {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
@@ -943,10 +991,15 @@ export async function getLiveStreamsList(): Promise<LiveStreamData[]> {
   }))
 }
 
-export async function listMediaAssets() {
+export async function listMediaAssets(limitCount = 200) {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  return db.select().from(mediaAssets).orderBy(desc(mediaAssets.createdAt))
+  const safeLimit = Math.min(Math.max(1, Math.floor(limitCount)), 1000)
+  return db
+    .select()
+    .from(mediaAssets)
+    .orderBy(desc(mediaAssets.createdAt))
+    .limit(safeLimit)
 }
 
 export async function renameMediaAsset(id: string, filename: string) {

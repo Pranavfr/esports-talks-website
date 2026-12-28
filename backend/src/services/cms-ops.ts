@@ -6512,6 +6512,97 @@ export async function listOrgsCompact() {
     .orderBy(asc(orgs.name))
 }
 
+export async function listOrgsForTransfers() {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [oRows, tRows, gRows] = await Promise.all([
+    db
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        region: orgs.region,
+        logoUrl: orgs.logoUrl,
+      })
+      .from(orgs)
+      .where(isNull(orgs.archivedAt))
+      .orderBy(asc(orgs.name)),
+    db
+      .select({
+        id: teams.id,
+        orgId: teams.orgId,
+        gameId: teams.gameId,
+        name: teams.name,
+        tag: teams.tag,
+      })
+      .from(teams)
+      .where(isNull(teams.archivedAt)),
+    db.select({ id: games.id, shortName: games.shortName }).from(games),
+  ])
+  const gameMap = new Map(gRows.map((g) => [g.id, g.shortName]))
+  const teamsByOrg = new Map<string, { id: string; gameId: string; gameName: string; name: string; tag: string }[]>()
+  for (const t of tRows) {
+    if (!t.orgId) continue
+    const list = teamsByOrg.get(t.orgId) ?? []
+    list.push({
+      id: t.id,
+      gameId: t.gameId,
+      gameName: gameMap.get(t.gameId) ?? 'Game',
+      name: t.name,
+      tag: t.tag,
+    })
+    teamsByOrg.set(t.orgId, list)
+  }
+  return oRows.map((o) => ({
+    ...o,
+    teams: teamsByOrg.get(o.id) ?? [],
+  }))
+}
+
+export async function listPlayersSelector(gameId?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [pRows, gRows, oRows, tRows] = await Promise.all([
+    db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        realName: players.realName,
+        gameId: players.gameId,
+        currentOrgId: players.currentOrgId,
+        currentTeamId: players.currentTeamId,
+        role: players.role,
+      })
+      .from(players)
+      .where(
+        gameId
+          ? and(isNull(players.archivedAt), eq(players.gameId, gameId))
+          : isNull(players.archivedAt)
+      )
+      .orderBy(desc(players.totalElims), asc(players.ign)),
+    db.select({ id: games.id, shortName: games.shortName }).from(games),
+    db.select({ id: orgs.id, name: orgs.name }).from(orgs),
+    db.select({ id: teams.id, orgId: teams.orgId }).from(teams),
+  ])
+  const gameMap = new Map(gRows.map((g) => [g.id, g.shortName]))
+  const orgMap = new Map(oRows.map((o) => [o.id, o.name]))
+  const teamMap = new Map(tRows.map((t) => [t.id, t.orgId]))
+  return pRows.map((p) => {
+    const resolvedOrgId = p.currentOrgId ?? (p.currentTeamId ? (teamMap.get(p.currentTeamId) ?? null) : null)
+    return {
+      id: p.id,
+      ign: p.ign,
+      realName: p.realName,
+      gameId: p.gameId,
+      gameName: gameMap.get(p.gameId) ?? 'Game',
+      currentOrgId: p.currentOrgId,
+      orgName: resolvedOrgId ? (orgMap.get(resolvedOrgId) ?? null) : null,
+      role: p.role,
+    }
+  })
+}
+
 export async function listPlayersBrief(gameId?: string) {
   if (!isDatabaseConfigured()) return []
   const db = getDb()

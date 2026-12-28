@@ -2,8 +2,8 @@ import { redirect } from 'next/navigation'
 import {
   isGameScopedRole,
   listTransfersFull,
-  listPlayersBrief,
-  listOrgsWithDetails,
+  listPlayersSelector,
+  listOrgsForTransfers,
   listGamesAll,
   hasPermission,
 } from '@esportstalks/backend'
@@ -26,8 +26,8 @@ export default async function CmsTransfersPage() {
 
   const [transfers, players, orgs, games] = await Promise.all([
     listTransfersFull(),
-    listPlayersBrief(),
-    listOrgsWithDetails(),
+    listPlayersSelector(),
+    listOrgsForTransfers(),
     listGamesAll(),
   ])
 

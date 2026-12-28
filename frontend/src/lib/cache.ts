@@ -23,6 +23,7 @@ import {
   getPublicEntityCredits,
   getPageBySlug,
   getPublicCodexByGame,
+  getTournamentDirectoryList,
   getHomeCountsAndLogos,
   getPlayersBriefByIds,
   getPublicPlayersPage,
@@ -86,6 +87,13 @@ export const cachedTournamentsList = (gameSlug?: string) =>
   unstable_cache(
     () => getTournamentsList(gameSlug),
     ['tournaments-list', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.tournaments], revalidate: 180 }
+  )()
+
+export const cachedTournamentDirectoryList = (gameSlug?: string) =>
+  unstable_cache(
+    () => getTournamentDirectoryList(gameSlug),
+    ['tournament-directory-list', gameSlug ?? 'all'],
     { tags: [CACHE_TAGS.tournaments], revalidate: 180 }
   )()
 
