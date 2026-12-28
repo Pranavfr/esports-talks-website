@@ -20,6 +20,92 @@ export async function generateMetadata({
   }
 }
 
+interface CodexSkill {
+  name?: string
+  slot?: string
+  description?: string
+  cooldown?: number[] | number | string | null
+  cooldownLabel?: string | null
+  cost?: number[] | number | string | null
+  costLabel?: string | null
+  baseDamage?: string | null
+  damage?: string | null
+  iconUrl?: string | null
+}
+
+function getHeroSkills(entry: { extraSpecs?: unknown }): CodexSkill[] {
+  const es =
+    entry.extraSpecs && typeof entry.extraSpecs === 'object'
+      ? (entry.extraSpecs as Record<string, unknown>)
+      : null
+  const raw = es?.skills ?? es?.abilities
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (s): s is CodexSkill => Boolean(s && typeof s === 'object' && 'name' in s)
+  )
+}
+
+function skillCooldownLabel(sk: CodexSkill): string | null {
+  if (sk.cooldownLabel) return sk.cooldownLabel
+  if (Array.isArray(sk.cooldown)) {
+    const clean = sk.cooldown.filter((x) => x != null && String(x).trim() !== '')
+    if (!clean.length) return null
+    return `${clean.join(' / ')}s`
+  }
+  if (sk.cooldown != null && sk.cooldown !== '') return `${sk.cooldown}s`
+  return null
+}
+
+function skillDamageLabel(sk: CodexSkill): string | null {
+  if (sk.baseDamage) return sk.baseDamage
+  if (sk.damage) return sk.damage
+  if (!sk.description) return null
+  const m = sk.description.match(
+    /deal(?:s|ing)?\s+(\d+(?:\s*[-–/]\s*\d+)?(?:\s*\([^)]*(?:\([^)]*\)[^)]*)?\))?\s*(?:Physical|Magic|True)?\s*[Dd]amage)/i
+  )
+  return m ? m[1].trim() : null
+}
+
+function skillSlotShort(sk: CodexSkill, idx: number, total: number): string {
+  if (idx === 0) return 'Passive'
+  if (idx === total - 1 && total >= 4) return `Spell ${idx} · Ult`
+  return `Spell ${idx}`
+}
+
+function formatAttrValue(v: unknown): string | null {
+  if (v === null || v === undefined || v === '') return null
+  if (Array.isArray(v)) {
+    const primitives = v.filter((x) => typeof x === 'string' || typeof x === 'number')
+    return primitives.length ? primitives.join(', ') : null
+  }
+  if (typeof v === 'object') return null
+  return String(v)
+}
+
+function formatAttrLabel(key: string): string {
+  const spaced = key
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .trim()
+  const lvlMatch = spaced.match(/^(.*?)\s*(1|15)$/)
+  const baseRaw = lvlMatch ? lvlMatch[1].trim() : spaced
+  const base = baseRaw
+    .split(/\s+/)
+    .map((w) => {
+      const lower = w.toLowerCase()
+      if (lower === 'hp') return 'HP'
+      if (lower === 'mp') return 'MP'
+      if (lower === 'atk') return 'ATK'
+      if (lower === 'wr') return 'WR'
+      if (lower === 'cd') return 'CD'
+      if (lower === 'dps') return 'DPS'
+      if (lower === 'id') return 'ID'
+      return w.charAt(0).toUpperCase() + w.slice(1)
+    })
+    .join(' ')
+  return lvlMatch ? `${base} (Lvl ${lvlMatch[2]})` : base
+}
+
 export default async function GameCodexPage({
   params,
   searchParams,
@@ -166,34 +252,117 @@ export default async function GameCodexPage({
             </div>
           ) : (
             <>
-              {selectedEntry && (
+              {selectedEntry && (() => {
+                const heroSkills = getHeroSkills(selectedEntry)
+                const activeSpells = heroSkills
+                const attrs =
+                  selectedEntry.attributes && typeof selectedEntry.attributes === 'object'
+                    ? (selectedEntry.attributes as Record<string, unknown>)
+                    : null
+                const ranking =
+                  attrs?.ranking && typeof attrs.ranking === 'object'
+                    ? (attrs.ranking as Record<string, unknown>)
+                    : null
+                const ratings =
+                  attrs?.ratings && typeof attrs.ratings === 'object'
+                    ? (attrs.ratings as Record<string, unknown>)
+                    : null
+                const flatAttrEntries = attrs
+                  ? Object.entries(attrs)
+                      .map(([k, v]) => [k, formatAttrValue(v), v] as const)
+                      .filter((x): x is readonly [string, string, unknown] => x[1] !== null)
+                  : []
+
+                return (
                 <section
                   aria-label={selectedEntry.name}
                   className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-xl backdrop-blur-xl sm:p-6"
                 >
-                  <div className="flex items-start gap-4">
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926] p-1.5">
-                      <Media
-                        src={selectedEntry.imageUrl}
-                        alt={selectedEntry.name}
-                        fallbackText={selectedEntry.name}
-                        className="h-full w-full"
-                        imgClassName="h-full w-full object-contain"
-                        rounded="none"
-                      />
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex items-start gap-4 min-w-0">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926] p-1.5">
+                        <Media
+                          src={selectedEntry.imageUrl}
+                          alt={selectedEntry.name}
+                          fallbackText={selectedEntry.name}
+                          className="h-full w-full"
+                          imgClassName="h-full w-full object-contain"
+                          rounded="none"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="font-heading text-2xl font-extrabold text-white">
+                          {selectedEntry.name}
+                        </h2>
+                        {(selectedEntry.subCategory || selectedEntry.rarityOrTier) && (
+                          <p className="mt-0.5 font-mono text-xs font-bold text-[#C4A8FF] uppercase">
+                            {[selectedEntry.subCategory, selectedEntry.rarityOrTier]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h2 className="font-heading text-2xl font-extrabold text-white">
-                        {selectedEntry.name}
-                      </h2>
-                      {(selectedEntry.subCategory || selectedEntry.rarityOrTier) && (
-                        <p className="mt-0.5 font-mono text-xs font-bold text-[#C4A8FF] uppercase">
-                          {[selectedEntry.subCategory, selectedEntry.rarityOrTier]
+
+                    {/* Right side of hero name: dynamic skill/spell image tiles (label only) */}
+                    {activeSpells.length > 0 && (
+                      <div className="flex flex-wrap items-start gap-2.5 sm:justify-end">
+                        {activeSpells.map((sk, i) => {
+                          const cd = skillCooldownLabel(sk)
+                          const dmg = skillDamageLabel(sk)
+                          const cost =
+                            sk.costLabel ||
+                            (Array.isArray(sk.cost) && sk.cost.length
+                              ? sk.cost.join(' / ')
+                              : sk.cost != null
+                                ? String(sk.cost)
+                                : null)
+                          const rawSlot = (sk.slot || '').trim()
+                          const displayLabel = rawSlot
+                            ? rawSlot.replace(/\s*\(Ultimate\)\s*/i, '').trim()
+                            : `Spell ${i + 1}`
+                          const shortBadge = /^passive$/i.test(displayLabel)
+                            ? 'P'
+                            : displayLabel.match(/\d+/)
+                              ? `S${displayLabel.match(/\d+/)![0]}`
+                              : `S${i + 1}`
+                          const tooltip = [
+                            `${displayLabel}${sk.name ? `: ${sk.name}` : ''}`,
+                            cd ? `CD: ${cd}` : null,
+                            cost ? `Cost: ${cost}` : null,
+                            dmg ? `Base: ${dmg}` : null,
+                            sk.description || null,
+                          ]
                             .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      )}
-                    </div>
+                            .join('\n')
+                          return (
+                            <div
+                              key={`${sk.name}-${i}`}
+                              title={tooltip}
+                              className="flex flex-col items-center gap-1"
+                            >
+                              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-[#8E5CF6]/45 bg-[#120926] shadow-md">
+                                {sk.iconUrl ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={sk.iconUrl}
+                                    alt={displayLabel}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="font-mono text-xs font-extrabold text-[#C4A8FF]">
+                                    {shortBadge}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono text-[10px] font-bold tracking-wide text-[#C4A8FF] uppercase">
+                                {displayLabel}
+                              </span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {selectedEntry.summary && (
@@ -202,46 +371,104 @@ export default async function GameCodexPage({
                     </p>
                   )}
 
-                  {selectedEntry.attributes &&
-                    Object.keys(selectedEntry.attributes).length > 0 && (
-                      <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
-                        {Object.entries(selectedEntry.attributes).map(([k, v]) => {
-                          const num = typeof v === 'number' ? v : null
-                          return (
-                            <div
-                              key={k}
-                              className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-sm"
-                            >
-                              <div className="flex justify-between gap-2">
-                                <dt className="font-medium capitalize text-white/65">
-                                  {k.replace(/_/g, ' ')}
-                                </dt>
-                                <dd className="font-bold tabular-nums text-white">
-                                  {String(v)}
-                                </dd>
-                              </div>
-                              {num !== null && num >= 0 && num <= 100 && (
-                                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                                  <div
-                                    className="h-full rounded-full bg-[#8E5CF6]"
-                                    style={{ width: `${num}%` }}
-                                  />
-                                </div>
-                              )}
+                  {/* Clean Meta Ranking Strip */}
+                  {ranking && (
+                    <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:grid-cols-4">
+                      {ranking.tier != null && (
+                        <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3">
+                          <p className="font-mono text-[10px] font-bold text-amber-200/80 uppercase">Tier</p>
+                          <p className="mt-0.5 font-heading text-lg font-extrabold text-amber-200">{String(ranking.tier)}</p>
+                        </div>
+                      )}
+                      {ranking.winRate != null && (
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                          <p className="font-mono text-[10px] font-bold text-white/55 uppercase">Win Rate</p>
+                          <p className="mt-0.5 font-mono text-base font-extrabold text-emerald-300 tabular-nums">{String(ranking.winRate)}%</p>
+                        </div>
+                      )}
+                      {ranking.pickRate != null && (
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                          <p className="font-mono text-[10px] font-bold text-white/55 uppercase">Pick Rate</p>
+                          <p className="mt-0.5 font-mono text-base font-extrabold text-white tabular-nums">{String(ranking.pickRate)}%</p>
+                        </div>
+                      )}
+                      {ranking.banRate != null && (
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                          <p className="font-mono text-[10px] font-bold text-white/55 uppercase">Ban Rate</p>
+                          <p className="mt-0.5 font-mono text-base font-extrabold text-rose-300 tabular-nums">{String(ranking.banRate)}%</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Clean Ratings Bars */}
+                  {ratings && (
+                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {Object.entries(ratings).map(([rk, rv]) => {
+                        const val = typeof rv === 'number' ? rv : null
+                        if (val === null) return null
+                        return (
+                          <div key={rk} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                            <div className="flex justify-between gap-2 text-xs">
+                              <span className="capitalize text-white/65">{rk}</span>
+                              <span className="font-mono font-bold text-white">{val}/10</span>
                             </div>
-                          )
-                        })}
-                      </dl>
-                    )}
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                              <div className="h-full rounded-full bg-[#8E5CF6]" style={{ width: `${Math.min(100, val * 10)}%` }} />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {flatAttrEntries.length > 0 && (
+                    <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
+                      {flatAttrEntries.map(([k, display, raw]) => {
+                        const num = typeof raw === 'number' ? raw : null
+                        return (
+                          <div
+                            key={k}
+                            className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-sm"
+                          >
+                            <div className="flex justify-between gap-2">
+                              <dt className="font-medium text-white/65">
+                                {formatAttrLabel(k)}
+                              </dt>
+                              <dd className="text-right font-bold tabular-nums text-white">
+                                {display}
+                              </dd>
+                            </div>
+                            {num !== null && num >= 0 && num <= 100 && (
+                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                                <div
+                                  className="h-full rounded-full bg-[#8E5CF6]"
+                                  style={{ width: `${num}%` }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </dl>
+                  )}
                 </section>
-              )}
+                )
+              })()}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredEntries.map((entry) => {
                   const isSelected = selectedEntry?.id === entry.id
-                  const firstStat = entry.attributes
-                    ? Object.entries(entry.attributes)[0]
-                    : null
+                  const subtitle =
+                    [entry.subCategory, entry.rarityOrTier].filter(Boolean).join(' · ') ||
+                    (() => {
+                      const first = entry.attributes
+                        ? Object.entries(entry.attributes)
+                            .map(([k, v]) => [k, formatAttrValue(v)] as const)
+                            .find((x): x is readonly [string, string] => x[1] !== null)
+                        : null
+                      return first ? `${first[0]}: ${first[1]}` : ''
+                    })()
                   return (
                     <Link
                       key={entry.id}
@@ -266,9 +493,9 @@ export default async function GameCodexPage({
                         <p className="truncate font-heading text-sm font-bold text-white">
                           {entry.name}
                         </p>
-                        {firstStat && (
+                        {subtitle && (
                           <p className="truncate font-mono text-[11px] text-white/60">
-                            {firstStat[0]}: {String(firstStat[1])}
+                            {subtitle}
                           </p>
                         )}
                       </div>

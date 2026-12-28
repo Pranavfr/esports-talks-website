@@ -76,26 +76,107 @@ export function CodexEntryModal({
   const [summary, setSummary] = useState(src?.summary ?? '')
   const [imageUrl, setImageUrl] = useState(src?.imageUrl ?? '')
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>(() =>
-    src?.galleryUrls ? src.galleryUrls.map((g) => ({ ...g })) : []
+    Array.isArray(src?.galleryUrls)
+      ? src.galleryUrls.map((g) => ({ ...g }))
+      : []
   )
-  const [tagsText, setTagsText] = useState((src?.tags ?? []).join(', '))
+  const [tagsText, setTagsText] = useState(() =>
+    Array.isArray(src?.tags) ? src.tags.join(', ') : ''
+  )
   const [attributes, setAttributes] = useState<Record<string, unknown>>(() =>
-    src ? { ...(src.attributes ?? {}) } : {}
+    src?.attributes &&
+    typeof src.attributes === 'object' &&
+    !Array.isArray(src.attributes)
+      ? { ...src.attributes }
+      : {}
   )
   const [requirements, setRequirements] = useState<CodexRequirementItem[]>(() =>
-    src ? (src.requirements ?? []).map((r) => ({ ...r })) : []
+    Array.isArray(src?.requirements)
+      ? src.requirements
+          .filter((r) => r && typeof r === 'object')
+          .map((r) => ({ ...r }))
+      : []
   )
   const [variants, setVariants] = useState<CodexVariantRow[]>(() =>
-    src
-      ? (src.variants ?? []).map((v) => ({
-          label: v.label,
-          values: { ...(v.values ?? {}) },
-        }))
+    Array.isArray(src?.variants)
+      ? src.variants
+          .filter((v) => v && typeof v === 'object')
+          .map((v) => ({
+            label: v.label,
+            values:
+              v.values && typeof v.values === 'object' && !Array.isArray(v.values)
+                ? { ...v.values }
+                : {},
+          }))
       : []
   )
   const [extraSpecs, setExtraSpecs] = useState<CodexExtraSpec[]>(() =>
-    src ? (src.extraSpecs ?? []).map((s) => ({ ...s })) : []
+    Array.isArray(src?.extraSpecs)
+      ? src.extraSpecs
+          .filter((s) => s && typeof s === 'object')
+          .map((s) => ({ ...s }))
+      : src?.extraSpecs &&
+          typeof src.extraSpecs === 'object' &&
+          Array.isArray((src.extraSpecs as Record<string, unknown>).customSpecs)
+        ? ((src.extraSpecs as Record<string, unknown>).customSpecs as CodexExtraSpec[])
+            .filter((s) => s && typeof s === 'object')
+            .map((s) => ({ ...s }))
+        : []
   )
+  const [heroSkills, setHeroSkills] = useState<
+    Array<{
+      slot: string
+      name: string
+      iconUrl: string
+      cooldownLabel: string
+      costLabel: string
+      baseDamage: string
+      description: string
+      cooldown?: unknown
+      cost?: unknown
+    }>
+  >(() => {
+    const es =
+      src?.extraSpecs &&
+      typeof src.extraSpecs === 'object' &&
+      !Array.isArray(src.extraSpecs)
+        ? (src.extraSpecs as Record<string, unknown>)
+        : null
+    const raw = es?.skills ?? es?.abilities
+    if (!Array.isArray(raw)) return []
+    return raw
+      .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+      .map((s, idx) => ({
+        slot:
+          typeof s.slot === 'string' && s.slot.trim()
+            ? s.slot
+            : idx === 0
+              ? 'Passive'
+              : `Spell ${idx}`,
+        name: typeof s.name === 'string' ? s.name : '',
+        iconUrl: typeof s.iconUrl === 'string' ? s.iconUrl : '',
+        cooldownLabel:
+          typeof s.cooldownLabel === 'string'
+            ? s.cooldownLabel
+            : Array.isArray(s.cooldown) && s.cooldown.length
+              ? `${s.cooldown.join(' / ')}s`
+              : s.cooldown != null
+                ? String(s.cooldown)
+                : '',
+        costLabel:
+          typeof s.costLabel === 'string'
+            ? s.costLabel
+            : Array.isArray(s.cost) && s.cost.length
+              ? s.cost.join(' / ')
+              : s.cost != null
+                ? String(s.cost)
+                : '',
+        baseDamage: typeof s.baseDamage === 'string' ? s.baseDamage : '',
+        description: typeof s.description === 'string' ? s.description : '',
+        cooldown: s.cooldown,
+        cost: s.cost,
+      }))
+  })
   const [descriptionMarkdown, setDescriptionMarkdown] = useState(
     src?.descriptionMarkdown ?? ''
   )
@@ -220,9 +301,44 @@ export function CodexEntryModal({
             values: v.values ?? {},
           }))
           .filter((v) => v.label),
-        extraSpecs: extraSpecs
-          .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
-          .filter((s) => s.label && s.value),
+        extraSpecs: (() => {
+          const cleanedCustom = extraSpecs
+            .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
+            .filter((s) => s.label && s.value)
+          const cleanedSkills = heroSkills
+            .map((s) => ({
+              slot: s.slot.trim() || undefined,
+              name: s.name.trim(),
+              iconUrl: s.iconUrl.trim() || null,
+              cooldownLabel: s.cooldownLabel.trim() || null,
+              costLabel: s.costLabel.trim() || null,
+              baseDamage: s.baseDamage.trim() || null,
+              description: s.description.trim() || '',
+              ...(s.cooldown !== undefined ? { cooldown: s.cooldown } : {}),
+              ...(s.cost !== undefined ? { cost: s.cost } : {}),
+            }))
+            .filter((s) => s.name || s.iconUrl || s.description)
+          const origObj =
+            src?.extraSpecs &&
+            typeof src.extraSpecs === 'object' &&
+            !Array.isArray(src.extraSpecs)
+              ? (src.extraSpecs as Record<string, unknown>)
+              : null
+          if (origObj) {
+            return {
+              ...origObj,
+              skills: cleanedSkills,
+              ...(cleanedCustom.length ? { customSpecs: cleanedCustom } : {}),
+            }
+          }
+          if (cleanedSkills.length > 0) {
+            return {
+              skills: cleanedSkills,
+              ...(cleanedCustom.length ? { customSpecs: cleanedCustom } : {}),
+            }
+          }
+          return cleanedCustom
+        })(),
         sourceUrl: sourceUrl.trim() || null,
         sortOrder: Number(sortOrder) || 0,
         isActive,
@@ -781,6 +897,180 @@ export function CodexEntryModal({
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+
+        {/* Hero Spells & Abilities (with image, slot, cooldown, cost, base damage) */}
+        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
+                Spells &amp; Abilities (Hero / Agent Skills)
+              </h3>
+              <p className="text-[11px] text-[#A79EC2]">
+                Add spell icon image, slot (Passive / Spell 1 / Spell 2 / Spell 3), cooldown, cost, base damage, and description.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setHeroSkills((prev) => [
+                  ...prev,
+                  {
+                    slot: prev.length === 0 ? 'Passive' : `Spell ${prev.length}`,
+                    name: '',
+                    iconUrl: '',
+                    cooldownLabel: '',
+                    costLabel: '',
+                    baseDamage: '',
+                    description: '',
+                  },
+                ])
+              }
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Spell</span>
+            </button>
+          </div>
+          {heroSkills.length === 0 ? (
+            <p className="text-xs italic text-[#7E7699]">
+              No spells added yet. Click &ldquo;Add Spell&rdquo; for heroes/agents (MLBB, Honor of Kings, LoL, Dota 2, etc.).
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {heroSkills.map((sk, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2.5 rounded-lg border border-[#3B315E] bg-[#130F21] p-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-12">
+                      <select
+                        value={sk.slot}
+                        onChange={(e) =>
+                          setHeroSkills((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, slot: e.target.value } : item
+                            )
+                          )
+                        }
+                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2 text-xs text-[#C4B5FD] sm:col-span-3"
+                      >
+                        <option value="Passive">Passive</option>
+                        <option value="Spell 1">Spell 1</option>
+                        <option value="Spell 2">Spell 2</option>
+                        <option value="Spell 3 (Ultimate)">Spell 3 (Ultimate)</option>
+                        <option value="Spell 4">Spell 4</option>
+                      </select>
+                      <input
+                        placeholder="Spell Name (e.g. Love Waves)"
+                        value={sk.name}
+                        onChange={(e) =>
+                          setHeroSkills((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, name: e.target.value } : item
+                            )
+                          )
+                        }
+                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] sm:col-span-5"
+                      />
+                      <input
+                        placeholder="Cooldown (e.g. 2s)"
+                        value={sk.cooldownLabel}
+                        onChange={(e) =>
+                          setHeroSkills((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, cooldownLabel: e.target.value }
+                                : item
+                            )
+                          )
+                        }
+                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] sm:col-span-2"
+                      />
+                      <input
+                        placeholder="Cost (e.g. 60)"
+                        value={sk.costLabel}
+                        onChange={(e) =>
+                          setHeroSkills((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, costLabel: e.target.value }
+                                : item
+                            )
+                          )
+                        }
+                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] sm:col-span-2"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHeroSkills((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label="Remove spell"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[#7F1D1D] bg-[#3A121B] text-[#FCA5A5]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div className="sm:col-span-6">
+                      <ImageUploadField
+                        label="Spell Icon Image"
+                        value={sk.iconUrl}
+                        onChange={(url) =>
+                          setHeroSkills((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, iconUrl: url } : item
+                            )
+                          )
+                        }
+                        folder="games"
+                        placeholder="https://... (or upload from Media Library)"
+                      />
+                    </div>
+                    <div className="sm:col-span-6">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                        Base Damage / Shield
+                      </label>
+                      <input
+                        placeholder="e.g. 170 (+0.8 Total Magic Power) Magic Damage"
+                        value={sk.baseDamage}
+                        onChange={(e) =>
+                          setHeroSkills((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, baseDamage: e.target.value }
+                                : item
+                            )
+                          )
+                        }
+                        className="h-9 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+                      />
+                    </div>
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    placeholder="Spell description / effects..."
+                    value={sk.description}
+                    onChange={(e) =>
+                      setHeroSkills((prev) =>
+                        prev.map((item, i) =>
+                          i === idx
+                            ? { ...item, description: e.target.value }
+                            : item
+                        )
+                      )
+                    }
+                    className="w-full rounded border border-[#4C4075] bg-[#0B0816] p-2 text-xs text-[#F4F1FA]"
+                  />
+                </div>
+              ))}
             </div>
           )}
         </div>

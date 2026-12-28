@@ -419,7 +419,7 @@ export async function upsertCodexEntry(actor: AdminActor, rawInput: unknown) {
     attributes: input.attributes,
     requirements: input.requirements as CodexRequirementItem[],
     variants: input.variants as CodexVariantRow[],
-    extraSpecs: input.extraSpecs as CodexExtraSpec[],
+    extraSpecs: input.extraSpecs as unknown as CodexExtraSpec[],
     sourceUrl: input.sourceUrl ?? null,
     sortOrder: input.sortOrder,
     isActive: input.isActive,

@@ -1003,7 +1003,9 @@ export const upsertCodexEntrySchema = z.object({
   attributes: z.record(z.string(), z.unknown()).default({}),
   requirements: z.array(codexRequirementItemSchema).default([]),
   variants: z.array(codexVariantRowSchema).default([]),
-  extraSpecs: z.array(codexExtraSpecSchema).default([]),
+  extraSpecs: z
+    .union([z.array(codexExtraSpecSchema), z.record(z.string(), z.unknown())])
+    .default([]),
   sourceUrl: optionalUrlSchema,
   sortOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),

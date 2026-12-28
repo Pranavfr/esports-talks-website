@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import {
   getPublicShellData,
@@ -202,12 +203,13 @@ export const cachedPageBySlug = (slug: string) =>
     { tags: [CACHE_TAGS.pages, `page:${slug}`], revalidate: DEFAULT_REVALIDATE }
   )()
 
-export const cachedCodexByGame = (gameSlug: string, categorySlug?: string) =>
-  unstable_cache(
-    () => getPublicCodexByGame(gameSlug, categorySlug),
-    ['codex-by-game', gameSlug, categorySlug ?? 'all'],
-    { tags: [CACHE_TAGS.codex], revalidate: DEFAULT_REVALIDATE }
-  )()
+// Wrapped with React cache() instead of unstable_cache because full game codex
+// payloads (e.g. MLBB with 134 heroes, skills, skins, builds, and counters)
+// exceed Next.js's 2 MB unstable_cache item limit.
+export const cachedCodexByGame = cache(
+  (gameSlug: string, categorySlug?: string) =>
+    getPublicCodexByGame(gameSlug, categorySlug)
+)
 
 export const cachedPlayerSummaryBySlug = (slug: string, gameSlug?: string) =>
   unstable_cache(
