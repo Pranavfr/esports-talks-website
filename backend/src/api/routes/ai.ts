@@ -125,10 +125,35 @@ const MCP_REVALIDATE_PATHS: Record<string, string[]> = {
   upsert_tier: ['/tournaments'],
 }
 
+const MCP_REVALIDATE_TAGS: Record<string, string[]> = {
+  upsert_org: ['orgs', 'home'],
+  upsert_player: ['players', 'home'],
+  bulk_upsert_players: ['players', 'home'],
+  upsert_creator: ['creators', 'home'],
+  bulk_upsert_creators: ['creators', 'home'],
+  upsert_team: ['teams', 'orgs', 'players', 'home'],
+  record_transfer: ['transfers', 'players', 'home'],
+  upsert_tournament: ['tournaments', 'live', 'home'],
+  upsert_tournament_stage: ['tournaments'],
+  add_tournament_teams: ['tournaments'],
+  record_br_match: ['tournaments', 'live', 'home'],
+  record_series_match: ['tournaments', 'live', 'home'],
+  recalculate_standings: ['tournaments', 'live', 'home'],
+  save_overall_standings: ['tournaments', 'live', 'home'],
+  conclude_tournament: ['tournaments', 'live', 'home'],
+  upsert_article: ['articles', 'home'],
+  save_ranking_snapshot: ['rankings', 'home'],
+  upsert_live_stream: ['live', 'home'],
+  upsert_codex_category: ['codex'],
+  upsert_codex_entry: ['codex'],
+  upsert_game: ['shell', 'home'],
+  upsert_tier: ['tournaments'],
+}
+
 const MCP_REVAL_COOLDOWN_MS = 30_000
 const lastRevalAtByPath = new Map<string, number>()
 
-function debouncedMcpRevalidate(paths: string[]) {
+function debouncedMcpRevalidate(paths: string[], tags: string[] = []) {
   const now = Date.now()
   const due = paths.filter((p) => {
     const last = lastRevalAtByPath.get(p) ?? 0
@@ -136,8 +161,15 @@ function debouncedMcpRevalidate(paths: string[]) {
     lastRevalAtByPath.set(p, now)
     return true
   })
-  if (due.length > 0) {
-    triggerFrontendRevalidate(due).catch(() => {})
+  const dueTags = tags.filter((t) => {
+    const key = `tag:${t}`
+    const last = lastRevalAtByPath.get(key) ?? 0
+    if (now - last < MCP_REVAL_COOLDOWN_MS) return false
+    lastRevalAtByPath.set(key, now)
+    return true
+  })
+  if (due.length > 0 || dueTags.length > 0) {
+    triggerFrontendRevalidate(due, dueTags).catch(() => {})
   }
 }
 
@@ -230,8 +262,9 @@ async function handleMcpRequest(c: Context, pathKey?: string) {
         keyPrefix: keyCtx.keyPrefix,
       })
       const revalPaths = MCP_REVALIDATE_PATHS[toolName]
-      if (revalPaths) {
-        debouncedMcpRevalidate(revalPaths)
+      const revalTags = MCP_REVALIDATE_TAGS[toolName]
+      if (revalPaths || revalTags) {
+        debouncedMcpRevalidate(revalPaths ?? [], revalTags ?? [])
       }
       return c.json({
         jsonrpc: '2.0',
