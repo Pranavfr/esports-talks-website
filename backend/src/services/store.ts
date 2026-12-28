@@ -1,6 +1,6 @@
 import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, or, sql } from 'drizzle-orm'
 import { isUuid } from './validators'
-import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
+import { ciLike, getDb, isDatabaseConfigured, queryInChunks } from '../db/client'
 import { deleteMediaObject } from '../storage/r2'
 import {
   siteSettings,
@@ -687,33 +687,35 @@ export async function getPublicPlayersPage(params: {
   const directOrgIds = Array.from(new Set(pRows.map((p) => p.currentOrgId).filter((v): v is string => Boolean(v))))
 
   const [tRows, openTenureRows] = await Promise.all([
-    teamIds.length > 0
-      ? db
-          .select({
-            id: teams.id,
-            orgId: teams.orgId,
-            name: teams.name,
-            tag: teams.tag,
-            logoUrl: teams.logoUrl,
-          })
-          .from(teams)
-          .where(inArray(teams.id, teamIds))
-      : Promise.resolve([]),
-    db
-      .select({
-        playerId: rosterTenures.playerId,
-        orgId: rosterTenures.orgId,
-        orgNameSnapshot: rosterTenures.orgNameSnapshot,
-        rosterStatus: rosterTenures.rosterStatus,
-      })
-      .from(rosterTenures)
-      .where(
-        and(
-          inArray(rosterTenures.playerId, playerIds),
-          eq(rosterTenures.isCurrent, true),
-          isNull(rosterTenures.leftAt)
+    queryInChunks(teamIds, (chunk) =>
+      db
+        .select({
+          id: teams.id,
+          orgId: teams.orgId,
+          name: teams.name,
+          tag: teams.tag,
+          logoUrl: teams.logoUrl,
+        })
+        .from(teams)
+        .where(inArray(teams.id, chunk))
+    ),
+    queryInChunks(playerIds, (chunk) =>
+      db
+        .select({
+          playerId: rosterTenures.playerId,
+          orgId: rosterTenures.orgId,
+          orgNameSnapshot: rosterTenures.orgNameSnapshot,
+          rosterStatus: rosterTenures.rosterStatus,
+        })
+        .from(rosterTenures)
+        .where(
+          and(
+            inArray(rosterTenures.playerId, chunk),
+            eq(rosterTenures.isCurrent, true),
+            isNull(rosterTenures.leftAt)
+          )
         )
-      ),
+    ),
   ])
 
   const allOrgIds = Array.from(
@@ -723,19 +725,18 @@ export async function getPublicPlayersPage(params: {
       ...openTenureRows.map((tn) => tn.orgId).filter((v): v is string => Boolean(v)),
     ])
   )
-  const orgRows =
-    allOrgIds.length > 0
-      ? await db
-          .select({
-            id: orgs.id,
-            name: orgs.name,
-            shortCode: orgs.shortCode,
-            slug: orgs.slug,
-            logoUrl: orgs.logoUrl,
-          })
-          .from(orgs)
-          .where(inArray(orgs.id, allOrgIds))
-      : []
+  const orgRows = await queryInChunks(allOrgIds, (chunk) =>
+    db
+      .select({
+        id: orgs.id,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        slug: orgs.slug,
+        logoUrl: orgs.logoUrl,
+      })
+      .from(orgs)
+      .where(inArray(orgs.id, chunk))
+  )
 
   const gameMap = new Map(gRows.map((g) => [g.id, g.slug]))
   const teamMap = new Map(tRows.map((t) => [t.id, t]))
@@ -1292,13 +1293,12 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         .filter((pid) => !directOrgPlayers.some((p) => p.id === pid))
     )
   )
-  const extraTenurePlayers =
-    extraTenurePlayerIds.length > 0
-      ? await db
-        .select()
-        .from(players)
-        .where(and(inArray(players.id, extraTenurePlayerIds), isNull(players.archivedAt)))
-      : []
+  const extraTenurePlayers = await queryInChunks(extraTenurePlayerIds, (chunk) =>
+    db
+      .select()
+      .from(players)
+      .where(and(inArray(players.id, chunk), isNull(players.archivedAt)))
+  )
 
   const combinedPlayers = [...directOrgPlayers, ...extraTenurePlayers].sort(
     (a, b) => b.totalElims - a.totalElims || a.ign.localeCompare(b.ign)
@@ -1407,13 +1407,12 @@ export async function getPublicCreatorsList(orgSlug?: string) {
         .map((c) => c.linkedPlayerId as string)
     )
   )
-  const fallbackPlayerRows =
-    missingPhotoPlayerIds.length > 0
-      ? await db
-          .select({ id: players.id, photoUrl: players.photoUrl })
-          .from(players)
-          .where(and(inArray(players.id, missingPhotoPlayerIds), isNull(players.archivedAt)))
-      : []
+  const fallbackPlayerRows = await queryInChunks(missingPhotoPlayerIds, (chunk) =>
+    db
+      .select({ id: players.id, photoUrl: players.photoUrl })
+      .from(players)
+      .where(and(inArray(players.id, chunk), isNull(players.archivedAt)))
+  )
   const fallbackPhotoByPlayerId = new Map<string, string>()
   for (const p of fallbackPlayerRows) {
     if (p.photoUrl) fallbackPhotoByPlayerId.set(p.id, p.photoUrl)
@@ -1921,12 +1920,12 @@ export async function getPublicTournamentDetail(
 
   const matchIds = matchRows.map((m) => m.id)
   const [brRows, overrideRows] = await Promise.all([
-    matchIds.length > 0
-      ? db
+    queryInChunks(matchIds, (chunk) =>
+      db
         .select()
         .from(matchResultsBr)
-        .where(inArray(matchResultsBr.matchId, matchIds))
-      : Promise.resolve([]),
+        .where(inArray(matchResultsBr.matchId, chunk))
+    ),
     db
       .select()
       .from(tournamentStandingsOverrides)
@@ -2519,14 +2518,16 @@ export async function getPlayerRankings(gameSlug = 'bgmi') {
   const playerIds = Array.from(new Set(entryRows.map((e) => e.playerId!).filter(Boolean)))
   if (playerIds.length === 0) return []
 
-  const playerRows = await db
-    .select({
-      id: players.id,
-      slug: players.slug,
-      ign: players.ign,
-    })
-    .from(players)
-    .where(and(inArray(players.id, playerIds), isNull(players.archivedAt)))
+  const playerRows = await queryInChunks(playerIds, (chunk) =>
+    db
+      .select({
+        id: players.id,
+        slug: players.slug,
+        ign: players.ign,
+      })
+      .from(players)
+      .where(and(inArray(players.id, chunk), isNull(players.archivedAt)))
+  )
   const playerMap = new Map(playerRows.map((p) => [p.id, p]))
   return entryRows
     .filter((e) => e.playerId && playerMap.has(e.playerId))

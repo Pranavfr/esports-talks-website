@@ -1,5 +1,5 @@
 import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, or, sql } from 'drizzle-orm'
-import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
+import { ciLike, getDb, isDatabaseConfigured, queryInChunks } from '../db/client'
 import { mediaAssets, tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
   games,
@@ -315,17 +315,32 @@ export async function authenticateAdminUser(
 export async function listGamesAll() {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const [gRows, tRows, pRows, trRows] = await Promise.all([
+  const [gRows, tCounts, pCounts, trCounts] = await Promise.all([
     db.select().from(games).orderBy(asc(games.sortOrder), asc(games.name)),
-    db.select().from(teams).where(isNull(teams.archivedAt)),
-    db.select().from(players).where(isNull(players.archivedAt)),
-    db.select().from(tournaments).where(isNull(tournaments.archivedAt)),
+    db
+      .select({ gameId: teams.gameId, n: sql<number>`count(*)` })
+      .from(teams)
+      .where(isNull(teams.archivedAt))
+      .groupBy(teams.gameId),
+    db
+      .select({ gameId: players.gameId, n: sql<number>`count(*)` })
+      .from(players)
+      .where(isNull(players.archivedAt))
+      .groupBy(players.gameId),
+    db
+      .select({ gameId: tournaments.gameId, n: sql<number>`count(*)` })
+      .from(tournaments)
+      .where(isNull(tournaments.archivedAt))
+      .groupBy(tournaments.gameId),
   ])
+  const teamCountMap = new Map(tCounts.map((r) => [r.gameId, Number(r.n ?? 0)]))
+  const playerCountMap = new Map(pCounts.map((r) => [r.gameId, Number(r.n ?? 0)]))
+  const tourneyCountMap = new Map(trCounts.map((r) => [r.gameId, Number(r.n ?? 0)]))
   return gRows.map((g) => ({
     ...g,
-    teamCount: tRows.filter((t) => t.gameId === g.id).length,
-    playerCount: pRows.filter((p) => p.gameId === g.id).length,
-    tournamentCount: trRows.filter((tr) => tr.gameId === g.id).length,
+    teamCount: teamCountMap.get(g.id) ?? 0,
+    playerCount: playerCountMap.get(g.id) ?? 0,
+    tournamentCount: tourneyCountMap.get(g.id) ?? 0,
   }))
 }
 
@@ -618,13 +633,12 @@ export async function getOrgById(orgIdOrSlug: string) {
         .filter((pid) => !directOrgPlayers.some((p) => p.id === pid))
     )
   )
-  const extraTenurePlayers =
-    extraTenurePlayerIds.length > 0
-      ? await db
-          .select()
-          .from(players)
-          .where(and(inArray(players.id, extraTenurePlayerIds), isNull(players.archivedAt)))
-      : []
+  const extraTenurePlayers = await queryInChunks(extraTenurePlayerIds, (chunk) =>
+    db
+      .select()
+      .from(players)
+      .where(and(inArray(players.id, chunk), isNull(players.archivedAt)))
+  )
 
   const combinedPlayers = [...directOrgPlayers, ...extraTenurePlayers].sort((a, b) =>
     a.ign.localeCompare(b.ign)
@@ -1026,13 +1040,12 @@ export async function recalculatePlayerStats(playerId: string) {
   ])
 
   const matchIds = Array.from(new Set(mStats.map((m) => m.matchId)))
-  const matchRows =
-    matchIds.length > 0
-      ? await db
-          .select({ id: matches.id, tournamentId: matches.tournamentId })
-          .from(matches)
-          .where(inArray(matches.id, matchIds))
-      : []
+  const matchRows = await queryInChunks(matchIds, (chunk) =>
+    db
+      .select({ id: matches.id, tournamentId: matches.tournamentId })
+      .from(matches)
+      .where(inArray(matches.id, chunk))
+  )
   const matchToTournament = new Map(matchRows.map((m) => [m.id, m.tournamentId]))
 
   const tournamentsWithManualSummary = new Set(tStats.map((s) => s.tournamentId))
@@ -2554,19 +2567,14 @@ export async function getTournamentDeskById(tournamentId: string) {
   ])
 
   const matchIds = matchRows.map((m) => m.id)
-  const [brRows, pMatchRows] =
-    matchIds.length > 0
-      ? await Promise.all([
-          db
-            .select()
-            .from(matchResultsBr)
-            .where(inArray(matchResultsBr.matchId, matchIds)),
-          db
-            .select()
-            .from(playerMatchStats)
-            .where(inArray(playerMatchStats.matchId, matchIds)),
-        ])
-      : [[], []]
+  const [brRows, pMatchRows] = await Promise.all([
+    queryInChunks(matchIds, (chunk) =>
+      db.select().from(matchResultsBr).where(inArray(matchResultsBr.matchId, chunk))
+    ),
+    queryInChunks(matchIds, (chunk) =>
+      db.select().from(playerMatchStats).where(inArray(playerMatchStats.matchId, chunk))
+    ),
+  ])
 
   const game = gameRows[0] ?? null
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
@@ -4424,10 +4432,12 @@ export async function recalculateTournamentStandingsFromMatches(
         )
     }
   } else {
-    const brRows = await db
-      .select()
-      .from(matchResultsBr)
-      .where(inArray(matchResultsBr.matchId, matchIds))
+    const brRows = await queryInChunks(matchIds, (chunk) =>
+      db
+        .select()
+        .from(matchResultsBr)
+        .where(inArray(matchResultsBr.matchId, chunk))
+    )
     const matchNumMap = new Map(matchRows.map((m) => [m.id, m.matchNumber]))
     const entries = brRows.map((b) => {
       const tm = teamMap.get(b.teamId)
@@ -4457,10 +4467,12 @@ export async function recalculateTournamentStandingsFromMatches(
   }
 
   // Also roll up playerMatchStats into playerTournamentStats when present
-  const pMatchRows = await db
-    .select()
-    .from(playerMatchStats)
-    .where(inArray(playerMatchStats.matchId, matchIds))
+  const pMatchRows = await queryInChunks(matchIds, (chunk) =>
+    db
+      .select()
+      .from(playerMatchStats)
+      .where(inArray(playerMatchStats.matchId, chunk))
+  )
   if (pMatchRows.length > 0) {
     const byPlayer = new Map<
       string,
@@ -5526,10 +5538,14 @@ export async function deleteTournament(actor: AdminActor, id: string) {
   ])
   const affectedPlayers = new Set<string>(tStats.map((s) => s.playerId))
   if (mRows.length > 0) {
-    const mStats = await db
-      .select({ playerId: playerMatchStats.playerId })
-      .from(playerMatchStats)
-      .where(inArray(playerMatchStats.matchId, mRows.map((m) => m.id)))
+    const mStats = await queryInChunks(
+      mRows.map((m) => m.id),
+      (chunk) =>
+        db
+          .select({ playerId: playerMatchStats.playerId })
+          .from(playerMatchStats)
+          .where(inArray(playerMatchStats.matchId, chunk))
+    )
     for (const ms of mStats) affectedPlayers.add(ms.playerId)
   }
 
@@ -6708,22 +6724,34 @@ export async function listPlayersCmsPage(params: {
   }
 
   const pIds = pRows.map((p) => p.id)
-  const [gRows, tRows, openTenures] = await Promise.all([
+  const [gRows, openTenures] = await Promise.all([
     db.select({ id: games.id, shortName: games.shortName, slug: games.slug }).from(games),
+    queryInChunks(pIds, (chunk) =>
+      db
+        .select()
+        .from(rosterTenures)
+        .where(
+          and(
+            inArray(rosterTenures.playerId, chunk),
+            eq(rosterTenures.isCurrent, true),
+            isNull(rosterTenures.leftAt)
+          )
+        )
+    ),
+  ])
+
+  const referencedTeamIds = Array.from(
+    new Set([
+      ...pRows.map((p) => p.currentTeamId).filter((v): v is string => Boolean(v)),
+      ...openTenures.map((tn) => tn.teamId).filter((v): v is string => Boolean(v)),
+    ])
+  )
+  const tRows = await queryInChunks(referencedTeamIds, (chunk) =>
     db
       .select({ id: teams.id, orgId: teams.orgId, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl })
-      .from(teams),
-    db
-      .select()
-      .from(rosterTenures)
-      .where(
-        and(
-          inArray(rosterTenures.playerId, pIds),
-          eq(rosterTenures.isCurrent, true),
-          isNull(rosterTenures.leftAt)
-        )
-      ),
-  ])
+      .from(teams)
+      .where(inArray(teams.id, chunk))
+  )
 
   const orgIds = Array.from(
     new Set([
@@ -6732,13 +6760,12 @@ export async function listPlayersCmsPage(params: {
       ...openTenures.map((tn) => tn.orgId).filter((v): v is string => Boolean(v)),
     ])
   )
-  const oRows =
-    orgIds.length > 0
-      ? await db
-          .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode, logoUrl: orgs.logoUrl, slug: orgs.slug })
-          .from(orgs)
-          .where(inArray(orgs.id, orgIds))
-      : []
+  const oRows = await queryInChunks(orgIds, (chunk) =>
+    db
+      .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode, logoUrl: orgs.logoUrl, slug: orgs.slug })
+      .from(orgs)
+      .where(inArray(orgs.id, chunk))
+  )
 
   const gameMap = new Map(gRows.map((g) => [g.id, g]))
   const orgMap = new Map(oRows.map((o) => [o.id, o]))
