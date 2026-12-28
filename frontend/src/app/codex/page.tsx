@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, BookOpen, Crosshair, Map as MapIcon, Search, Shield } from 'lucide-react'
-import { cachedCodexByGame, cachedShellData } from '@/lib/cache'
+import { cachedCodexByGame, cachedEntityCredits, cachedShellData } from '@/lib/cache'
+import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
@@ -250,6 +251,10 @@ export default async function GlobalCodexPage({
     (entrySlug && filteredEntries.find((e) => e.slug === entrySlug)) ||
     filteredEntries[0] ||
     null
+
+  const entryCredits = selectedEntry
+    ? await cachedEntityCredits('codex_entry', selectedEntry.id)
+    : []
 
   const buildHref = (opts: { g?: string; cat?: string; entry?: string }) => {
     const p = new URLSearchParams()
@@ -634,6 +639,8 @@ export default async function GlobalCodexPage({
                 </section>
                 )
               })()}
+
+              <CreditsBar credits={entryCredits} />
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredEntries.map((entry) => {

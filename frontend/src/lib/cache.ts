@@ -187,7 +187,7 @@ export const cachedContributorByHandle = (handle: string) =>
   )()
 
 export const cachedEntityCredits = (
-  entityType: 'org' | 'player' | 'tournament',
+  entityType: 'org' | 'player' | 'tournament' | 'codex_entry',
   entityId: string
 ) =>
   unstable_cache(
