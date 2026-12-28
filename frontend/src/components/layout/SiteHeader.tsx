@@ -20,6 +20,7 @@ const FALLBACK_NAV = [
   { id: 'rankings', label: 'Rankings', href: '/rankings' },
   { id: 'rostermania', label: 'Rostermania', href: '/transfers' },
   { id: 'news', label: 'News', href: '/news' },
+  { id: 'codex', label: 'Codex', href: '/codex' },
   { id: 'predictions', label: 'Predictions', href: '/predictions' },
 ]
 
@@ -32,6 +33,7 @@ function resolveEtNavLabel(href: string, originalLabel: string): string {
   if (path === '/pickem' || path.startsWith('/predictions')) return 'Predictions'
   if (path === '/creators') return 'Creators'
   if (path === '/glossary') return 'Wiki'
+  if (path === '/codex' || path.endsWith('/codex')) return 'Codex'
   if (path.endsWith('/rankings')) return 'Rankings'
   if (path.endsWith('/tournaments')) return 'Tournaments'
   if (path.endsWith('/transfers')) return 'Rostermania'
@@ -74,6 +76,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     { id: 'mvp-tournaments', label: 'Tournaments', href: '/tournaments' },
     { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
     { id: 'mvp-players', label: 'Players', href: '/players' },
+    { id: 'mvp-codex', label: 'Codex', href: '/codex' },
     { id: 'mvp-rostermania', label: 'Rostermania', href: '/transfers' },
     { id: 'mvp-predictions', label: 'Predictions', href: '/predictions' },
   ]
