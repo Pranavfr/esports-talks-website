@@ -81,7 +81,7 @@ export const cachedTournamentsList = (gameSlug?: string) =>
   unstable_cache(
     () => getTournamentsList(gameSlug),
     ['tournaments-list', gameSlug ?? 'all'],
-    { tags: [CACHE_TAGS.tournaments], revalidate: 30 }
+    { tags: [CACHE_TAGS.tournaments], revalidate: 180 }
   )()
 
 export const cachedTournamentDetail = (gameSlug: string, slug: string) =>
@@ -90,7 +90,7 @@ export const cachedTournamentDetail = (gameSlug: string, slug: string) =>
     ['tournament-detail', gameSlug, slug],
     {
       tags: [CACHE_TAGS.tournaments, `tournament:${gameSlug}:${slug}`],
-      revalidate: 30,
+      revalidate: 180,
     }
   )()
 
@@ -142,7 +142,7 @@ export const cachedPlayerRankings = (gameSlug = 'bgmi') =>
 export const cachedLiveStreams = unstable_cache(
   () => getLiveStreamsList(),
   ['live-streams'],
-  { tags: [CACHE_TAGS.live], revalidate: 15 }
+  { tags: [CACHE_TAGS.live], revalidate: 60 }
 )
 
 export const cachedOrgsList = unstable_cache(
@@ -227,5 +227,5 @@ export const cachedTournamentSummaryBySlug = (slug: string, gameSlug?: string) =
   unstable_cache(
     () => getPublicTournamentSummaryBySlug(slug, gameSlug),
     ['tournament-summary-by-slug', slug, gameSlug ?? 'any'],
-    { tags: [CACHE_TAGS.tournaments], revalidate: 30 }
+    { tags: [CACHE_TAGS.tournaments], revalidate: 180 }
   )()

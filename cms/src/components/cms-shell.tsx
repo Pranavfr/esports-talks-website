@@ -321,7 +321,7 @@ export function CmsShell({
       window.clearInterval(timer)
       window.removeEventListener('cms-notifications-refresh', onRefreshEvent)
     }
-  }, [pathname])
+  }, [])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -574,7 +574,7 @@ export function CmsShell({
                       <Link
                         key={item.href}
                         href={item.href}
-                        prefetch={true}
+                        prefetch={false}
                         onClick={() => {
                           if (item.href !== pathname) {
                             setPendingNav({ href: item.href, from: pathname })

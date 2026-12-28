@@ -14,7 +14,7 @@ import {
 import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 
-export const revalidate = 60
+export const revalidate = 300
 
 export async function generateMetadata({
   params,

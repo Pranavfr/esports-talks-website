@@ -11,7 +11,7 @@ import {
 import { tournamentProfileHref } from '@/lib/profile-hrefs'
 import TournamentProfileContent from '@/components/tournament/TournamentProfileContent'
 
-export const revalidate = 30
+export const revalidate = 300
 
 async function findTournament(slug: string, gameSlug?: string) {
   return cachedTournamentSummaryBySlug(slug, gameSlug)

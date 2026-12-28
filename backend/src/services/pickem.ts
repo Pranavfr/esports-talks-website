@@ -63,13 +63,19 @@ function getPredictorTokenSecret(): string {
 
 export const PREDICTOR_COOKIE_NAME = 'et_predictor_session'
 
+const MAX_PREDICTOR_PASSWORD_LENGTH = 128
+
 function hashPassword(password: string): string {
+  if (password.length > MAX_PREDICTOR_PASSWORD_LENGTH) {
+    throw new Error(`Password must be at most ${MAX_PREDICTOR_PASSWORD_LENGTH} characters`)
+  }
   const salt = crypto.randomBytes(16).toString('hex')
   const derived = crypto.scryptSync(password, salt, 64).toString('hex')
   return `${salt}:${derived}`
 }
 
 function verifyPassword(password: string, stored: string): boolean {
+  if (!password || password.length > MAX_PREDICTOR_PASSWORD_LENGTH) return false
   const [salt, hash] = stored.split(':')
   if (!salt || !hash) return false
   const derived = crypto.scryptSync(password, salt, 64)
@@ -162,7 +168,9 @@ export async function registerPredictor(input: {
   }
   if (name.length < 2) throw new Error('Please enter your name')
   if (!email.includes('@')) throw new Error('Please enter a valid email address')
-  if (password.length < 6) throw new Error('Password must be at least 6 characters')
+  if (password.length < 6 || password.length > MAX_PREDICTOR_PASSWORD_LENGTH) {
+    throw new Error(`Password must be between 6 and ${MAX_PREDICTOR_PASSWORD_LENGTH} characters`)
+  }
 
   const db = getDb()
   const existing = await db
@@ -279,40 +287,8 @@ export async function getPredictorProfile(userId: string) {
 }
 
 async function ensureDefaultRewards() {
-  const db = getDb()
-  const existing = await db.select({ id: rewardItems.id }).from(rewardItems).limit(1)
-  if (existing.length > 0) return
-
-  await db.insert(rewardItems).values([
-    {
-      title: 'Google Play ₹100 Voucher',
-      category: 'voucher',
-      coinCost: 1000,
-      description: 'Official Google Play redeem code delivered to your email.',
-      sortOrder: 1,
-    },
-    {
-      title: 'BGMI Royal Pass (A-Series)',
-      category: 'gaming',
-      coinCost: 2500,
-      description: 'UC / Royal Pass gift delivered directly to your BGMI UID.',
-      sortOrder: 2,
-    },
-    {
-      title: 'Google Play ₹500 Voucher',
-      category: 'voucher',
-      coinCost: 4500,
-      description: '₹500 Google Play gift card code sent to your verified email.',
-      sortOrder: 3,
-    },
-    {
-      title: '₹500 UPI Cashout',
-      category: 'cash',
-      coinCost: 5000,
-      description: 'Direct ₹500 UPI transfer after quick verification.',
-      sortOrder: 4,
-    },
-  ])
+  // Intentionally no-op: do not auto-insert unlimited-stock real-money rewards on GET reads.
+  // Manage rewards explicitly from CMS Predictions -> Rewards Store with finite stock.
 }
 
 export async function getPickemArenaData(userId?: string | null) {
@@ -565,6 +541,7 @@ export async function submitPickemVote(input: {
       .select()
       .from(predictionContests)
       .where(eq(predictionContests.id, input.contestId))
+      .for('update')
       .limit(1)
 
     if (!contest) throw new Error('Prediction not found')
@@ -686,6 +663,7 @@ export async function withdrawPickemVote(userId: string, contestId: string) {
       })
       .from(predictionContests)
       .where(eq(predictionContests.id, contestId))
+      .for('update')
       .limit(1)
 
     if (!contest) {
@@ -1246,7 +1224,13 @@ export async function settleCmsPickemContest(
     const votes = await tx
       .select()
       .from(predictionVotes)
-      .where(eq(predictionVotes.contestId, contestId))
+      .where(
+        and(
+          eq(predictionVotes.contestId, contestId),
+          eq(predictionVotes.status, 'pending')
+        )
+      )
+      .for('update')
 
     if (votes.length === 0) {
       await writePickemAuditLog(tx, actor, {
@@ -1285,10 +1269,17 @@ export async function settleCmsPickemContest(
             ? v.stakeCoins * (contest.multiplier - 1)
             : contest.rewardCoins
 
-        await tx
+        const [updatedVote] = await tx
           .update(predictionVotes)
           .set({ status: 'won', payoutCoins: payout, updatedAt: new Date() })
-          .where(eq(predictionVotes.id, v.id))
+          .where(
+            and(
+              eq(predictionVotes.id, v.id),
+              eq(predictionVotes.status, 'pending')
+            )
+          )
+          .returning({ id: predictionVotes.id })
+        if (!updatedVote) continue
 
         await tx
           .update(predictorUsers)
@@ -1313,10 +1304,17 @@ export async function settleCmsPickemContest(
           })
         }
       } else {
-        await tx
+        const [lostVote] = await tx
           .update(predictionVotes)
           .set({ status: 'lost', payoutCoins: 0, updatedAt: new Date() })
-          .where(eq(predictionVotes.id, v.id))
+          .where(
+            and(
+              eq(predictionVotes.id, v.id),
+              eq(predictionVotes.status, 'pending')
+            )
+          )
+          .returning({ id: predictionVotes.id })
+        if (!lostVote) continue
 
         await tx
           .update(predictorUsers)
@@ -1380,13 +1378,26 @@ export async function voidCmsPickemContest(contestId: string, actor?: AdminActor
     const votes = await tx
       .select()
       .from(predictionVotes)
-      .where(eq(predictionVotes.contestId, contestId))
+      .where(
+        and(
+          eq(predictionVotes.contestId, contestId),
+          eq(predictionVotes.status, 'pending')
+        )
+      )
+      .for('update')
 
     for (const v of votes) {
-      await tx
+      const [voidedVote] = await tx
         .update(predictionVotes)
         .set({ status: 'void', updatedAt: new Date() })
-        .where(eq(predictionVotes.id, v.id))
+        .where(
+          and(
+            eq(predictionVotes.id, v.id),
+            eq(predictionVotes.status, 'pending')
+          )
+        )
+        .returning({ id: predictionVotes.id })
+      if (!voidedVote) continue
 
       if (v.stakeCoins > 0) {
         await tx
@@ -1535,7 +1546,7 @@ export async function resolveCmsRedeemRequest(
       entityType: 'redeem_request',
       entityId: requestId,
       beforeData: { status: 'pending' },
-      afterData: { status, adminNote: adminNote?.trim() || null },
+      afterData: { status, hasAdminNote: Boolean(adminNote?.trim()) },
       details: {
         userId: reqRow.userId,
         rewardId: reqRow.rewardId,
@@ -1650,7 +1661,7 @@ export async function duplicateCmsPickemContest(
         minStake: orig.minStake,
         maxStake: orig.maxStake,
         multiplier: orig.multiplier,
-        status: 'open',
+        status: 'draft',
         locksAt: new Date(Date.now() + 30 * 60_000),
       })
       .returning()
@@ -1785,6 +1796,10 @@ export async function adjustPredictorCoins(
   const delta = Math.trunc(Number(amount))
   const cleanReason = reason.trim()
   if (!Number.isFinite(delta) || delta === 0) throw new Error('Adjustment amount must be non-zero')
+  const MAX_ADJUSTMENT_COINS = 50_000
+  if (Math.abs(delta) > MAX_ADJUSTMENT_COINS) {
+    throw new Error(`Single adjustment cannot exceed ±${MAX_ADJUSTMENT_COINS.toLocaleString()} ET Coins`)
+  }
   if (cleanReason.length < 3) throw new Error('Please provide a clear audit reason')
 
   const db = getDb()

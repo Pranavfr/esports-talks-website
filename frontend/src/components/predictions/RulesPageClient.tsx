@@ -67,9 +67,11 @@ const RULES_SECTIONS = [
 export function RulesPageClient({
   initialData,
 }: {
-  initialData: PredictionArenaPayload
+  initialData?: PredictionArenaPayload
 }) {
-  const [arena, setArena] = useState(initialData)
+  const [arena, setArena] = useState<Pick<PredictionArenaPayload, 'games' | 'profile'>>(
+    initialData ?? { games: [], profile: null }
+  )
 
   async function refresh() {
     const res = await fetch('/api/pickem/arena', { cache: 'no-store' })

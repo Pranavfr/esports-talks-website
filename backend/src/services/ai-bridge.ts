@@ -819,8 +819,30 @@ export async function uploadImageFromUrlForAi(
     throw new Error('Redirect to private or internal host blocked')
   }
 
-  const arrBuf = await res.arrayBuffer()
-  const buffer = Buffer.from(arrBuf)
+  const MAX_AI_IMAGE_BYTES = 8 * 1024 * 1024
+  const contentLenHeader = res.headers.get('content-length')
+  if (contentLenHeader) {
+    const declaredLen = Number(contentLenHeader)
+    if (Number.isFinite(declaredLen) && declaredLen > MAX_AI_IMAGE_BYTES) {
+      throw new Error('Image URL exceeds maximum allowed size (8 MB)')
+    }
+  }
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+  if (res.body) {
+    const reader = res.body.getReader()
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      totalBytes += value.byteLength
+      if (totalBytes > MAX_AI_IMAGE_BYTES) {
+        await reader.cancel().catch(() => {})
+        throw new Error('Image URL exceeds maximum allowed size (8 MB)')
+      }
+      chunks.push(value)
+    }
+  }
+  const buffer = Buffer.concat(chunks)
   const inferredName =
     input.filename?.trim() ||
     pathBasenameSafe(finalUrl.pathname) ||
@@ -864,6 +886,10 @@ export async function uploadImageBase64ForAi(
   const cleaned = input.base64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '').trim()
   if (!cleaned) {
     throw new Error('Base64 image data is required')
+  }
+  const MAX_AI_BASE64_CHARS = Math.ceil((8 * 1024 * 1024 * 4) / 3) + 64
+  if (cleaned.length > MAX_AI_BASE64_CHARS) {
+    throw new Error('Base64 image exceeds maximum allowed size (8 MB)')
   }
   const buffer = Buffer.from(cleaned, 'base64')
   const folder = input.folder?.trim() || 'ai-uploads'

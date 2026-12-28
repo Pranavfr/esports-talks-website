@@ -8,7 +8,7 @@ import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { formatDateShort } from '@/lib/format'
 
-export const revalidate = 60
+export const revalidate = 300
 
 export async function generateMetadata({
   params,

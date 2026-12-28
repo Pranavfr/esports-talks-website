@@ -10,7 +10,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
 import { resolveTeamOrg, teamProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 60
+export const revalidate = 300
 
 export async function generateMetadata({
   params,

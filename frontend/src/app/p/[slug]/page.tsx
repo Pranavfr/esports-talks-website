@@ -8,7 +8,7 @@ import { PrivacyPolicyView } from '@/components/legal/PrivacyPolicyView'
 import { AboutUsView } from '@/components/legal/AboutUsView'
 import { ContactPartnershipsView } from '@/components/legal/ContactPartnershipsView'
 
-export const revalidate = 60
+export const revalidate = 300
 
 const PRIVACY_SLUGS = new Set(['privacy', 'privacy-policy', 'data-policy'])
 const ABOUT_SLUGS = new Set(['about', 'about-us'])

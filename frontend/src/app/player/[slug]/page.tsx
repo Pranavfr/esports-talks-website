@@ -4,7 +4,7 @@ import { cachedPlayerSummaryBySlug, cachedPlayerProfile } from '@/lib/cache'
 import { playerProfileHref } from '@/lib/player-profile'
 import PlayerProfileContent from '@/components/player/PlayerProfileContent'
 
-export const revalidate = 60
+export const revalidate = 300
 
 async function findPlayer(slug: string, gameSlug?: string) {
   return cachedPlayerSummaryBySlug(slug, gameSlug)

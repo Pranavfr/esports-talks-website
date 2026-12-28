@@ -158,7 +158,7 @@ export function PredictionShell({
       <div className="mx-auto max-w-[1520px] px-3 pt-3 pb-24 sm:px-5 lg:pb-10">
         {/* MOBILE TOP ACCOUNT & WALLET BAR */}
         <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#11131C] px-3 py-2 lg:hidden">
-          <Link href="/predictions" className="flex items-center gap-2">
+          <Link prefetch={false} href="/predictions" className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-600 font-mono text-[11px] font-extrabold text-white">
               ET
             </span>
@@ -232,6 +232,7 @@ export function PredictionShell({
                     const active = item.match(pathname)
                     return (
                       <Link
+                        prefetch={false}
                         key={item.href}
                         href={item.href}
                         className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
@@ -246,6 +247,7 @@ export function PredictionShell({
                     )
                   })}
                   <Link
+                    prefetch={false}
                     href="/predictions/rules"
                     className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
                       pathname.startsWith('/predictions/rules')
@@ -288,6 +290,7 @@ export function PredictionShell({
                     </button>
                   ) : (
                     <Link
+                      prefetch={false}
                       href="/predictions"
                       className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-white/70 hover:bg-white/[0.04] hover:text-white"
                     >
@@ -346,6 +349,7 @@ export function PredictionShell({
                       </button>
                     ) : (
                       <Link
+                        prefetch={false}
                         key={g.id}
                         href={`/predictions?game=${g.slug}`}
                         className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-white/65 hover:bg-white/[0.04] hover:text-white"
@@ -390,6 +394,7 @@ export function PredictionShell({
             const active = item.match(pathname)
             return (
               <Link
+                prefetch={false}
                 key={item.href}
                 href={item.href}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-bold transition ${
@@ -452,6 +457,7 @@ export function PredictionShell({
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Link
+                prefetch={false}
                 href="/predictions/rewards"
                 onClick={() => setWalletDrawerOpen(false)}
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white"
@@ -526,7 +532,7 @@ export function PredictionShell({
             {authMode === 'register' && (
               <p className="mt-3 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
                 <strong>100% Free to Play.</strong> No real money required or accepted. Wallet starts at <strong>0 ET Coins</strong>. By joining, you agree to our{' '}
-                <Link href="/predictions/rules" onClick={closeAuth} className="font-bold underline">
+                <Link prefetch={false} href="/predictions/rules" onClick={closeAuth} className="font-bold underline">
                   Official Rules &amp; Claim Terms
                 </Link>
                 .
@@ -598,6 +604,7 @@ export function PredictionShell({
                   <span>
                     I confirm I am creating my only account and I agree to the{' '}
                     <Link
+                      prefetch={false}
                       href="/predictions/rules"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -607,6 +614,7 @@ export function PredictionShell({
                     </Link>
                     {' '}and{' '}
                     <Link
+                      prefetch={false}
                       href="/privacy"
                       target="_blank"
                       rel="noopener noreferrer"

@@ -26,7 +26,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { teamProfileHref } from '@/lib/profile-hrefs'
 import { playerProfileHref } from '@/lib/player-profile'
 
-export const revalidate = 60
+export const revalidate = 300
 
 const SOCIAL_ICON_PATHS: Record<string, string> = {
   kick: '/social-icons/kick.svg',

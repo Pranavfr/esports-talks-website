@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
-import { loadPredictionArenaServer } from '@/lib/predictions-server'
 import { RulesPageClient } from '@/components/predictions/RulesPageClient'
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
   title: 'Predictions Rules, Free-to-Play Notice & Claim Terms',
@@ -11,6 +10,5 @@ export const metadata: Metadata = {
 }
 
 export default async function PredictionsRulesPage() {
-  const initialData = await loadPredictionArenaServer()
-  return <RulesPageClient initialData={initialData} />
+  return <RulesPageClient />
 }

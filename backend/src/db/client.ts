@@ -31,9 +31,11 @@ export function getDb() {
 
     globalForDb.__etPgPool = new Pool({
       connectionString: cleanUrl,
-      max: 5,
-      idleTimeoutMillis: 10000,
+      max: process.env.VERCEL ? 1 : 2,
+      idleTimeoutMillis: 5000,
       connectionTimeoutMillis: 15000,
+      allowExitOnIdle: Boolean(process.env.VERCEL),
+      statement_timeout: 10000,
       ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
     })
     globalForDb.__etPgPool.on('error', (err) => {
