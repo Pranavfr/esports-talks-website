@@ -9,7 +9,7 @@ export function ImageUploadField({
   value,
   onChange,
   folder,
-  placeholder = 'https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev/...',
+  placeholder = 'https://cdn.esportstalks.com/...',
 }: {
   label: string
   value: string
