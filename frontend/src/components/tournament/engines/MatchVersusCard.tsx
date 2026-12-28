@@ -1,4 +1,5 @@
 import { StatusPill } from '@/components/ui/StatusPill'
+import { siteBgUrl } from '@/lib/media-url'
 
 interface MatchVersusCardProps {
   title: string
@@ -73,7 +74,7 @@ export function MatchVersusCard({
       {/* 1v1 Arena Showdown Backdrop */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/Purple Esports Arena Showdown.png"
+        src={siteBgUrl('/Purple Esports Arena Showdown.png')}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75"

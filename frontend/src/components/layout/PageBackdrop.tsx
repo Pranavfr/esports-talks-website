@@ -1,3 +1,5 @@
+import { siteBgUrl } from '@/lib/media-url'
+
 export function PageBackdrop({
   src,
   opacityClass = 'opacity-70',
@@ -5,6 +7,7 @@ export function PageBackdrop({
   src: string
   opacityClass?: string
 }) {
+  const resolvedSrc = siteBgUrl(src)
   return (
     <div
       aria-hidden="true"
@@ -12,7 +15,7 @@ export function PageBackdrop({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        src={resolvedSrc}
         alt=""
         className={`h-full w-full object-cover object-center ${opacityClass}`}
       />

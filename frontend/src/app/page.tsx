@@ -21,6 +21,7 @@ import {
   cachedCreatorsList,
 } from '@/lib/cache'
 import { HeroSearchButton } from '@/components/home/HeroSearchButton'
+import { siteBgUrl } from '@/lib/media-url'
 import { BattlegroundScroller } from '@/components/home/BattlegroundScroller'
 import { PowerIndexCard } from '@/components/home/PowerIndexCard'
 import {
@@ -292,7 +293,7 @@ export default async function HomePage() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/Moody Purple Esports Arena Background.png"
+          src={siteBgUrl('/Moody Purple Esports Arena Background.png')}
           alt=""
           className="h-full w-full object-cover object-center opacity-75"
         />
@@ -1054,7 +1055,7 @@ export default async function HomePage() {
         <div className="relative overflow-hidden rounded-3xl bg-[#190D33] p-5 text-white shadow-xl sm:p-10">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/Moody Purple Esports Arena Background.png"
+            src={siteBgUrl('/Moody Purple Esports Arena Background.png')}
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
