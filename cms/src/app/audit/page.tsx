@@ -22,7 +22,7 @@ export default async function CmsAuditPage() {
   }
 
   const [logs, reviews] = await Promise.all([
-    listAuditLogs(actor, 500),
+    listAuditLogs(actor, 150),
     hasPermission(actor, 'review_queue')
       ? listReviewQueue(actor).catch(() => [])
       : Promise.resolve([]),

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { cachedTournamentsList, cachedShellData } from '@/lib/cache'
+import { cachedTournamentDirectoryList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function AllTournamentsPage() {
   const [tournaments, shell] = await Promise.all([
-    cachedTournamentsList(),
+    cachedTournamentDirectoryList(),
     cachedShellData(),
   ])
 

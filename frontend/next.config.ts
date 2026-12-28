@@ -10,6 +10,10 @@ const rootEnv = path.resolve(monorepoRoot, '.env')
 if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
+const rootEnvLocal = path.resolve(monorepoRoot, '.env.local')
+if (fs.existsSync(rootEnvLocal)) {
+  process.loadEnvFile(rootEnvLocal)
+}
 
 const nextConfig: NextConfig = {
   ...(process.env.VERCEL ? {} : { output: 'standalone' }),

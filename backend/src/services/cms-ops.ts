@@ -1,6 +1,6 @@
-import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../db/client'
-import { tournamentTiers, navigationItems, pages } from '../db/schema/cms'
+import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, or, sql } from 'drizzle-orm'
+import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
+import { mediaAssets, tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
   games,
   orgs,
@@ -475,35 +475,90 @@ export async function listOrgsWithDetails() {
         .orderBy(asc(orgs.name)),
       db.select().from(orgAliases),
       db.select().from(teams).where(isNull(teams.archivedAt)),
-      db.select().from(players).where(isNull(players.archivedAt)),
-      db.select().from(orgCreators).where(isNull(orgCreators.archivedAt)),
-      db.select().from(games),
+      db
+        .select({
+          id: players.id,
+          currentOrgId: players.currentOrgId,
+          currentTeamId: players.currentTeamId,
+        })
+        .from(players)
+        .where(isNull(players.archivedAt)),
+      db
+        .select({
+          id: orgCreators.id,
+          orgId: orgCreators.orgId,
+        })
+        .from(orgCreators)
+        .where(isNull(orgCreators.archivedAt)),
+      db
+        .select({
+          id: games.id,
+          shortName: games.shortName,
+          slug: games.slug,
+        })
+        .from(games),
     ])
 
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+  const aliasesByOrg = new Map<string, (typeof aliasRows)[number][]>()
+  for (const a of aliasRows) {
+    const arr = aliasesByOrg.get(a.orgId)
+    if (arr) arr.push(a)
+    else aliasesByOrg.set(a.orgId, [a])
+  }
 
-  return orgRows.map((o) => {
-    const orgTeams = teamRows
-      .filter((t) => t.orgId === o.id)
-      .map((t) => ({
-        ...t,
-        gameName: gameMap.get(t.gameId)?.shortName ?? 'Game',
-        gameSlug: gameMap.get(t.gameId)?.slug ?? '',
-      }))
-    const orgPlayers = playerRows.filter(
-      (p) =>
-        p.currentOrgId === o.id ||
-        (p.currentTeamId && orgTeams.some((t) => t.id === p.currentTeamId))
-    )
-    const orgCreatorList = creatorRows.filter((c) => c.orgId === o.id)
-    return {
-      ...o,
-      aliases: aliasRows.filter((a) => a.orgId === o.id),
-      teams: orgTeams,
-      playerCount: orgPlayers.length,
-      creatorCount: orgCreatorList.length,
+  const teamsByOrg = new Map<
+    string,
+    Array<(typeof teamRows)[number] & { gameName: string; gameSlug: string }>
+  >()
+  const teamToOrg = new Map<string, string>()
+  for (const t of teamRows) {
+    if (!t.orgId) continue
+    teamToOrg.set(t.id, t.orgId)
+    const mapped = {
+      ...t,
+      gameName: gameMap.get(t.gameId)?.shortName ?? 'Game',
+      gameSlug: gameMap.get(t.gameId)?.slug ?? '',
     }
-  })
+    const arr = teamsByOrg.get(t.orgId)
+    if (arr) arr.push(mapped)
+    else teamsByOrg.set(t.orgId, [mapped])
+  }
+
+  const playerCountByOrg = new Map<string, Set<string>>()
+  for (const p of playerRows) {
+    const orgId = p.currentOrgId || (p.currentTeamId ? teamToOrg.get(p.currentTeamId) : undefined)
+    if (p.currentOrgId) {
+      let s = playerCountByOrg.get(p.currentOrgId)
+      if (!s) {
+        s = new Set()
+        playerCountByOrg.set(p.currentOrgId, s)
+      }
+      s.add(p.id)
+    }
+    if (orgId && orgId !== p.currentOrgId) {
+      let s = playerCountByOrg.get(orgId)
+      if (!s) {
+        s = new Set()
+        playerCountByOrg.set(orgId, s)
+      }
+      s.add(p.id)
+    }
+  }
+
+  const creatorCountByOrg = new Map<string, number>()
+  for (const c of creatorRows) {
+    if (!c.orgId) continue
+    creatorCountByOrg.set(c.orgId, (creatorCountByOrg.get(c.orgId) ?? 0) + 1)
+  }
+
+  return orgRows.map((o) => ({
+    ...o,
+    aliases: aliasesByOrg.get(o.id) ?? [],
+    teams: teamsByOrg.get(o.id) ?? [],
+    playerCount: playerCountByOrg.get(o.id)?.size ?? 0,
+    creatorCount: creatorCountByOrg.get(o.id) ?? 0,
+  }))
 }
 
 export async function getOrgById(orgIdOrSlug: string) {
@@ -520,7 +575,7 @@ export async function getOrgById(orgIdOrSlug: string) {
         .where(
           or(
             eq(orgs.slug, key.toLowerCase()),
-            ilike(orgs.shortCode, key)
+            ciLike(orgs.shortCode, key)
           )
         )
         .limit(1)
@@ -1034,9 +1089,31 @@ export async function listPlayersFull() {
       .from(players)
       .where(isNull(players.archivedAt))
       .orderBy(desc(players.totalElims), asc(players.ign)),
-    db.select().from(games),
-    db.select().from(orgs),
-    db.select().from(teams),
+    db
+      .select({
+        id: games.id,
+        shortName: games.shortName,
+        slug: games.slug,
+      })
+      .from(games),
+    db
+      .select({
+        id: orgs.id,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        logoUrl: orgs.logoUrl,
+        slug: orgs.slug,
+      })
+      .from(orgs),
+    db
+      .select({
+        id: teams.id,
+        orgId: teams.orgId,
+        name: teams.name,
+        tag: teams.tag,
+        logoUrl: teams.logoUrl,
+      })
+      .from(teams),
     db
       .select()
       .from(rosterTenures)
@@ -2005,22 +2082,158 @@ export async function addPlayerTournamentStat(
 export async function listTournamentsFull() {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const [tRows, gRows, pRows] = await Promise.all([
+  const [tRows, gRows, pCounts] = await Promise.all([
     db
       .select()
       .from(tournaments)
       .where(isNull(tournaments.archivedAt))
       .orderBy(desc(tournaments.startsAt)),
-    db.select().from(games),
-    db.select().from(tournamentParticipants),
+    db
+      .select({
+        id: games.id,
+        shortName: games.shortName,
+        slug: games.slug,
+      })
+      .from(games),
+    db
+      .select({
+        tournamentId: tournamentParticipants.tournamentId,
+        count: sql<number>`count(*)`,
+      })
+      .from(tournamentParticipants)
+      .groupBy(tournamentParticipants.tournamentId),
   ])
   const gameMap = new Map(gRows.map((g) => [g.id, g]))
+  const countMap = new Map(pCounts.map((r) => [r.tournamentId, Number(r.count ?? 0)]))
   return tRows.map((t) => ({
     ...t,
     gameName: gameMap.get(t.gameId)?.shortName ?? 'Game',
     gameSlug: gameMap.get(t.gameId)?.slug ?? '',
-    participantCount: pRows.filter((p) => p.tournamentId === t.id).length,
+    participantCount: countMap.get(t.id) ?? 0,
   }))
+}
+
+export async function getCmsDashboardSummary() {
+  if (!isDatabaseConfigured()) {
+    return {
+      articles: [] as Awaited<ReturnType<typeof listArticlesAll>>,
+      games: [] as { id: string; slug: string; name: string; shortName: string }[],
+      tournaments: [] as {
+        id: string
+        name: string
+        status: string
+        gameName: string
+        participantCount: number
+        startsAt: string | null
+      }[],
+      transfers: [] as Awaited<ReturnType<typeof listTransfersFull>>,
+      liveStreams: [] as Awaited<ReturnType<typeof listLiveStreamsAdmin>>,
+      counts: {
+        games: 0,
+        orgs: 0,
+        players: 0,
+        creators: 0,
+        tournaments: 0,
+        articles: 0,
+        media: 0,
+        pendingReviews: 0,
+      },
+      activity: {
+        pendingReviews: 0,
+        contributors: [] as { email: string; actions: number; lastActionAt: Date | string }[],
+      },
+    }
+  }
+  const db = getDb()
+  const [
+    articlesList,
+    gameRows,
+    orgCountRow,
+    playerCountRow,
+    creatorCountRow,
+    tourneyCountRow,
+    mediaCountRow,
+    topTourneys,
+    transfersList,
+    liveList,
+    activity,
+  ] = await Promise.all([
+    listArticlesAll(),
+    db
+      .select({
+        id: games.id,
+        slug: games.slug,
+        name: games.name,
+        shortName: games.shortName,
+      })
+      .from(games)
+      .orderBy(asc(games.sortOrder), asc(games.name)),
+    db.select({ n: sql<number>`count(*)` }).from(orgs).where(isNull(orgs.archivedAt)),
+    db.select({ n: sql<number>`count(*)` }).from(players).where(isNull(players.archivedAt)),
+    db.select({ n: sql<number>`count(*)` }).from(orgCreators).where(isNull(orgCreators.archivedAt)),
+    db.select({ n: sql<number>`count(*)` }).from(tournaments).where(isNull(tournaments.archivedAt)),
+    db.select({ n: sql<number>`count(*)` }).from(mediaAssets),
+    db
+      .select({
+        id: tournaments.id,
+        name: tournaments.name,
+        status: tournaments.status,
+        gameId: tournaments.gameId,
+        startsAt: tournaments.startsAt,
+      })
+      .from(tournaments)
+      .where(isNull(tournaments.archivedAt))
+      .orderBy(
+        sql`case ${tournaments.status} when 'live' then 0 when 'upcoming' then 1 when 'draft' then 2 else 3 end`,
+        desc(tournaments.startsAt)
+      )
+      .limit(5),
+    listTransfersFull(6),
+    listLiveStreamsAdmin(),
+    getTeamActivitySummary(7),
+  ])
+
+  const topIds = topTourneys.map((t) => t.id)
+  const pCounts =
+    topIds.length > 0
+      ? await db
+          .select({
+            tournamentId: tournamentParticipants.tournamentId,
+            n: sql<number>`count(*)`,
+          })
+          .from(tournamentParticipants)
+          .where(inArray(tournamentParticipants.tournamentId, topIds))
+          .groupBy(tournamentParticipants.tournamentId)
+      : []
+
+  const gameMap = new Map(gameRows.map((g) => [g.id, g.shortName]))
+  const pCountMap = new Map(pCounts.map((r) => [r.tournamentId, Number(r.n ?? 0)]))
+
+  return {
+    articles: articlesList,
+    games: gameRows,
+    tournaments: topTourneys.map((t) => ({
+      id: t.id,
+      name: t.name,
+      status: t.status,
+      gameName: gameMap.get(t.gameId) ?? 'Game',
+      participantCount: pCountMap.get(t.id) ?? 0,
+      startsAt: t.startsAt ? new Date(t.startsAt).toISOString() : null,
+    })),
+    transfers: transfersList,
+    liveStreams: liveList,
+    counts: {
+      games: gameRows.length,
+      orgs: Number(orgCountRow[0]?.n ?? 0),
+      players: Number(playerCountRow[0]?.n ?? 0),
+      creators: Number(creatorCountRow[0]?.n ?? 0),
+      tournaments: Number(tourneyCountRow[0]?.n ?? 0),
+      articles: articlesList.length,
+      media: Number(mediaCountRow[0]?.n ?? 0),
+      pendingReviews: activity.pendingReviews,
+    },
+    activity,
+  }
 }
 
 export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
@@ -5497,9 +5710,9 @@ export async function findDuplicateCandidates(
           and(
             isNull(players.archivedAt),
             or(
-              ilike(players.ign, pattern),
-              ilike(players.realName, pattern),
-              ilike(players.slug, pattern)
+              ciLike(players.ign, pattern),
+              ciLike(players.realName, pattern),
+              ciLike(players.slug, pattern)
             )
           )
         )
@@ -5538,9 +5751,9 @@ export async function findDuplicateCandidates(
           and(
             isNull(orgs.archivedAt),
             or(
-              ilike(orgs.name, pattern),
-              ilike(orgs.shortCode, pattern),
-              ilike(orgs.slug, pattern)
+              ciLike(orgs.name, pattern),
+              ciLike(orgs.shortCode, pattern),
+              ciLike(orgs.slug, pattern)
             )
           )
         )
@@ -5548,7 +5761,7 @@ export async function findDuplicateCandidates(
       db
         .select({ orgId: orgAliases.orgId, aliasName: orgAliases.aliasName })
         .from(orgAliases)
-        .where(ilike(orgAliases.aliasName, pattern))
+        .where(ciLike(orgAliases.aliasName, pattern))
         .limit(6),
     ])
     const seen = new Set(oRows.map((o) => o.id))
@@ -5589,9 +5802,9 @@ export async function findDuplicateCandidates(
     .from(games)
     .where(
       or(
-        ilike(games.name, pattern),
-        ilike(games.shortName, pattern),
-        ilike(games.slug, pattern)
+        ciLike(games.name, pattern),
+        ciLike(games.shortName, pattern),
+        ciLike(games.slug, pattern)
       )
     )
     .limit(6)
@@ -5632,7 +5845,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(players.archivedAt),
-              or(ilike(players.ign, pattern), ilike(players.realName, pattern))
+              or(ciLike(players.ign, pattern), ciLike(players.realName, pattern))
             )
           )
           .limit(8)
@@ -5649,7 +5862,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(orgs.archivedAt),
-              or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
+              or(ciLike(orgs.name, pattern), ciLike(orgs.shortCode, pattern))
             )
           )
           .limit(5)
@@ -5658,7 +5871,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
       ? db
           .select({ id: games.id, name: games.name, shortName: games.shortName })
           .from(games)
-          .where(or(ilike(games.name, pattern), ilike(games.shortName, pattern)))
+          .where(or(ciLike(games.name, pattern), ciLike(games.shortName, pattern)))
           .limit(6)
       : Promise.resolve([]),
     canTournaments
@@ -5674,7 +5887,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(tournaments.archivedAt),
-              or(ilike(tournaments.name, pattern), ilike(tournaments.shortName, pattern))
+              or(ciLike(tournaments.name, pattern), ciLike(tournaments.shortName, pattern))
             )
           )
           .limit(8)
@@ -5691,7 +5904,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(orgCreators.archivedAt),
-              or(ilike(orgCreators.name, pattern), ilike(orgCreators.realName, pattern))
+              or(ciLike(orgCreators.name, pattern), ciLike(orgCreators.realName, pattern))
             )
           )
           .limit(6)
@@ -5705,7 +5918,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
             category: articles.category,
           })
           .from(articles)
-          .where(or(ilike(articles.title, pattern), ilike(articles.excerpt, pattern)))
+          .where(or(ciLike(articles.title, pattern), ciLike(articles.excerpt, pattern)))
           .limit(4)
       : Promise.resolve([]),
     canCodex
@@ -5721,8 +5934,8 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
             and(
               isNull(gameCodexEntries.archivedAt),
               or(
-                ilike(gameCodexEntries.name, pattern),
-                ilike(gameCodexEntries.subCategory, pattern)
+                ciLike(gameCodexEntries.name, pattern),
+                ciLike(gameCodexEntries.subCategory, pattern)
               )
             )
           )
@@ -6281,4 +6494,305 @@ export async function deleteContributorApplication(
     entityId: applicationId,
   })
   return { ok: true, id: applicationId }
+}
+
+export async function listOrgsCompact() {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  return db
+    .select({
+      id: orgs.id,
+      slug: orgs.slug,
+      name: orgs.name,
+      shortCode: orgs.shortCode,
+      logoUrl: orgs.logoUrl,
+    })
+    .from(orgs)
+    .where(isNull(orgs.archivedAt))
+    .orderBy(asc(orgs.name))
+}
+
+export async function listOrgsForTransfers() {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [oRows, tRows, gRows] = await Promise.all([
+    db
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        region: orgs.region,
+        logoUrl: orgs.logoUrl,
+      })
+      .from(orgs)
+      .where(isNull(orgs.archivedAt))
+      .orderBy(asc(orgs.name)),
+    db
+      .select({
+        id: teams.id,
+        orgId: teams.orgId,
+        gameId: teams.gameId,
+        name: teams.name,
+        tag: teams.tag,
+      })
+      .from(teams)
+      .where(isNull(teams.archivedAt)),
+    db.select({ id: games.id, shortName: games.shortName }).from(games),
+  ])
+  const gameMap = new Map(gRows.map((g) => [g.id, g.shortName]))
+  const teamsByOrg = new Map<string, { id: string; gameId: string; gameName: string; name: string; tag: string }[]>()
+  for (const t of tRows) {
+    if (!t.orgId) continue
+    const list = teamsByOrg.get(t.orgId) ?? []
+    list.push({
+      id: t.id,
+      gameId: t.gameId,
+      gameName: gameMap.get(t.gameId) ?? 'Game',
+      name: t.name,
+      tag: t.tag,
+    })
+    teamsByOrg.set(t.orgId, list)
+  }
+  return oRows.map((o) => ({
+    ...o,
+    teams: teamsByOrg.get(o.id) ?? [],
+  }))
+}
+
+export async function listPlayersSelector(gameId?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [pRows, gRows, oRows, tRows] = await Promise.all([
+    db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        realName: players.realName,
+        gameId: players.gameId,
+        currentOrgId: players.currentOrgId,
+        currentTeamId: players.currentTeamId,
+        role: players.role,
+      })
+      .from(players)
+      .where(
+        gameId
+          ? and(isNull(players.archivedAt), eq(players.gameId, gameId))
+          : isNull(players.archivedAt)
+      )
+      .orderBy(desc(players.totalElims), asc(players.ign)),
+    db.select({ id: games.id, shortName: games.shortName }).from(games),
+    db.select({ id: orgs.id, name: orgs.name }).from(orgs),
+    db.select({ id: teams.id, orgId: teams.orgId }).from(teams),
+  ])
+  const gameMap = new Map(gRows.map((g) => [g.id, g.shortName]))
+  const orgMap = new Map(oRows.map((o) => [o.id, o.name]))
+  const teamMap = new Map(tRows.map((t) => [t.id, t.orgId]))
+  return pRows.map((p) => {
+    const resolvedOrgId = p.currentOrgId ?? (p.currentTeamId ? (teamMap.get(p.currentTeamId) ?? null) : null)
+    return {
+      id: p.id,
+      ign: p.ign,
+      realName: p.realName,
+      gameId: p.gameId,
+      gameName: gameMap.get(p.gameId) ?? 'Game',
+      currentOrgId: p.currentOrgId,
+      orgName: resolvedOrgId ? (orgMap.get(resolvedOrgId) ?? null) : null,
+      role: p.role,
+    }
+  })
+}
+
+export async function listPlayersBrief(gameId?: string) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const [pRows, gRows, oRows, tRows] = await Promise.all([
+    db
+      .select({
+        id: players.id,
+        slug: players.slug,
+        ign: players.ign,
+        realName: players.realName,
+        gameId: players.gameId,
+        currentOrgId: players.currentOrgId,
+        currentTeamId: players.currentTeamId,
+        role: players.role,
+        status: players.status,
+        photoUrl: players.photoUrl,
+        totalElims: players.totalElims,
+        matchesPlayed: players.matchesPlayed,
+      })
+      .from(players)
+      .where(
+        gameId
+          ? and(isNull(players.archivedAt), eq(players.gameId, gameId))
+          : isNull(players.archivedAt)
+      )
+      .orderBy(desc(players.totalElims), asc(players.ign)),
+    db.select({ id: games.id, shortName: games.shortName, slug: games.slug }).from(games),
+    db
+      .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode, logoUrl: orgs.logoUrl, slug: orgs.slug })
+      .from(orgs),
+    db
+      .select({ id: teams.id, orgId: teams.orgId, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl })
+      .from(teams),
+  ])
+
+  const gameMap = new Map(gRows.map((g) => [g.id, g]))
+  const orgMap = new Map(oRows.map((o) => [o.id, o]))
+  const teamMap = new Map(tRows.map((t) => [t.id, t]))
+
+  return pRows.map((p) => {
+    const g = gameMap.get(p.gameId)
+    const t = p.currentTeamId ? teamMap.get(p.currentTeamId) : undefined
+    const o = p.currentOrgId ? orgMap.get(p.currentOrgId) : t?.orgId ? orgMap.get(t.orgId) : undefined
+    return {
+      ...p,
+      gameName: g?.shortName ?? 'Game',
+      gameSlug: g?.slug ?? '',
+      orgName: o?.name ?? null,
+      orgShortCode: o?.shortCode ?? null,
+      orgLogoUrl: o?.logoUrl ?? null,
+      orgSlug: o?.slug ?? null,
+      teamName: t?.name ?? null,
+      teamTag: t?.tag ?? null,
+    }
+  })
+}
+
+export async function listPlayersCmsPage(params: {
+  gameId?: string
+  q?: string
+  page?: number
+  pageSize?: number
+}) {
+  const pageSize = Math.min(Math.max(1, params.pageSize ?? 24), 48)
+  const requestedPage = Math.max(1, Math.floor(params.page ?? 1))
+  if (!isDatabaseConfigured()) {
+    return { items: [], totalCount: 0, page: 1, totalPages: 1 }
+  }
+  const db = getDb()
+  const conds = [isNull(players.archivedAt)]
+  if (params.gameId && params.gameId !== 'all') {
+    conds.push(eq(players.gameId, params.gameId))
+  }
+  const cleanQ = params.q?.trim() ?? ''
+  if (cleanQ) {
+    const pattern = `%${cleanQ}%`
+    conds.push(
+      or(
+        ciLike(players.ign, pattern),
+        ciLike(players.realName, pattern),
+        ciLike(players.slug, pattern)
+      )!
+    )
+  }
+  const whereExpr = and(...conds)
+
+  const [countRow] = await db.select({ n: sql<number>`count(*)` }).from(players).where(whereExpr)
+  const totalCount = Number(countRow?.n ?? 0)
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
+  const page = Math.min(requestedPage, totalPages)
+  const offset = (page - 1) * pageSize
+
+  const pRows = await db
+    .select()
+    .from(players)
+    .where(whereExpr)
+    .orderBy(desc(players.totalElims), asc(players.ign))
+    .limit(pageSize)
+    .offset(offset)
+
+  if (pRows.length === 0) {
+    return { items: [], totalCount, page, totalPages }
+  }
+
+  const pIds = pRows.map((p) => p.id)
+  const [gRows, tRows, openTenures] = await Promise.all([
+    db.select({ id: games.id, shortName: games.shortName, slug: games.slug }).from(games),
+    db
+      .select({ id: teams.id, orgId: teams.orgId, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl })
+      .from(teams),
+    db
+      .select()
+      .from(rosterTenures)
+      .where(
+        and(
+          inArray(rosterTenures.playerId, pIds),
+          eq(rosterTenures.isCurrent, true),
+          isNull(rosterTenures.leftAt)
+        )
+      ),
+  ])
+
+  const orgIds = Array.from(
+    new Set([
+      ...pRows.map((p) => p.currentOrgId).filter((v): v is string => Boolean(v)),
+      ...tRows.map((t) => t.orgId).filter((v): v is string => Boolean(v)),
+      ...openTenures.map((tn) => tn.orgId).filter((v): v is string => Boolean(v)),
+    ])
+  )
+  const oRows =
+    orgIds.length > 0
+      ? await db
+          .select({ id: orgs.id, name: orgs.name, shortCode: orgs.shortCode, logoUrl: orgs.logoUrl, slug: orgs.slug })
+          .from(orgs)
+          .where(inArray(orgs.id, orgIds))
+      : []
+
+  const gameMap = new Map(gRows.map((g) => [g.id, g]))
+  const orgMap = new Map(oRows.map((o) => [o.id, o]))
+  const teamMap = new Map(tRows.map((t) => [t.id, t]))
+  const openTenuresByPlayer = new Map<string, (typeof openTenures)[number][]>()
+  for (const tn of openTenures) {
+    const arr = openTenuresByPlayer.get(tn.playerId) ?? []
+    arr.push(tn)
+    openTenuresByPlayer.set(tn.playerId, arr)
+  }
+
+  const items = pRows.map((p) => {
+    const g = gameMap.get(p.gameId)
+    const t = p.currentTeamId ? teamMap.get(p.currentTeamId) : undefined
+    const o = p.currentOrgId
+      ? orgMap.get(p.currentOrgId)
+      : t?.orgId
+        ? orgMap.get(t.orgId)
+        : undefined
+    const playerOpen = openTenuresByPlayer.get(p.id) ?? []
+    const activeTenures = playerOpen
+      .map((tn) => {
+        const tnTeam = tn.teamId ? teamMap.get(tn.teamId) : undefined
+        const tnOrg = tn.orgId
+          ? orgMap.get(tn.orgId)
+          : tnTeam?.orgId
+            ? orgMap.get(tnTeam.orgId)
+            : undefined
+        return {
+          id: tn.id,
+          orgId: tnOrg?.id ?? tn.orgId ?? null,
+          orgName: tnOrg?.name ?? tn.orgNameSnapshot,
+          orgShortCode: tnOrg?.shortCode ?? tnTeam?.tag ?? null,
+          orgLogoUrl: tnOrg?.logoUrl ?? tnTeam?.logoUrl ?? null,
+          orgSlug: tnOrg?.slug ?? null,
+          tenureType: tn.tenureType,
+          rosterStatus: tn.rosterStatus,
+        }
+      })
+      .sort((a, b) => (a.rosterStatus === 'active' ? -1 : b.rosterStatus === 'active' ? 1 : 0))
+
+    return {
+      ...p,
+      gameName: g?.shortName ?? 'Game',
+      gameSlug: g?.slug ?? '',
+      orgName: o?.name ?? null,
+      orgShortCode: o?.shortCode ?? null,
+      orgLogoUrl: o?.logoUrl ?? null,
+      orgSlug: o?.slug ?? null,
+      teamName: t?.name ?? null,
+      teamTag: t?.tag ?? null,
+      activeTenures,
+    }
+  })
+
+  return { items, totalCount, page, totalPages }
 }

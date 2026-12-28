@@ -6,6 +6,10 @@ const rootEnv = path.resolve(process.cwd(), '../.env')
 if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
+const rootEnvLocal = path.resolve(process.cwd(), '../.env.local')
+if (fs.existsSync(rootEnvLocal)) {
+  process.loadEnvFile(rootEnvLocal)
+}
 
 const nextConfig: NextConfig = {
   ...(process.env.VERCEL ? {} : { output: 'standalone' }),

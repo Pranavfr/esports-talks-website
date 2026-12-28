@@ -15,10 +15,8 @@ import {
   cachedTeamRankings,
   cachedPlayerRankings,
   cachedTransfersList,
-  cachedTeamsList,
-  cachedOrgsList,
-  cachedPlayersList,
-  cachedCreatorsList,
+  cachedHomeCountsAndLogos,
+  cachedPlayersBriefByIds,
 } from '@/lib/cache'
 import { HeroSearchButton } from '@/components/home/HeroSearchButton'
 import { siteBgUrl } from '@/lib/media-url'
@@ -91,17 +89,14 @@ function OrgBadge({
 }
 
 export default async function HomePage() {
-  const [shell, homeSections, tournaments, articles, transfers, teams, orgs, players, creators] =
+  const [shell, homeSections, tournaments, articles, transfers, homeSummary] =
     await Promise.all([
       cachedShellData(),
       cachedHomeSections(),
       cachedTournamentsList(),
       cachedPublishedArticles(),
       cachedTransfersList(),
-      cachedTeamsList(),
-      cachedOrgsList(),
-      cachedPlayersList(),
-      cachedCreatorsList(),
+      cachedHomeCountsAndLogos(),
     ])
 
   // Prefer 'bgmi' as default India Power Index hub (never 'pu')
@@ -119,18 +114,14 @@ export default async function HomePage() {
   // Build team/org logo lookup map so Power Rankings & Rostermania always show real org logos
   const logoByTeamId = new Map<string, string>()
   const logoByName = new Map<string, string>()
-  for (const org of orgs) {
-    if (org.logoUrl) {
-      logoByName.set(org.name.toLowerCase(), org.logoUrl)
-      if (org.shortCode) logoByName.set(org.shortCode.toLowerCase(), org.logoUrl)
-    }
+  for (const org of homeSummary.orgLogos) {
+    logoByName.set(org.name.toLowerCase(), org.logoUrl)
+    if (org.shortCode) logoByName.set(org.shortCode.toLowerCase(), org.logoUrl)
   }
-  for (const t of teams) {
-    if (t.logoUrl) {
-      logoByTeamId.set(t.id, t.logoUrl)
-      logoByName.set(t.name.toLowerCase(), t.logoUrl)
-      if (t.tag) logoByName.set(t.tag.toLowerCase(), t.logoUrl)
-    }
+  for (const t of homeSummary.teamLogos) {
+    logoByTeamId.set(t.id, t.logoUrl)
+    logoByName.set(t.name.toLowerCase(), t.logoUrl)
+    if (t.tag) logoByName.set(t.tag.toLowerCase(), t.logoUrl)
   }
   const resolveLogo = (teamName?: string | null, teamId?: string | null) => {
     if (teamId && logoByTeamId.has(teamId)) return logoByTeamId.get(teamId) ?? null
@@ -184,16 +175,24 @@ export default async function HomePage() {
     logoUrl: resolveLogo(row.teamName, row.teamId),
   }))
 
-  const playerTeamById = new Map<string, string | null>()
-  const playerPhotoById = new Map<string, string>()
-  for (const pl of players) {
-    playerTeamById.set(pl.id, pl.teamName ?? null)
-    if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
-  }
-
   const leadDetail = leadTournament?.slug
     ? await cachedTournamentDetail(leadTournament.gameSlug, leadTournament.slug)
     : null
+
+  const neededPlayerIds = Array.from(
+    new Set([
+      ...playerRankings.slice(0, 10).map((p) => p.playerId),
+      ...(leadDetail?.playerStats ?? []).map((ps) => ps.playerId),
+    ])
+  )
+  const briefPlayers = await cachedPlayersBriefByIds(neededPlayerIds)
+
+  const playerTeamById = new Map<string, string | null>()
+  const playerPhotoById = new Map<string, string>()
+  for (const pl of briefPlayers) {
+    playerTeamById.set(pl.id, pl.teamName ?? null)
+    if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
+  }
 
   // Live tournament MVP Watch (strictly stats from leadTournament, NOT overall career!)
   const liveEventFraggersMap = new Map<
@@ -1110,7 +1109,7 @@ export default async function HomePage() {
               className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
             >
               <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {orgs.length}
+                {homeSummary.counts.orgs}
               </p>
               <p className="text-xs font-semibold text-white/75">Organizations →</p>
             </Link>
@@ -1119,7 +1118,7 @@ export default async function HomePage() {
               className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
             >
               <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {players.length}
+                {homeSummary.counts.players}
               </p>
               <p className="text-xs font-semibold text-white/75">Verified Pros →</p>
             </Link>
@@ -1128,7 +1127,7 @@ export default async function HomePage() {
               className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
             >
               <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {creators.length}
+                {homeSummary.counts.creators}
               </p>
               <p className="text-xs font-semibold text-white/75">Gaming Creators →</p>
             </Link>

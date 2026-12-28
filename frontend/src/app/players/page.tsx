@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Crosshair, Globe2, Shield, Trophy, Users } from 'lucide-react'
-import { cachedOrgsList, cachedPlayersList, cachedShellData } from '@/lib/cache'
+import { cachedPublicPlayersPage, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { PlayerSearchBar } from '@/components/players/PlayerSearchBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { Pagination } from '@/components/ui/Pagination'
-import { paginate } from '@/lib/format'
 import { playerProfileHref, isNonElimGame } from '@/lib/player-profile'
 
 export const revalidate = 300
@@ -24,30 +23,22 @@ export default async function GlobalPlayersPage({
   searchParams: Promise<{ q?: string; game?: string; page?: string }>
 }) {
   const { q, game, page } = await searchParams
-  const [players, shell, orgs] = await Promise.all([
-    cachedPlayersList(game || undefined),
-    cachedShellData(),
-    cachedOrgsList(),
-  ])
+  const pageNum = Math.max(1, Number.parseInt(page ?? '1', 10) || 1)
+  const [{ items, totalCount, page: currentPage, totalPages }, shell] =
+    await Promise.all([
+      cachedPublicPlayersPage({
+        gameSlug: game || undefined,
+        q: q || undefined,
+        page: pageNum,
+        pageSize: 24,
+      }),
+      cachedShellData(),
+    ])
 
   const gameBySlug = new Map(shell.games.map((g) => [g.slug.toLowerCase(), g]))
-  const orgByName = new Map(orgs.map((o) => [o.name.trim().toLowerCase(), o]))
-  const orgByTag = new Map(orgs.map((o) => [o.shortCode.trim().toLowerCase(), o]))
-
-  const query = (q ?? '').trim().toLowerCase()
-  const filtered = players.filter((p) => {
-    if (!query) return true
-    return (
-      p.ign.toLowerCase().includes(query) ||
-      (p.realName ?? '').toLowerCase().includes(query) ||
-      (p.teamName ?? '').toLowerCase().includes(query)
-    )
-  })
-
   const quickGames = shell.games.slice(0, 8)
-  const { items, currentPage, totalPages } = paginate(filtered, page)
 
-  const searchItems = players.map((p) => ({
+  const searchItems = items.slice(0, 8).map((p) => ({
     id: p.id,
     slug: p.slug,
     gameSlug: p.gameSlug,
@@ -86,8 +77,8 @@ export default async function GlobalPlayersPage({
           </div>
           <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90">
             <Users className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
-            <span className="tabular-nums">{filtered.length}</span>
-            <span>{filtered.length === 1 ? 'Player' : 'Players'}</span>
+            <span className="tabular-nums">{totalCount}</span>
+            <span>{totalCount === 1 ? 'Player' : 'Players'}</span>
           </div>
         </div>
 
@@ -180,9 +171,6 @@ export default async function GlobalPlayersPage({
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {items.map((p) => {
               const gameObj = gameBySlug.get(p.gameSlug.toLowerCase())
-              const orgObj =
-                (p.teamName ? orgByName.get(p.teamName.trim().toLowerCase()) : undefined) ??
-                (p.teamTag ? orgByTag.get(p.teamTag.trim().toLowerCase()) : undefined)
               const isNonElim = isNonElimGame(p.gameSlug)
 
               return (
@@ -246,18 +234,18 @@ export default async function GlobalPlayersPage({
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-lg border border-white/12 bg-white/[0.04] px-2 py-1 text-[11px] font-semibold text-white/85">
-                          {(p.orgLogoUrl ?? orgObj?.logoUrl) ? (
+                          {p.orgLogoUrl ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
-                              src={(p.orgLogoUrl ?? orgObj?.logoUrl)!}
-                              alt={p.orgName ?? orgObj?.name ?? p.teamName ?? 'Organization'}
+                              src={p.orgLogoUrl}
+                              alt={p.orgName ?? p.teamName ?? 'Organization'}
                               className="h-4 w-4 shrink-0 rounded-xs object-contain"
                             />
                           ) : (
                             <Shield className="h-3.5 w-3.5 shrink-0 text-[#C4A8FF]" aria-hidden="true" />
                           )}
                           <span className="truncate">
-                            {p.orgName ?? orgObj?.name ?? p.teamName ?? 'Free Agent'}
+                            {p.orgName ?? p.teamName ?? 'Free Agent'}
                           </span>
                         </span>
                         <StatusPill status={p.status} />

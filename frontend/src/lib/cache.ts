@@ -23,6 +23,11 @@ import {
   getPublicEntityCredits,
   getPageBySlug,
   getPublicCodexByGame,
+  getTournamentDirectoryList,
+  getHomeCountsAndLogos,
+  getPlayersBriefByIds,
+  getPublicPlayersPage,
+  getSitemapData,
 } from '@esportstalks/backend'
 import {
   getPublicPlayerSummaryBySlug,
@@ -82,6 +87,13 @@ export const cachedTournamentsList = (gameSlug?: string) =>
   unstable_cache(
     () => getTournamentsList(gameSlug),
     ['tournaments-list', gameSlug ?? 'all'],
+    { tags: [CACHE_TAGS.tournaments], revalidate: 180 }
+  )()
+
+export const cachedTournamentDirectoryList = (gameSlug?: string) =>
+  unstable_cache(
+    () => getTournamentDirectoryList(gameSlug),
+    ['tournament-directory-list', gameSlug ?? 'all'],
     { tags: [CACHE_TAGS.tournaments], revalidate: 180 }
   )()
 
@@ -150,6 +162,56 @@ export const cachedOrgsList = unstable_cache(
   () => getPublicOrgsList(),
   ['orgs-list'],
   { tags: [CACHE_TAGS.orgs], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedHomeCountsAndLogos = unstable_cache(
+  () => getHomeCountsAndLogos(),
+  ['home-counts-and-logos'],
+  { tags: [CACHE_TAGS.home, CACHE_TAGS.orgs, CACHE_TAGS.players, CACHE_TAGS.teams], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedPlayersBriefByIds = (ids: string[]) => {
+  const key = Array.from(new Set(ids.filter(Boolean))).sort().join(',')
+  return unstable_cache(
+    () => getPlayersBriefByIds(ids),
+    ['players-brief-by-ids', key],
+    { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
+  )()
+}
+
+export const cachedPublicPlayersPage = (params: {
+  gameSlug?: string
+  q?: string
+  page?: number
+  pageSize?: number
+}) =>
+  unstable_cache(
+    () => getPublicPlayersPage(params),
+    [
+      'public-players-page',
+      params.gameSlug || 'all',
+      (params.q || '').trim().toLowerCase(),
+      String(params.page ?? 1),
+      String(params.pageSize ?? 24),
+    ],
+    { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedSitemapData = unstable_cache(
+  () => getSitemapData(),
+  ['sitemap-data-v2'],
+  {
+    tags: [
+      CACHE_TAGS.shell,
+      CACHE_TAGS.articles,
+      CACHE_TAGS.tournaments,
+      CACHE_TAGS.teams,
+      CACHE_TAGS.players,
+      CACHE_TAGS.orgs,
+      CACHE_TAGS.creators,
+    ],
+    revalidate: 3600,
+  }
 )
 
 export const cachedOrgBySlug = (slugOrId: string) =>

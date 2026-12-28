@@ -5,11 +5,18 @@ node_modules/
 
 # Build outputs
 .next/
+.open-next/
+.wrangler/
 out/
 build/
 dist/
 coverage/
 backend/api/
+backend/drizzle-d1/data/
+.env.local
+.env.*.local
+
+
 
 # TypeScript & Next
 *.tsbuildinfo

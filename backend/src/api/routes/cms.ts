@@ -276,7 +276,7 @@ cmsApi.post('/articles', async (c) => {
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
   if (!isDatabaseConfigured()) {
     return c.json(
-      { error: 'Connect DATABASE_URL in .env to publish articles.' },
+      { error: 'Connect Cloudflare D1 (CLOUDFLARE_API_TOKEN & D1_DATABASE_ID) to publish articles.' },
       400
     )
   }
@@ -311,7 +311,7 @@ cmsApi.post('/articles/publish', async (c) => {
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
   if (!isDatabaseConfigured()) {
     return c.json(
-      { error: 'Connect DATABASE_URL in .env to publish articles.' },
+      { error: 'Connect Cloudflare D1 (CLOUDFLARE_API_TOKEN & D1_DATABASE_ID) to publish articles.' },
       400
     )
   }
@@ -342,7 +342,7 @@ cmsApi.post('/pages', async (c) => {
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
   if (!isDatabaseConfigured()) {
     return c.json(
-      { error: 'Connect DATABASE_URL in .env to save pages.' },
+      { error: 'Connect Cloudflare D1 (CLOUDFLARE_API_TOKEN & D1_DATABASE_ID) to save pages.' },
       400
     )
   }
@@ -498,7 +498,7 @@ cmsApi.post('/site', async (c) => {
   }
   if (!isDatabaseConfigured()) {
     return c.json(
-      { error: 'Connect DATABASE_URL in .env to save CMS changes.' },
+      { error: 'Connect Cloudflare D1 (CLOUDFLARE_API_TOKEN & D1_DATABASE_ID) to save CMS changes.' },
       400
     )
   }
@@ -914,7 +914,7 @@ cmsApi.post('/roster/transfer', async (c) => {
   if (!actor) return c.json({ error: 'Unauthorized' }, 401)
   if (!isDatabaseConfigured()) {
     return c.json(
-      { error: 'Connect DATABASE_URL in .env to execute transfers.' },
+      { error: 'Connect Cloudflare D1 (CLOUDFLARE_API_TOKEN & D1_DATABASE_ID) to execute transfers.' },
       400
     )
   }

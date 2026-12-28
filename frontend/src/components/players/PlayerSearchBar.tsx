@@ -30,11 +30,62 @@ export function PlayerSearchBar({
   const [query, setQuery] = useState(initialQuery)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [remoteHits, setRemoteHits] = useState<PlayerSearchItem[] | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setQuery(initialQuery)
   }, [initialQuery])
+
+  useEffect(() => {
+    const trimmed = query.trim()
+    if (trimmed.length < 2) {
+      setRemoteHits(null)
+      return
+    }
+    const ctrl = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
+          signal: ctrl.signal,
+        })
+        if (!res.ok) return
+        const data = (await res.json()) as {
+          results?: Array<{
+            id: string
+            title: string
+            subtitle?: string
+            href: string
+            group: string
+          }>
+        }
+        const playerHits: PlayerSearchItem[] = (data.results ?? [])
+          .filter((r) => r.group === 'Players')
+          .map((r) => {
+            const parts = r.href.split('/').filter(Boolean)
+            const gameSlug = parts.length >= 3 && parts[1] === 'players' ? parts[0] : (game || 'bgmi')
+            const slug = parts[parts.length - 1] ?? r.id
+            const subParts = (r.subtitle ?? '').split(' · ')
+            return {
+              id: r.id,
+              slug,
+              gameSlug,
+              ign: r.title,
+              teamName: subParts[0] || null,
+              role: subParts[1] || '',
+              photoUrl: null,
+            }
+          })
+        setRemoteHits(playerHits)
+      } catch {
+        // Ignore aborted or offline searches
+      }
+    }, 180)
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [query, game])
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -51,6 +102,12 @@ export function PlayerSearchBar({
 
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase()
+    if (q.length >= 2 && remoteHits !== null) {
+      return (game
+        ? remoteHits.filter((p) => p.gameSlug.toLowerCase() === game.toLowerCase())
+        : remoteHits
+      ).slice(0, 8)
+    }
     const pool = game
       ? players.filter((p) => p.gameSlug.toLowerCase() === game.toLowerCase())
       : players
@@ -67,7 +124,7 @@ export function PlayerSearchBar({
           (p.teamName ?? '').toLowerCase().includes(q)
       )
       .slice(0, 8)
-  }, [players, query, game])
+  }, [players, query, game, remoteHits])
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (!open || suggestions.length === 0) return

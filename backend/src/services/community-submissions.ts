@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
-import { and, desc, eq, gte, ilike, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
-import { getDb, isDatabaseConfigured } from '../db/client'
+import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import { games, orgs, players, teams } from '../db/schema/esports'
 import { tournaments } from '../db/schema/tournaments'
 import { auditLogs, communitySubmissions } from '../db/schema/editorial'
@@ -261,7 +261,7 @@ export async function checkDuplicateEntities(
       .where(
         and(
           isNull(players.archivedAt),
-          or(ilike(players.ign, pattern), ilike(players.realName, pattern))
+          or(ciLike(players.ign, pattern), ciLike(players.realName, pattern))
         )
       )
       .limit(5)
@@ -280,7 +280,7 @@ export async function checkDuplicateEntities(
       .where(
         and(
           isNull(orgs.archivedAt),
-          or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
+          or(ciLike(orgs.name, pattern), ciLike(orgs.shortCode, pattern))
         )
       )
       .limit(5)
@@ -298,7 +298,7 @@ export async function checkDuplicateEntities(
       .where(
         and(
           isNull(teams.archivedAt),
-          or(ilike(teams.name, pattern), ilike(teams.tag, pattern))
+          or(ciLike(teams.name, pattern), ciLike(teams.tag, pattern))
         )
       )
       .limit(5)
@@ -316,8 +316,8 @@ export async function checkDuplicateEntities(
       and(
         isNull(tournaments.archivedAt),
         or(
-          ilike(tournaments.name, pattern),
-          ilike(tournaments.shortName, pattern)
+          ciLike(tournaments.name, pattern),
+          ciLike(tournaments.shortName, pattern)
         )
       )
     )

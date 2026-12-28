@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation'
 import {
   isGameScopedRole,
-  listPlayersFull,
+  listPlayersCmsPage,
   listGamesAll,
-  listOrgsWithDetails,
+  listOrgsCompact,
   hasPermission,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export default async function CmsPlayersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ gameId?: string }>
+  searchParams: Promise<{ gameId?: string; q?: string; page?: string }>
 }) {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
@@ -27,17 +27,26 @@ export default async function CmsPlayersPage({
     )
   }
 
-  const { gameId } = await searchParams
-  const [players, games, orgs] = await Promise.all([
-    listPlayersFull(),
-    listGamesAll(),
-    listOrgsWithDetails(),
-  ])
-
+  const { gameId, q, page } = await searchParams
   const allowedGameIds =
     isGameScopedRole(actor.role) && !actor.allGamesAccess
       ? actor.assignedGameIds
       : null
+
+  const effectiveGameId =
+    gameId || (allowedGameIds && allowedGameIds.length > 0 ? allowedGameIds[0] : 'all')
+  const pageNum = Math.max(1, Number.parseInt(page ?? '1', 10) || 1)
+
+  const [playersPage, games, orgs] = await Promise.all([
+    listPlayersCmsPage({
+      gameId: effectiveGameId,
+      q: q || undefined,
+      page: pageNum,
+      pageSize: 24,
+    }),
+    listGamesAll(),
+    listOrgsCompact(),
+  ])
 
   return (
     <div className="space-y-6">
@@ -54,10 +63,17 @@ export default async function CmsPlayersPage({
         </p>
       </div>
       <PlayersManager
-        initialPlayers={players}
+        initialPlayers={playersPage.items}
         games={games}
         orgs={orgs}
-        defaultGameId={gameId}
+        defaultGameId={effectiveGameId !== 'all' ? effectiveGameId : undefined}
+        serverPagination={{
+          page: playersPage.page,
+          totalPages: playersPage.totalPages,
+          totalCount: playersPage.totalCount,
+          q: q ?? '',
+          gameId: effectiveGameId,
+        }}
         allowedGameIds={allowedGameIds}
         canEdit={hasPermission(actor, 'manage_players')}
         canVerify={hasPermission(actor, 'lock_verified')}

@@ -1,0 +1,50 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "esportstalks-frontend",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-03-25",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "routes": [
+    {
+      "pattern": "esportstalks.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.esportstalks.com",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "esportstalks-frontend"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "esportstalks",
+      "database_id": "9c917044-f391-4a44-8f7f-1351a6cb5b32"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "esport-talk"
+    }
+  ],
+  "vars": {
+    "D1_DATABASE_ID": "9c917044-f391-4a44-8f7f-1351a6cb5b32",
+    "NEXT_INC_CACHE_R2_PREFIX": "opennext-frontend-cache",
+    "FRONTEND_URL": "https://esportstalks.com",
+    "BACKEND_URL": "https://api.esportstalks.com",
+    "NEXT_PUBLIC_SITE_URL": "https://esportstalks.com",
+    "NEXT_PUBLIC_BACKEND_URL": "https://api.esportstalks.com",
+    "R2_BUCKET_NAME": "esport-talk",
+    "R2_PUBLIC_URL": "https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev"
+  }
+}
