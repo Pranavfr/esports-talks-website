@@ -1671,6 +1671,9 @@ export interface PublicContributorSummary {
   displayName: string
   role: string
   roleLabel: string
+  avatarUrl: string | null
+  bio: string | null
+  socials: Record<string, string>
   country: string
   socialOrPortfolioUrl: string | null
   allGamesAccess: boolean
@@ -1724,6 +1727,9 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
         email: adminUsers.email,
         displayName: adminUsers.displayName,
         role: adminUsers.role,
+        avatarUrl: adminUsers.avatarUrl,
+        bio: adminUsers.bio,
+        socials: adminUsers.socials,
         assignedGameIds: adminUsers.assignedGameIds,
         allGamesAccess: adminUsers.allGamesAccess,
         isActive: adminUsers.isActive,
@@ -1810,6 +1816,9 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
       displayName: u.displayName,
       role: u.role,
       roleLabel: ROLE_DESCRIPTIONS[u.role as AdminRole]?.label ?? u.role,
+      avatarUrl: u.avatarUrl ?? null,
+      bio: u.bio ?? null,
+      socials: u.socials ?? {},
       country: appMeta?.country ?? 'India',
       socialOrPortfolioUrl: appMeta?.socialOrPortfolioUrl ?? null,
       allGamesAccess: Boolean(u.allGamesAccess || u.role === 'super_admin' || u.role === 'managing_editor' || u.role === 'stats_lead'),
