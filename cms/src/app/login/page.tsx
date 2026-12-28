@@ -22,12 +22,21 @@ export default function CmsLoginPage() {
         body: JSON.stringify({ email, password }),
       })
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string }
-        setError(data.error ?? 'Login failed')
+        const text = await res.text()
+        let errorMsg = `Login failed (${res.status})`
+        try {
+          const data = JSON.parse(text) as { error?: string }
+          if (data?.error) errorMsg = data.error
+        } catch {
+          // non-JSON response body
+        }
+        setError(errorMsg)
         return
       }
       router.push('/')
       router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach login service')
     } finally {
       setLoading(false)
     }
