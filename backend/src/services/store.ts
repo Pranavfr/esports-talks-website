@@ -1943,7 +1943,7 @@ export async function getPublicContributorByHandle(handle: string) {
 }
 
 export async function getPublicEntityCredits(
-  entityType: 'org' | 'player' | 'tournament',
+  entityType: 'org' | 'player' | 'tournament' | 'codex_entry',
   entityId: string
 ): Promise<PublicEntityCredit[]> {
   if (!isDatabaseConfigured() || !entityId) return []

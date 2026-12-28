@@ -10,21 +10,26 @@ export function CreditsBar({ credits }: CreditsBarProps) {
   if (!credits || credits.length === 0) return null
 
   return (
-    <div className="et-card flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-[#5F5875]">
-      <Award className="h-4 w-4 shrink-0 text-[#5B2FA3]" aria-hidden="true" />
-      <span className="font-semibold text-[#2A1556]">Page credits:</span>
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#0B0814]/75 px-4 py-3 text-sm text-white/75 backdrop-blur-xl">
+      <Award className="h-4 w-4 shrink-0 text-[#C4A8FF]" aria-hidden="true" />
+      <span className="font-semibold text-white">Page credits:</span>
       {credits.map((credit, idx) => (
         <span key={`${credit.handle}-${idx}`} className="inline-flex items-center gap-1">
           <Link
             href={`/contributors/${encodeURIComponent(credit.handle)}`}
-            className="font-semibold text-[#5B2FA3] hover:underline"
+            prefetch={false}
+            className="font-semibold text-[#C4A8FF] transition hover:text-white hover:underline"
           >
             @{credit.handle}
           </Link>
           {credit.roleLabel && (
-            <span className="text-xs text-[#5F5875]">({credit.roleLabel})</span>
+            <span className="text-xs text-white/55">({credit.roleLabel})</span>
           )}
-          {idx < credits.length - 1 && <span aria-hidden="true">·</span>}
+          {idx < credits.length - 1 && (
+            <span className="text-white/35" aria-hidden="true">
+              ·
+            </span>
+          )}
         </span>
       ))}
     </div>

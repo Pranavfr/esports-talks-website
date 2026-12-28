@@ -1,6 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { cachedTournamentDetail, cachedShellData } from '@/lib/cache'
+import {
+  cachedEntityCredits,
+  cachedTournamentDetail,
+  cachedShellData,
+} from '@/lib/cache'
+import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { SuggestDataButton } from '@/components/contribute/SuggestDataModal'
@@ -35,6 +40,8 @@ export default async function TournamentProfileContent({
   ])
 
   if (!tournament) notFound()
+
+  const credits = await cachedEntityCredits('tournament', tournament.id)
 
   const gameObj = shell.games.find((g) => g.slug === gameSlug)
   const gameName = gameObj?.shortName || gameObj?.name || gameSlug.toUpperCase()
@@ -514,6 +521,8 @@ export default async function TournamentProfileContent({
             </div>
           </aside>
         </div>
+
+        <CreditsBar credits={credits} />
       </div>
     </div>
   )
