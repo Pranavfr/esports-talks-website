@@ -45,6 +45,6 @@
     "NEXT_PUBLIC_SITE_URL": "https://esportstalks.com",
     "NEXT_PUBLIC_BACKEND_URL": "https://api.esportstalks.com",
     "R2_BUCKET_NAME": "esport-talk",
-    "R2_PUBLIC_URL": "https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev"
+    "R2_PUBLIC_URL": "https://cdn.esportstalks.com"
   }
 }
