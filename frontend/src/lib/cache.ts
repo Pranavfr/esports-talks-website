@@ -25,6 +25,8 @@ import {
   getPublicCodexByGame,
   getHomeCountsAndLogos,
   getPlayersBriefByIds,
+  getPublicPlayersPage,
+  getSitemapData,
 } from '@esportstalks/backend'
 import {
   getPublicPlayerSummaryBySlug,
@@ -168,6 +170,41 @@ export const cachedPlayersBriefByIds = (ids: string[]) => {
     { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
   )()
 }
+
+export const cachedPublicPlayersPage = (params: {
+  gameSlug?: string
+  q?: string
+  page?: number
+  pageSize?: number
+}) =>
+  unstable_cache(
+    () => getPublicPlayersPage(params),
+    [
+      'public-players-page',
+      params.gameSlug || 'all',
+      (params.q || '').trim().toLowerCase(),
+      String(params.page ?? 1),
+      String(params.pageSize ?? 24),
+    ],
+    { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedSitemapData = unstable_cache(
+  () => getSitemapData(),
+  ['sitemap-data-v2'],
+  {
+    tags: [
+      CACHE_TAGS.shell,
+      CACHE_TAGS.articles,
+      CACHE_TAGS.tournaments,
+      CACHE_TAGS.teams,
+      CACHE_TAGS.players,
+      CACHE_TAGS.orgs,
+      CACHE_TAGS.creators,
+    ],
+    revalidate: 3600,
+  }
+)
 
 export const cachedOrgBySlug = (slugOrId: string) =>
   unstable_cache(

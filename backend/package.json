@@ -26,6 +26,7 @@
     "db:seed-creators": "tsx src/db/seed-indian-creators.ts",
     "db:export-d1": "tsx src/db/migrate-pg-to-d1.ts",
     "db:push-d1": "tsx src/db/migrate-pg-to-d1.ts --push-only",
+    "db:apply-indexes": "wrangler d1 execute esportstalks --remote --file=drizzle-d1/0002_perf_indexes.sql",
     "cf:dev": "wrangler dev",
     "cf:deploy": "wrangler deploy"
   },

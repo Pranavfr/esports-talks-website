@@ -1,13 +1,5 @@
 import type { MetadataRoute } from 'next'
-import {
-  cachedShellData,
-  cachedPublishedArticles,
-  cachedTournamentsList,
-  cachedTeamsList,
-  cachedPlayersList,
-  cachedOrgsList,
-  cachedCreatorsList,
-} from '@/lib/cache'
+import { cachedSitemapData } from '@/lib/cache'
 import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
 
@@ -44,18 +36,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   try {
-    const [shell, articles, tournaments, teams, players, orgs, creators] =
-      await Promise.all([
-        cachedShellData(),
-        cachedPublishedArticles(),
-        cachedTournamentsList(),
-        cachedTeamsList(),
-        cachedPlayersList(),
-        cachedOrgsList(),
-        cachedCreatorsList(),
-      ])
+    const data = await cachedSitemapData()
 
-    const gameRoutes = shell.games.flatMap((g) => [
+    const gameRoutes = data.games.flatMap((g) => [
       { url: `${baseUrl}/${g.slug}` },
       { url: `${baseUrl}/${g.slug}/tournaments` },
       { url: `${baseUrl}/${g.slug}/rankings` },
@@ -66,29 +49,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: `${baseUrl}/${g.slug}/compare` },
     ])
 
-    const articleRoutes = articles.map((a) => ({
+    const articleRoutes = data.articles.map((a) => ({
       url: `${baseUrl}/news/${a.slug}`,
       lastModified: new Date(a.publishedAt),
     }))
 
-    const tournamentRoutes = tournaments.map((t) => ({
+    const tournamentRoutes = data.tournaments.map((t) => ({
       url: `${baseUrl}${tournamentProfileHref(t.gameSlug, t.slug)}`,
-      lastModified: new Date(t.endsAt),
+      ...(t.endsAt ? { lastModified: new Date(t.endsAt) } : {}),
     }))
 
-    const teamRoutes = teams.map((t) => ({
+    const teamRoutes = data.teams.map((t) => ({
       url: `${baseUrl}${teamProfileHref(t.gameSlug, t.slug)}`,
     }))
 
-    const playerRoutes = players.map((p) => ({
+    const playerRoutes = data.players.map((p) => ({
       url: `${baseUrl}${playerProfileHref(p.gameSlug, p.slug)}`,
     }))
 
-    const orgRoutes = orgs.map((o) => ({
+    const orgRoutes = data.orgs.map((o) => ({
       url: `${baseUrl}/orgs/${o.slug}`,
     }))
 
-    const creatorRoutes = creators.map((c) => ({
+    const creatorRoutes = data.creators.map((c) => ({
       url: `${baseUrl}/creators/${c.slug}`,
     }))
 

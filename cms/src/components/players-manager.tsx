@@ -99,6 +99,7 @@ export function PlayersManager({
   canVerify = false,
   canArchive = false,
   canDelete = false,
+  serverPagination,
 }: {
   initialPlayers: PlayerSummary[]
   games: GameOption[]
@@ -109,6 +110,13 @@ export function PlayersManager({
   canVerify?: boolean
   canArchive?: boolean
   canDelete?: boolean
+  serverPagination?: {
+    page: number
+    totalPages: number
+    totalCount: number
+    q: string
+    gameId: string
+  }
 }) {
   const router = useRouter()
   const editableGames = allowedGameIds
@@ -116,11 +124,45 @@ export function PlayersManager({
     : games
   const [players, setPlayers] = useState(initialPlayers)
   const [filterGame, setFilterGame] = useState(
-    defaultGameId ?? (allowedGameIds ? (editableGames[0]?.id ?? 'all') : 'all')
+    serverPagination?.gameId ?? defaultGameId ?? (allowedGameIds ? (editableGames[0]?.id ?? 'all') : 'all')
   )
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState(serverPagination?.q ?? '')
+  const [page, setPage] = useState(serverPagination?.page ?? 1)
   const pageSize = 24
+
+  useEffect(() => {
+    setPlayers(initialPlayers)
+  }, [initialPlayers])
+
+  useEffect(() => {
+    if (serverPagination) {
+      setPage(serverPagination.page)
+      setSearch(serverPagination.q)
+      setFilterGame(serverPagination.gameId)
+    }
+  }, [serverPagination])
+
+  function navigateServerPlayers(next: { gameId?: string; q?: string; page?: number }) {
+    if (!serverPagination) return
+    const params = new URLSearchParams()
+    const g = next.gameId ?? filterGame
+    const qVal = (next.q ?? search).trim()
+    const pVal = next.page ?? 1
+    if (g && g !== 'all') params.set('gameId', g)
+    if (qVal) params.set('q', qVal)
+    if (pVal > 1) params.set('page', String(pVal))
+    const qs = params.toString()
+    router.push(qs ? `/players?${qs}` : '/players')
+  }
+
+  useEffect(() => {
+    if (!serverPagination) return
+    if (search.trim() === serverPagination.q.trim()) return
+    const timer = setTimeout(() => {
+      navigateServerPlayers({ q: search, page: 1 })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [search])
   const [modalOpen, setModalOpen] = useState(false)
   const [editingPlayer, setEditingPlayer] = useState<PlayerSummary | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -444,22 +486,27 @@ export function PlayersManager({
     }
   }
 
-  const filtered = players.filter((p) => {
-    const matchesGame = filterGame === 'all' || p.gameId === filterGame
-    const q = search.trim().toLowerCase()
-    const matchesQuery =
-      !q ||
-      p.ign.toLowerCase().includes(q) ||
-      (p.realName ?? '').toLowerCase().includes(q) ||
-      (p.orgName ?? '').toLowerCase().includes(q)
-    return matchesGame && matchesQuery
-  })
+  const filtered = serverPagination
+    ? players
+    : players.filter((p) => {
+        const matchesGame = filterGame === 'all' || p.gameId === filterGame
+        const q = search.trim().toLowerCase()
+        const matchesQuery =
+          !q ||
+          p.ign.toLowerCase().includes(q) ||
+          (p.realName ?? '').toLowerCase().includes(q) ||
+          (p.orgName ?? '').toLowerCase().includes(q)
+        return matchesGame && matchesQuery
+      })
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const safePage = Math.min(page, totalPages)
+  const totalCount = serverPagination ? serverPagination.totalCount : filtered.length
+  const totalPages = serverPagination
+    ? serverPagination.totalPages
+    : Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePage = serverPagination ? serverPagination.page : Math.min(page, totalPages)
   const paged = useMemo(
-    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [filtered, safePage]
+    () => (serverPagination ? players : filtered.slice((safePage - 1) * pageSize, safePage * pageSize)),
+    [serverPagination, players, filtered, safePage]
   )
 
   async function toggleVerifyPlayer(p: PlayerSummary) {
@@ -517,6 +564,9 @@ export function PlayersManager({
               onChange={(gid) => {
                 setFilterGame(gid)
                 setPage(1)
+                if (serverPagination) {
+                  navigateServerPlayers({ gameId: gid, page: 1 })
+                }
               }}
               ariaLabel="Filter players by game"
               searchPlaceholder="Search game..."
@@ -536,7 +586,7 @@ export function PlayersManager({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
-            {filtered.length} players
+            {totalCount} players
           </span>
           {canArchive && <ArchivedEntitiesButton entityType="player" />}
           {canEdit && (
@@ -757,13 +807,17 @@ export function PlayersManager({
       {totalPages > 1 && (
         <div className="flex items-center justify-between rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
           <span>
-            Page {safePage} of {totalPages} ({filtered.length} total)
+            Page {safePage} of {totalPages} ({totalCount} total)
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                const next = Math.max(1, safePage - 1)
+                if (serverPagination) navigateServerPlayers({ page: next })
+                else setPage(next)
+              }}
               className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
             >
               Prev
@@ -771,7 +825,11 @@ export function PlayersManager({
             <button
               type="button"
               disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                const next = Math.min(totalPages, safePage + 1)
+                if (serverPagination) navigateServerPlayers({ page: next })
+                else setPage(next)
+              }}
               className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
             >
               Next

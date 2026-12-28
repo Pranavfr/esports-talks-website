@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import {
   listGamesAll,
   listOrgsWithDetails,
-  listPlayersFull,
+  listPlayersBrief,
   listTournamentsFull,
   listRankingsAdmin,
   listLiveStreamsAdmin,
@@ -32,7 +32,7 @@ export default async function CmsRankingsPage() {
     await Promise.all([
       listGamesAll(),
       listOrgsWithDetails(),
-      listPlayersFull(),
+      listPlayersBrief(),
       listTournamentsFull(),
       listRankingsAdmin(),
       listLiveStreamsAdmin(),

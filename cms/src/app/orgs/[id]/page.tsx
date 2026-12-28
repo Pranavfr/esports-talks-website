@@ -3,7 +3,7 @@ import Link from 'next/link'
 import {
   getOrgById,
   listGamesAll,
-  listPlayersFull,
+  listPlayersBrief,
   listCreatorsAll,
   hasPermission,
 } from '@esportstalks/backend'
@@ -32,7 +32,7 @@ export default async function CmsOrgDetailPage({
   const [org, games, allPlayers, allCreators] = await Promise.all([
     getOrgById(id),
     listGamesAll(),
-    listPlayersFull(),
+    listPlayersBrief(),
     listCreatorsAll(),
   ])
   if (!org) notFound()

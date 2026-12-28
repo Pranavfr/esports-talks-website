@@ -31,8 +31,15 @@
       "database_id": "9c917044-f391-4a44-8f7f-1351a6cb5b32"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "esport-talk"
+    }
+  ],
   "vars": {
     "D1_DATABASE_ID": "9c917044-f391-4a44-8f7f-1351a6cb5b32",
+    "NEXT_INC_CACHE_R2_PREFIX": "opennext-frontend-cache",
     "FRONTEND_URL": "https://esportstalks.com",
     "BACKEND_URL": "https://api.esportstalks.com",
     "NEXT_PUBLIC_SITE_URL": "https://esportstalks.com",

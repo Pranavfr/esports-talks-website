@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import {
   isGameScopedRole,
   listTransfersFull,
-  listPlayersFull,
+  listPlayersBrief,
   listOrgsWithDetails,
   listGamesAll,
   hasPermission,
@@ -26,7 +26,7 @@ export default async function CmsTransfersPage() {
 
   const [transfers, players, orgs, games] = await Promise.all([
     listTransfersFull(),
-    listPlayersFull(),
+    listPlayersBrief(),
     listOrgsWithDetails(),
     listGamesAll(),
   ])
