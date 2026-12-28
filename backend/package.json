@@ -13,7 +13,8 @@
     "./engines": "./src/services/game-engines.ts",
     "./codex-presets": "./src/services/codex-presets.ts",
     "./rbac": "./src/services/rbac.ts",
-    "./storage": "./src/storage/r2.ts"
+    "./storage": "./src/storage/r2.ts",
+    "./api": "./src/api/app.ts"
   },
   "scripts": {
     "dev": "tsx watch src/api/server.ts",
