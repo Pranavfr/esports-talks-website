@@ -13,15 +13,45 @@ export interface D1BindingLike {
 
 export type Database = SqliteRemoteDatabase<typeof schema>
 
+const CLOUDFLARE_CONTEXT_SYMBOL = Symbol.for('__cloudflare-context__')
+
 const globalForDb = globalThis as unknown as {
   __etDb?: Database
   __etDbConfigKey?: string
   __etD1Binding?: D1BindingLike
+  __etD1Cache?: WeakMap<D1BindingLike, Database>
   __etRemoteExecutor?: (
     sql: string,
     params: unknown[],
     method: 'run' | 'all' | 'values' | 'get'
   ) => Promise<{ rows: unknown[] }>
+}
+
+function getAmbientCloudflareContext(): { env?: Record<string, unknown> } | undefined {
+  return (globalThis as Record<symbol, { env?: Record<string, unknown> } | undefined>)[
+    CLOUDFLARE_CONTEXT_SYMBOL
+  ]
+}
+
+function getActiveD1Binding(): D1BindingLike | undefined {
+  if (globalForDb.__etD1Binding) {
+    return globalForDb.__etD1Binding
+  }
+  const cfCtx = getAmbientCloudflareContext()
+  const env = cfCtx?.env
+  if (env) {
+    // Expose Worker env string vars/secrets onto process.env so shared services can read them
+    for (const [k, v] of Object.entries(env)) {
+      if (typeof v === 'string' && !process.env[k]) {
+        process.env[k] = v
+      }
+    }
+    const maybeDb = env.DB as D1BindingLike | undefined
+    if (maybeDb && typeof maybeDb.prepare === 'function') {
+      return maybeDb
+    }
+  }
+  return undefined
 }
 
 function getD1HttpConfig() {
@@ -63,7 +93,7 @@ export function setTestSqliteExecutor(
 }
 
 export function isDatabaseConfigured(): boolean {
-  if (globalForDb.__etD1Binding || globalForDb.__etRemoteExecutor) {
+  if (getActiveD1Binding() || globalForDb.__etRemoteExecutor) {
     return true
   }
   const { accountId, databaseId, apiToken } = getD1HttpConfig()
@@ -131,7 +161,7 @@ async function executeD1HttpRaw(
 }
 
 function patchD1Transaction<T extends Database>(db: T): T {
-  // Cloudflare D1 HTTP API rejects explicit BEGIN/COMMIT/ROLLBACK statements.
+  // Cloudflare D1 rejects explicit BEGIN/COMMIT/ROLLBACK SQL statements.
   // Execute the callback with `db` directly; financial/status updates rely on atomic
   // conditional UPDATE ... WHERE ... RETURNING guards and unique constraints.
   ;(db as unknown as { transaction: (fn: (tx: T) => Promise<unknown>) => Promise<unknown> }).transaction =
@@ -140,14 +170,16 @@ function patchD1Transaction<T extends Database>(db: T): T {
 }
 
 export function getDb(): Database {
-  if (globalForDb.__etD1Binding) {
-    if (!globalForDb.__etDb || globalForDb.__etDbConfigKey !== 'binding') {
-      globalForDb.__etDb = patchD1Transaction(
-        drizzleD1(globalForDb.__etD1Binding as never, { schema }) as unknown as Database
-      )
-      globalForDb.__etDbConfigKey = 'binding'
-    }
-    return globalForDb.__etDb
+  const activeBinding = getActiveD1Binding()
+  if (activeBinding) {
+    globalForDb.__etD1Cache ??= new WeakMap()
+    const cached = globalForDb.__etD1Cache.get(activeBinding)
+    if (cached) return cached
+    const wrapped = patchD1Transaction(
+      drizzleD1(activeBinding as never, { schema }) as unknown as Database
+    )
+    globalForDb.__etD1Cache.set(activeBinding, wrapped)
+    return wrapped
   }
 
   if (globalForDb.__etRemoteExecutor) {
@@ -166,7 +198,7 @@ export function getDb(): Database {
   const { accountId, databaseId, apiToken } = getD1HttpConfig()
   if (!accountId || !databaseId || !apiToken) {
     throw new Error(
-      `Cloudflare D1 is not configured (database ${databaseId || DEFAULT_D1_DATABASE_ID}). Set CLOUDFLARE_API_TOKEN (and CLOUDFLARE_ACCOUNT_ID or R2_ACCOUNT_ID) in your environment.`
+      `Cloudflare D1 is not configured (database ${databaseId || DEFAULT_D1_DATABASE_ID}). Attach a Worker D1 binding (DB) or set CLOUDFLARE_API_TOKEN (and CLOUDFLARE_ACCOUNT_ID or R2_ACCOUNT_ID).`
     )
   }
 

@@ -1,0 +1,27 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "esportstalks-backend",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-03-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "api.esportstalks.com",
+      "custom_domain": true
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "esportstalks",
+      "database_id": "9c917044-f391-4a44-8f7f-1351a6cb5b32"
+    }
+  ],
+  "vars": {
+    "D1_DATABASE_ID": "9c917044-f391-4a44-8f7f-1351a6cb5b32",
+    "FRONTEND_URL": "https://esportstalks.com",
+    "CMS_URL": "https://admin.esportstalks.com",
+    "R2_BUCKET_NAME": "esport-talk",
+    "R2_PUBLIC_URL": "https://pub-41cbe1c8c3ba463a8b59e4b9ff211bdf.r2.dev"
+  }
+}
