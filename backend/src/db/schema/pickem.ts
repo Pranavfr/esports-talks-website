@@ -1,17 +1,15 @@
 import {
-  pgTable,
-  uuid,
+  sqliteTable,
   text,
   integer,
-  boolean,
-  timestamp,
   uniqueIndex,
-} from 'drizzle-orm/pg-core'
+} from 'drizzle-orm/sqlite-core'
 import { games } from './esports'
 import { tournaments } from './tournaments'
+import { defaultNow, defaultUuid, isoTimestamp } from './helpers'
 
-export const predictorUsers = pgTable('predictor_users', {
-  id: uuid('id').defaultRandom().primaryKey(),
+export const predictorUsers = sqliteTable('predictor_users', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
   username: text('username').notNull().unique(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
@@ -22,19 +20,19 @@ export const predictorUsers = pgTable('predictor_users', {
   settledPicks: integer('settled_picks').notNull().default(0),
   currentStreak: integer('current_streak').notNull().default(0),
   bestStreak: integer('best_streak').notNull().default(0),
-  isBanned: boolean('is_banned').notNull().default(false),
+  isBanned: integer('is_banned', { mode: 'boolean' }).notNull().default(false),
   banReason: text('ban_reason'),
-  termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  termsAcceptedAt: isoTimestamp('terms_accepted_at'),
+  createdAt: isoTimestamp('created_at').notNull().$defaultFn(defaultNow),
+  updatedAt: isoTimestamp('updated_at').notNull().$defaultFn(defaultNow),
 })
 
-export const predictionContests = pgTable('prediction_contests', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  tournamentId: uuid('tournament_id').references(() => tournaments.id, {
+export const predictionContests = sqliteTable('prediction_contests', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  tournamentId: text('tournament_id').references(() => tournaments.id, {
     onDelete: 'set null',
   }),
-  gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
+  gameId: text('game_id').references(() => games.id, { onDelete: 'set null' }),
   title: text('title').notNull(),
   questionType: text('question_type').notNull().default('custom'),
   mode: text('mode').notNull().default('standard'), // standard | jackpot
@@ -44,83 +42,83 @@ export const predictionContests = pgTable('prediction_contests', {
   maxStake: integer('max_stake').notNull().default(500),
   multiplier: integer('multiplier').notNull().default(2),
   status: text('status').notNull().default('open'), // open | locked | settled | void
-  locksAt: timestamp('locks_at', { withTimezone: true }).notNull(),
-  winningOptionId: uuid('winning_option_id'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  settledAt: timestamp('settled_at', { withTimezone: true }),
+  locksAt: isoTimestamp('locks_at').notNull(),
+  winningOptionId: text('winning_option_id'),
+  createdAt: isoTimestamp('created_at').notNull().$defaultFn(defaultNow),
+  settledAt: isoTimestamp('settled_at'),
 })
 
-export const predictionOptions = pgTable('prediction_options', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  contestId: uuid('contest_id')
+export const predictionOptions = sqliteTable('prediction_options', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  contestId: text('contest_id')
     .notNull()
     .references(() => predictionContests.id, { onDelete: 'cascade' }),
   label: text('label').notNull(),
   sublabel: text('sublabel'),
   logoUrl: text('logo_url'),
-  teamId: uuid('team_id'),
-  playerId: uuid('player_id'),
+  teamId: text('team_id'),
+  playerId: text('player_id'),
   sortOrder: integer('sort_order').notNull().default(0),
 })
 
-export const predictionVotes = pgTable(
+export const predictionVotes = sqliteTable(
   'prediction_votes',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
-    contestId: uuid('contest_id')
+    id: text('id').primaryKey().$defaultFn(defaultUuid),
+    contestId: text('contest_id')
       .notNull()
       .references(() => predictionContests.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id')
+    userId: text('user_id')
       .notNull()
       .references(() => predictorUsers.id, { onDelete: 'cascade' }),
-    optionId: uuid('option_id')
+    optionId: text('option_id')
       .notNull()
       .references(() => predictionOptions.id, { onDelete: 'cascade' }),
     stakeCoins: integer('stake_coins').notNull().default(0),
     status: text('status').notNull().default('pending'), // pending | won | lost | void
     payoutCoins: integer('payout_coins').notNull().default(0),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: isoTimestamp('created_at').notNull().$defaultFn(defaultNow),
+    updatedAt: isoTimestamp('updated_at').notNull().$defaultFn(defaultNow),
   },
   (table) => [uniqueIndex('prediction_votes_contest_user_uidx').on(table.contestId, table.userId)]
 )
 
-export const etCoinTransactions = pgTable('et_coin_transactions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id')
+export const etCoinTransactions = sqliteTable('et_coin_transactions', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  userId: text('user_id')
     .notNull()
     .references(() => predictorUsers.id, { onDelete: 'cascade' }),
   type: text('type').notNull(), // earn | stake | payout | refund | redeem
   amount: integer('amount').notNull(),
   description: text('description').notNull(),
   referenceId: text('reference_id'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: isoTimestamp('created_at').notNull().$defaultFn(defaultNow),
 })
 
-export const rewardItems = pgTable('reward_items', {
-  id: uuid('id').defaultRandom().primaryKey(),
+export const rewardItems = sqliteTable('reward_items', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
   title: text('title').notNull(),
   category: text('category').notNull().default('voucher'), // voucher | gaming | cash | merch
   coinCost: integer('coin_cost').notNull(),
   description: text('description'),
-  isActive: boolean('is_active').notNull().default(true),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   stock: integer('stock'),
   sortOrder: integer('sort_order').notNull().default(0),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: isoTimestamp('created_at').notNull().$defaultFn(defaultNow),
 })
 
-export const redeemRequests = pgTable('redeem_requests', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id')
+export const redeemRequests = sqliteTable('redeem_requests', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  userId: text('user_id')
     .notNull()
     .references(() => predictorUsers.id, { onDelete: 'cascade' }),
-  rewardId: uuid('reward_id')
+  rewardId: text('reward_id')
     .notNull()
     .references(() => rewardItems.id, { onDelete: 'cascade' }),
   coinCost: integer('coin_cost').notNull(),
   deliveryDetail: text('delivery_detail').notNull(),
   status: text('status').notNull().default('pending'), // pending | fulfilled | rejected
   adminNote: text('admin_note'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  createdAt: isoTimestamp('created_at').notNull().$defaultFn(defaultNow),
+  resolvedAt: isoTimestamp('resolved_at'),
 })

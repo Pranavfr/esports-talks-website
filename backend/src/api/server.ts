@@ -8,6 +8,10 @@ const rootEnv = path.resolve(process.cwd(), '../.env')
 if (fs.existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv)
 }
+const rootEnvLocal = path.resolve(process.cwd(), '../.env.local')
+if (fs.existsSync(rootEnvLocal)) {
+  process.loadEnvFile(rootEnvLocal)
+}
 
 import { isDatabaseConfigured } from '../db/client'
 import { isR2Configured } from '../storage/r2'
@@ -126,7 +130,7 @@ app.get('/health', (c) => {
   return c.json({
     ok: true,
     service: 'esportstalks-backend',
-    database: isDatabaseConfigured() ? 'postgres' : 'unconfigured',
+    database: isDatabaseConfigured() ? 'cloudflare-d1' : 'unconfigured',
     mediaStorage: isR2Configured() ? 'cloudflare-r2' : 'unconfigured',
     timestamp: new Date().toISOString(),
   })

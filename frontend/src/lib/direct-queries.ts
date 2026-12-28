@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm'
 import {
+  ciLike,
   getDb,
   isDatabaseConfigured,
   games,
@@ -115,7 +116,7 @@ export async function getPublicTeamBySlug(slug: string, gameSlug?: string) {
       : db
           .select({ slug: orgs.slug, name: orgs.name, logoUrl: orgs.logoUrl })
           .from(orgs)
-          .where(or(eq(orgs.slug, t.slug), ilike(orgs.name, t.name)))
+          .where(or(eq(orgs.slug, t.slug), ciLike(orgs.name, t.name)))
           .limit(1),
   ])
 
@@ -197,9 +198,9 @@ export async function searchPublicEntities(rawQuery: string) {
             ? and(
                 eq(games.isActive, true),
                 or(
-                  ilike(games.name, pattern),
-                  ilike(games.shortName, pattern),
-                  ilike(games.slug, pattern)
+                  ciLike(games.name, pattern),
+                  ciLike(games.shortName, pattern),
+                  ciLike(games.slug, pattern)
                 )
               )
             : eq(games.isActive, true)
@@ -221,8 +222,8 @@ export async function searchPublicEntities(rawQuery: string) {
             ? and(
                 isNull(players.archivedAt),
                 or(
-                  ilike(players.ign, pattern),
-                  ilike(players.realName, pattern)
+                  ciLike(players.ign, pattern),
+                  ciLike(players.realName, pattern)
                 )
               )
             : isNull(players.archivedAt)
@@ -242,7 +243,7 @@ export async function searchPublicEntities(rawQuery: string) {
           q
             ? and(
                 isNull(teams.archivedAt),
-                or(ilike(teams.name, pattern), ilike(teams.tag, pattern))
+                or(ciLike(teams.name, pattern), ciLike(teams.tag, pattern))
               )
             : isNull(teams.archivedAt)
         )
@@ -261,7 +262,7 @@ export async function searchPublicEntities(rawQuery: string) {
           q
             ? and(
                 isNull(orgs.archivedAt),
-                or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
+                or(ciLike(orgs.name, pattern), ciLike(orgs.shortCode, pattern))
               )
             : isNull(orgs.archivedAt)
         )
@@ -281,8 +282,8 @@ export async function searchPublicEntities(rawQuery: string) {
             ? and(
                 isNull(tournaments.archivedAt),
                 or(
-                  ilike(tournaments.name, pattern),
-                  ilike(tournaments.shortName, pattern)
+                  ciLike(tournaments.name, pattern),
+                  ciLike(tournaments.shortName, pattern)
                 )
               )
             : isNull(tournaments.archivedAt)
@@ -302,8 +303,8 @@ export async function searchPublicEntities(rawQuery: string) {
             ? and(
                 eq(articles.status, 'published'),
                 or(
-                  ilike(articles.title, pattern),
-                  ilike(articles.category, pattern)
+                  ciLike(articles.title, pattern),
+                  ciLike(articles.category, pattern)
                 )
               )
             : eq(articles.status, 'published')

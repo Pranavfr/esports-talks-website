@@ -1,5 +1,5 @@
-import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, ilike, or } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../db/client'
+import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, or } from 'drizzle-orm'
+import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import { tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
   games,
@@ -520,7 +520,7 @@ export async function getOrgById(orgIdOrSlug: string) {
         .where(
           or(
             eq(orgs.slug, key.toLowerCase()),
-            ilike(orgs.shortCode, key)
+            ciLike(orgs.shortCode, key)
           )
         )
         .limit(1)
@@ -5497,9 +5497,9 @@ export async function findDuplicateCandidates(
           and(
             isNull(players.archivedAt),
             or(
-              ilike(players.ign, pattern),
-              ilike(players.realName, pattern),
-              ilike(players.slug, pattern)
+              ciLike(players.ign, pattern),
+              ciLike(players.realName, pattern),
+              ciLike(players.slug, pattern)
             )
           )
         )
@@ -5538,9 +5538,9 @@ export async function findDuplicateCandidates(
           and(
             isNull(orgs.archivedAt),
             or(
-              ilike(orgs.name, pattern),
-              ilike(orgs.shortCode, pattern),
-              ilike(orgs.slug, pattern)
+              ciLike(orgs.name, pattern),
+              ciLike(orgs.shortCode, pattern),
+              ciLike(orgs.slug, pattern)
             )
           )
         )
@@ -5548,7 +5548,7 @@ export async function findDuplicateCandidates(
       db
         .select({ orgId: orgAliases.orgId, aliasName: orgAliases.aliasName })
         .from(orgAliases)
-        .where(ilike(orgAliases.aliasName, pattern))
+        .where(ciLike(orgAliases.aliasName, pattern))
         .limit(6),
     ])
     const seen = new Set(oRows.map((o) => o.id))
@@ -5589,9 +5589,9 @@ export async function findDuplicateCandidates(
     .from(games)
     .where(
       or(
-        ilike(games.name, pattern),
-        ilike(games.shortName, pattern),
-        ilike(games.slug, pattern)
+        ciLike(games.name, pattern),
+        ciLike(games.shortName, pattern),
+        ciLike(games.slug, pattern)
       )
     )
     .limit(6)
@@ -5632,7 +5632,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(players.archivedAt),
-              or(ilike(players.ign, pattern), ilike(players.realName, pattern))
+              or(ciLike(players.ign, pattern), ciLike(players.realName, pattern))
             )
           )
           .limit(8)
@@ -5649,7 +5649,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(orgs.archivedAt),
-              or(ilike(orgs.name, pattern), ilike(orgs.shortCode, pattern))
+              or(ciLike(orgs.name, pattern), ciLike(orgs.shortCode, pattern))
             )
           )
           .limit(5)
@@ -5658,7 +5658,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
       ? db
           .select({ id: games.id, name: games.name, shortName: games.shortName })
           .from(games)
-          .where(or(ilike(games.name, pattern), ilike(games.shortName, pattern)))
+          .where(or(ciLike(games.name, pattern), ciLike(games.shortName, pattern)))
           .limit(6)
       : Promise.resolve([]),
     canTournaments
@@ -5674,7 +5674,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(tournaments.archivedAt),
-              or(ilike(tournaments.name, pattern), ilike(tournaments.shortName, pattern))
+              or(ciLike(tournaments.name, pattern), ciLike(tournaments.shortName, pattern))
             )
           )
           .limit(8)
@@ -5691,7 +5691,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
           .where(
             and(
               isNull(orgCreators.archivedAt),
-              or(ilike(orgCreators.name, pattern), ilike(orgCreators.realName, pattern))
+              or(ciLike(orgCreators.name, pattern), ciLike(orgCreators.realName, pattern))
             )
           )
           .limit(6)
@@ -5705,7 +5705,7 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
             category: articles.category,
           })
           .from(articles)
-          .where(or(ilike(articles.title, pattern), ilike(articles.excerpt, pattern)))
+          .where(or(ciLike(articles.title, pattern), ciLike(articles.excerpt, pattern)))
           .limit(4)
       : Promise.resolve([]),
     canCodex
@@ -5721,8 +5721,8 @@ export async function globalCmsSearch(query: string, actor?: AdminActor) {
             and(
               isNull(gameCodexEntries.archivedAt),
               or(
-                ilike(gameCodexEntries.name, pattern),
-                ilike(gameCodexEntries.subCategory, pattern)
+                ciLike(gameCodexEntries.name, pattern),
+                ciLike(gameCodexEntries.subCategory, pattern)
               )
             )
           )

@@ -1,23 +1,24 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import { defineConfig } from 'drizzle-kit'
 
-const rootEnv = path.resolve(process.cwd(), '../.env')
-if (fs.existsSync(rootEnv)) {
-  process.loadEnvFile(rootEnv)
+try {
+  process.loadEnvFile('../.env')
+} catch {
+  // Optional in CI or when env vars are pre-injected
 }
-
-const rawUrl = (process.env.DATABASE_URL ?? '').replace(/[?&]sslmode=require/, '')
+try {
+  process.loadEnvFile('../.env.local')
+} catch {
+  // Optional local overrides
+}
 
 export default defineConfig({
   schema: './src/db/schema/index.ts',
-  out: './drizzle',
-  dialect: 'postgresql',
+  out: './drizzle-d1',
+  dialect: 'sqlite',
+  driver: 'd1-http',
   dbCredentials: {
-    url: rawUrl,
-    ssl:
-      rawUrl.includes('supabase.co') || rawUrl.includes('supabase.com')
-        ? { rejectUnauthorized: false }
-        : undefined,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID || process.env.R2_ACCOUNT_ID || '',
+    databaseId: process.env.D1_DATABASE_ID || '9c917044-f391-4a44-8f7f-1351a6cb5b32',
+    token: process.env.CLOUDFLARE_API_TOKEN || '',
   },
 })

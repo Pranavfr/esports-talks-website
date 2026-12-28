@@ -1,6 +1,6 @@
-import { eq, ne, asc, desc, isNull, and, inArray, or, ilike } from 'drizzle-orm'
+import { eq, ne, asc, desc, isNull, and, inArray, or } from 'drizzle-orm'
 import { isUuid } from './validators'
-import { getDb, isDatabaseConfigured } from '../db/client'
+import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import { deleteMediaObject } from '../storage/r2'
 import {
   siteSettings,
@@ -665,7 +665,7 @@ export async function recordBrMatchResult(params: {
   entries: { teamId: string; placement: number; elims: number }[]
 }) {
   if (!isDatabaseConfigured()) {
-    throw new Error('Connect DATABASE_URL in .env to persist match updates.')
+    throw new Error('Connect Cloudflare D1 (CLOUDFLARE_API_TOKEN & D1_DATABASE_ID) to persist match updates.')
   }
   const db = getDb()
   const [t] = await db
@@ -755,7 +755,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
       .where(
         and(
           isNull(orgs.archivedAt),
-          or(eq(orgs.slug, key.toLowerCase()), ilike(orgs.shortCode, key))
+          or(eq(orgs.slug, key.toLowerCase()), ciLike(orgs.shortCode, key))
         )
       )
       .limit(1)
@@ -1073,7 +1073,7 @@ export async function getPublicCreatorBySlug(slug: string) {
           .where(
             and(
               eq(players.currentOrgId, creator.orgId),
-              ilike(players.ign, creator.name),
+              ciLike(players.ign, creator.name),
               isNull(players.archivedAt)
             )
           )
@@ -1273,7 +1273,7 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
             .where(
               and(
                 eq(orgCreators.orgId, player.currentOrgId),
-                ilike(orgCreators.name, player.ign),
+                ciLike(orgCreators.name, player.ign),
                 isNull(orgCreators.archivedAt)
               )
             )

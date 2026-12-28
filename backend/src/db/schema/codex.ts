@@ -1,14 +1,11 @@
 import {
-  pgTable,
-  uuid,
+  sqliteTable,
   text,
-  boolean,
   integer,
-  jsonb,
-  timestamp,
   uniqueIndex,
-} from 'drizzle-orm/pg-core'
+} from 'drizzle-orm/sqlite-core'
 import { games, type GalleryImageItem } from './esports'
+import { defaultNow, defaultUuid, isoTimestamp } from './helpers'
 
 export type CodexFieldType =
   | 'text'
@@ -50,11 +47,11 @@ export interface CodexExtraSpec {
  * Schema-driven Game Codex Categories (e.g., BGMI Weapons, Vehicles, Throwables;
  * Valorant Agents, Weapons; MLBB Heroes, Items; etc.).
  */
-export const gameCodexCategories = pgTable(
+export const gameCodexCategories = sqliteTable(
   'game_codex_categories',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
-    gameId: uuid('game_id')
+    id: text('id').primaryKey().$defaultFn(defaultUuid),
+    gameId: text('game_id')
       .notNull()
       .references(() => games.id, { onDelete: 'cascade' }),
     slug: text('slug').notNull(),
@@ -63,28 +60,28 @@ export const gameCodexCategories = pgTable(
     description: text('description'),
     iconKey: text('icon_key').notNull().default('box'),
     accentColor: text('accent_color').notNull().default('#8B5CF6'),
-    subCategories: jsonb('sub_categories')
+    subCategories: text('sub_categories', { mode: 'json' })
       .$type<string[]>()
       .notNull()
       .default([]),
-    attributeSchema: jsonb('attribute_schema')
+    attributeSchema: text('attribute_schema', { mode: 'json' })
       .$type<CodexFieldDef[]>()
       .notNull()
       .default([]),
-    variantColumns: jsonb('variant_columns')
+    variantColumns: text('variant_columns', { mode: 'json' })
       .$type<string[]>()
       .notNull()
       .default([]),
     sortOrder: integer('sort_order').notNull().default(0),
-    isActive: boolean('is_active').notNull().default(true),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     createdByEmail: text('created_by_email'),
     updatedByEmail: text('updated_by_email'),
-    createdAt: timestamp('created_at', { withTimezone: true })
+    createdAt: isoTimestamp('created_at')
       .notNull()
-      .defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .$defaultFn(defaultNow),
+    updatedAt: isoTimestamp('updated_at')
       .notNull()
-      .defaultNow(),
+      .$defaultFn(defaultNow),
   },
   (table) => [
     uniqueIndex('codex_cat_game_slug_idx').on(table.gameId, table.slug),
@@ -94,14 +91,14 @@ export const gameCodexCategories = pgTable(
 /**
  * Individual Codex Entries (guns, vehicles, grenades, attachments, agents, heroes, items, maps).
  */
-export const gameCodexEntries = pgTable(
+export const gameCodexEntries = sqliteTable(
   'game_codex_entries',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
-    gameId: uuid('game_id')
+    id: text('id').primaryKey().$defaultFn(defaultUuid),
+    gameId: text('game_id')
       .notNull()
       .references(() => games.id, { onDelete: 'cascade' }),
-    categoryId: uuid('category_id')
+    categoryId: text('category_id')
       .notNull()
       .references(() => gameCodexCategories.id, { onDelete: 'cascade' }),
     slug: text('slug').notNull(),
@@ -112,37 +109,37 @@ export const gameCodexEntries = pgTable(
     summary: text('summary'),
     descriptionMarkdown: text('description_markdown'),
     imageUrl: text('image_url'),
-    galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
-    tags: jsonb('tags').$type<string[]>().notNull().default([]),
-    attributes: jsonb('attributes')
+    galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
+    tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    attributes: text('attributes', { mode: 'json' })
       .$type<Record<string, unknown>>()
       .notNull()
       .default({}),
-    requirements: jsonb('requirements')
+    requirements: text('requirements', { mode: 'json' })
       .$type<CodexRequirementItem[]>()
       .notNull()
       .default([]),
-    variants: jsonb('variants')
+    variants: text('variants', { mode: 'json' })
       .$type<CodexVariantRow[]>()
       .notNull()
       .default([]),
-    extraSpecs: jsonb('extra_specs')
+    extraSpecs: text('extra_specs', { mode: 'json' })
       .$type<CodexExtraSpec[]>()
       .notNull()
       .default([]),
     sourceUrl: text('source_url'),
     sortOrder: integer('sort_order').notNull().default(0),
-    isActive: boolean('is_active').notNull().default(true),
-    isVerified: boolean('is_verified').notNull().default(false),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    isVerified: integer('is_verified', { mode: 'boolean' }).notNull().default(false),
     createdByEmail: text('created_by_email'),
     updatedByEmail: text('updated_by_email'),
-    archivedAt: timestamp('archived_at', { withTimezone: true }),
-    createdAt: timestamp('created_at', { withTimezone: true })
+    archivedAt: isoTimestamp('archived_at'),
+    createdAt: isoTimestamp('created_at')
       .notNull()
-      .defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .$defaultFn(defaultNow),
+    updatedAt: isoTimestamp('updated_at')
       .notNull()
-      .defaultNow(),
+      .$defaultFn(defaultNow),
   },
   (table) => [
     uniqueIndex('codex_entry_game_cat_slug_idx').on(

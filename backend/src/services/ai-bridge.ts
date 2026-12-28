@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
-import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '../db/client'
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
+import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import {
   articles,
   auditLogs,
@@ -475,7 +475,7 @@ export async function searchEntitiesForAi(params: {
           .where(
             and(
               isNull(orgs.archivedAt),
-              or(ilike(orgs.name, pattern), ilike(orgs.slug, pattern), ilike(orgs.shortCode, pattern))
+              or(ciLike(orgs.name, pattern), ciLike(orgs.slug, pattern), ciLike(orgs.shortCode, pattern))
             )
           )
           .limit(limit)
@@ -497,7 +497,7 @@ export async function searchEntitiesForAi(params: {
           .where(
             and(
               isNull(teams.archivedAt),
-              or(ilike(teams.name, pattern), ilike(teams.tag, pattern), ilike(teams.slug, pattern))
+              or(ciLike(teams.name, pattern), ciLike(teams.tag, pattern), ciLike(teams.slug, pattern))
             )
           )
           .limit(limit)
@@ -521,9 +521,9 @@ export async function searchEntitiesForAi(params: {
             and(
               isNull(players.archivedAt),
               or(
-                ilike(players.ign, pattern),
-                ilike(players.realName, pattern),
-                ilike(players.slug, pattern)
+                ciLike(players.ign, pattern),
+                ciLike(players.realName, pattern),
+                ciLike(players.slug, pattern)
               )
             )
           )
@@ -546,9 +546,9 @@ export async function searchEntitiesForAi(params: {
             and(
               isNull(orgCreators.archivedAt),
               or(
-                ilike(orgCreators.name, pattern),
-                ilike(orgCreators.realName, pattern),
-                ilike(orgCreators.slug, pattern)
+                ciLike(orgCreators.name, pattern),
+                ciLike(orgCreators.realName, pattern),
+                ciLike(orgCreators.slug, pattern)
               )
             )
           )
@@ -571,9 +571,9 @@ export async function searchEntitiesForAi(params: {
             and(
               isNull(tournaments.archivedAt),
               or(
-                ilike(tournaments.name, pattern),
-                ilike(tournaments.shortName, pattern),
-                ilike(tournaments.slug, pattern)
+                ciLike(tournaments.name, pattern),
+                ciLike(tournaments.shortName, pattern),
+                ciLike(tournaments.slug, pattern)
               )
             )
           )
@@ -746,7 +746,7 @@ async function resolveGameId(input: {
   const [row] = await db
     .select({ id: games.id })
     .from(games)
-    .where(or(eq(games.slug, slug), ilike(games.shortName, slug), ilike(games.name, slug)))
+    .where(or(eq(games.slug, slug), ciLike(games.shortName, slug), ciLike(games.name, slug)))
     .limit(1)
   return row?.id ?? null
 }
@@ -771,8 +771,8 @@ async function resolveOrgId(input: {
         isNull(orgs.archivedAt),
         or(
           eq(orgs.slug, lookup.toLowerCase()),
-          ilike(orgs.name, lookup),
-          ilike(orgs.shortCode, lookup)
+          ciLike(orgs.name, lookup),
+          ciLike(orgs.shortCode, lookup)
         )
       )
     )
@@ -799,8 +799,8 @@ async function resolveTournamentId(input: {
         isNull(tournaments.archivedAt),
         or(
           eq(tournaments.slug, lookup.toLowerCase()),
-          ilike(tournaments.name, lookup),
-          ilike(tournaments.shortName, lookup)
+          ciLike(tournaments.name, lookup),
+          ciLike(tournaments.shortName, lookup)
         )
       )
     )
@@ -834,7 +834,7 @@ async function resolvePlayerRecord(input: {
   if (!ign) return null
   const conds = [
     isNull(players.archivedAt),
-    or(eq(players.slug, ign.toLowerCase()), ilike(players.ign, ign)),
+    or(eq(players.slug, ign.toLowerCase()), ciLike(players.ign, ign)),
   ]
   if (input.gameId) conds.push(eq(players.gameId, input.gameId))
   const [row] = await db
@@ -1475,7 +1475,7 @@ export async function listMediaAssetsForAi(params: {
   const conds = []
   if (params.query?.trim()) {
     const pattern = `%${params.query.trim()}%`
-    conds.push(ilike(mediaAssets.filename, pattern))
+    conds.push(ciLike(mediaAssets.filename, pattern))
   }
   if (params.folder?.trim()) {
     conds.push(eq(mediaAssets.folder, params.folder.trim()))
@@ -1596,7 +1596,7 @@ export async function listMissingDataForAi(params: {
     } else if (missingField === 'photoUrl') {
       conds.push(or(isNull(players.photoUrl), eq(players.photoUrl, ''))!)
     } else if (missingField === 'statsSourceUrls') {
-      conds.push(sql`jsonb_array_length(${players.statsSourceUrls}) = 0`)
+      conds.push(sql`json_array_length(${players.statsSourceUrls}) = 0`)
     } else if (missingField === 'any') {
       conds.push(
         or(
@@ -1606,7 +1606,7 @@ export async function listMissingDataForAi(params: {
           eq(players.bio, ''),
           isNull(players.photoUrl),
           eq(players.photoUrl, ''),
-          sql`jsonb_array_length(${players.statsSourceUrls}) = 0`
+          sql`json_array_length(${players.statsSourceUrls}) = 0`
         )!
       )
     }
@@ -1854,7 +1854,7 @@ export async function addTournamentTeamsForAi(
       .where(
         and(
           eq(tournamentStages.tournamentId, tournamentId),
-          ilike(tournamentStages.name, args.stageName.trim())
+          ciLike(tournamentStages.name, args.stageName.trim())
         )
       )
       .limit(1)
@@ -2005,7 +2005,7 @@ export async function listArticlesForAi(params: {
   }
   const conds = []
   if (params.status) conds.push(eq(articles.status, params.status))
-  if (params.category) conds.push(ilike(articles.category, params.category))
+  if (params.category) conds.push(ciLike(articles.category, params.category))
   if (gameIdFilter) conds.push(eq(articles.gameId, gameIdFilter))
   const rows = await db
     .select({

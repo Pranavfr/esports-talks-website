@@ -541,7 +541,6 @@ export async function submitPickemVote(input: {
       .select()
       .from(predictionContests)
       .where(eq(predictionContests.id, input.contestId))
-      .for('update')
       .limit(1)
 
     if (!contest) throw new Error('Prediction not found')
@@ -659,11 +658,10 @@ export async function withdrawPickemVote(userId: string, contestId: string) {
         id: predictionContests.id,
         title: predictionContests.title,
         status: predictionContests.status,
-        isUnlocked: sql<boolean>`${predictionContests.locksAt} > NOW()`,
+        isUnlocked: sql<boolean>`${predictionContests.locksAt} > strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
       })
       .from(predictionContests)
       .where(eq(predictionContests.id, contestId))
-      .for('update')
       .limit(1)
 
     if (!contest) {
@@ -1230,7 +1228,6 @@ export async function settleCmsPickemContest(
           eq(predictionVotes.status, 'pending')
         )
       )
-      .for('update')
 
     if (votes.length === 0) {
       await writePickemAuditLog(tx, actor, {
@@ -1289,7 +1286,7 @@ export async function settleCmsPickemContest(
             correctPicks: sql`${predictorUsers.correctPicks} + 1`,
             settledPicks: sql`${predictorUsers.settledPicks} + 1`,
             currentStreak: sql`${predictorUsers.currentStreak} + 1`,
-            bestStreak: sql`GREATEST(${predictorUsers.bestStreak}, ${predictorUsers.currentStreak} + 1)`,
+            bestStreak: sql`MAX(${predictorUsers.bestStreak}, ${predictorUsers.currentStreak} + 1)`,
             updatedAt: new Date(),
           })
           .where(eq(predictorUsers.id, user.id))
@@ -1384,7 +1381,6 @@ export async function voidCmsPickemContest(contestId: string, actor?: AdminActor
           eq(predictionVotes.status, 'pending')
         )
       )
-      .for('update')
 
     for (const v of votes) {
       const [voidedVote] = await tx

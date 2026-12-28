@@ -12,12 +12,12 @@ import { games } from './schema/esports'
 
 async function seed() {
   if (!isDatabaseConfigured()) {
-    console.error('DATABASE_URL is not configured. Copy .env.example to .env first.')
+    console.error('Cloudflare D1 is not configured. Set CLOUDFLARE_API_TOKEN and D1_DATABASE_ID (plus CLOUDFLARE_ACCOUNT_ID or R2_ACCOUNT_ID).')
     process.exit(1)
   }
 
   const db = getDb()
-  console.log('Seeding EsportsTalks PostgreSQL database defaults...')
+  console.log('Seeding EsportsTalks Cloudflare D1 database defaults...')
 
   await db
     .insert(siteSettings)

@@ -1,13 +1,10 @@
 import {
-  pgTable,
-  uuid,
+  sqliteTable,
   text,
-  boolean,
   integer,
-  jsonb,
-  timestamp,
   index,
-} from 'drizzle-orm/pg-core'
+} from 'drizzle-orm/sqlite-core'
+import { defaultNow, defaultUuid, isoTimestamp } from './helpers'
 
 export interface PlayerGearConfig {
   device?: string
@@ -51,8 +48,8 @@ export interface GameScoringDefaults {
  * Standalone Games registry — completely independent from Organizations.
  * Controls valid player roles, maps, and default scoring rules per title.
  */
-export const games = pgTable('games', {
-  id: uuid('id').defaultRandom().primaryKey(),
+export const games = sqliteTable('games', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   shortName: text('short_name').notNull(),
@@ -63,17 +60,17 @@ export const games = pgTable('games', {
   accentColor: text('accent_color').notNull().default('#8B5CF6'),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
-  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
+  galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   transitionAnimation: text('transition_animation').notNull().default('warp'),
   transitionVideoUrl: text('transition_video_url'),
   transitionDurationMs: integer('transition_duration_ms').notNull().default(0),
-  videoUrls: jsonb('video_urls').$type<VideoEmbedItem[]>().notNull().default([]),
-  rolesSchema: jsonb('roles_schema')
+  videoUrls: text('video_urls', { mode: 'json' }).$type<VideoEmbedItem[]>().notNull().default([]),
+  rolesSchema: text('roles_schema', { mode: 'json' })
     .$type<string[]>()
     .notNull()
     .default(['IGL', 'Assaulter', 'Entry Fragger', 'Support', 'Sniper']),
-  mapPool: jsonb('map_pool').$type<string[]>().notNull().default([]),
-  defaultScoringRules: jsonb('default_scoring_rules')
+  mapPool: text('map_pool', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  defaultScoringRules: text('default_scoring_rules', { mode: 'json' })
     .$type<GameScoringDefaults>()
     .notNull()
     .default({
@@ -90,20 +87,20 @@ export const games = pgTable('games', {
       },
     }),
   sortOrder: integer('sort_order').notNull().default(0),
-  isActive: boolean('is_active').notNull().default(true),
-  isVerified: boolean('is_verified').notNull().default(false),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  isVerified: integer('is_verified', { mode: 'boolean' }).notNull().default(false),
   createdByEmail: text('created_by_email'),
   updatedByEmail: text('updated_by_email'),
-  createdAt: timestamp('created_at', { withTimezone: true })
+  createdAt: isoTimestamp('created_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 })
 
 /**
  * Parent Esports Organizations (can span multiple games and hold multiple rosters).
  */
-export const orgs = pgTable('orgs', {
-  id: uuid('id').defaultRandom().primaryKey(),
+export const orgs = sqliteTable('orgs', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   shortCode: text('short_code').notNull(),
@@ -113,39 +110,39 @@ export const orgs = pgTable('orgs', {
   disbandedYear: integer('disbanded_year'),
   headquarters: text('headquarters'),
   ceo: text('ceo'),
-  founders: jsonb('founders').$type<string[]>().notNull().default([]),
-  sponsors: jsonb('sponsors').$type<string[]>().notNull().default([]),
+  founders: text('founders', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  sponsors: text('sponsors', { mode: 'json' }).$type<string[]>().notNull().default([]),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
-  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
+  galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   bio: text('bio'),
   websiteUrl: text('website_url'),
-  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+  socials: text('socials', { mode: 'json' }).$type<SocialProfiles>().notNull().default({}),
   status: text('status').notNull().default('active'), // active | inactive | disbanded
-  isVerified: boolean('is_verified').notNull().default(false),
+  isVerified: integer('is_verified', { mode: 'boolean' }).notNull().default(false),
   createdByEmail: text('created_by_email'),
   updatedByEmail: text('updated_by_email'),
-  archivedAt: timestamp('archived_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true })
+  archivedAt: isoTimestamp('archived_at'),
+  createdAt: isoTimestamp('created_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 })
 
 /**
  * Past names / sponsor rebrands for an Organization (Liquipedia-style aliases).
  */
-export const orgAliases = pgTable('org_aliases', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  orgId: uuid('org_id')
+export const orgAliases = sqliteTable('org_aliases', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  orgId: text('org_id')
     .notNull()
     .references(() => orgs.id, { onDelete: 'cascade' }),
   aliasName: text('alias_name').notNull(),
   usedFrom: text('used_from'),
   usedTo: text('used_to'),
   sourceUrl: text('source_url'),
-  createdAt: timestamp('created_at', { withTimezone: true })
+  createdAt: isoTimestamp('created_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 }, (t) => [
   index('org_aliases_org_id_idx').on(t.orgId),
 ])
@@ -153,10 +150,10 @@ export const orgAliases = pgTable('org_aliases', {
 /**
  * Game-specific Team / Roster (optionally linked to a parent Organization).
  */
-export const teams = pgTable('teams', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
-  gameId: uuid('game_id')
+export const teams = sqliteTable('teams', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  orgId: text('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  gameId: text('game_id')
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
   slug: text('slug').notNull(),
@@ -164,17 +161,17 @@ export const teams = pgTable('teams', {
   tag: text('tag').notNull(),
   region: text('region').notNull().default('IN'),
   logoUrl: text('logo_url'),
-  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
+  galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   status: text('status').notNull().default('active'), // active | inactive | disbanded
   powerRating: integer('power_rating').notNull().default(1000),
   totalEarningsInr: integer('total_earnings_inr').notNull().default(0),
   totalEarningsUsd: integer('total_earnings_usd').notNull().default(0),
   bio: text('bio'),
-  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
-  archivedAt: timestamp('archived_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true })
+  socials: text('socials', { mode: 'json' }).$type<SocialProfiles>().notNull().default({}),
+  archivedAt: isoTimestamp('archived_at'),
+  createdAt: isoTimestamp('created_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 }, (t) => [
   index('teams_org_id_idx').on(t.orgId),
   index('teams_game_id_idx').on(t.gameId),
@@ -194,15 +191,15 @@ export interface PlayerAchievementItem {
 /**
  * Player Profiles linked to Game + Current Org/Team + Hybrid Verified Career Stats.
  */
-export const players = pgTable('players', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  gameId: uuid('game_id')
+export const players = sqliteTable('players', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  gameId: text('game_id')
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
-  currentOrgId: uuid('current_org_id').references(() => orgs.id, {
+  currentOrgId: text('current_org_id').references(() => orgs.id, {
     onDelete: 'set null',
   }),
-  currentTeamId: uuid('current_team_id').references(() => teams.id, {
+  currentTeamId: text('current_team_id').references(() => teams.id, {
     onDelete: 'set null',
   }),
   slug: text('slug').notNull(),
@@ -213,12 +210,12 @@ export const players = pgTable('players', {
   role: text('role').notNull().default('Assaulter'),
   status: text('status').notNull().default('active'), // active | benched | loaned | free_agent | retired
   photoUrl: text('photo_url'),
-  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
-  videoUrls: jsonb('video_urls').$type<VideoEmbedItem[]>().notNull().default([]),
+  galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
+  videoUrls: text('video_urls', { mode: 'json' }).$type<VideoEmbedItem[]>().notNull().default([]),
   bio: text('bio'),
-  gearConfig: jsonb('gear_config').$type<PlayerGearConfig>().notNull().default({}),
-  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
-  achievements: jsonb('achievements').$type<PlayerAchievementItem[]>().notNull().default([]),
+  gearConfig: text('gear_config', { mode: 'json' }).$type<PlayerGearConfig>().notNull().default({}),
+  socials: text('socials', { mode: 'json' }).$type<SocialProfiles>().notNull().default({}),
+  achievements: text('achievements', { mode: 'json' }).$type<PlayerAchievementItem[]>().notNull().default([]),
 
   // Hybrid career finishes tracking + mandatory source justification
   statsMode: text('stats_mode').notNull().default('hybrid'), // hybrid | tracked_only | manual_override
@@ -226,19 +223,19 @@ export const players = pgTable('players', {
   baselineMatches: integer('baseline_matches').notNull().default(0),
   baselineCutoffDate: text('baseline_cutoff_date'),
   statsSourceNote: text('stats_source_note'),
-  statsSourceUrls: jsonb('stats_source_urls').$type<string[]>().notNull().default([]),
+  statsSourceUrls: text('stats_source_urls', { mode: 'json' }).$type<string[]>().notNull().default([]),
 
   // Cached computed totals (baseline + tracked tournaments/matches)
   totalElims: integer('total_elims').notNull().default(0),
   matchesPlayed: integer('matches_played').notNull().default(0),
 
-  isVerified: boolean('is_verified').notNull().default(false),
+  isVerified: integer('is_verified', { mode: 'boolean' }).notNull().default(false),
   createdByEmail: text('created_by_email'),
   updatedByEmail: text('updated_by_email'),
-  archivedAt: timestamp('archived_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true })
+  archivedAt: isoTimestamp('archived_at'),
+  createdAt: isoTimestamp('created_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 }, (t) => [
   index('players_game_id_idx').on(t.gameId),
   index('players_current_team_id_idx').on(t.currentTeamId),
@@ -248,20 +245,20 @@ export const players = pgTable('players', {
 /**
  * Career History (auto-logged on Org/Team switch + manual historical entries).
  */
-export const rosterTenures = pgTable('roster_tenures', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  playerId: uuid('player_id')
+export const rosterTenures = sqliteTable('roster_tenures', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  playerId: text('player_id')
     .notNull()
     .references(() => players.id, { onDelete: 'cascade' }),
-  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
-  teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+  orgId: text('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  teamId: text('team_id').references(() => teams.id, { onDelete: 'set null' }),
   orgNameSnapshot: text('org_name_snapshot').notNull().default(''),
   role: text('role').notNull().default('Player'),
   tenureType: text('tenure_type').notNull().default('permanent'), // permanent | loan | stand_in | trial
   rosterStatus: text('roster_status').notNull().default('active'), // active | benched | loaned_out
-  joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
-  leftAt: timestamp('left_at', { withTimezone: true }),
-  isCurrent: boolean('is_current').notNull().default(true),
+  joinedAt: isoTimestamp('joined_at').notNull().$defaultFn(defaultNow),
+  leftAt: isoTimestamp('left_at'),
+  isCurrent: integer('is_current', { mode: 'boolean' }).notNull().default(true),
   sourceUrl: text('source_url'),
   notes: text('notes'),
 }, (t) => [
@@ -269,33 +266,33 @@ export const rosterTenures = pgTable('roster_tenures', {
   index('roster_tenures_org_id_idx').on(t.orgId),
 ])
 
-export const transfers = pgTable('transfers', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  gameId: uuid('game_id')
+export const transfers = sqliteTable('transfers', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  gameId: text('game_id')
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
-  playerId: uuid('player_id')
+  playerId: text('player_id')
     .notNull()
     .references(() => players.id, { onDelete: 'cascade' }),
-  fromOrgId: uuid('from_org_id').references(() => orgs.id, {
+  fromOrgId: text('from_org_id').references(() => orgs.id, {
     onDelete: 'set null',
   }),
-  fromTeamId: uuid('from_team_id').references(() => teams.id, {
+  fromTeamId: text('from_team_id').references(() => teams.id, {
     onDelete: 'set null',
   }),
-  toOrgId: uuid('to_org_id').references(() => orgs.id, {
+  toOrgId: text('to_org_id').references(() => orgs.id, {
     onDelete: 'set null',
   }),
-  toTeamId: uuid('to_team_id').references(() => teams.id, {
+  toTeamId: text('to_team_id').references(() => teams.id, {
     onDelete: 'set null',
   }),
   transferType: text('transfer_type').notNull().default('signed'), // signed | released | benched | loan | retired
   credibility: text('credibility').notNull().default('official'), // official | confirmed | rumor
   summary: text('summary').notNull(),
   sourceUrl: text('source_url'),
-  announcedAt: timestamp('announced_at', { withTimezone: true })
+  announcedAt: isoTimestamp('announced_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 }, (t) => [
   index('transfers_game_id_idx').on(t.gameId),
   index('transfers_player_id_idx').on(t.playerId),
@@ -305,13 +302,13 @@ export const transfers = pgTable('transfers', {
  * Content Creators, Streamers, YouTubers, Coaches & Casters signed to an Org (or independent).
  * Editable by Game Data Editors (even game-scoped) and above.
  */
-export const orgCreators = pgTable('org_creators', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  orgId: uuid('org_id').references(() => orgs.id, { onDelete: 'set null' }),
-  primaryGameId: uuid('primary_game_id').references(() => games.id, {
+export const orgCreators = sqliteTable('org_creators', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  orgId: text('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  primaryGameId: text('primary_game_id').references(() => games.id, {
     onDelete: 'set null',
   }),
-  linkedPlayerId: uuid('linked_player_id').references(() => players.id, {
+  linkedPlayerId: text('linked_player_id').references(() => players.id, {
     onDelete: 'set null',
   }),
   slug: text('slug').notNull(),
@@ -320,17 +317,17 @@ export const orgCreators = pgTable('org_creators', {
   category: text('category').notNull().default('Content Creator'), // Content Creator | Streamer | YouTuber | Coach / Analyst | Caster
   nationality: text('nationality').notNull().default('India'),
   photoUrl: text('photo_url'),
-  galleryUrls: jsonb('gallery_urls').$type<GalleryImageItem[]>().notNull().default([]),
+  galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   bio: text('bio'),
-  socials: jsonb('socials').$type<SocialProfiles>().notNull().default({}),
+  socials: text('socials', { mode: 'json' }).$type<SocialProfiles>().notNull().default({}),
   status: text('status').notNull().default('active'), // active | former | hiatus
-  joinedAt: timestamp('joined_at', { withTimezone: true }),
-  leftAt: timestamp('left_at', { withTimezone: true }),
+  joinedAt: isoTimestamp('joined_at'),
+  leftAt: isoTimestamp('left_at'),
   sourceUrl: text('source_url'),
-  archivedAt: timestamp('archived_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true })
+  archivedAt: isoTimestamp('archived_at'),
+  createdAt: isoTimestamp('created_at')
     .notNull()
-    .defaultNow(),
+    .$defaultFn(defaultNow),
 }, (t) => [
   index('org_creators_org_id_idx').on(t.orgId),
   index('org_creators_slug_idx').on(t.slug),
