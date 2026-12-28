@@ -23,6 +23,8 @@ import {
   getPublicEntityCredits,
   getPageBySlug,
   getPublicCodexByGame,
+  getHomeCountsAndLogos,
+  getPlayersBriefByIds,
 } from '@esportstalks/backend'
 import {
   getPublicPlayerSummaryBySlug,
@@ -151,6 +153,21 @@ export const cachedOrgsList = unstable_cache(
   ['orgs-list'],
   { tags: [CACHE_TAGS.orgs], revalidate: DEFAULT_REVALIDATE }
 )
+
+export const cachedHomeCountsAndLogos = unstable_cache(
+  () => getHomeCountsAndLogos(),
+  ['home-counts-and-logos'],
+  { tags: [CACHE_TAGS.home, CACHE_TAGS.orgs, CACHE_TAGS.players, CACHE_TAGS.teams], revalidate: DEFAULT_REVALIDATE }
+)
+
+export const cachedPlayersBriefByIds = (ids: string[]) => {
+  const key = Array.from(new Set(ids.filter(Boolean))).sort().join(',')
+  return unstable_cache(
+    () => getPlayersBriefByIds(ids),
+    ['players-brief-by-ids', key],
+    { tags: [CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
+  )()
+}
 
 export const cachedOrgBySlug = (slugOrId: string) =>
   unstable_cache(
