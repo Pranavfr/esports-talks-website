@@ -25,13 +25,10 @@ export async function generateMetadata({
 
 export default async function GameTournamentsPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ game: string }>
-  searchParams: Promise<{ status?: string }>
 }) {
   const { game: gameSlug } = await params
-  const { status } = await searchParams
   const [tournaments, shell] = await Promise.all([
     cachedTournamentsList(gameSlug),
     cachedShellData(),
@@ -80,7 +77,6 @@ export default async function GameTournamentsPage({
         gameSlug={gameSlug}
         gameName={gameName}
         items={items}
-        initialStatus={status ?? ''}
       />
     </div>
   )

@@ -18,12 +18,7 @@ export const metadata: Metadata = {
   description: 'Streamers, casters, coaches, and analysts in esports.',
 }
 
-export default async function CreatorsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>
-}) {
-  const { category } = await searchParams
+export default async function CreatorsPage() {
   const [creators, orgs, shell] = await Promise.all([
     cachedCreatorsList(),
     cachedOrgsList(),
@@ -57,10 +52,7 @@ export default async function CreatorsPage({
         <Breadcrumbs items={[{ label: 'Creators' }]} />
       </div>
 
-      <CreatorsDirectoryClient
-        items={items}
-        initialCategory={category ?? ''}
-      />
+      <CreatorsDirectoryClient items={items} />
     </div>
   )
 }

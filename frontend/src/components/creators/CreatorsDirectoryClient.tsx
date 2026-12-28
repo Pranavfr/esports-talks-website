@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowUpRight,
@@ -78,6 +78,11 @@ export function CreatorsDirectoryClient({
 }: CreatorsDirectoryClientProps) {
   const [categoryFilter, setCategoryFilter] = useState(initialCategory.toLowerCase())
   const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get('category')
+    if (c && !initialCategory) setCategoryFilter(c)
+  }, [initialCategory])
 
   const counts = useMemo(() => {
     let signed = 0

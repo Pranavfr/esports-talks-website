@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowUpRight,
@@ -60,6 +60,14 @@ export function TournamentsDirectoryClient({
   const [tierFilter, setTierFilter] = useState('')
   const [gameFilter, setGameFilter] = useState(initialGame)
   const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const s = params.get('status')
+    const g = params.get('game')
+    if (s && !initialStatus) setStatusFilter(s)
+    if (g && !initialGame) setGameFilter(g)
+  }, [initialStatus, initialGame])
 
   const counts = useMemo(() => {
     let live = 0

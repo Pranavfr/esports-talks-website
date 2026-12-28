@@ -1,10 +1,8 @@
-name: Auto Deploy to Vercel
+name: Manual Deploy to Vercel
 
+# Disabled push triggers to prevent double-building alongside Vercel's native Git integration.
+# All 3 vercel.json files now include ignoreCommand for path-scoped builds.
 on:
-  push:
-    branches:
-      - main
-      - dev
   workflow_dispatch:
 
 permissions:

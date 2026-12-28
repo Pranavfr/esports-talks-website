@@ -16,12 +16,7 @@ export const metadata: Metadata = {
   description: 'Live, upcoming, and completed esports tournaments across every game on EsportsTalks.',
 }
 
-export default async function AllTournamentsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ status?: string; game?: string }>
-}) {
-  const { status, game } = await searchParams
+export default async function AllTournamentsPage() {
   const [tournaments, shell] = await Promise.all([
     cachedTournamentsList(),
     cachedShellData(),
@@ -70,8 +65,6 @@ export default async function AllTournamentsPage({
         gameName="All Games"
         subtitle="Every live, upcoming, and completed esports tournament across all titles."
         items={items}
-        initialStatus={status ?? ''}
-        initialGame={game ?? ''}
         showGameFilter
       />
     </div>
