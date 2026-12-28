@@ -560,6 +560,7 @@ export function OrgsManager({
                       </div>
 
                       <Link
+                        prefetch={false}
                         href={`/orgs/${o.slug || o.id}`}
                         className="group mt-4 flex items-center gap-3.5"
                       >
@@ -588,6 +589,7 @@ export function OrgsManager({
                     </div>
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
                       <Link
+                        prefetch={false}
                         href={`/orgs/${o.slug || o.id}`}
                         className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                       >
@@ -632,6 +634,7 @@ export function OrgsManager({
                 </div>
 
                 <Link
+                  prefetch={false}
                   href={`/orgs/${o.slug || o.id}`}
                   className="group mt-4 flex items-center gap-3.5"
                 >
@@ -695,6 +698,7 @@ export function OrgsManager({
                 <div className="flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
                   <div className="flex items-center gap-2">
                     <Link
+                      prefetch={false}
                       href={`/orgs/${o.slug || o.id}`}
                       className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                     >

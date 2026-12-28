@@ -268,6 +268,7 @@ export function DashboardWorkspace({
           </button>
           {canManageArticles && (
             <Link
+              prefetch={false}
               href="/news"
               className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#6B2CD9] px-4 text-xs font-bold text-white shadow-lg shadow-purple-950/50 transition hover:bg-[#7C3AED]"
             >
@@ -281,6 +282,7 @@ export function DashboardWorkspace({
       {/* 4 Domain Pillar Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
+          prefetch={false}
           href={canManageArticles ? '/news' : '#'}
           aria-disabled={!canManageArticles}
           className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
@@ -318,6 +320,7 @@ export function DashboardWorkspace({
         </Link>
 
         <Link
+          prefetch={false}
           href={canManageTournaments ? '/tournaments' : '#'}
           aria-disabled={!canManageTournaments}
           className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
@@ -352,6 +355,7 @@ export function DashboardWorkspace({
         </Link>
 
         <Link
+          prefetch={false}
           href={canManagePlayers ? '/players' : '#'}
           aria-disabled={!canManagePlayers}
           className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
@@ -383,6 +387,7 @@ export function DashboardWorkspace({
         </Link>
 
         <Link
+          prefetch={false}
           href={canManageGames ? '/games' : '#'}
           aria-disabled={!canManageGames}
           className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
@@ -450,6 +455,7 @@ export function DashboardWorkspace({
 
             {canManageArticles && (
               <Link
+                prefetch={false}
                 href="/news"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#C4B5FD] hover:text-white"
               >
@@ -544,6 +550,7 @@ export function DashboardWorkspace({
                       )}
                       <div className="min-w-0">
                         <Link
+                          prefetch={false}
                           href="/news"
                           className="block truncate text-sm font-bold text-white transition hover:text-[#C4B5FD]"
                         >
@@ -586,6 +593,7 @@ export function DashboardWorkspace({
                         </span>
                       )}
                       <Link
+                        prefetch={false}
                         href="/news"
                         className="inline-flex h-8 items-center rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-[11px] font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#231B3B]"
                       >
@@ -671,6 +679,7 @@ export function DashboardWorkspace({
                 ) : (
                   tournaments.map((t) => (
                     <Link
+                      prefetch={false}
                       key={t.id}
                       href={`/tournaments/${t.id}`}
                       className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
@@ -706,6 +715,7 @@ export function DashboardWorkspace({
                 ) : (
                   transfers.map((tr) => (
                     <Link
+                      prefetch={false}
                       key={tr.id}
                       href="/transfers"
                       className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
@@ -734,6 +744,7 @@ export function DashboardWorkspace({
                 ) : (
                   liveStreams.map((s) => (
                     <Link
+                      prefetch={false}
                       key={s.id}
                       href="/rankings"
                       className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
@@ -763,6 +774,7 @@ export function DashboardWorkspace({
 
             <div className="mt-3.5 border-t border-[#3B315E]/70 pt-3 text-right">
               <Link
+                prefetch={false}
                 href={pulseFooterLink.href}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C4B5FD] hover:text-white"
               >
@@ -900,6 +912,7 @@ export function DashboardWorkspace({
                 const Icon = s.icon
                 return (
                   <Link
+                    prefetch={false}
                     key={s.href}
                     href={s.href}
                     className="flex items-center gap-2.5 rounded-xl border border-[#3B315E] bg-[#130F21] px-3.5 py-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
@@ -918,6 +931,7 @@ export function DashboardWorkspace({
               </h3>
               {canReview && (
                 <Link
+                  prefetch={false}
                   href="/reviews"
                   className="rounded-md bg-[#1A142D] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
                 >

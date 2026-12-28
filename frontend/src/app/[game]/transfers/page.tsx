@@ -30,13 +30,10 @@ export async function generateMetadata({
 
 export default async function GameTransfersPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ game: string }>
-  searchParams: Promise<{ type?: string }>
 }) {
   const { game: gameSlug } = await params
-  const { type } = await searchParams
   const [transfers, shell, teams, players] = await Promise.all([
     cachedTransfersList(gameSlug),
     cachedShellData(),
@@ -89,11 +86,7 @@ export default async function GameTransfersPage({
         />
       </div>
 
-      <RostermaniaWireClient
-        gameName={gameName}
-        items={items}
-        initialType={type ?? ''}
-      />
+      <RostermaniaWireClient gameName={gameName} items={items} />
     </div>
   )
 }

@@ -41,7 +41,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/privacy',
   ].map((path) => ({
     url: `${baseUrl}${path}`,
-    lastModified: new Date(),
   }))
 
   try {
@@ -57,14 +56,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ])
 
     const gameRoutes = shell.games.flatMap((g) => [
-      { url: `${baseUrl}/${g.slug}`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/tournaments`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/rankings`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/teams`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/players`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/transfers`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/codex`, lastModified: new Date() },
-      { url: `${baseUrl}/${g.slug}/compare`, lastModified: new Date() },
+      { url: `${baseUrl}/${g.slug}` },
+      { url: `${baseUrl}/${g.slug}/tournaments` },
+      { url: `${baseUrl}/${g.slug}/rankings` },
+      { url: `${baseUrl}/${g.slug}/teams` },
+      { url: `${baseUrl}/${g.slug}/players` },
+      { url: `${baseUrl}/${g.slug}/transfers` },
+      { url: `${baseUrl}/${g.slug}/codex` },
+      { url: `${baseUrl}/${g.slug}/compare` },
     ])
 
     const articleRoutes = articles.map((a) => ({
@@ -79,22 +78,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const teamRoutes = teams.map((t) => ({
       url: `${baseUrl}${teamProfileHref(t.gameSlug, t.slug)}`,
-      lastModified: new Date(),
     }))
 
     const playerRoutes = players.map((p) => ({
       url: `${baseUrl}${playerProfileHref(p.gameSlug, p.slug)}`,
-      lastModified: new Date(),
     }))
 
     const orgRoutes = orgs.map((o) => ({
       url: `${baseUrl}/orgs/${o.slug}`,
-      lastModified: new Date(),
     }))
 
     const creatorRoutes = creators.map((c) => ({
       url: `${baseUrl}/creators/${c.slug}`,
-      lastModified: new Date(),
     }))
 
     return [

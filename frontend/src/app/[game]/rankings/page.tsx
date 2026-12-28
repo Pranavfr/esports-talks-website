@@ -32,14 +32,11 @@ export async function generateMetadata({
 
 export default async function GameRankingsPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ game: string }>
-  searchParams: Promise<{ type?: string }>
 }) {
   const { game: gameSlug } = await params
-  const { type } = await searchParams
-  const board = type === 'players' ? 'players' : 'teams'
+  const board: 'teams' | 'players' = 'teams'
 
   const [shell, teamRankings, playerRankings, teams, players] = await Promise.all([
     cachedShellData(),

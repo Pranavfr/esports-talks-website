@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -76,7 +76,18 @@ export function RankingsHubClient({
   showGameSwitcher = false,
 }: RankingsHubClientProps) {
   const [query, setQuery] = useState('')
-  const activeRows = board === 'players' ? playerRows : teamRows
+  const [activeBoard, setActiveBoard] = useState<'teams' | 'players'>(board)
+
+  useEffect(() => {
+    setActiveBoard(board)
+  }, [board])
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('type')
+    if (t === 'players') setActiveBoard('players')
+  }, [])
+
+  const activeRows = activeBoard === 'players' ? playerRows : teamRows
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -161,7 +172,7 @@ export function RankingsHubClient({
             {games.map((g) => {
               const active = g.slug === gameSlug
               const href =
-                board === 'players'
+                activeBoard === 'players'
                   ? `/rankings?game=${g.slug}&type=players`
                   : `/rankings?game=${g.slug}`
               return (
@@ -196,7 +207,7 @@ export function RankingsHubClient({
           <Link
             href={buildBoardHref('teams')}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-bold transition ${
-              board === 'teams'
+              activeBoard === 'teams'
                 ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
                 : 'border-white/15 bg-white/[0.05] text-white/80 hover:bg-white/10 hover:text-white'
             }`}
@@ -207,7 +218,7 @@ export function RankingsHubClient({
           <Link
             href={buildBoardHref('players')}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-bold transition ${
-              board === 'players'
+              activeBoard === 'players'
                 ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
                 : 'border-white/15 bg-white/[0.05] text-white/80 hover:bg-white/10 hover:text-white'
             }`}
@@ -226,7 +237,7 @@ export function RankingsHubClient({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ranked ${board}...`}
+            placeholder={`Search ranked ${activeBoard}...`}
             className="w-full rounded-xl border border-white/15 bg-white/[0.05] py-2 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
           />
           {query && (
@@ -310,8 +321,8 @@ export function RankingsHubClient({
           <TrendingUp className="mx-auto h-9 w-9 text-[#C4A8FF]/70" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-extrabold text-white">
             {activeRows.length === 0
-              ? `No ${board} rankings published for ${gameName} yet`
-              : `No ${board} match "${query}"`}
+              ? `No ${activeBoard} rankings published for ${gameName} yet`
+              : `No ${activeBoard} match "${query}"`}
           </h2>
           <p className="mt-1 text-sm text-white/65">
             {activeRows.length === 0
@@ -320,10 +331,10 @@ export function RankingsHubClient({
           </p>
           {activeRows.length === 0 ? (
             <Link
-              href={`/${gameSlug}/${board === 'players' ? 'players' : 'teams'}`}
+              href={`/${gameSlug}/${activeBoard === 'players' ? 'players' : 'teams'}`}
               className="mt-4 inline-flex items-center rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#6E3BC2]"
             >
-              Browse {gameName} {board}
+              Browse {gameName} {activeBoard}
             </Link>
           ) : (
             <button
@@ -342,7 +353,7 @@ export function RankingsHubClient({
               <tr>
                 <th className="px-4 py-3.5 sm:px-5">Rank</th>
                 <th className="px-4 py-3.5 sm:px-5">
-                  {board === 'players' ? 'Player' : 'Team'}
+                  {activeBoard === 'players' ? 'Player' : 'Team'}
                 </th>
                 <th className="px-4 py-3.5 text-right sm:px-5">Points</th>
                 <th className="px-4 py-3.5 text-right sm:px-5">Change</th>

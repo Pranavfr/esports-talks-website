@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeftRight,
@@ -94,6 +94,11 @@ export function RostermaniaWireClient({
 }: RostermaniaWireClientProps) {
   const [typeFilter, setTypeFilter] = useState(initialType.toLowerCase())
   const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('type')
+    if (t && !initialType) setTypeFilter(t.toLowerCase())
+  }, [initialType])
 
   const counts = useMemo(() => {
     let confirmed = 0

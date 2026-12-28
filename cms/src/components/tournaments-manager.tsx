@@ -684,7 +684,7 @@ export function TournamentsManager({
                 key={t.id}
                 className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
               >
-                <Link href={`/tournaments/${t.id}`} className="block">
+                <Link prefetch={false} href={`/tournaments/${t.id}`} className="block">
                   {t.bannerUrl && (
                     <img
                       src={t.bannerUrl}
@@ -779,12 +779,14 @@ export function TournamentsManager({
                   </span>
                   <div className="flex items-center gap-2.5">
                     <Link
+                      prefetch={false}
                       href={`/tournaments/${t.id}?edit=1`}
                       className="font-semibold text-[#A79EC2] hover:text-white"
                     >
                       Edit
                     </Link>
                     <Link
+                      prefetch={false}
                       href={`/tournaments/${t.id}`}
                       className="font-bold text-[#F4F1FA] group-hover:text-[#C4B5FD]"
                     >

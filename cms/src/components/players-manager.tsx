@@ -589,6 +589,7 @@ export function PlayersManager({
 
               <div className="mt-3 flex items-center justify-between gap-3">
                 <Link
+                  prefetch={false}
                   href={`/players/${p.id}`}
                   className="group flex min-w-0 flex-1 items-center gap-3"
                 >
@@ -618,6 +619,7 @@ export function PlayersManager({
                     {p.activeTenures && p.activeTenures.length > 0 ? (
                       p.activeTenures.map((tn) => (
                         <Link
+                          prefetch={false}
                           key={tn.id}
                           href={tn.orgSlug ? `/orgs/${tn.orgSlug}` : '/orgs'}
                           title={`${tn.orgName} · ${tn.tenureType} (${tn.rosterStatus})`}
@@ -656,6 +658,7 @@ export function PlayersManager({
                     ) : (
                       p.orgName && (
                         <Link
+                          prefetch={false}
                           href={p.orgSlug ? `/orgs/${p.orgSlug}` : '/orgs'}
                           title={p.orgName}
                           className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2 py-1.5 transition hover:border-[#6B2CD9]"
@@ -717,6 +720,7 @@ export function PlayersManager({
                     </button>
                   )}
                   <Link
+                    prefetch={false}
                     href={`/players/${p.id}`}
                     className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
                   >
