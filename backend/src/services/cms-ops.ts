@@ -4333,6 +4333,60 @@ export async function saveTournamentFixtureBatch(
   }
 }
 
+export async function reorderTournamentMatches(
+  actor: AdminActor,
+  tournamentId: string,
+  orderedMatchIds: string[]
+) {
+  const db = getDb()
+  const [t] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.id, tournamentId))
+    .limit(1)
+  if (!t) throw new Error('Tournament not found')
+  if (t.verifiedLocked && actor.role !== 'super_admin') {
+    throw new Error('Tournament is verified & locked by Super Admin.')
+  }
+  assertPermission(actor, 'manage_tournaments', t.gameId)
+
+  const existing = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(eq(matches.tournamentId, tournamentId))
+  const validSet = new Set(existing.map((m) => m.id))
+
+  const finalOrder: string[] = []
+  const seen = new Set<string>()
+  for (const id of orderedMatchIds) {
+    if (validSet.has(id) && !seen.has(id)) {
+      seen.add(id)
+      finalOrder.push(id)
+    }
+  }
+  for (const row of existing) {
+    if (!seen.has(row.id)) {
+      finalOrder.push(row.id)
+    }
+  }
+
+  for (let i = 0; i < finalOrder.length; i += 1) {
+    await db
+      .update(matches)
+      .set({ matchNumber: i + 1 })
+      .where(and(eq(matches.id, finalOrder[i]), eq(matches.tournamentId, tournamentId)))
+  }
+
+  await writeAudit({
+    actor,
+    action: 'reorder_tournament_matches',
+    entityType: 'tournament',
+    entityId: tournamentId,
+    afterData: { orderedMatchIds: finalOrder },
+  })
+  return { ok: true, updatedCount: finalOrder.length }
+}
+
 export async function deleteTournamentMatch(actor: AdminActor, matchId: string) {
   const db = getDb()
   const [m] = await db

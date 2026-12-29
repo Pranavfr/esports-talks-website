@@ -1262,7 +1262,9 @@ export function TournamentDeskManager({
             desk.tournament.pointsTableLastMatchLabel ?? null
           }
           initialStandingsOverrides={desk.standingsOverrides ?? []}
-          participatingTeams={teamsState.map((t) => ({
+          participatingTeams={Array.from(
+            new Map(teamsState.map((t) => [t.teamId, t])).values()
+          ).map((t) => ({
             teamId: t.teamId,
             teamName: t.teamName,
             teamTag: t.teamTag,

@@ -58,6 +58,7 @@ import {
   recalculateTournamentStandingsFromMatches,
   recordOrUpdateBrMatch,
   recordOrUpdateSeriesMatch,
+  reorderTournamentMatches,
   saveTournamentFixtureBatch,
   removeCreatorFromOrg,
   removeTournamentParticipant,
@@ -1334,6 +1335,34 @@ cmsApi.post('/tournaments/fixture', async (c) => {
     return c.json({ ...result, revalidated: reval })
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Failed to save fixture'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.post('/tournaments/match/reorder', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const body = (await c.req.json()) as {
+      tournamentId?: string
+      orderedMatchIds?: string[]
+    }
+    if (!body.tournamentId || !Array.isArray(body.orderedMatchIds)) {
+      return c.json(
+        { error: 'tournamentId and orderedMatchIds are required' },
+        400
+      )
+    }
+    const res = await reorderTournamentMatches(
+      actor,
+      body.tournamentId,
+      body.orderedMatchIds
+    )
+    await triggerFrontendRevalidate(['/'])
+    return c.json(res)
+  } catch (error) {
+    const msg =
+      error instanceof Error ? error.message : 'Failed to reorder matches'
     return c.json({ error: msg }, errStatus(msg))
   }
 })

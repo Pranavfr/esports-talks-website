@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  ArrowDown,
+  ArrowUp,
   Award,
   Calculator,
   CheckCircle2,
@@ -342,6 +344,7 @@ export function TournamentMatchScorer({
   >({})
 
   const [savingMatch, setSavingMatch] = useState(false)
+  const [reorderingMatches, setReorderingMatches] = useState(false)
   const [matchMsg, setMatchMsg] = useState<string | null>(null)
   const [matchErr, setMatchErr] = useState<string | null>(null)
   const [recalcMsg, setRecalcMsg] = useState<string | null>(null)
@@ -738,6 +741,40 @@ export function TournamentMatchScorer({
       router.refresh()
     } finally {
       setSavingMatch(false)
+    }
+  }
+
+  async function onMoveMatch(index: number, direction: 'up' | 'down') {
+    const targetIdx = direction === 'up' ? index - 1 : index + 1
+    if (targetIdx < 0 || targetIdx >= matches.length || reorderingMatches) return
+    const nextOrder = [...matches]
+    const [moved] = nextOrder.splice(index, 1)
+    nextOrder.splice(targetIdx, 0, moved)
+    const renumbered = nextOrder.map((m, i) => ({ ...m, matchNumber: i + 1 }))
+    setMatches(renumbered)
+    setReorderingMatches(true)
+    setRecalcMsg(null)
+    try {
+      const res = await fetch('/api/tournaments/match/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId,
+          orderedMatchIds: renumbered.map((m) => m.id),
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setMatches(matches)
+        setRecalcMsg(data.error ?? 'Failed to reorder matches')
+        return
+      }
+      setRecalcMsg(
+        `Reordered "${moved.title}" to #${targetIdx + 1}! Standings order updated.`
+      )
+      router.refresh()
+    } finally {
+      setReorderingMatches(false)
     }
   }
 
@@ -2320,7 +2357,7 @@ export function TournamentMatchScorer({
           <p className="text-xs text-[#A79EC2]">No matches scored yet.</p>
         ) : (
           <div className="space-y-2">
-            {matches.map((m) => {
+            {matches.map((m, idx) => {
               const stage = stages.find((s) => s.id === m.stageId)
               const tA = participatingTeams.find((t) => t.teamId === m.teamAId)
               const tB = participatingTeams.find((t) => t.teamId === m.teamBId)
@@ -2359,6 +2396,28 @@ export function TournamentMatchScorer({
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <div className="inline-flex items-center overflow-hidden rounded-lg border border-[#3B315E] bg-[#130F21]">
+                      <button
+                        type="button"
+                        disabled={idx === 0 || reorderingMatches}
+                        onClick={() => void onMoveMatch(idx, 'up')}
+                        className="p-1.5 text-[#C4B5FD] hover:bg-[#5B2FA3]/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        title="Move match earlier"
+                        aria-label={`Move ${m.title} up`}
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === matches.length - 1 || reorderingMatches}
+                        onClick={() => void onMoveMatch(idx, 'down')}
+                        className="border-l border-[#3B315E] p-1.5 text-[#C4B5FD] hover:bg-[#5B2FA3]/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        title="Move match later"
+                        aria-label={`Move ${m.title} down`}
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => loadMatchForEdit(m)}
