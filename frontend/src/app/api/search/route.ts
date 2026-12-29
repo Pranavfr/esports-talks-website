@@ -9,13 +9,20 @@ interface SearchHit {
   subtitle?: string
   href: string
   group: 'Games' | 'Players' | 'Teams' | 'Orgs' | 'Tournaments' | 'Articles'
+  slug?: string
+  gameSlug?: string
+  teamName?: string | null
+  role?: string
+  realName?: string | null
+  photoUrl?: string | null
 }
 
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get('q') ?? '').trim()
+  const game = (request.nextUrl.searchParams.get('game') ?? '').trim() || undefined
 
   try {
-    const data = await searchPublicEntities(q)
+    const data = await searchPublicEntities(q, game)
     if (!data) {
       return NextResponse.json({ results: [] }, { status: 200 })
     }
@@ -36,6 +43,12 @@ export async function GET(request: NextRequest) {
           .join(' · '),
         href: playerProfileHref(p.gameSlug, p.slug),
         group: 'Players' as const,
+        slug: p.slug,
+        gameSlug: p.gameSlug,
+        teamName: p.teamName,
+        role: p.role,
+        realName: p.realName,
+        photoUrl: p.photoUrl,
       })),
       ...data.teams.map((t) => ({
         id: t.id,

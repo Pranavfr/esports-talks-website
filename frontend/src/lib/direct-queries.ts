@@ -177,11 +177,20 @@ export async function getPublicTournamentSummaryBySlug(
   }
 }
 
-export async function searchPublicEntities(rawQuery: string) {
+export async function searchPublicEntities(rawQuery: string, gameSlug?: string) {
   if (!isDatabaseConfigured()) return null
   const db = getDb()
   const q = rawQuery.trim()
   const pattern = `%${q}%`
+  let gameIdFilter: string | undefined
+  if (gameSlug?.trim()) {
+    const [matchedGame] = await db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.slug, gameSlug.trim().toLowerCase()))
+      .limit(1)
+    gameIdFilter = matchedGame?.id
+  }
 
   const [gRows, pRows, tRows, oRows, trRows, aRows, allGames] =
     await Promise.all([
@@ -211,25 +220,25 @@ export async function searchPublicEntities(rawQuery: string) {
         .select({
           id: players.id,
           ign: players.ign,
+          realName: players.realName,
           slug: players.slug,
           role: players.role,
+          photoUrl: players.photoUrl,
           gameId: players.gameId,
           currentTeamId: players.currentTeamId,
         })
         .from(players)
         .where(
-          q
-            ? and(
-                isNull(players.archivedAt),
-                or(
-                  ciLike(players.ign, pattern),
-                  ciLike(players.realName, pattern)
-                )
-              )
-            : isNull(players.archivedAt)
+          and(
+            isNull(players.archivedAt),
+            ...(gameIdFilter ? [eq(players.gameId, gameIdFilter)] : []),
+            ...(q
+              ? [or(ciLike(players.ign, pattern), ciLike(players.realName, pattern))]
+              : [])
+          )
         )
         .orderBy(desc(players.totalElims))
-        .limit(5),
+        .limit(8),
       db
         .select({
           id: teams.id,
@@ -337,8 +346,10 @@ export async function searchPublicEntities(rawQuery: string) {
     players: pRows.map((p) => ({
       id: p.id,
       ign: p.ign,
+      realName: p.realName,
       slug: p.slug,
       role: p.role,
+      photoUrl: p.photoUrl,
       teamName: p.currentTeamId ? (pTeamMap.get(p.currentTeamId) ?? null) : null,
       gameSlug: gameSlugMap.get(p.gameId) ?? 'bgmi',
     })),
