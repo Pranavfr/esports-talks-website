@@ -46,7 +46,9 @@ export function PlayerSearchBar({
     const ctrl = new AbortController()
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
+        const params = new URLSearchParams({ q: trimmed })
+        if (game) params.set('game', game)
+        const res = await fetch(`/api/search?${params.toString()}`, {
           signal: ctrl.signal,
         })
         if (!res.ok) return
@@ -57,23 +59,36 @@ export function PlayerSearchBar({
             subtitle?: string
             href: string
             group: string
+            slug?: string
+            gameSlug?: string
+            teamName?: string | null
+            role?: string
+            realName?: string | null
+            photoUrl?: string | null
           }>
         }
         const playerHits: PlayerSearchItem[] = (data.results ?? [])
           .filter((r) => r.group === 'Players')
           .map((r) => {
-            const parts = r.href.split('/').filter(Boolean)
-            const gameSlug = parts.length >= 3 && parts[1] === 'players' ? parts[0] : (game || 'bgmi')
-            const slug = parts[parts.length - 1] ?? r.id
+            const parsed = new URL(r.href, 'https://esportstalks.com')
+            const parts = parsed.pathname.split('/').filter(Boolean)
+            const derivedGame =
+              r.gameSlug ||
+              parsed.searchParams.get('game') ||
+              (parts.length >= 3 && parts[1] === 'players' ? parts[0] : '') ||
+              game ||
+              'bgmi'
+            const derivedSlug = r.slug || decodeURIComponent(parts[parts.length - 1] ?? r.id)
             const subParts = (r.subtitle ?? '').split(' · ')
             return {
               id: r.id,
-              slug,
-              gameSlug,
+              slug: derivedSlug,
+              gameSlug: derivedGame,
               ign: r.title,
-              teamName: subParts[0] || null,
-              role: subParts[1] || '',
-              photoUrl: null,
+              realName: r.realName ?? null,
+              teamName: r.teamName !== undefined ? r.teamName : (subParts.length >= 3 ? subParts[0] : null),
+              role: r.role ?? (subParts.length >= 2 ? subParts[subParts.length - 2] : ''),
+              photoUrl: r.photoUrl ?? null,
             }
           })
         setRemoteHits(playerHits)
