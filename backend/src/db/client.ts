@@ -245,3 +245,49 @@ export async function queryInChunks<TId, TResult>(
   const results = await Promise.all(chunks.map((chunk) => fetcher(chunk)))
   return results.flat()
 }
+
+/**
+ * Inserts rows in bounded batches so multi-row INSERT statements never
+ * exceed Cloudflare D1's 100-bound-parameter SQLITE_ERROR limit.
+ */
+export async function insertInChunks<
+  TRow extends Record<string, unknown>,
+  TResult,
+>(
+  rows: readonly TRow[],
+  inserter: (chunk: TRow[]) => Promise<TResult[]>,
+  columnsPerRow?: number,
+  maxParams?: number
+): Promise<TResult[]>
+export async function insertInChunks<TRow extends Record<string, unknown>>(
+  rows: readonly TRow[],
+  inserter: (chunk: TRow[]) => Promise<unknown>,
+  columnsPerRow?: number,
+  maxParams?: number
+): Promise<void>
+export async function insertInChunks<
+  TRow extends Record<string, unknown>,
+  TResult = unknown,
+>(
+  rows: readonly TRow[],
+  inserter: (chunk: TRow[]) => Promise<TResult[] | unknown>,
+  columnsPerRow?: number,
+  maxParams = 80
+): Promise<TResult[] | void> {
+  if (rows.length === 0) return []
+  const inferredCols =
+    columnsPerRow ?? Math.max(1, Object.keys(rows[0] ?? {}).length + 2)
+  const chunkSize = Math.max(
+    1,
+    Math.min(25, Math.floor(maxParams / inferredCols))
+  )
+  const results: TResult[] = []
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const chunk = rows.slice(i, i + chunkSize)
+    const res = await inserter(chunk)
+    if (Array.isArray(res)) {
+      results.push(...(res as TResult[]))
+    }
+  }
+  return results
+}

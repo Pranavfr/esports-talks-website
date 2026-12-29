@@ -2121,10 +2121,129 @@ export async function recordBrMatchForAi(actor: AdminActor, raw: Record<string, 
     tournamentId: clean.tournamentId as string | undefined,
     tournamentSlug: clean.tournamentSlug as string | undefined,
   })
+  const rawEntries = Array.isArray(clean.entries)
+    ? clean.entries
+    : Array.isArray(clean.results)
+      ? clean.results
+      : []
+  const rawPlayerStats = Array.isArray(clean.playerStats) ? clean.playerStats : []
+
+  const isUuidVal = (val: unknown): val is string =>
+    typeof val === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim())
+
+  const needsTeamLookup =
+    rawEntries.some((item) => !isUuidVal((item as Record<string, unknown> | undefined)?.teamId)) ||
+    rawPlayerStats.some((item) => {
+      const p = item as Record<string, unknown> | undefined
+      return p?.teamId !== undefined && p?.teamId !== null && !isUuidVal(p.teamId)
+    })
+  const needsPlayerLookup = rawPlayerStats.some(
+    (item) => !isUuidVal((item as Record<string, unknown> | undefined)?.playerId)
+  )
+
+  const db = getDb()
+  const [tRow] = await db
+    .select({ id: tournaments.id, gameId: tournaments.gameId })
+    .from(tournaments)
+    .where(eq(tournaments.id, tournamentId))
+    .limit(1)
+  if (!tRow) throw new Error('Tournament not found')
+
+  const [gameTeams, allOrgs, gamePlayers] = await Promise.all([
+    needsTeamLookup
+      ? db
+          .select({ id: teams.id, slug: teams.slug, name: teams.name, tag: teams.tag, orgId: teams.orgId })
+          .from(teams)
+          .where(and(eq(teams.gameId, tRow.gameId), isNull(teams.archivedAt)))
+      : Promise.resolve([]),
+    needsTeamLookup
+      ? db
+          .select({ id: orgs.id, slug: orgs.slug, name: orgs.name, shortCode: orgs.shortCode })
+          .from(orgs)
+          .where(isNull(orgs.archivedAt))
+      : Promise.resolve([]),
+    needsPlayerLookup
+      ? db
+          .select({ id: players.id, slug: players.slug, ign: players.ign })
+          .from(players)
+          .where(and(eq(players.gameId, tRow.gameId), isNull(players.archivedAt)))
+      : Promise.resolve([]),
+  ])
+
+  const orgById = new Map(allOrgs.map((o) => [o.id, o]))
+  const resolveTeamId = (item: Record<string, unknown>): string | null => {
+    if (isUuidVal(item.teamId)) return item.teamId.trim()
+    const lookup = String(
+      item.teamSlug ?? item.teamName ?? item.teamTag ?? item.orgName ?? item.team ?? ''
+    )
+      .trim()
+      .toLowerCase()
+    if (!lookup) return null
+    const matched =
+      gameTeams.find((tm) => tm.slug.toLowerCase() === lookup) ??
+      gameTeams.find((tm) => tm.name.toLowerCase() === lookup) ??
+      gameTeams.find((tm) => tm.tag.toLowerCase() === lookup) ??
+      gameTeams.find((tm) => {
+        const o = tm.orgId ? orgById.get(tm.orgId) : undefined
+        return (
+          o?.name.toLowerCase() === lookup ||
+          o?.shortCode.toLowerCase() === lookup ||
+          o?.slug.toLowerCase() === lookup
+        )
+      })
+    return matched?.id ?? null
+  }
+
+  const normalizedEntries = rawEntries.map((item) => {
+    const r = (item ?? {}) as Record<string, unknown>
+    const resolvedTeamId = resolveTeamId(r)
+    if (!resolvedTeamId) {
+      throw new Error(
+        `Could not resolve team in match entry (${String(r.teamName ?? r.teamSlug ?? r.teamTag ?? r.teamId ?? 'unknown')}). Pass valid teamId, teamSlug, or teamName.`
+      )
+    }
+    return {
+      teamId: resolvedTeamId,
+      placement: Number(r.placement ?? r.rank ?? 1),
+      elims: Number(r.elims ?? r.kills ?? 0),
+      bonusPoints: Number(r.bonusPoints ?? 0),
+    }
+  })
+
+  const normalizedPlayerStats = rawPlayerStats.map((item) => {
+    const p = (item ?? {}) as Record<string, unknown>
+    let resolvedPlayerId = isUuidVal(p.playerId) ? p.playerId.trim() : null
+    if (!resolvedPlayerId) {
+      const pLookup = String(p.playerSlug ?? p.playerIgn ?? p.ign ?? '').trim().toLowerCase()
+      if (pLookup) {
+        const matched =
+          gamePlayers.find((gp) => gp.slug.toLowerCase() === pLookup) ??
+          gamePlayers.find((gp) => gp.ign.toLowerCase() === pLookup)
+        if (matched) resolvedPlayerId = matched.id
+      }
+    }
+    if (!resolvedPlayerId) {
+      throw new Error(
+        `Could not resolve player in playerStats (${String(p.playerIgn ?? p.ign ?? p.playerSlug ?? p.playerId ?? 'unknown')}).`
+      )
+    }
+    const resolvedTeamId = resolveTeamId(p)
+    return {
+      playerId: resolvedPlayerId,
+      ...(resolvedTeamId ? { teamId: resolvedTeamId } : {}),
+      elims: Number(p.elims ?? p.kills ?? 0),
+      assists: Number(p.assists ?? 0),
+      damage: Number(p.damage ?? 0),
+      isMvp: Boolean(p.isMvp),
+    }
+  })
+
   return recordOrUpdateBrMatch(actor, {
     ...clean,
     tournamentId,
-    entries: clean.entries ?? clean.results,
+    entries: normalizedEntries,
+    playerStats: normalizedPlayerStats,
   })
 }
 
@@ -3017,7 +3136,8 @@ const RAW_AI_MCP_TOOLS = [
   },
   {
     name: 'record_br_match',
-    description: 'Record or update a Battle Royale / lobby match scorecard with team placements, elims, and optional player stats.',
+    description:
+      'Record or update a Battle Royale / lobby match scorecard with team placements, elims (or kills), and optional player stats.',
     inputSchema: {
       type: 'object',
       required: ['title', 'results'],
@@ -3026,11 +3146,42 @@ const RAW_AI_MCP_TOOLS = [
         tournamentSlug: { type: 'string' },
         matchId: { type: 'string' },
         stageId: { type: 'string' },
+        groupName: { type: 'string' },
         title: { type: 'string' },
         mapName: { type: 'string' },
         status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
-        results: { type: 'array', items: { type: 'object' } },
-        playerStats: { type: 'array', items: { type: 'object' } },
+        streamUrl: { type: 'string' },
+        results: {
+          type: 'array',
+          description: 'Lobby team placements: [{ teamId (or teamName/teamSlug), placement, elims, bonusPoints? }].',
+          items: {
+            type: 'object',
+            properties: {
+              teamId: { type: 'string' },
+              teamName: { type: 'string' },
+              teamSlug: { type: 'string' },
+              placement: { type: 'number' },
+              elims: { type: 'number' },
+              bonusPoints: { type: 'number' },
+            },
+          },
+        },
+        playerStats: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              playerId: { type: 'string' },
+              playerIgn: { type: 'string' },
+              teamId: { type: 'string' },
+              teamName: { type: 'string' },
+              elims: { type: 'number' },
+              assists: { type: 'number' },
+              damage: { type: 'number' },
+              isMvp: { type: 'boolean' },
+            },
+          },
+        },
       },
     },
   },

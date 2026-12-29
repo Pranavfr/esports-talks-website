@@ -1,6 +1,6 @@
 import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, or, sql } from 'drizzle-orm'
 import { isUuid } from './validators'
-import { ciLike, getDb, isDatabaseConfigured, queryInChunks } from '../db/client'
+import { ciLike, getDb, insertInChunks, isDatabaseConfigured, queryInChunks } from '../db/client'
 import { deleteMediaObject } from '../storage/r2'
 import {
   siteSettings,
@@ -1082,9 +1082,11 @@ export async function recordBrMatchResult(params: {
     }
   })
 
-  if (rows.length > 0) {
-    await db.insert(matchResultsBr).values(rows)
-  }
+  await insertInChunks(
+    rows,
+    (chunk) => db.insert(matchResultsBr).values(chunk),
+    9
+  )
 
   return createdMatch
 }

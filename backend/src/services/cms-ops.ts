@@ -1,5 +1,5 @@
 import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, or, sql } from 'drizzle-orm'
-import { ciLike, getDb, isDatabaseConfigured, queryInChunks } from '../db/client'
+import { ciLike, getDb, insertInChunks, isDatabaseConfigured, queryInChunks } from '../db/client'
 import { mediaAssets, tournamentTiers, navigationItems, pages } from '../db/schema/cms'
 import {
   games,
@@ -868,11 +868,13 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
 
   if (saved && input.aliases.length > 0) {
     await db.delete(orgAliases).where(eq(orgAliases.orgId, saved.id))
-    await db.insert(orgAliases).values(
+    await insertInChunks(
       input.aliases.map((aliasName) => ({
         orgId: saved.id,
         aliasName,
-      }))
+      })),
+      (chunk) => db.insert(orgAliases).values(chunk),
+      3
     )
   }
 
@@ -3695,7 +3697,7 @@ export async function saveRankingSnapshot(actor: AdminActor, rawInput: unknown) 
     })
     .returning()
 
-  await db.insert(rankingEntries).values(
+  await insertInChunks(
     input.entries.map((entry) => ({
       snapshotId: snapshot.id,
       teamId: entry.teamId ?? null,
@@ -3704,7 +3706,9 @@ export async function saveRankingSnapshot(actor: AdminActor, rawInput: unknown) 
       previousRank: entry.previousRank ?? null,
       points: entry.points,
       eventsCount: entry.eventsCount,
-    }))
+    })),
+    (chunk) => db.insert(rankingEntries).values(chunk),
+    8
   )
 
   await writeAudit({
@@ -3978,7 +3982,6 @@ export async function recordOrUpdateBrMatch(
         .returning()
   if (!savedMatch) throw new Error('Match not found for this tournament')
 
-  await db.delete(matchResultsBr).where(eq(matchResultsBr.matchId, savedMatch.id))
   const rows = input.entries.map((e) => {
     const scored = scoreBrEntry(
       e.placement,
@@ -3997,9 +4000,6 @@ export async function recordOrUpdateBrMatch(
       isWwcd: scored.isWwcd,
     }
   })
-  if (rows.length > 0) {
-    await db.insert(matchResultsBr).values(rows)
-  }
 
   const prevPMatch = await db
     .select()
@@ -4007,12 +4007,20 @@ export async function recordOrUpdateBrMatch(
     .where(eq(playerMatchStats.matchId, savedMatch.id))
   const affectedPlayers = new Set<string>(prevPMatch.map((p) => p.playerId))
 
-  await db.delete(playerMatchStats).where(eq(playerMatchStats.matchId, savedMatch.id))
   const validPStats = input.playerStats.filter(
     (p) => p.elims > 0 || p.assists > 0 || p.damage > 0 || p.isMvp
   )
-  if (validPStats.length > 0) {
-    await db.insert(playerMatchStats).values(
+
+  try {
+    await db.delete(matchResultsBr).where(eq(matchResultsBr.matchId, savedMatch.id))
+    await insertInChunks(
+      rows,
+      (chunk) => db.insert(matchResultsBr).values(chunk),
+      9
+    )
+
+    await db.delete(playerMatchStats).where(eq(playerMatchStats.matchId, savedMatch.id))
+    await insertInChunks(
       validPStats.map((p) => {
         affectedPlayers.add(p.playerId)
         return {
@@ -4024,8 +4032,15 @@ export async function recordOrUpdateBrMatch(
           damage: p.damage,
           isMvp: p.isMvp,
         }
-      })
+      }),
+      (chunk) => db.insert(playerMatchStats).values(chunk),
+      9
     )
+  } catch (err) {
+    if (!input.matchId) {
+      await db.delete(matches).where(eq(matches.id, savedMatch.id)).catch(() => undefined)
+    }
+    throw err
   }
 
   for (const pid of affectedPlayers) {
@@ -4127,22 +4142,22 @@ export async function recordOrUpdateSeriesMatch(
   const validPStats = input.playerStats.filter(
     (p) => p.elims > 0 || p.assists > 0 || p.damage > 0 || p.isMvp
   )
-  if (validPStats.length > 0) {
-    await db.insert(playerMatchStats).values(
-      validPStats.map((p) => {
-        affectedPlayers.add(p.playerId)
-        return {
-          matchId: savedMatch.id,
-          playerId: p.playerId,
-          teamId: p.teamId ?? null,
-          elims: p.elims,
-          assists: p.assists,
-          damage: p.damage,
-          isMvp: p.isMvp,
-        }
-      })
-    )
-  }
+  await insertInChunks(
+    validPStats.map((p) => {
+      affectedPlayers.add(p.playerId)
+      return {
+        matchId: savedMatch.id,
+        playerId: p.playerId,
+        teamId: p.teamId ?? null,
+        elims: p.elims,
+        assists: p.assists,
+        damage: p.damage,
+        isMvp: p.isMvp,
+      }
+    }),
+    (chunk) => db.insert(playerMatchStats).values(chunk),
+    9
+  )
 
   for (const pid of affectedPlayers) {
     await recalculatePlayerStats(pid)
@@ -4630,24 +4645,23 @@ export async function saveTournamentOverallStandings(
       )
   }
 
-  const inserted = await db
-    .insert(tournamentStandingsOverrides)
-    .values(
-      sorted.map((r, idx) => ({
-        tournamentId: t.id,
-        stageId: targetStageId,
-        teamId: r.teamId,
-        rank: r.rank ?? idx + 1,
-        matchesPlayed: r.matchesPlayed,
-        wwcd: r.wwcd,
-        elims: r.elims,
-        placementPoints: r.placementPoints,
-        bonusPoints: r.bonusPoints,
-        totalPoints: r.totalPoints,
-        lastMatchPoints: r.lastMatchPoints ?? null,
-      }))
-    )
-    .returning()
+  const inserted = await insertInChunks(
+    sorted.map((r, idx) => ({
+      tournamentId: t.id,
+      stageId: targetStageId,
+      teamId: r.teamId,
+      rank: r.rank ?? idx + 1,
+      matchesPlayed: r.matchesPlayed,
+      wwcd: r.wwcd,
+      elims: r.elims,
+      placementPoints: r.placementPoints,
+      bonusPoints: r.bonusPoints,
+      totalPoints: r.totalPoints,
+      lastMatchPoints: r.lastMatchPoints ?? null,
+    })),
+    (chunk) => db.insert(tournamentStandingsOverrides).values(chunk).returning(),
+    13
+  )
 
   await db
     .update(tournaments)
