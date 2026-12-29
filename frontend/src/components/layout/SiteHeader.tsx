@@ -122,17 +122,15 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
         <div className="flex min-w-0 items-center gap-3 sm:gap-6">
           <Link
             href="/"
-            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg pr-1 focus-visible:outline-white sm:gap-2.5 sm:pr-2"
+            className="flex min-h-[44px] min-w-0 shrink-0 items-center rounded-lg pr-1 focus-visible:outline-white sm:pr-2"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={settings.logoUrl || '/logo.png'}
+              src="/navbar-logo.webp"
               alt={settings.siteName || 'EsportsTalks'}
-              className="h-8 w-8 shrink-0 rounded-lg border border-white/25 object-cover sm:h-9 sm:w-9"
+              className="h-10 w-auto max-w-[140px] object-contain drop-shadow-[0_2px_10px_rgba(255,255,255,0.2)] sm:h-11 sm:max-w-[175px]"
             />
-            <span className="truncate font-heading text-base font-extrabold tracking-tight text-white sm:text-lg">
-              {settings.siteName || 'EsportsTalks'}
-            </span>
+            <span className="sr-only">{settings.siteName || 'EsportsTalks'}</span>
           </Link>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
