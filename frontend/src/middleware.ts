@@ -64,7 +64,12 @@ export function middleware(request: NextRequest) {
     request.headers.get('purpose') === 'prefetch' ||
     request.headers.get('rsc') === '1'
 
-  if (!isStaticAsset && !pathname.startsWith('/_next/') && (!isPrefetch || isApi)) {
+  if (
+    !isStaticAsset &&
+    !pathname.startsWith('/_next/') &&
+    !pathname.startsWith('/api/ai/') &&
+    (!isPrefetch || isApi)
+  ) {
     const ua = request.headers.get('user-agent') || ''
     if (BLOCKED_BOT_RE.test(ua)) {
       return applySecurityHeaders(
