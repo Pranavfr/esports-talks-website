@@ -1266,12 +1266,20 @@ export function TournamentDeskManager({
             teamId: t.teamId,
             teamName: t.teamName,
             teamTag: t.teamTag,
+            stageId: t.stageId ?? null,
             players: t.players.map((p) => ({
               playerId: p.playerId,
               ign: p.ign,
               role: p.role,
             })),
           }))}
+          onTeamStageUpdated={(teamId, newStageId) => {
+            setTeamsState((prev) =>
+              prev.map((t) =>
+                t.teamId === teamId ? { ...t, stageId: newStageId || null } : t
+              )
+            )
+          }}
         />
       )}
 

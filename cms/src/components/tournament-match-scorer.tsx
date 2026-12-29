@@ -105,6 +105,7 @@ interface ParticipatingTeamSummary {
   teamId: string
   teamName: string
   teamTag: string
+  stageId?: string | null
   players: { playerId: string; ign: string; role: string }[]
 }
 
@@ -116,6 +117,7 @@ export function TournamentMatchScorer({
   initialStages,
   initialMatches,
   participatingTeams,
+  onTeamStageUpdated,
   allGameTeams = [],
   tournamentStatus = 'live',
   tournamentSourceUrl = null,
@@ -132,6 +134,7 @@ export function TournamentMatchScorer({
   initialStages: StageItem[]
   initialMatches: MatchItem[]
   participatingTeams: ParticipatingTeamSummary[]
+  onTeamStageUpdated?: (teamId: string, newStageId: string | null) => void
   allGameTeams?: { id: string; name: string; tag: string; orgId: string | null }[]
   tournamentStatus?: string
   tournamentSourceUrl?: string | null
@@ -159,6 +162,9 @@ export function TournamentMatchScorer({
   const [editStageType, setEditStageType] = useState<
     'lobby_points' | 'bracket' | 'swiss' | 'group_stage'
   >('lobby_points')
+  const [editStageTeamIds, setEditStageTeamIds] = useState<string[]>([])
+  const [editStageTeamSearch, setEditStageTeamSearch] = useState('')
+  const [savingStageEdit, setSavingStageEdit] = useState(false)
   const [stageMsg, setStageMsg] = useState<string | null>(null)
 
   // Matches list & editor state
@@ -222,12 +228,37 @@ export function TournamentMatchScorer({
     StandingsOverrideItem[]
   >(initialStandingsOverrides)
 
+  function getTeamsForStage(
+    targetStageId: string,
+    overridesList: StandingsOverrideItem[] = standingsOverrides,
+    teamList: ParticipatingTeamSummary[] = participatingTeams
+  ): ParticipatingTeamSummary[] {
+    if (!targetStageId) return teamList
+    const overrideIds = new Set(
+      overridesList
+        .filter((ov) => (ov.stageId ?? '') === targetStageId)
+        .map((ov) => ov.teamId)
+    )
+    const matchTeamIds = new Set(
+      matches
+        .filter((m) => m.stageId === targetStageId)
+        .flatMap((m) => m.brResults.map((b) => b.teamId))
+    )
+    return teamList.filter(
+      (pt) =>
+        pt.stageId === targetStageId ||
+        overrideIds.has(pt.teamId) ||
+        matchTeamIds.has(pt.teamId)
+    )
+  }
+
   function buildInitialOverallRows(targetStageId: string) {
     const scopeOverrides = initialStandingsOverrides.filter(
       (ov) => (ov.stageId ?? '') === targetStageId
     )
     const byTeam = new Map(scopeOverrides.map((ov) => [ov.teamId, ov]))
-    return participatingTeams.map((pt, idx) => {
+    const scopedTeams = getTeamsForStage(targetStageId, initialStandingsOverrides)
+    return scopedTeams.map((pt, idx) => {
       const hit = byTeam.get(pt.teamId)
       return {
         teamId: pt.teamId,
@@ -338,36 +369,115 @@ export function TournamentMatchScorer({
       (s.stageType as 'lobby_points' | 'bracket' | 'swiss' | 'group_stage') ||
         'lobby_points'
     )
+    setEditStageTeamIds(
+      participatingTeams.filter((pt) => pt.stageId === s.id).map((pt) => pt.teamId)
+    )
+    setEditStageTeamSearch('')
     setStageMsg(null)
   }
 
   async function onSaveEditStage(e: React.FormEvent) {
     e.preventDefault()
     if (!editingStageId || !editStageName.trim()) return
-    const existing = stages.find((s) => s.id === editingStageId)
-    const res = await fetch('/api/tournaments/stages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: editingStageId,
-        tournamentId,
-        name: editStageName.trim(),
-        stageType: editStageType,
-        sortOrder: existing?.sortOrder ?? 0,
-        isActive: true,
-      }),
-    })
-    const data = (await res.json()) as { error?: string; stage?: StageItem }
-    if (!res.ok || !data.stage) {
-      setStageMsg(data.error ?? 'Failed to update stage')
-      return
+    setSavingStageEdit(true)
+    setStageMsg(null)
+    try {
+      const existing = stages.find((s) => s.id === editingStageId)
+      const res = await fetch('/api/tournaments/stages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingStageId,
+          tournamentId,
+          name: editStageName.trim(),
+          stageType: editStageType,
+          sortOrder: existing?.sortOrder ?? 0,
+          isActive: true,
+        }),
+      })
+      const data = (await res.json()) as { error?: string; stage?: StageItem }
+      if (!res.ok || !data.stage) {
+        setStageMsg(data.error ?? 'Failed to update stage')
+        return
+      }
+
+      // Sync participating teams for this stage via /api/tournaments/participant-stage
+      const selectedSet = new Set(editStageTeamIds)
+      const changedTeams: Array<{ teamId: string; newStageId: string | null }> = []
+      for (const pt of participatingTeams) {
+        const wasInStage = pt.stageId === editingStageId
+        const isNowInStage = selectedSet.has(pt.teamId)
+        if (!wasInStage && isNowInStage) {
+          changedTeams.push({ teamId: pt.teamId, newStageId: editingStageId })
+        } else if (wasInStage && !isNowInStage) {
+          changedTeams.push({ teamId: pt.teamId, newStageId: null })
+        }
+      }
+
+      for (const ch of changedTeams) {
+        const pRes = await fetch('/api/tournaments/participant-stage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tournamentId,
+            teamId: ch.teamId,
+            stageId: ch.newStageId,
+          }),
+        })
+        if (pRes.ok) {
+          onTeamStageUpdated?.(ch.teamId, ch.newStageId)
+        }
+      }
+
+      // Rebuild overall rows immediately if user is viewing the edited stage
+      const updatedTeamList = participatingTeams.map((pt) => {
+        const ch = changedTeams.find((c) => c.teamId === pt.teamId)
+        return ch ? { ...pt, stageId: ch.newStageId } : pt
+      })
+      if (overallStageId === editingStageId) {
+        const scopeOverrides = standingsOverrides.filter(
+          (ov) => (ov.stageId ?? '') === editingStageId
+        )
+        const byTeam = new Map(scopeOverrides.map((ov) => [ov.teamId, ov]))
+        const scopedTeams = getTeamsForStage(
+          editingStageId,
+          standingsOverrides,
+          updatedTeamList
+        )
+        setOverallRows(
+          scopedTeams.map((pt, idx) => {
+            const hit = byTeam.get(pt.teamId)
+            return {
+              teamId: pt.teamId,
+              teamName: pt.teamName,
+              teamTag: pt.teamTag,
+              rank: hit?.rank ?? idx + 1,
+              matchesPlayed: hit?.matchesPlayed ?? 0,
+              wwcd: hit?.wwcd ?? 0,
+              elims: hit?.elims ?? 0,
+              placementPoints: hit?.placementPoints ?? 0,
+              bonusPoints: hit?.bonusPoints ?? 0,
+              totalPoints: hit?.totalPoints ?? 0,
+              lastMatchPoints:
+                hit?.lastMatchPoints !== null && hit?.lastMatchPoints !== undefined
+                  ? String(hit.lastMatchPoints)
+                  : '',
+            }
+          })
+        )
+      }
+
+      setStages((prev) =>
+        prev.map((s) => (s.id === editingStageId ? data.stage! : s))
+      )
+      setEditingStageId(null)
+      setStageMsg(
+        `Updated stage "${data.stage.name}" (${editStageTeamIds.length} teams assigned)`
+      )
+      router.refresh()
+    } finally {
+      setSavingStageEdit(false)
     }
-    setStages((prev) =>
-      prev.map((s) => (s.id === editingStageId ? data.stage! : s))
-    )
-    setEditingStageId(null)
-    setStageMsg(`Updated stage "${data.stage.name}"`)
-    router.refresh()
   }
 
   function applyBrPaste() {
@@ -623,8 +733,9 @@ export function TournamentMatchScorer({
       (ov) => (ov.stageId ?? '') === nextStageId
     )
     const byTeam = new Map(scopeOverrides.map((ov) => [ov.teamId, ov]))
+    const scopedTeams = getTeamsForStage(nextStageId)
     setOverallRows(
-      participatingTeams.map((pt, idx) => {
+      scopedTeams.map((pt, idx) => {
         const hit = byTeam.get(pt.teamId)
         return {
           teamId: pt.teamId,
@@ -896,7 +1007,10 @@ export function TournamentMatchScorer({
         })
       }
     }
-    const entries = matches.flatMap((m) =>
+    const scopeMatches = overallStageId
+      ? matches.filter((m) => m.stageId === overallStageId)
+      : matches
+    const entries = scopeMatches.flatMap((m) =>
       m.brResults.map((b) => {
         const team = teamLookup.get(b.teamId)
         return {
@@ -994,79 +1108,179 @@ export function TournamentMatchScorer({
         </div>
 
         {stages.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {stages.map((s) =>
-              editingStageId === s.id ? (
-                <form
-                  key={s.id}
-                  onSubmit={onSaveEditStage}
-                  className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-[#8E5CF6] bg-[#1A142D] p-1.5"
-                >
-                  <input
-                    required
-                    value={editStageName}
-                    onChange={(e) => setEditStageName(e.target.value)}
-                    className="w-36 rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-xs text-[#F4F1FA]"
-                  />
-                  <select
-                    value={editStageType}
-                    onChange={(e) =>
-                      setEditStageType(
-                        e.target.value as
-                          | 'lobby_points'
-                          | 'bracket'
-                          | 'swiss'
-                          | 'group_stage'
-                      )
-                    }
-                    className="rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-xs text-[#F4F1FA]"
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-2">
+              {stages.map((s) => {
+                const count = participatingTeams.filter(
+                  (pt) => pt.stageId === s.id
+                ).length
+                return (
+                  <span
+                    key={s.id}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs text-[#F4F1FA] ${
+                      editingStageId === s.id
+                        ? 'border-[#8E5CF6] bg-[#5B2FA3]/30'
+                        : 'border-[#3B315E] bg-[#1A142D]'
+                    }`}
                   >
-                    <option value="lobby_points">Lobby Points</option>
-                    <option value="bracket">Bracket</option>
-                    <option value="group_stage">Group Stage</option>
-                    <option value="swiss">Swiss</option>
-                  </select>
-                  <button
-                    type="submit"
-                    className="rounded bg-[#10B981] px-2 py-1 text-[11px] font-bold text-[#06150E]"
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingStageId(null)}
-                    className="rounded bg-white/10 px-2 py-1 text-[11px] text-white/80"
-                  >
-                    Cancel
-                  </button>
-                </form>
-              ) : (
-                <span
-                  key={s.id}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-xs text-[#F4F1FA]"
-                >
-                  <strong>{s.name}</strong>
-                  <span className="text-[10px] text-[#A79EC2]">
-                    ({s.stageType})
+                    <strong>{s.name}</strong>
+                    <span className="text-[10px] text-[#A79EC2]">
+                      ({s.stageType} · {count} team{count === 1 ? '' : 's'})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startEditStage(s)}
+                      className="text-[#C4B5FD] hover:text-white"
+                      title="Edit stage & participating teams"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteStage(s.id)}
+                      className="text-[#FCA5A5] hover:text-white"
+                      title="Delete stage"
+                    >
+                      ×
+                    </button>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => startEditStage(s)}
-                    className="text-[#C4B5FD] hover:text-white"
-                    title="Edit stage"
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteStage(s.id)}
-                    className="text-[#FCA5A5] hover:text-white"
-                    title="Delete stage"
-                  >
-                    ×
-                  </button>
-                </span>
-              )
+                )
+              })}
+            </div>
+
+            {editingStageId && (
+              <form
+                onSubmit={onSaveEditStage}
+                className="space-y-3 rounded-xl border border-[#8E5CF6] bg-[#1A142D] p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      required
+                      value={editStageName}
+                      onChange={(e) => setEditStageName(e.target.value)}
+                      placeholder="Stage name"
+                      className="w-48 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                    />
+                    <select
+                      value={editStageType}
+                      onChange={(e) =>
+                        setEditStageType(
+                          e.target.value as
+                            | 'lobby_points'
+                            | 'bracket'
+                            | 'swiss'
+                            | 'group_stage'
+                        )
+                      }
+                      className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                    >
+                      <option value="lobby_points">Lobby Points</option>
+                      <option value="bracket">Bracket</option>
+                      <option value="group_stage">Group Stage</option>
+                      <option value="swiss">Swiss</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingStageEdit}
+                      className="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-bold text-[#06150E] disabled:opacity-60"
+                    >
+                      {savingStageEdit ? 'Saving...' : 'Save Stage & Teams'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingStageId(null)}
+                      className="rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/80"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 border-t border-[#3B315E] pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+                      Teams in this Stage ({editStageTeamIds.length} / {participatingTeams.length})
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="search"
+                        placeholder="Search team..."
+                        value={editStageTeamSearch}
+                        onChange={(e) => setEditStageTeamSearch(e.target.value)}
+                        className="w-40 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 text-[11px] text-[#F4F1FA]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditStageTeamIds(participatingTeams.map((t) => t.teamId))
+                        }
+                        className="rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:bg-white/15"
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditStageTeamIds([])}
+                        className="rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#A79EC2] hover:bg-white/15"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                    {participatingTeams
+                      .filter((pt) => {
+                        const q = editStageTeamSearch.trim().toLowerCase()
+                        if (!q) return true
+                        return `${pt.teamName} ${pt.teamTag}`.toLowerCase().includes(q)
+                      })
+                      .map((pt) => {
+                        const checked = editStageTeamIds.includes(pt.teamId)
+                        const otherStage =
+                          pt.stageId && pt.stageId !== editingStageId
+                            ? stages.find((st) => st.id === pt.stageId)?.name
+                            : null
+                        return (
+                          <label
+                            key={pt.teamId}
+                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                              checked
+                                ? 'border-[#8E5CF6] bg-[#5B2FA3]/30 text-white'
+                                : 'border-[#3B315E] bg-[#0D0A18] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setEditStageTeamIds((prev) =>
+                                  prev.includes(pt.teamId)
+                                    ? prev.filter((id) => id !== pt.teamId)
+                                    : [...prev, pt.teamId]
+                                )
+                              }
+                              className="h-3.5 w-3.5 accent-[#8E5CF6]"
+                            />
+                            <span className="truncate font-semibold">
+                              {pt.teamName}{' '}
+                              <span className="font-mono text-[10px] text-[#A79EC2]">
+                                [{pt.teamTag}]
+                              </span>
+                            </span>
+                            {otherStage && (
+                              <span className="ml-auto shrink-0 text-[9px] text-amber-300">
+                                {otherStage}
+                              </span>
+                            )}
+                          </label>
+                        )
+                      })}
+                  </div>
+                </div>
+              </form>
             )}
           </div>
         )}
@@ -1341,7 +1555,16 @@ export function TournamentMatchScorer({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#2A2244]">
-                {overallRows.map((r, i) => (
+                {overallRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="px-4 py-6 text-center text-xs text-[#A79EC2]"
+                    >
+                      No teams assigned to this stage yet. Click the pencil icon on this stage above to assign participating teams.
+                    </td>
+                  </tr>
+                ) : overallRows.map((r, i) => (
                   <tr key={r.teamId}>
                     <td className="px-3 py-2 font-mono text-[#A79EC2]">
                       {i + 1}
