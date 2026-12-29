@@ -120,6 +120,7 @@ export function BattleRoyaleEngine({
                   <th className="px-4 py-3.5">Team</th>
                   <th className="px-4 py-3.5 text-right">Matches</th>
                   <th className="px-4 py-3.5 text-right">WWCD</th>
+                  <th className="px-4 py-3.5 text-right">Place Pts</th>
                   <th className="px-4 py-3.5 text-right">Kills</th>
                   <th className="px-4 py-3.5 text-right">Points</th>
                 </tr>
@@ -152,6 +153,9 @@ export function BattleRoyaleEngine({
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-amber-300">
                       {row.wwcd}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-white/75">
+                      {row.placementPoints}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-white/80">
                       {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
