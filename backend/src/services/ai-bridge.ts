@@ -2184,11 +2184,109 @@ export async function recalculateStandingsForAi(actor: AdminActor, raw: Record<s
 }
 
 export async function saveOverallStandingsForAi(actor: AdminActor, raw: Record<string, unknown>) {
+  const clean = stripUndefined(raw)
   const tournamentId = await requireTournamentId({
-    tournamentId: raw.tournamentId as string | undefined,
-    tournamentSlug: raw.tournamentSlug as string | undefined,
+    tournamentId: clean.tournamentId as string | undefined,
+    tournamentSlug: clean.tournamentSlug as string | undefined,
   })
-  return saveTournamentOverallStandings(actor, { ...stripUndefined(raw), tournamentId })
+  const rawRows = Array.isArray(clean.rows) ? clean.rows : []
+  const db = getDb()
+  const [tRow] = await db
+    .select({ id: tournaments.id, gameId: tournaments.gameId })
+    .from(tournaments)
+    .where(eq(tournaments.id, tournamentId))
+    .limit(1)
+  if (!tRow) throw new Error('Tournament not found')
+
+  const needsTeamResolution = rawRows.some((item) => {
+    const r = (item ?? {}) as Record<string, unknown>
+    return !(
+      typeof r.teamId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.teamId.trim())
+    )
+  })
+
+  const [gameTeams, allOrgs] = needsTeamResolution
+    ? await Promise.all([
+        db
+          .select({ id: teams.id, slug: teams.slug, name: teams.name, tag: teams.tag, orgId: teams.orgId })
+          .from(teams)
+          .where(and(eq(teams.gameId, tRow.gameId), isNull(teams.archivedAt))),
+        db
+          .select({ id: orgs.id, slug: orgs.slug, name: orgs.name, shortCode: orgs.shortCode })
+          .from(orgs)
+          .where(isNull(orgs.archivedAt)),
+      ])
+    : [[], []]
+
+  const orgById = new Map(allOrgs.map((o) => [o.id, o]))
+
+  const normalizedRows = rawRows.map((item) => {
+    const r = (item ?? {}) as Record<string, unknown>
+    let resolvedTeamId =
+      typeof r.teamId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.teamId.trim())
+        ? r.teamId.trim()
+        : null
+
+    if (!resolvedTeamId) {
+      const lookup = String(
+        r.teamSlug ?? r.teamName ?? r.teamTag ?? r.orgName ?? r.team ?? ''
+      )
+        .trim()
+        .toLowerCase()
+      if (lookup) {
+        const matched =
+          gameTeams.find((tm) => tm.slug.toLowerCase() === lookup) ??
+          gameTeams.find((tm) => tm.name.toLowerCase() === lookup) ??
+          gameTeams.find((tm) => tm.tag.toLowerCase() === lookup) ??
+          gameTeams.find((tm) => {
+            const o = tm.orgId ? orgById.get(tm.orgId) : undefined
+            return (
+              o?.name.toLowerCase() === lookup ||
+              o?.shortCode.toLowerCase() === lookup ||
+              o?.slug.toLowerCase() === lookup
+            )
+          })
+        if (matched) resolvedTeamId = matched.id
+      }
+    }
+
+    if (!resolvedTeamId) {
+      throw new Error(
+        `Could not resolve team in row (${String(r.teamName ?? r.teamSlug ?? r.teamTag ?? r.teamId ?? 'unknown')}). Pass valid teamId, teamSlug, or teamName.`
+      )
+    }
+
+    const placementPoints = r.placementPoints ?? r.pp ?? r.placePts
+    const elims = r.elims ?? r.fp ?? r.finishPoints ?? r.kills
+    const matchesPlayed = r.matchesPlayed ?? r.matches
+    const totalPoints = r.totalPoints ?? r.total
+
+    return {
+      teamId: resolvedTeamId,
+      ...(r.rank !== undefined ? { rank: Number(r.rank) } : {}),
+      matchesPlayed: matchesPlayed !== undefined ? Number(matchesPlayed) : 0,
+      wwcd: r.wwcd !== undefined ? Number(r.wwcd) : 0,
+      elims: elims !== undefined ? Number(elims) : 0,
+      placementPoints: placementPoints !== undefined ? Number(placementPoints) : 0,
+      bonusPoints: r.bonusPoints !== undefined ? Number(r.bonusPoints) : 0,
+      ...(totalPoints !== undefined ? { totalPoints: Number(totalPoints) } : {}),
+      ...(r.lastMatchPoints !== undefined
+        ? {
+            lastMatchPoints:
+              r.lastMatchPoints === null ? null : Number(r.lastMatchPoints),
+          }
+        : {}),
+    }
+  })
+
+  return saveTournamentOverallStandings(actor, {
+    ...clean,
+    tournamentId,
+    standingsMode: clean.standingsMode ?? 'manual',
+    rows: normalizedRows,
+  })
 }
 
 export async function concludeTournamentForAi(actor: AdminActor, raw: Record<string, unknown>) {
@@ -2997,15 +3095,44 @@ const RAW_AI_MCP_TOOLS = [
   },
   {
     name: 'save_overall_standings',
-    description: 'Save manual overall or stage-scoped standings override rows for a tournament.',
+    description:
+      'Save manual overall or stage-scoped tournament standings with Placement Points (placementPoints / PP), Finish Points (elims / FP), WWCD, Matches, and Total Points. Automatically enables manual standingsMode so the table displays immediately.',
     inputSchema: {
       type: 'object',
       required: ['rows'],
       properties: {
         tournamentId: { type: 'string' },
         tournamentSlug: { type: 'string' },
-        stageId: { type: 'string' },
-        rows: { type: 'array', items: { type: 'object' } },
+        stageId: { type: 'string', description: 'Optional stage UUID for stage-level standings' },
+        standingsMode: {
+          type: 'string',
+          enum: ['manual', 'auto'],
+          description: 'Defaults to "manual" so saved standings overrides display on the frontend',
+        },
+        pointsTableLayout: { type: 'string', enum: ['broadcast', 'compact'] },
+        pointsTableStageLabel: { type: 'string' },
+        pointsTableLastMatchLabel: { type: 'string' },
+        rows: {
+          type: 'array',
+          description: 'Squad rows with PP (placementPoints), FP (elims), WWCD, and Total Points',
+          items: {
+            type: 'object',
+            properties: {
+              teamId: { type: 'string', description: 'Team UUID (optional if teamName/teamSlug/teamTag is given)' },
+              teamName: { type: 'string' },
+              teamSlug: { type: 'string' },
+              teamTag: { type: 'string' },
+              rank: { type: 'number' },
+              matchesPlayed: { type: 'number' },
+              wwcd: { type: 'number', description: 'Chicken dinners / 1st-place finishes' },
+              placementPoints: { type: 'number', description: 'Placement Points (PP)' },
+              elims: { type: 'number', description: 'Finish Points / Kills (FP)' },
+              bonusPoints: { type: 'number' },
+              totalPoints: { type: 'number', description: 'Optional (auto-calculated from elims + placementPoints + bonusPoints if omitted)' },
+              lastMatchPoints: { type: 'number' },
+            },
+          },
+        },
       },
     },
   },
