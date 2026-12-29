@@ -195,15 +195,167 @@ function debouncedMcpRevalidate(paths: string[], tags: string[] = []) {
   }
 }
 
-async function handleMcpRequest(c: Context, pathKey?: string) {
-  let body: {
-    jsonrpc?: string
-    id?: string | number | null
-    method?: string
-    params?: Record<string, unknown>
+const SUPPORTED_MCP_PROTOCOL_VERSIONS = new Set([
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+])
+
+interface JsonRpcRequestPayload {
+  jsonrpc?: string
+  id?: string | number | null
+  method?: string
+  params?: Record<string, unknown>
+}
+
+async function dispatchMcpRpc(
+  item: JsonRpcRequestPayload,
+  actor: AdminActor,
+  keyCtx: AiKeyContext
+): Promise<{
+  isNotification: boolean
+  payload?: Record<string, unknown>
+  protocolVersion?: string
+}> {
+  const hasId = Object.prototype.hasOwnProperty.call(item, 'id') && item.id !== undefined
+  const reqId = hasId ? item.id : null
+  const method = item.method ?? ''
+
+  if (!hasId || method.startsWith('notifications/')) {
+    if (!hasId) {
+      return { isNotification: true }
+    }
+    return { isNotification: false, payload: { jsonrpc: '2.0', id: reqId, result: {} } }
   }
+
+  if (method === 'initialize') {
+    const requestedVersion =
+      typeof item.params?.protocolVersion === 'string'
+        ? item.params.protocolVersion
+        : '2025-03-26'
+    const negotiated = SUPPORTED_MCP_PROTOCOL_VERSIONS.has(requestedVersion)
+      ? requestedVersion
+      : '2025-03-26'
+    return {
+      isNotification: false,
+      protocolVersion: negotiated,
+      payload: {
+        jsonrpc: '2.0',
+        id: reqId,
+        result: {
+          protocolVersion: negotiated,
+          serverInfo: {
+            name: 'esportstalks-cms-ai-bridge',
+            version: '1.0.0',
+          },
+          capabilities: {
+            tools: { listChanged: false },
+          },
+        },
+      },
+    }
+  }
+
+  if (method === 'ping') {
+    return { isNotification: false, payload: { jsonrpc: '2.0', id: reqId, result: {} } }
+  }
+
+  if (method === 'tools/list') {
+    return {
+      isNotification: false,
+      payload: {
+        jsonrpc: '2.0',
+        id: reqId,
+        result: { tools: AI_MCP_TOOLS },
+      },
+    }
+  }
+
+  if (method === 'resources/list') {
+    return {
+      isNotification: false,
+      payload: { jsonrpc: '2.0', id: reqId, result: { resources: [] } },
+    }
+  }
+
+  if (method === 'resources/templates/list') {
+    return {
+      isNotification: false,
+      payload: { jsonrpc: '2.0', id: reqId, result: { resourceTemplates: [] } },
+    }
+  }
+
+  if (method === 'prompts/list') {
+    return {
+      isNotification: false,
+      payload: { jsonrpc: '2.0', id: reqId, result: { prompts: [] } },
+    }
+  }
+
+  if (method === 'tools/call') {
+    const toolName = String(item.params?.name ?? '')
+    const args = (item.params?.arguments ?? {}) as Record<string, unknown>
+    try {
+      const result = await executeAiMcpTool(actor, toolName, args, {
+        source: 'mcp',
+        keyLabel: keyCtx.keyLabel,
+        keyPrefix: keyCtx.keyPrefix,
+      })
+      const revalPaths = MCP_REVALIDATE_PATHS[toolName]
+      const revalTags = MCP_REVALIDATE_TAGS[toolName]
+      if (revalPaths || revalTags) {
+        debouncedMcpRevalidate(revalPaths ?? [], revalTags ?? [])
+      }
+      return {
+        isNotification: false,
+        payload: {
+          jsonrpc: '2.0',
+          id: reqId,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+          },
+        },
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Tool execution failed'
+      return {
+        isNotification: false,
+        payload: {
+          jsonrpc: '2.0',
+          id: reqId,
+          result: {
+            isError: true,
+            content: [{ type: 'text', text: msg }],
+          },
+        },
+      }
+    }
+  }
+
+  return {
+    isNotification: false,
+    payload: {
+      jsonrpc: '2.0',
+      id: reqId,
+      error: { code: -32601, message: `Method not found: ${method}` },
+    },
+  }
+}
+
+async function resolveMcpAuthContext(
+  c: Context,
+  pathKey?: string
+): Promise<AiKeyContext | null> {
+  if (pathKey && pathKey.startsWith('et_ai_')) {
+    return resolveKeyContextFromAiKey(pathKey.trim())
+  }
+  return requireAiOrCmsContext(c)
+}
+
+async function handleMcpRequest(c: Context, pathKey?: string) {
+  let parsed: JsonRpcRequestPayload | JsonRpcRequestPayload[]
   try {
-    body = await c.req.json()
+    parsed = (await c.req.json()) as JsonRpcRequestPayload | JsonRpcRequestPayload[]
   } catch {
     return c.json(
       { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } },
@@ -211,14 +363,10 @@ async function handleMcpRequest(c: Context, pathKey?: string) {
     )
   }
 
-  const reqId = body.id ?? null
+  const reqId = Array.isArray(parsed) ? null : (parsed.id ?? null)
   let keyCtx: AiKeyContext | null = null
   try {
-    if (pathKey && pathKey.startsWith('et_ai_')) {
-      keyCtx = await resolveKeyContextFromAiKey(pathKey.trim())
-    } else {
-      keyCtx = await requireAiOrCmsContext(c)
-    }
+    keyCtx = await resolveMcpAuthContext(c, pathKey)
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Auth error'
     return c.json(
@@ -241,82 +389,68 @@ async function handleMcpRequest(c: Context, pathKey?: string) {
       401
     )
   }
+
   const actor: AdminActor = keyCtx.actor
+  const incomingSessionId = c.req.header('mcp-session-id')
+  const sessionId = incomingSessionId || crypto.randomUUID()
+  c.header('Mcp-Session-Id', sessionId)
 
-  const method = body.method ?? ''
-
-  if (method === 'initialize') {
-    return c.json({
-      jsonrpc: '2.0',
-      id: reqId,
-      result: {
-        protocolVersion: '2024-11-05',
-        serverInfo: {
-          name: 'esportstalks-cms-ai-bridge',
-          version: '1.0.0',
-        },
-        capabilities: {
-          tools: {},
-        },
-      },
-    })
-  }
-
-  if (method === 'notifications/initialized' || method === 'ping') {
-    return c.json({ jsonrpc: '2.0', id: reqId, result: {} })
-  }
-
-  if (method === 'tools/list') {
-    return c.json({
-      jsonrpc: '2.0',
-      id: reqId,
-      result: { tools: AI_MCP_TOOLS },
-    })
-  }
-
-  if (method === 'tools/call') {
-    const toolName = String(body.params?.name ?? '')
-    const args = (body.params?.arguments ?? {}) as Record<string, unknown>
-    try {
-      const result = await executeAiMcpTool(actor, toolName, args, {
-        source: 'mcp',
-        keyLabel: keyCtx.keyLabel,
-        keyPrefix: keyCtx.keyPrefix,
-      })
-      const revalPaths = MCP_REVALIDATE_PATHS[toolName]
-      const revalTags = MCP_REVALIDATE_TAGS[toolName]
-      if (revalPaths || revalTags) {
-        debouncedMcpRevalidate(revalPaths ?? [], revalTags ?? [])
+  if (Array.isArray(parsed)) {
+    const responses: Record<string, unknown>[] = []
+    for (const item of parsed) {
+      const out = await dispatchMcpRpc(item, actor, keyCtx)
+      if (!out.isNotification && out.payload) {
+        responses.push(out.payload)
       }
-      return c.json({
-        jsonrpc: '2.0',
-        id: reqId,
-        result: {
-          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
-        },
-      })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Tool execution failed'
-      return c.json({
-        jsonrpc: '2.0',
-        id: reqId,
-        result: {
-          isError: true,
-          content: [{ type: 'text', text: msg }],
-        },
-      })
+      if (out.protocolVersion) {
+        c.header('Mcp-Protocol-Version', out.protocolVersion)
+      }
     }
+    if (responses.length === 0) {
+      return c.body(null, 202)
+    }
+    return c.json(responses)
   }
 
+  const out = await dispatchMcpRpc(parsed, actor, keyCtx)
+  if (out.protocolVersion) {
+    c.header('Mcp-Protocol-Version', out.protocolVersion)
+  }
+  if (out.isNotification || !out.payload) {
+    return c.body(null, 202)
+  }
+  return c.json(out.payload)
+}
+
+function handleMcpGet(c: Context, pathKey?: string) {
+  const accept = (c.req.header('accept') ?? '').toLowerCase()
+  if (accept.includes('text/event-stream')) {
+    // Streamable HTTP spec: return 405 when server does not open an unsolicited GET SSE stream
+    c.header('Allow', 'POST, DELETE, OPTIONS')
+    return c.text('Method Not Allowed: use POST for Streamable HTTP MCP JSON-RPC.', 405)
+  }
+  const url = new URL(c.req.url)
   return c.json({
-    jsonrpc: '2.0',
-    id: reqId,
-    error: { code: -32601, message: `Method not found: ${method}` },
+    ok: true,
+    service: 'esportstalks-cms-ai-bridge',
+    protocol: 'mcp-streamable-http',
+    supportedProtocolVersions: Array.from(SUPPORTED_MCP_PROTOCOL_VERSIONS),
+    endpoint: `${url.origin}${url.pathname}`,
+    toolsCount: AI_MCP_TOOLS.length,
+    authMode: pathKey ? 'url-token' : 'bearer-or-session',
   })
 }
 
+function handleMcpDelete(c: Context) {
+  return c.body(null, 204)
+}
+
+aiRoutes.get('/mcp', (c) => handleMcpGet(c))
+aiRoutes.get('/mcp/:key', (c) => handleMcpGet(c, c.req.param('key')))
 aiRoutes.post('/mcp', (c) => handleMcpRequest(c))
 aiRoutes.post('/mcp/:key', (c) => handleMcpRequest(c, c.req.param('key')))
+aiRoutes.delete('/mcp', (c) => handleMcpDelete(c))
+aiRoutes.delete('/mcp/:key', (c) => handleMcpDelete(c))
 
 // ============================================================================
 // 4. REST Tool Wrappers (for ChatGPT Custom GPTs / OpenAPI Actions)

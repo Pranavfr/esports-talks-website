@@ -80,21 +80,42 @@ app.use('/api/v1/*', async (c, next) => {
   return next()
 })
 
-app.use(
-  '*',
-  cors({
-    origin: (origin) => {
-      if (!origin) return null
-      const allowed = getAllowedOrigins()
-      if (allowed.has(origin)) return origin
-      if (process.env.NODE_ENV !== 'production' && LOCALHOST_ORIGIN_RE.test(origin)) {
-        return origin
-      }
-      return null
-    },
-    credentials: true,
-  })
-)
+const PUBLIC_AI_CORS_RE = /^\/api\/ai\/(mcp(?:\/|$)|openapi\.json$|tools(?:\/|$))/
+
+const openAiCors = cors({
+  origin: '*',
+  allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowHeaders: [
+    'Content-Type',
+    'Authorization',
+    'Accept',
+    'Mcp-Session-Id',
+    'Mcp-Protocol-Version',
+    'Last-Event-ID',
+  ],
+  exposeHeaders: ['Mcp-Session-Id', 'Mcp-Protocol-Version'],
+  maxAge: 86400,
+})
+
+const restrictedCors = cors({
+  origin: (origin) => {
+    if (!origin) return null
+    const allowed = getAllowedOrigins()
+    if (allowed.has(origin)) return origin
+    if (process.env.NODE_ENV !== 'production' && LOCALHOST_ORIGIN_RE.test(origin)) {
+      return origin
+    }
+    return null
+  },
+  credentials: true,
+})
+
+app.use('*', (c, next) => {
+  if (PUBLIC_AI_CORS_RE.test(c.req.path)) {
+    return openAiCors(c, next)
+  }
+  return restrictedCors(c, next)
+})
 
 app.get('/', (c) => {
   return c.json({
