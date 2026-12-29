@@ -192,8 +192,29 @@ export function TournamentMatchScorer({
       elims: number
       bonusPoints: number
     }[]
-  >(() =>
-    participatingTeams.map((pt, idx) => ({
+  >(() => {
+    const firstStageId = initialStages[0]?.id ?? ''
+    const initTeams = firstStageId
+      ? (() => {
+          const overrideIds = new Set(
+            initialStandingsOverrides
+              .filter((ov) => (ov.stageId ?? '') === firstStageId)
+              .map((ov) => ov.teamId)
+          )
+          const matchTeamIds = new Set(
+            initialMatches
+              .filter((m) => m.stageId === firstStageId)
+              .flatMap((m) => m.brResults.map((b) => b.teamId))
+          )
+          return participatingTeams.filter(
+            (pt) =>
+              pt.stageId === firstStageId ||
+              overrideIds.has(pt.teamId) ||
+              matchTeamIds.has(pt.teamId)
+          )
+        })()
+      : participatingTeams
+    return initTeams.map((pt, idx) => ({
       teamId: pt.teamId,
       teamName: pt.teamName,
       teamTag: pt.teamTag,
@@ -201,7 +222,7 @@ export function TournamentMatchScorer({
       elims: 0,
       bonusPoints: 0,
     }))
-  )
+  })
   const [showBrPaste, setShowBrPaste] = useState(false)
   const [brPasteText, setBrPasteText] = useState('')
 
@@ -467,6 +488,30 @@ export function TournamentMatchScorer({
         )
       }
 
+      if (stageId === editingStageId) {
+        const scopedMatchTeams = getTeamsForStage(
+          editingStageId,
+          standingsOverrides,
+          updatedTeamList
+        )
+        setBrRows((prev) => {
+          const prevByTeam = new Map(prev.map((r) => [r.teamId, r]))
+          return scopedMatchTeams.map((pt, idx) => {
+            const existingRow = prevByTeam.get(pt.teamId)
+            return existingRow
+              ? { ...existingRow, teamName: pt.teamName, teamTag: pt.teamTag }
+              : {
+                  teamId: pt.teamId,
+                  teamName: pt.teamName,
+                  teamTag: pt.teamTag,
+                  placement: idx + 1,
+                  elims: 0,
+                  bonusPoints: 0,
+                }
+          })
+        })
+      }
+
       setStages((prev) =>
         prev.map((s) => (s.id === editingStageId ? data.stage! : s))
       )
@@ -725,6 +770,27 @@ export function TournamentMatchScorer({
         : data.error ?? 'Recalculation failed'
     )
     if (res.ok) router.refresh()
+  }
+
+  function switchMatchStage(nextStageId: string) {
+    setStageId(nextStageId)
+    const scopedTeams = getTeamsForStage(nextStageId)
+    setBrRows((prev) => {
+      const prevByTeam = new Map(prev.map((r) => [r.teamId, r]))
+      return scopedTeams.map((pt, idx) => {
+        const existingRow = prevByTeam.get(pt.teamId)
+        return existingRow
+          ? { ...existingRow, teamName: pt.teamName, teamTag: pt.teamTag }
+          : {
+              teamId: pt.teamId,
+              teamName: pt.teamName,
+              teamTag: pt.teamTag,
+              placement: idx + 1,
+              elims: 0,
+              bonusPoints: 0,
+            }
+      })
+    })
   }
 
   function switchOverallStage(nextStageId: string) {
@@ -1804,7 +1870,7 @@ export function TournamentMatchScorer({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <select
               value={stageId}
-              onChange={(e) => setStageId(e.target.value)}
+              onChange={(e) => switchMatchStage(e.target.value)}
               className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="">No Specific Stage</option>
@@ -2026,7 +2092,16 @@ export function TournamentMatchScorer({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#2A2244]">
-                  {brRows.map((r, i) => {
+                  {brRows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-4 py-6 text-center text-xs text-[#A79EC2]"
+                      >
+                        No teams assigned to this stage yet. Click the pencil icon on this stage above to assign participating teams.
+                      </td>
+                    </tr>
+                  ) : brRows.map((r, i) => {
                     const preview = scoreBrEntry(
                       r.placement,
                       r.elims,
