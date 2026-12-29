@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "esportstalks-cms": {
+      "url": "https://api.esportstalks.com/api/ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ESPORTSTALKS_API_KEY}"
+      },
+      "variables": [
+        {
+          "name": "ESPORTSTALKS_API_KEY",
+          "title": "EsportsTalks AI API Key",
+          "description": "Personal AI key from https://admin.esportstalks.com/ai-connect (starts with et_ai_...)"
+        }
+      ]
+    }
+  }
+}
