@@ -22,6 +22,7 @@ backend/drizzle-d1/data/
 *.tsbuildinfo
 next-env.d.ts
 **/AGENTS.md
+!.agents/plugins/**/AGENTS.md
 
 
 
