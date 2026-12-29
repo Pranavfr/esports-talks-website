@@ -312,7 +312,7 @@ async function dispatchMcpRpc(
           jsonrpc: '2.0',
           id: reqId,
           result: {
-            content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+            content: [{ type: 'text', text: JSON.stringify(result) }],
           },
         },
       }
