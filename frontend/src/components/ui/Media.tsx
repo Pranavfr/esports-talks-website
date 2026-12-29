@@ -64,6 +64,7 @@ export function Media({
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
+        referrerPolicy="no-referrer"
         onError={() => setFailedSrc(src)}
         className={imgClassName}
       />

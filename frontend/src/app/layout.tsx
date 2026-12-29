@@ -35,6 +35,7 @@ export const metadata: Metadata = {
   },
   description:
     'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
+  referrer: 'no-referrer',
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.com'
   ),

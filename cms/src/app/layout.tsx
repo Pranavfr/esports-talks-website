@@ -29,6 +29,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Esports Talks! CMS — Editorial & Podcast Studio',
   description: 'Content Management System for Esports Talks!',
+  referrer: 'no-referrer',
 }
 
 export default async function CmsRootLayout({

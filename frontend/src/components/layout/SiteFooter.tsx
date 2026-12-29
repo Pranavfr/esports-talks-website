@@ -76,7 +76,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
               <li>
                 <Link
                   prefetch={false}
-                  href={`/${defaultGameSlug}/compare`}
+                  href="/compare"
                   className="text-white/75 transition hover:text-white"
                 >
                   Compare Pros

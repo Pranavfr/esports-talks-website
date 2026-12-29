@@ -411,7 +411,7 @@ export default async function HomePage() {
           </div>
           <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
             <CyberFeatureCard
-              href={`/${defaultGameSlug}/compare`}
+              href="/compare"
               imageUrl="/card-compare-pros.jpg"
               imageAlt="Compare Pros — Head-to-Head Player Lab"
               title="Head-to-Head Player Lab"

@@ -1,12 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeftRight } from 'lucide-react'
-import { cachedPlayersList, cachedShellData } from '@/lib/cache'
+import { ArrowLeft, ArrowLeftRight, Trophy } from 'lucide-react'
+import {
+  cachedPlayerProfile,
+  cachedPlayersList,
+  cachedShellData,
+} from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { PlayerCompareForm } from '@/components/compare/PlayerCompareForm'
 import { Media } from '@/components/ui/Media'
 import { playerProfileHref } from '@/lib/player-profile'
+import { buildGameComparison } from '@/lib/compare-metrics'
 
 export const revalidate = 300
 
@@ -42,44 +47,22 @@ export default async function GameComparePage({
   const playerA = a ? players.find((p) => p.slug === a) : undefined
   const playerB = b ? players.find((p) => p.slug === b) : undefined
 
-  const rows =
+  const [profileA, profileB] =
     playerA && playerB
-      ? [
-          {
-            label: 'Total Eliminations',
-            valA: playerA.totalElims,
-            valB: playerB.totalElims,
-            displayA: playerA.totalElims.toLocaleString(),
-            displayB: playerB.totalElims.toLocaleString(),
-          },
-          {
-            label: 'Matches Played',
-            valA: playerA.matchesPlayed,
-            valB: playerB.matchesPlayed,
-            displayA: playerA.matchesPlayed.toLocaleString(),
-            displayB: playerB.matchesPlayed.toLocaleString(),
-          },
-          {
-            label: 'Elims / Match',
-            valA:
-              playerA.matchesPlayed > 0
-                ? playerA.totalElims / playerA.matchesPlayed
-                : 0,
-            valB:
-              playerB.matchesPlayed > 0
-                ? playerB.totalElims / playerB.matchesPlayed
-                : 0,
-            displayA:
-              playerA.matchesPlayed > 0
-                ? (playerA.totalElims / playerA.matchesPlayed).toFixed(2)
-                : '0.00',
-            displayB:
-              playerB.matchesPlayed > 0
-                ? (playerB.totalElims / playerB.matchesPlayed).toFixed(2)
-                : '0.00',
-          },
-        ]
-      : []
+      ? await Promise.all([
+          cachedPlayerProfile(gameSlug, playerA.slug),
+          cachedPlayerProfile(gameSlug, playerB.slug),
+        ])
+      : [null, null]
+
+  const comparison =
+    playerA && playerB
+      ? buildGameComparison(
+          gameSlug,
+          profileA ?? { ...playerA, tournamentStats: [] },
+          profileB ?? { ...playerB, tournamentStats: [] }
+        )
+      : null
 
   return (
     <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
@@ -88,23 +71,35 @@ export default async function GameComparePage({
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs
           items={[
-            { label: gameName, href: `/${gameSlug}` },
-            { label: 'Compare' },
+            { label: 'Compare Pros', href: '/compare' },
+            { label: gameName },
           ]}
         />
       </div>
 
       {/* HERO + SEARCHABLE SELECTORS */}
       <header className="relative z-20 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
-        <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
-          Head-to-Head Analytics
-        </p>
-        <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          Compare {gameName} Players
-        </h1>
-        <p className="mt-1.5 text-sm text-white/75">
-          Search and select two pros to compare career eliminations, matches played, and efficiency side by side.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
+              Head-to-Head Analytics
+            </p>
+            <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Compare {gameName} Players
+            </h1>
+            <p className="mt-1.5 text-sm text-white/75">
+              {comparison?.subtitle ??
+                `Search and select two ${gameName} pros to compare them side by side.`}
+            </p>
+          </div>
+          <Link
+            href="/compare"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-white/85 transition hover:border-[#8E5CF6]/60 hover:bg-[#5B2FA3]/30 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            All Games
+          </Link>
+        </div>
 
         <PlayerCompareForm
           gameSlug={gameSlug}
@@ -122,7 +117,7 @@ export default async function GameComparePage({
         />
       </header>
 
-      {!playerA || !playerB ? (
+      {!playerA || !playerB || !comparison ? (
         <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
           <ArrowLeftRight className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-white">
@@ -141,35 +136,52 @@ export default async function GameComparePage({
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {[playerA, playerB].map((p, idx) => (
-              <Link
-                key={p.id}
-                href={playerProfileHref(gameSlug, p.slug)}
-                className="group flex items-center gap-4 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#8E5CF6]/60"
-              >
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926]">
-                  <Media
-                    src={p.photoUrl}
-                    alt={p.ign}
-                    fallbackText={p.ign}
-                    className="h-full w-full"
-                    imgClassName="h-full w-full object-cover object-top"
-                    rounded="none"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <span className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                    {idx === 0 ? 'Player A' : 'Player B'}
-                  </span>
-                  <h2 className="mt-0.5 truncate font-heading text-xl font-extrabold text-white group-hover:text-[#C4A8FF]">
-                    {p.ign}
-                  </h2>
-                  <p className="mt-0.5 truncate text-xs text-white/65">
-                    {p.teamName ?? 'Free Agent'} · {p.role}
-                  </p>
-                </div>
-              </Link>
-            ))}
+            {[playerA, playerB].map((p, idx) => {
+              const isOverallLeader =
+                (idx === 0 && comparison.overallWinner === 'a') ||
+                (idx === 1 && comparison.overallWinner === 'b')
+              return (
+                <Link
+                  key={p.id}
+                  href={playerProfileHref(gameSlug, p.slug)}
+                  className={`group flex items-center gap-4 rounded-3xl border p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 ${
+                    isOverallLeader
+                      ? 'border-emerald-400/45 bg-emerald-500/[0.08] hover:border-emerald-300/70'
+                      : 'border-white/15 bg-[#0B0814]/70 hover:border-[#8E5CF6]/60'
+                  }`}
+                >
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926]">
+                    <Media
+                      src={p.photoUrl}
+                      alt={p.ign}
+                      fallbackText={p.ign}
+                      className="h-full w-full"
+                      imgClassName="h-full w-full object-cover object-top"
+                      rounded="none"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+                        {idx === 0 ? 'Player A' : 'Player B'}
+                      </span>
+                      {isOverallLeader && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300 uppercase">
+                          <Trophy className="h-2.5 w-2.5" aria-hidden="true" />
+                          Edge
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="mt-0.5 truncate font-heading text-xl font-extrabold text-white group-hover:text-[#C4A8FF]">
+                      {p.ign}
+                    </h2>
+                    <p className="mt-0.5 truncate text-xs text-white/65">
+                      {p.teamName ?? 'Free Agent'} · {p.role}
+                    </p>
+                  </div>
+                </Link>
+              )
+            })}
           </div>
 
           <section
@@ -185,11 +197,11 @@ export default async function GameComparePage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
-                {rows.map((row) => {
-                  const aBetter = row.valA > row.valB
-                  const bBetter = row.valB > row.valA
+                {comparison.rows.map((row) => {
+                  const aBetter = row.winner === 'a'
+                  const bBetter = row.winner === 'b'
                   return (
-                    <tr key={row.label} className="transition hover:bg-white/[0.03]">
+                    <tr key={row.key} className="transition hover:bg-white/[0.03]">
                       <td className="px-4 py-4 text-left tabular-nums sm:px-6">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
