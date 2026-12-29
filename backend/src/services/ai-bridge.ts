@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import {
   articles,
@@ -43,8 +43,6 @@ import {
   upsertTournamentTier,
 } from './cms-ops'
 import {
-  listCodexDataForGame,
-  listCodexOverviewForCms,
   upsertCodexCategory,
   upsertCodexEntry,
 } from './codex-ops'
@@ -742,11 +740,21 @@ async function resolveGameId(input: {
   }
   const slug = input.gameSlug?.trim().toLowerCase()
   if (!slug || !isDatabaseConfigured()) return null
+  const normalizedSpace = slug.replace(/-/g, ' ')
   const db = getDb()
   const [row] = await db
     .select({ id: games.id })
     .from(games)
-    .where(or(eq(games.slug, slug), ciLike(games.shortName, slug), ciLike(games.name, slug)))
+    .where(
+      or(
+        eq(games.slug, slug),
+        ciLike(games.shortName, slug),
+        ciLike(games.name, slug),
+        ...(normalizedSpace !== slug
+          ? [ciLike(games.shortName, normalizedSpace), ciLike(games.name, normalizedSpace)]
+          : [])
+      )
+    )
     .limit(1)
   return row?.id ?? null
 }
@@ -2269,13 +2277,192 @@ export async function upsertLiveStreamForAi(actor: AdminActor, raw: Record<strin
   })
 }
 
-export async function listCodexForAi(raw: { gameSlug?: string; gameId?: string; categoryId?: string }) {
-  if (!raw.gameSlug && !raw.gameId) {
-    return listCodexOverviewForCms()
+export async function listCodexForAi(raw: {
+  gameSlug?: string
+  gameId?: string
+  categoryId?: string
+  categorySlug?: string
+  query?: string
+  limit?: number
+  offset?: number
+  includeFull?: boolean
+}) {
+  if (!isDatabaseConfigured()) {
+    return { games: [], categories: [], entries: [], totalEntries: 0 }
   }
+  const db = getDb()
+
+  if (!raw.gameSlug && !raw.gameId) {
+    const [gRows, catCounts, entryCounts] = await Promise.all([
+      db
+        .select({
+          id: games.id,
+          slug: games.slug,
+          name: games.name,
+          shortName: games.shortName,
+        })
+        .from(games)
+        .orderBy(asc(games.sortOrder), asc(games.name)),
+      db
+        .select({ gameId: gameCodexCategories.gameId, n: sql<number>`count(*)` })
+        .from(gameCodexCategories)
+        .groupBy(gameCodexCategories.gameId),
+      db
+        .select({ gameId: gameCodexEntries.gameId, n: sql<number>`count(*)` })
+        .from(gameCodexEntries)
+        .where(isNull(gameCodexEntries.archivedAt))
+        .groupBy(gameCodexEntries.gameId),
+    ])
+    const catCountMap = new Map(catCounts.map((r) => [r.gameId, Number(r.n ?? 0)]))
+    const entryCountMap = new Map(entryCounts.map((r) => [r.gameId, Number(r.n ?? 0)]))
+    return {
+      games: gRows.map((g) => ({
+        ...g,
+        categoryCount: catCountMap.get(g.id) ?? 0,
+        entryCount: entryCountMap.get(g.id) ?? 0,
+      })),
+    }
+  }
+
   const gameId = await resolveGameId({ gameId: raw.gameId, gameSlug: raw.gameSlug })
   if (!gameId) throw new Error('Could not resolve gameSlug/gameId for codex.')
-  return listCodexDataForGame(gameId, raw.categoryId)
+
+  const includeFull = Boolean(raw.includeFull)
+  const limit = Math.min(Math.max(1, Math.floor(Number(raw.limit ?? 60))), 150)
+  const offset = Math.max(0, Math.floor(Number(raw.offset ?? 0)))
+
+  const [cats, catEntryCounts] = await Promise.all([
+    db
+      .select()
+      .from(gameCodexCategories)
+      .where(eq(gameCodexCategories.gameId, gameId))
+      .orderBy(asc(gameCodexCategories.sortOrder), asc(gameCodexCategories.name)),
+    db
+      .select({ categoryId: gameCodexEntries.categoryId, n: sql<number>`count(*)` })
+      .from(gameCodexEntries)
+      .where(and(eq(gameCodexEntries.gameId, gameId), isNull(gameCodexEntries.archivedAt)))
+      .groupBy(gameCodexEntries.categoryId),
+  ])
+  const countByCat = new Map(catEntryCounts.map((r) => [r.categoryId, Number(r.n ?? 0)]))
+
+  let resolvedCatId = raw.categoryId?.trim() || undefined
+  if (!resolvedCatId && raw.categorySlug?.trim()) {
+    const cleanCatSlug = raw.categorySlug.trim().toLowerCase()
+    const matchedCat = cats.find(
+      (c) => c.slug.toLowerCase() === cleanCatSlug || c.name.toLowerCase() === cleanCatSlug
+    )
+    resolvedCatId = matchedCat?.id
+  }
+
+  const conds = [eq(gameCodexEntries.gameId, gameId), isNull(gameCodexEntries.archivedAt)]
+  if (resolvedCatId) conds.push(eq(gameCodexEntries.categoryId, resolvedCatId))
+  const cleanQ = raw.query?.trim()
+  if (cleanQ) {
+    const pattern = `%${cleanQ}%`
+    conds.push(
+      or(
+        ciLike(gameCodexEntries.name, pattern),
+        ciLike(gameCodexEntries.slug, pattern),
+        ciLike(gameCodexEntries.subCategory, pattern)
+      )!
+    )
+  }
+  const whereExpr = and(...conds)
+
+  const [{ n: totalRaw }] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(gameCodexEntries)
+    .where(whereExpr)
+  const totalEntries = Number(totalRaw ?? 0)
+
+  const entries = includeFull
+    ? await db
+        .select()
+        .from(gameCodexEntries)
+        .where(whereExpr)
+        .orderBy(asc(gameCodexEntries.sortOrder), asc(gameCodexEntries.name))
+        .limit(limit)
+        .offset(offset)
+    : await db
+        .select({
+          id: gameCodexEntries.id,
+          categoryId: gameCodexEntries.categoryId,
+          slug: gameCodexEntries.slug,
+          name: gameCodexEntries.name,
+          subCategory: gameCodexEntries.subCategory,
+          rarityOrTier: gameCodexEntries.rarityOrTier,
+          patchVersion: gameCodexEntries.patchVersion,
+          summary: gameCodexEntries.summary,
+          imageUrl: gameCodexEntries.imageUrl,
+        })
+        .from(gameCodexEntries)
+        .where(whereExpr)
+        .orderBy(asc(gameCodexEntries.sortOrder), asc(gameCodexEntries.name))
+        .limit(limit)
+        .offset(offset)
+
+  return {
+    gameId,
+    categories: cats.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      singularName: c.singularName,
+      subCategories: c.subCategories,
+      entryCount: countByCat.get(c.id) ?? 0,
+      ...(includeFull
+        ? {
+            description: c.description,
+            attributeSchema: c.attributeSchema,
+            variantColumns: c.variantColumns,
+          }
+        : {}),
+    })),
+    entries,
+    totalEntries,
+    offset,
+    limit,
+    hasMore: offset + entries.length < totalEntries,
+    compactMode: !includeFull,
+  }
+}
+
+export async function getCodexEntryForAi(raw: {
+  id?: string
+  slug?: string
+  gameSlug?: string
+  gameId?: string
+}) {
+  if (!isDatabaseConfigured()) return null
+  const db = getDb()
+  if (raw.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw.id)) {
+    const [row] = await db
+      .select()
+      .from(gameCodexEntries)
+      .where(and(eq(gameCodexEntries.id, raw.id), isNull(gameCodexEntries.archivedAt)))
+      .limit(1)
+    return row ?? null
+  }
+  const cleanSlug = raw.slug?.trim().toLowerCase()
+  if (!cleanSlug) {
+    throw new Error('Provide id or slug (with optional gameSlug) for get_codex_entry.')
+  }
+  const gameId =
+    raw.gameId || raw.gameSlug
+      ? await resolveGameId({ gameId: raw.gameId, gameSlug: raw.gameSlug })
+      : null
+  const [row] = await db
+    .select()
+    .from(gameCodexEntries)
+    .where(
+      and(
+        eq(gameCodexEntries.slug, cleanSlug),
+        ...(gameId ? [eq(gameCodexEntries.gameId, gameId)] : []),
+        isNull(gameCodexEntries.archivedAt)
+      )
+    )
+    .limit(1)
+  return row ?? null
 }
 
 export async function upsertCodexCategoryForAi(actor: AdminActor, raw: Record<string, unknown>) {
@@ -2354,7 +2541,7 @@ export async function upsertTierForAi(actor: AdminActor, raw: Record<string, unk
 // 6. MCP Tool Definitions + Dispatcher + OpenAPI 3.1 Spec
 // ============================================================================
 
-export const AI_MCP_TOOLS = [
+const RAW_AI_MCP_TOOLS = [
   {
     name: 'list_games',
     description:
@@ -2926,13 +3113,32 @@ export const AI_MCP_TOOLS = [
   },
   {
     name: 'list_codex',
-    description: 'List Game Codex overview or categories + entries for a specific game.',
+    description:
+      'List Game Codex summary across games, or categories + compact entries for a specific game (supports query, categoryId, limit, offset, includeFull). Use get_codex_entry to fetch full attributes/variants for a single item.',
     inputSchema: {
       type: 'object',
       properties: {
         gameSlug: { type: 'string' },
         gameId: { type: 'string' },
         categoryId: { type: 'string' },
+        categorySlug: { type: 'string' },
+        query: { type: 'string' },
+        limit: { type: 'number', description: 'Max entries to return (1-150, default 60)' },
+        offset: { type: 'number' },
+        includeFull: { type: 'boolean', description: 'Include full markdown/attributes/variants (default false for smaller payloads)' },
+      },
+    },
+  },
+  {
+    name: 'get_codex_entry',
+    description: 'Fetch a single Game Codex entry with full descriptionMarkdown, attributes, variants, and specs before updating.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        slug: { type: 'string' },
+        gameSlug: { type: 'string' },
+        gameId: { type: 'string' },
       },
     },
   },
@@ -3041,6 +3247,27 @@ const AI_WRITE_TOOLS = new Set([
   'upload_image_base64',
   ...AI_EXTRA_WRITE_TOOLS,
 ])
+
+export const AI_MCP_TOOLS = RAW_AI_MCP_TOOLS.map((tool) => {
+  const isWrite = AI_WRITE_TOOLS.has(tool.name)
+  return {
+    ...tool,
+    annotations: {
+      readOnlyHint: !isWrite,
+      destructiveHint:
+        isWrite &&
+        (tool.name.startsWith('delete_') ||
+          tool.name === 'archive_entity' ||
+          tool.name === 'remove_tournament_team' ||
+          tool.name === 'remove_creator_from_org'),
+      idempotentHint:
+        !isWrite ||
+        tool.name.startsWith('upsert_') ||
+        tool.name.startsWith('toggle_'),
+      openWorldHint: tool.name === 'upload_image_from_url',
+    },
+  }
+})
 
 function buildToolSummary(name: string, args: Record<string, unknown>, result: unknown): string {
   const resObj = result && typeof result === 'object' ? (result as Record<string, unknown>) : null
@@ -3267,6 +3494,19 @@ export async function executeAiMcpTool(
           gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
           gameId: args.gameId ? String(args.gameId) : undefined,
           categoryId: args.categoryId ? String(args.categoryId) : undefined,
+          categorySlug: args.categorySlug ? String(args.categorySlug) : undefined,
+          query: args.query ? String(args.query) : undefined,
+          limit: args.limit !== undefined ? Number(args.limit) : undefined,
+          offset: args.offset !== undefined ? Number(args.offset) : undefined,
+          includeFull: typeof args.includeFull === 'boolean' ? args.includeFull : undefined,
+        })
+        break
+      case 'get_codex_entry':
+        result = await getCodexEntryForAi({
+          id: args.id ? String(args.id) : undefined,
+          slug: args.slug ? String(args.slug) : undefined,
+          gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
+          gameId: args.gameId ? String(args.gameId) : undefined,
         })
         break
       case 'upsert_codex_category':
