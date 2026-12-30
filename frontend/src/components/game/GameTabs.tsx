@@ -7,7 +7,9 @@ interface GameTabsProps {
   gameSlug: string
 }
 
-const TABS = [
+const BR_MAP_GAMES = new Set(['bgmi', 'pubg', 'pubgm'])
+
+const BASE_TABS = [
   { label: 'Overview', path: '' },
   { label: 'Tournaments', path: '/tournaments' },
   { label: 'Rankings', path: '/rankings' },
@@ -15,19 +17,22 @@ const TABS = [
   { label: 'Players', path: '/players' },
   { label: 'Transfers', path: '/transfers' },
   { label: 'Codex', path: '/codex' },
+  { label: 'Maps', path: '/maps', brOnly: true },
   { label: 'Compare', path: '/compare' },
 ]
 
 export function GameTabs({ gameSlug }: GameTabsProps) {
   const pathname = usePathname()
   const base = `/${gameSlug}`
+  const isBrMapGame = BR_MAP_GAMES.has(gameSlug.toLowerCase())
+  const tabs = BASE_TABS.filter((t) => !t.brOnly || isBrMapGame)
 
   return (
     <nav
       aria-label="Game sections"
       className="no-scrollbar -mx-4 -mb-px flex snap-x items-center gap-1 overflow-x-auto px-4 sm:-mx-6 sm:gap-2 sm:px-6 lg:mx-0 lg:px-0"
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const href = `${base}${tab.path}`
         const isActive =
           tab.path === ''
