@@ -191,6 +191,8 @@ export function ProMapStudioClient({
   const [showNewBoard, setShowNewBoard] = useState(false)
 
   // Viewport pan/zoom
+  const studioRef = useRef<HTMLDivElement>(null)
+  const [studioHeight, setStudioHeight] = useState<number | null>(null)
   const teamPickerRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const [vpSize, setVpSize] = useState(720)
@@ -329,6 +331,31 @@ export function ProMapStudioClient({
     return () => document.removeEventListener('mousedown', onDown)
   }, [teamMenuOpen])
 
+  // Dynamically fit the entire Map Studio into the remaining viewport height (zero scroll!)
+  useEffect(() => {
+    if (fullscreen) {
+      setStudioHeight(null)
+      return
+    }
+    const updateStudioHeight = () => {
+      const el = studioRef.current
+      if (!el || window.innerWidth < 1024) {
+        setStudioHeight(null)
+        return
+      }
+      const top = el.getBoundingClientRect().top
+      const next = Math.max(440, Math.floor(window.innerHeight - Math.max(0, top) - 16))
+      setStudioHeight(next)
+    }
+    updateStudioHeight()
+    window.addEventListener('resize', updateStudioHeight)
+    const t = window.setTimeout(updateStudioHeight, 120)
+    return () => {
+      window.removeEventListener('resize', updateStudioHeight)
+      window.clearTimeout(t)
+    }
+  }, [fullscreen, mounted, showNewBoard])
+
   // Resize observer
   useEffect(() => {
     const el = viewportRef.current
@@ -343,7 +370,7 @@ export function ProMapStudioClient({
     const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [fullscreen, mounted])
+  }, [fullscreen, mounted, studioHeight, showRightPanel])
 
   const clampPan = useCallback(
     (nx: number, ny: number, nextScale: number) => {
@@ -845,10 +872,12 @@ export function ProMapStudioClient({
 
   const studioContent = (
     <div
+      ref={studioRef}
+      style={!fullscreen && studioHeight ? { height: `${studioHeight}px` } : undefined}
       className={
         fullscreen
           ? 'fixed inset-0 z-[9999] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#07050E] p-2.5 text-white sm:p-3'
-          : 'flex flex-col gap-3 rounded-3xl border border-white/15 bg-[#0B0814]/88 p-3 text-white shadow-2xl backdrop-blur-xl sm:p-4'
+          : 'flex flex-col gap-2.5 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/88 p-2.5 text-white shadow-2xl backdrop-blur-xl sm:p-3'
       }
     >
       {/* Top Bar: Map Switcher + Saved Boards + Fullscreen */}
@@ -980,11 +1009,11 @@ export function ProMapStudioClient({
 
       {/* Main 3-Zone Pro Studio Layout: Left Tool Rail | Giant 8K Canvas | Optional Right Analyst Panel */}
       <div
-        className={`grid grid-cols-1 gap-3 ${
+        className={`grid min-h-0 flex-1 grid-cols-1 gap-2.5 ${
           showRightPanel
-            ? 'lg:grid-cols-[56px_minmax(0,1fr)_280px] xl:grid-cols-[60px_minmax(0,1fr)_300px]'
-            : 'lg:grid-cols-[56px_minmax(0,1fr)] xl:grid-cols-[60px_minmax(0,1fr)]'
-        } ${fullscreen ? 'min-h-0 flex-1' : ''}`}
+            ? 'lg:grid-cols-[54px_minmax(0,1fr)_280px] xl:grid-cols-[58px_minmax(0,1fr)_300px]'
+            : 'lg:grid-cols-[54px_minmax(0,1fr)] xl:grid-cols-[58px_minmax(0,1fr)]'
+        }`}
       >
         {/* Left Vertical Telestrator Tool Rail */}
         <div className="flex flex-row flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.03] p-1.5 lg:flex-col lg:justify-start">
@@ -1067,7 +1096,7 @@ export function ProMapStudioClient({
           role="application"
           aria-label={`${activeMap.name} 8K analyst map`}
           className={`relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[#06040D] select-none touch-none ${
-            fullscreen ? 'h-full min-h-[320px]' : 'h-[72vh] min-h-[520px] max-h-[820px]'
+            fullscreen || studioHeight ? 'h-full min-h-[300px]' : 'aspect-square'
           } ${
             tool === 'pan'
               ? 'cursor-grab active:cursor-grabbing'
