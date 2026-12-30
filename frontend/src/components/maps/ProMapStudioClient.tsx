@@ -7,6 +7,7 @@ import {
   Check,
   Circle,
   Copy,
+  Download,
   Eye,
   EyeOff,
   FolderPlus,
@@ -181,6 +182,7 @@ export function ProMapStudioClient({
   const [color, setColor] = useState('#8E5CF6')
   const [zonePhase, setZonePhase] = useState(1)
   const [copied, setCopied] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [newBoardName, setNewBoardName] = useState('')
   const [showNewBoard, setShowNewBoard] = useState(false)
 
@@ -609,6 +611,209 @@ export function ProMapStudioClient({
     } catch { /* ignore */ }
   }
 
+  const handleExportSnapshot = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const OUT = 2048
+      const FOOTER_H = 72
+      const Z = 3 // 8x8 tiles of 256px = 2048x2048 crisp 2K HD!
+      const GRID = 1 << Z
+      const canvas = document.createElement('canvas')
+      canvas.width = OUT
+      canvas.height = OUT + FOOTER_H
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+
+      ctx.fillStyle = '#07050E'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+      const loadImg = (src: string) =>
+        new Promise<HTMLImageElement | null>((resolve) => {
+          const img = new Image()
+          img.crossOrigin = 'anonymous'
+          img.onload = () => resolve(img)
+          img.onerror = () => resolve(null)
+          img.src = src
+        })
+
+      // 1. Stitch 2048x2048 (z=3) map tiles via same-origin proxy (zero CORS taint!)
+      const tileJobs: Array<Promise<void>> = []
+      for (let x = 0; x < GRID; x++) {
+        for (let y = 0; y < GRID; y++) {
+          const rawUrl = `${TILE_CDN_BASE}/${activeMapSlug}/${Z}/${x}/${y}.webp`
+          const proxied = `/api/map-tile?url=${encodeURIComponent(rawUrl)}`
+          tileJobs.push(
+            loadImg(proxied).then((img) => {
+              if (img) ctx.drawImage(img, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE + 0.5, TILE_SIZE + 0.5)
+            })
+          )
+        }
+      }
+      await Promise.all(tileJobs)
+
+      // 2. Optional 8x8 Grid
+      if (showGrid) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'
+        ctx.lineWidth = 1.5
+        ctx.font = 'bold 18px monospace'
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'
+        const cols = 'ABCDEFGH'
+        const cell = OUT / 8
+        for (let i = 1; i < 8; i++) {
+          ctx.beginPath()
+          ctx.moveTo(i * cell, 0)
+          ctx.lineTo(i * cell, OUT)
+          ctx.stroke()
+          ctx.beginPath()
+          ctx.moveTo(0, i * cell)
+          ctx.lineTo(OUT, i * cell)
+          ctx.stroke()
+        }
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            ctx.fillText(`${cols[c]}${r + 1}`, c * cell + 8, r * cell + 24)
+          }
+        }
+      }
+
+      // 3. Safe Zone Circles
+      if (showZones) {
+        for (const z of board.circles) {
+          const cx = (z.cx / 100) * OUT
+          const cy = (z.cy / 100) * OUT
+          const r = (z.r / 100) * OUT
+          ctx.save()
+          ctx.beginPath()
+          ctx.arc(cx, cy, r, 0, Math.PI * 2)
+          ctx.fillStyle = z.color === '#FFFFFF' ? 'rgba(255,255,255,0.08)' : 'rgba(56,189,248,0.08)'
+          ctx.fill()
+          ctx.strokeStyle = z.color
+          ctx.lineWidth = 5
+          if (z.phase <= 3) ctx.setLineDash([18, 10])
+          ctx.stroke()
+          ctx.setLineDash([])
+          ctx.fillStyle = z.color
+          ctx.font = 'bold 26px monospace'
+          ctx.textAlign = 'center'
+          ctx.fillText(`P${z.phase}`, cx, cy - r + 30)
+          ctx.restore()
+        }
+      }
+
+      // 4. Rotation Arrows
+      if (showRoutes) {
+        for (const ar of board.arrows) {
+          const x1 = (ar.x1 / 100) * OUT
+          const y1 = (ar.y1 / 100) * OUT
+          const x2 = (ar.x2 / 100) * OUT
+          const y2 = (ar.y2 / 100) * OUT
+          const angle = Math.atan2(y2 - y1, x2 - x1)
+          ctx.save()
+          ctx.strokeStyle = ar.color
+          ctx.fillStyle = ar.color
+          ctx.lineWidth = 7
+          ctx.setLineDash([18, 11])
+          ctx.beginPath()
+          ctx.moveTo(x1, y1)
+          ctx.lineTo(x2, y2)
+          ctx.stroke()
+          ctx.setLineDash([])
+          const head = 24
+          ctx.beginPath()
+          ctx.moveTo(x2, y2)
+          ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6))
+          ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6))
+          ctx.closePath()
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+
+      // 5. Freehand Chalk Strokes
+      if (showDrawings) {
+        for (const st of board.strokes) {
+          if (st.points.length < 2) continue
+          ctx.save()
+          ctx.strokeStyle = st.color
+          ctx.lineWidth = 7
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          ctx.beginPath()
+          ctx.moveTo((st.points[0].x / 100) * OUT, (st.points[0].y / 100) * OUT)
+          for (let i = 1; i < st.points.length; i++) {
+            ctx.lineTo((st.points[i].x / 100) * OUT, (st.points[i].y / 100) * OUT)
+          }
+          ctx.stroke()
+          ctx.restore()
+        }
+      }
+
+      // 6. Pinned Teams (with real team logo badges!)
+      if (showPins) {
+        for (const pin of board.pins) {
+          const px = (pin.x / 100) * OUT
+          const py = (pin.y / 100) * OUT
+          let drewLogo = false
+          if (pin.logoUrl) {
+            const logoSrc = pin.logoUrl.startsWith(`https://cdn.esportstalks.com`)
+              ? `/api/map-tile?url=${encodeURIComponent(pin.logoUrl)}`
+              : pin.logoUrl
+            const logoImg = await loadImg(logoSrc)
+            if (logoImg) {
+              const rad = 32
+              ctx.save()
+              ctx.beginPath()
+              ctx.arc(px, py, rad, 0, Math.PI * 2)
+              ctx.fillStyle = 'rgba(11,8,20,0.95)'
+              ctx.fill()
+              ctx.lineWidth = 5
+              ctx.strokeStyle = pin.color
+              ctx.stroke()
+              ctx.clip()
+              ctx.drawImage(logoImg, px - rad + 6, py - rad + 6, (rad - 6) * 2, (rad - 6) * 2)
+              ctx.restore()
+              drewLogo = true
+            }
+          }
+          ctx.save()
+          ctx.font = 'bold 20px monospace'
+          ctx.textAlign = 'center'
+          const tw = ctx.measureText(pin.team).width
+          const bx = px - tw / 2 - 10
+          const by = drewLogo ? py + 38 : py - 18
+          ctx.fillStyle = pin.color
+          ctx.beginPath()
+          ctx.roundRect(bx, by, tw + 20, 28, 6)
+          ctx.fill()
+          ctx.fillStyle = pin.color.toLowerCase() === '#ffffff' ? '#0B0814' : '#FFFFFF'
+          ctx.fillText(pin.team, px, by + 21)
+          ctx.restore()
+        }
+      }
+
+      // 7. Broadcast Footer Watermark Bar
+      ctx.fillStyle = '#0B0814'
+      ctx.fillRect(0, OUT, OUT, FOOTER_H)
+      ctx.fillStyle = '#C4A8FF'
+      ctx.font = 'bold 24px monospace'
+      ctx.textAlign = 'left'
+      ctx.fillText(`ESPORTSTALKS.COM  ·  ${gameName.toUpperCase()}  ·  ${activeMap.name.toUpperCase()} (${boardName})`, 32, OUT + 45)
+      ctx.fillStyle = 'rgba(255,255,255,0.65)'
+      ctx.textAlign = 'right'
+      ctx.font = 'bold 20px monospace'
+      ctx.fillText(`${board.pins.length} PINS  ·  ${board.arrows.length} ROUTES  ·  ${board.circles.length} ZONES`, OUT - 32, OUT + 44)
+
+      const safeBoard = boardName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'board'
+      const link = document.createElement('a')
+      link.download = `${gameSlug}-${activeMapSlug}-${safeBoard}-2k.png`
+      link.href = canvas.toDataURL('image/png')
+      link.click()
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const handleCopyCallouts = async () => {
     const lines = [
       `📍 ${gameName} — ${activeMap.name} (${boardName})`,
@@ -694,6 +899,16 @@ export function ProMapStudioClient({
             className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2 text-xs font-semibold text-white/80 hover:text-white"
           >
             <FolderPlus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={handleExportSnapshot}
+            title="Download crisp 2048×2048 HD PNG snapshot with all pins, zones, routes & drawings"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{exporting ? 'Rendering 2K…' : 'Download PNG'}</span>
           </button>
           <button
             type="button"
@@ -1323,15 +1538,26 @@ export function ProMapStudioClient({
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={board.pins.length === 0 && board.arrows.length === 0}
-            onClick={handleCopyCallouts}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5B2FA3] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#6E3BC2] disabled:opacity-40"
-          >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied!' : 'Copy Callouts Summary'}
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={board.pins.length === 0 && board.arrows.length === 0}
+              onClick={handleCopyCallouts}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5B2FA3] px-2.5 py-2 text-xs font-bold text-white transition hover:bg-[#6E3BC2] disabled:opacity-40"
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? 'Copied!' : 'Copy List'}
+            </button>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExportSnapshot}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-2 text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/35 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {exporting ? 'Saving…' : 'Save 2K'}
+            </button>
+          </div>
         </aside>
       </div>
     </div>
