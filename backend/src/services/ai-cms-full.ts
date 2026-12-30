@@ -813,9 +813,14 @@ export async function executeAiExtraMcpTool(
       return {
         handled: true,
         result: await processContributorApplication(actor, {
+          ...args,
           id: String(args.id ?? ''),
-          status: String(args.status ?? 'pending'),
-          reviewNote: args.reviewNote ? String(args.reviewNote) : undefined,
+          decision: String(args.decision ?? args.status ?? 'shortlisted'),
+          reviewNote: args.reviewNote ?? args.reviewerNote ?? undefined,
+          role: args.role ? String(args.role) : undefined,
+          email: args.email ? String(args.email) : undefined,
+          displayName: args.displayName ? String(args.displayName) : undefined,
+          password: args.password ? String(args.password) : undefined,
         }),
       }
     case 'list_pages': {

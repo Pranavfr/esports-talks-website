@@ -6566,21 +6566,24 @@ export async function processContributorApplication(
   if (!app) throw new Error('Application not found')
 
   if (input.decision === 'approved') {
-    if (!input.password) {
-      throw new Error(
-        'Provide an initial password (min 6 characters) when approving and creating a CMS account.'
-      )
-    }
     const targetEmail = (input.email || app.email).trim().toLowerCase()
     const targetDisplayName = (input.displayName || app.fullName).trim()
     const targetRole = input.role || app.requestedRole || 'contributor'
 
-    const createdAccount = await upsertAdminUser(actor, {
-      email: targetEmail,
-      displayName: targetDisplayName,
-      password: input.password,
-      role: targetRole,
-      assignedGameIds:
+    const [existingAccount] = await db
+      .select({ id: adminUsers.id })
+      .from(adminUsers)
+      .where(eq(adminUsers.email, targetEmail))
+      .limit(1)
+
+    const createdAccount = existingAccount
+      ? existingAccount
+      : await upsertAdminUser(actor, {
+          email: targetEmail,
+          displayName: targetDisplayName,
+          ...(input.password ? { password: input.password } : {}),
+          role: targetRole,
+          assignedGameIds:
         input.assignedGameIds.length > 0
           ? input.assignedGameIds
           : app.targetGameIds,
