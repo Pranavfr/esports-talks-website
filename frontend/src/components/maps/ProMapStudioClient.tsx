@@ -17,6 +17,8 @@ import {
   Minimize2,
   Move,
   MoveRight,
+  PanelRightClose,
+  PanelRightOpen,
   Pencil,
   RotateCcw,
   Ruler,
@@ -162,6 +164,8 @@ export function ProMapStudioClient({
   const [showRoutes, setShowRoutes] = useState(true)
   const [showZones, setShowZones] = useState(true)
   const [showDrawings, setShowDrawings] = useState(true)
+  const [showRightPanel, setShowRightPanel] = useState(true)
+  const [exportFormat, setExportFormat] = useState<'png' | 'jpg' | 'webp'>('jpg')
   const [fullscreen, setFullscreen] = useState(false)
 
   // Pending interactions
@@ -805,9 +809,16 @@ export function ProMapStudioClient({
       ctx.fillText(`${board.pins.length} PINS  ·  ${board.arrows.length} ROUTES  ·  ${board.circles.length} ZONES`, OUT - 32, OUT + 44)
 
       const safeBoard = boardName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'board'
+      const mime =
+        exportFormat === 'jpg'
+          ? 'image/jpeg'
+          : exportFormat === 'webp'
+            ? 'image/webp'
+            : 'image/png'
+      const quality = exportFormat === 'png' ? undefined : exportFormat === 'jpg' ? 0.92 : 0.9
       const link = document.createElement('a')
-      link.download = `${gameSlug}-${activeMapSlug}-${safeBoard}-2k.png`
-      link.href = canvas.toDataURL('image/png')
+      link.download = `${gameSlug}-${activeMapSlug}-${safeBoard}-2k.${exportFormat}`
+      link.href = canvas.toDataURL(mime, quality)
       link.click()
     } finally {
       setExporting(false)
@@ -900,15 +911,41 @@ export function ProMapStudioClient({
           >
             <FolderPlus className="h-3.5 w-3.5" />
           </button>
+          <div className="inline-flex h-8 overflow-hidden rounded-lg border border-emerald-400/45 bg-emerald-500/20">
+            <select
+              value={exportFormat}
+              onChange={(e) => setExportFormat(e.target.value as 'png' | 'jpg' | 'webp')}
+              aria-label="Export image format"
+              className="h-full border-r border-emerald-400/30 bg-transparent px-1.5 font-mono text-[10px] font-bold text-emerald-100 uppercase focus:outline-none [&>option]:bg-[#120926] [&>option]:text-white"
+            >
+              <option value="jpg">JPG</option>
+              <option value="png">PNG</option>
+              <option value="webp">WEBP</option>
+            </select>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExportSnapshot}
+              title={`Download 2048×2048 ${exportFormat.toUpperCase()} snapshot (great for Instagram, X & streams)`}
+              className="inline-flex h-full items-center gap-1.5 px-2.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{exporting ? 'Saving…' : 'Download'}</span>
+            </button>
+          </div>
           <button
             type="button"
-            disabled={exporting}
-            onClick={handleExportSnapshot}
-            title="Download crisp 2048×2048 HD PNG snapshot with all pins, zones, routes & drawings"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 disabled:opacity-50"
+            onClick={() => setShowRightPanel((v) => !v)}
+            title={showRightPanel ? 'Hide right inspector sidebar' : 'Show right inspector sidebar'}
+            aria-label={showRightPanel ? 'Hide sidebar' : 'Show sidebar'}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 text-xs font-semibold text-white/85 hover:bg-white/12 hover:text-white"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span>{exporting ? 'Rendering 2K…' : 'Download PNG'}</span>
+            {showRightPanel ? (
+              <PanelRightClose className="h-3.5 w-3.5" />
+            ) : (
+              <PanelRightOpen className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden md:inline">{showRightPanel ? 'Hide Panel' : 'Panel'}</span>
           </button>
           <button
             type="button"
@@ -941,11 +978,13 @@ export function ProMapStudioClient({
         </div>
       )}
 
-      {/* Main 3-Zone Pro Studio Layout: Left Tool Rail | Giant 8K Canvas | Right Analyst Panel */}
+      {/* Main 3-Zone Pro Studio Layout: Left Tool Rail | Giant 8K Canvas | Optional Right Analyst Panel */}
       <div
-        className={`grid grid-cols-1 gap-3 lg:grid-cols-[56px_minmax(0,1fr)_280px] xl:grid-cols-[60px_minmax(0,1fr)_300px] ${
-          fullscreen ? 'min-h-0 flex-1' : ''
-        }`}
+        className={`grid grid-cols-1 gap-3 ${
+          showRightPanel
+            ? 'lg:grid-cols-[56px_minmax(0,1fr)_280px] xl:grid-cols-[60px_minmax(0,1fr)_300px]'
+            : 'lg:grid-cols-[56px_minmax(0,1fr)] xl:grid-cols-[60px_minmax(0,1fr)]'
+        } ${fullscreen ? 'min-h-0 flex-1' : ''}`}
       >
         {/* Left Vertical Telestrator Tool Rail */}
         <div className="flex flex-row flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.03] p-1.5 lg:flex-col lg:justify-start">
@@ -1314,7 +1353,8 @@ export function ProMapStudioClient({
           </div>
         </div>
 
-        {/* Right Analyst Inspector Panel */}
+        {/* Right Analyst Inspector Panel (collapsible for clean stream broadcasts!) */}
+        {showRightPanel && (
         <aside className="flex min-h-0 flex-col gap-3 rounded-2xl border border-white/12 bg-white/[0.03] p-3">
           {/* Team Search + Pin Controls */}
           <div className="space-y-2 border-b border-white/10 pb-3">
@@ -1555,10 +1595,11 @@ export function ProMapStudioClient({
               className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-2 text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/35 disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              {exporting ? 'Saving…' : 'Save 2K'}
+              {exporting ? 'Saving…' : `Save ${exportFormat.toUpperCase()}`}
             </button>
           </div>
         </aside>
+        )}
       </div>
     </div>
   )
