@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation'
 import { getAlertsAdminDashboard, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { AlertsPageTabs } from '@/components/alerts-page-tabs'
-import { MyNotificationsInbox } from '@/components/my-notifications-inbox'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,9 +9,9 @@ export default async function CmsAlertsPage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
-  // Contributors & editors see their own personal notifications inbox instead of being blocked!
+  // Contributors & editors view their alerts directly inside My Activity
   if (actor.role !== 'super_admin' && !hasPermission(actor, 'send_alerts')) {
-    return <MyNotificationsInbox />
+    redirect('/activity')
   }
 
   const dashboard = await getAlertsAdminDashboard(actor)

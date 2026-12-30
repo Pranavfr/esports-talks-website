@@ -72,9 +72,9 @@ export function MyNotificationsInbox() {
             <Bell className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-extrabold text-[#F4F1FA] sm:text-2xl">
-              My Notifications &amp; Alerts
-            </h1>
+            <h2 className="font-display text-lg font-extrabold text-[#F4F1FA] sm:text-xl">
+              Notifications &amp; Alerts
+            </h2>
             <p className="text-xs text-[#A79EC2]">
               {unreadCount > 0 ? `${unreadCount} unread notification(s)` : 'All caught up!'}
             </p>

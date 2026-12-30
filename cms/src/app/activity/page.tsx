@@ -7,6 +7,7 @@ import {
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { MyActivityClient } from '@/components/my-activity-client'
+import { MyNotificationsInbox } from '@/components/my-notifications-inbox'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +50,8 @@ export default async function CmsMyActivityPage({
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+
+      <MyNotificationsInbox />
 
       <MyActivityClient
         userEmail={actor.email}
