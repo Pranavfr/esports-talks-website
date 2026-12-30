@@ -3101,6 +3101,21 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
   const cleanEmail = input.email.trim().toLowerCase()
   actorCache.delete(cleanEmail)
 
+  if (actor.role !== 'super_admin') {
+    const { canManageRole, getEffectivePermissions } = await import('./rbac')
+    if (!canManageRole(actor.role, input.role)) {
+      throw new Error(
+        `Hierarchy denied: ${actor.role} cannot assign role ${input.role}.`
+      )
+    }
+    const actorPerms = new Set(getEffectivePermissions(actor))
+    const escalating = input.customPermissions.filter((p) => !actorPerms.has(p))
+    if (escalating.length > 0) {
+      throw new Error(
+        `Privilege escalation blocked: you cannot grant permissions you do not hold (${escalating.join(', ')}).`
+      )
+    }
+  }
   if (actor.role === 'team_coordinator') {
     if (!COORDINATOR_MANAGED_ROLES.includes(input.role as AdminRole)) {
       throw new Error(

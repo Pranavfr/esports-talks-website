@@ -4,19 +4,48 @@ export type AdminRole =
   | 'managing_editor'
   | 'stats_lead'
   | 'predictions_manager'
+  | 'ewc_director'
   | 'game_reviewer'
   | 'game_editor'
   | 'tournament_scorer'
   | 'rostermania_editor'
+  | 'codex_editor'
   | 'media_curator'
   | 'contributor'
   | 'writer'
+
+export const ROLE_LEVELS: Record<AdminRole, number> = {
+  super_admin: 100,
+  managing_editor: 80,
+  stats_lead: 80,
+  team_coordinator: 80,
+  game_reviewer: 60,
+  predictions_manager: 60,
+  ewc_director: 60,
+  game_editor: 40,
+  tournament_scorer: 40,
+  rostermania_editor: 40,
+  codex_editor: 40,
+  media_curator: 40,
+  writer: 40,
+  contributor: 20,
+}
+
+export function getRoleLevel(role: string): number {
+  return ROLE_LEVELS[role as AdminRole] ?? 0
+}
+
+export function canManageRole(actorRole: string, targetRole: string): boolean {
+  if (actorRole === 'super_admin') return true
+  return getRoleLevel(actorRole) > getRoleLevel(targetRole)
+}
 
 export const GAME_SCOPED_ROLES: AdminRole[] = [
   'game_reviewer',
   'game_editor',
   'tournament_scorer',
   'rostermania_editor',
+  'codex_editor',
   'contributor',
 ]
 
@@ -24,6 +53,7 @@ export const COORDINATOR_MANAGED_ROLES: AdminRole[] = [
   'contributor',
   'tournament_scorer',
   'rostermania_editor',
+  'codex_editor',
   'media_curator',
   'writer',
 ]
@@ -34,9 +64,12 @@ export const COORDINATOR_FORBIDDEN_PERMISSIONS: CmsPermission[] = [
   'manage_pages',
   'manage_users',
   'manage_applications',
+  'manage_ai_keys',
+  'manage_ewc',
   'lock_verified',
   'manage_games',
   'review_queue',
+  'review_community_edits',
 ]
 
 export function isGameScopedRole(role: string): boolean {
@@ -68,6 +101,11 @@ export type CmsPermission =
   | 'hard_delete'
   | 'view_audit'
   | 'review_queue'
+  | 'manage_ewc'
+  | 'manage_ai_keys'
+  | 'review_community_edits'
+  | 'send_alerts'
+  | 'view_team_analytics'
 
 export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'manage_games',
@@ -82,6 +120,7 @@ export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'manage_player_stats',
   'lock_verified',
   'manage_rankings',
+  'manage_ewc',
   'manage_streams',
   'manage_media',
   'manage_articles',
@@ -89,11 +128,15 @@ export const ALL_CMS_PERMISSIONS: CmsPermission[] = [
   'publish_articles',
   'manage_site',
   'manage_users',
+  'manage_ai_keys',
   'manage_applications',
   'archive_entity',
   'hard_delete',
   'view_audit',
+  'view_team_analytics',
+  'send_alerts',
   'review_queue',
+  'review_community_edits',
 ]
 
 export const PERMISSION_METADATA: Record<
@@ -225,6 +268,31 @@ export const PERMISSION_METADATA: Record<
     group: 'Editorial',
     description: 'Approve or reject draft submissions from restricted editors/writers.',
   },
+  manage_ewc: {
+    label: 'Esports World Cup (EWC) Hub',
+    group: 'Stats',
+    description: 'Tag tournaments as EWC, set qualification paths, and override Club Championship points.',
+  },
+  manage_ai_keys: {
+    label: 'MCP AI Keys & Rate Limits',
+    group: 'Admin',
+    description: 'Create, revoke, and tune per-key MCP rate limits for AI connectors.',
+  },
+  review_community_edits: {
+    label: 'Community Discrepancy Reviews',
+    group: 'Editorial',
+    description: 'Triage and selectively merge public Suggest Edit / error reports independently of internal drafts.',
+  },
+  send_alerts: {
+    label: 'Send CMS Broadcast Alerts',
+    group: 'Admin',
+    description: 'Send announcements and operational alerts to contributors and editors.',
+  },
+  view_team_analytics: {
+    label: 'Team & MCP Usage Analytics',
+    group: 'Admin',
+    description: 'View contributor activity stats and MCP connector usage without modifying roles.',
+  },
 }
 
 export interface AdminActor {
@@ -242,7 +310,7 @@ export interface AdminActor {
 
 export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
   super_admin: ALL_CMS_PERMISSIONS,
-  team_coordinator: ['manage_users', 'manage_applications', 'view_audit'],
+  team_coordinator: ['manage_users', 'manage_applications', 'view_audit', 'view_team_analytics', 'send_alerts'],
   managing_editor: [
     'manage_games',
     'manage_codex',
@@ -254,6 +322,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_tournaments',
     'manage_player_stats',
     'manage_rankings',
+    'manage_ewc',
     'manage_streams',
     'manage_media',
     'manage_articles',
@@ -263,7 +332,10 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_applications',
     'archive_entity',
     'view_audit',
+    'view_team_analytics',
+    'send_alerts',
     'review_queue',
+    'review_community_edits',
   ],
   stats_lead: [
     'manage_codex',
@@ -276,13 +348,25 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_player_stats',
     'lock_verified',
     'manage_rankings',
+    'manage_ewc',
     'manage_streams',
     'manage_media',
     'archive_entity',
     'view_audit',
+    'view_team_analytics',
     'review_queue',
+    'review_community_edits',
   ],
   predictions_manager: ['manage_predictions'],
+  ewc_director: [
+    'manage_ewc',
+    'manage_tournaments',
+    'manage_player_stats',
+    'manage_rankings',
+    'manage_streams',
+    'manage_media',
+    'view_audit',
+  ],
   game_reviewer: [
     'manage_codex',
     'manage_orgs',
@@ -296,6 +380,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_media',
     'lock_verified',
     'review_queue',
+    'review_community_edits',
     'view_audit',
   ],
   game_editor: [
@@ -322,6 +407,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_creators',
     'manage_media',
   ],
+  codex_editor: ['manage_codex', 'manage_media'],
   media_curator: ['manage_media'],
   contributor: [
     'manage_codex',
@@ -421,6 +507,11 @@ export const ROLE_DESCRIPTIONS: Record<
     summary:
       'Manages pick\'em prediction markets, settlements, ET Coin rewards, redeem requests, and predictor moderation.',
   },
+  ewc_director: {
+    label: 'EWC Director',
+    summary:
+      'Cross-game Esports World Cup lead: tags EWC tournaments, qualification paths, and Club Championship point overrides.',
+  },
   game_reviewer: {
     label: 'Game Reviewer (Game Moderator)',
     summary:
@@ -440,6 +531,11 @@ export const ROLE_DESCRIPTIONS: Record<
     label: 'Rostermania & Roster Editor',
     summary:
       'Focused transfer & profile role: manages Orgs, Teams, Players, Creators, Career Tenures, and Rostermania moves.',
+  },
+  codex_editor: {
+    label: 'Codex & Meta Curator',
+    summary:
+      'Focused game-scoped role: curates weapons, heroes, maps, abilities, and encyclopedia guides in the Game Codex.',
   },
   media_curator: {
     label: 'Media & Brand Curator',

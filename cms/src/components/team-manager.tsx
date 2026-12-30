@@ -8,9 +8,11 @@ import {
   ALL_CMS_PERMISSIONS,
   COORDINATOR_FORBIDDEN_PERMISSIONS,
   COORDINATOR_MANAGED_ROLES,
+  getRoleLevel,
   isGameScopedRole,
   PERMISSION_METADATA,
   ROLE_DESCRIPTIONS,
+  ROLE_LEVELS,
   ROLE_PERMISSIONS,
   type AdminRole,
   type CmsPermission,
@@ -59,6 +61,7 @@ export function TeamManager({
     ? COORDINATOR_MANAGED_ROLES
     : (Object.keys(ROLE_DESCRIPTIONS) as AdminRole[])
   const [members, setMembers] = useState(initialMembers)
+  const [activeTab, setActiveTab] = useState<'members' | 'matrix' | 'presets'>('members')
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
@@ -293,6 +296,169 @@ export function TeamManager({
 
   return (
     <div className="space-y-6">
+      {/* 3-Tab Header: Members | Permission Matrix | Quick Presets */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'members' as const, label: `Members (${members.length})` },
+            { id: 'matrix' as const, label: 'Permission Matrix' },
+            { id: 'presets' as const, label: 'Quick Presets' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                activeTab === tab.id
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'text-[#A79EC2] hover:bg-[#1A142D] hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <span className="hidden px-2 font-mono text-[10px] font-semibold text-[#8E84AE] sm:inline">
+          5-Tier Hierarchy · Your Level: {getRoleLevel(currentActorRole)}
+        </span>
+      </div>
+
+      {activeTab === 'matrix' && (
+        <div className="overflow-x-auto rounded-xl border border-[#3B315E] bg-[#130F21]">
+          <table className="w-full min-w-[960px] border-collapse text-left text-[11px]">
+            <thead className="border-b border-[#3B315E] bg-[#1A142D]">
+              <tr>
+                <th className="sticky left-0 z-10 min-w-[210px] bg-[#1A142D] px-3 py-2.5 font-bold uppercase tracking-wider text-[#C4B5FD]">
+                  Permission
+                </th>
+                {(Object.keys(ROLE_LEVELS) as AdminRole[])
+                  .sort((a, b) => ROLE_LEVELS[b] - ROLE_LEVELS[a])
+                  .map((rKey) => (
+                    <th key={rKey} className="px-2 py-2.5 text-center font-bold text-[#F4F1FA]">
+                      <div className="whitespace-nowrap text-[10px]">
+                        {rKey.replace(/_/g, ' ')}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[9px] text-[#A79EC2]">
+                        L{ROLE_LEVELS[rKey]}
+                      </div>
+                    </th>
+                  ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#2C2449]">
+              {ALL_CMS_PERMISSIONS.map((perm) => (
+                <tr key={perm} className="hover:bg-[#1A142D]/60">
+                  <td className="sticky left-0 z-10 bg-[#130F21] px-3 py-2">
+                    <div className="font-semibold text-[#F4F1FA]">
+                      {PERMISSION_METADATA[perm].label}
+                    </div>
+                    <div className="font-mono text-[9px] text-[#8E84AE]">
+                      {PERMISSION_METADATA[perm].group} · {perm}
+                    </div>
+                  </td>
+                  {(Object.keys(ROLE_LEVELS) as AdminRole[])
+                    .sort((a, b) => ROLE_LEVELS[b] - ROLE_LEVELS[a])
+                    .map((rKey) => {
+                      const granted = ROLE_PERMISSIONS[rKey].includes(perm)
+                      return (
+                        <td key={`${perm}-${rKey}`} className="px-2 py-2 text-center">
+                          {granted ? (
+                            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#34D399]" title="Granted" />
+                          ) : (
+                            <span className="text-[#3B315E]">·</span>
+                          )}
+                        </td>
+                      )
+                    })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTab === 'presets' && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              title: 'Matchday Scorer (Game-Scoped)',
+              role: 'tournament_scorer' as AdminRole,
+              desc: 'Updates live scores, BR lobbies, brackets & streams for assigned games.',
+              canPublish: true,
+              requireApproval: false,
+            },
+            {
+              title: 'Codex & Meta Curator',
+              role: 'codex_editor' as AdminRole,
+              desc: 'Manages Weapons, Heroes, Maps, Abilities & Meta Guides in the Game Codex.',
+              canPublish: true,
+              requireApproval: false,
+            },
+            {
+              title: 'EWC Director (Cross-Game)',
+              role: 'ewc_director' as AdminRole,
+              desc: 'Tags Esports World Cup tournaments, qualification paths & Club Points overrides.',
+              canPublish: true,
+              requireApproval: false,
+            },
+            {
+              title: 'Rostermania Specialist',
+              role: 'rostermania_editor' as AdminRole,
+              desc: 'Tracks org transfers, signings, releases & player career histories.',
+              canPublish: true,
+              requireApproval: false,
+            },
+            {
+              title: 'Newsroom Writer',
+              role: 'writer' as AdminRole,
+              desc: 'Drafts articles and transfer reports (can optionally require editorial review).',
+              canPublish: false,
+              requireApproval: true,
+            },
+            {
+              title: 'Trial Contributor (Safe Queue)',
+              role: 'contributor' as AdminRole,
+              desc: 'Zero direct publish access — every edit waits in the Review Queue.',
+              canPublish: false,
+              requireApproval: true,
+            },
+          ]
+            .filter((p) => !isCoordinator || COORDINATOR_MANAGED_ROLES.includes(p.role))
+            .map((preset) => (
+              <div
+                key={preset.title}
+                className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+              >
+                <div>
+                  <span className="rounded bg-[#2C2449] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#C4A8FF]">
+                    L{ROLE_LEVELS[preset.role]} · {preset.role.replace(/_/g, ' ')}
+                  </span>
+                  <h3 className="mt-2 font-display text-base font-bold text-[#F4F1FA]">
+                    {preset.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#A79EC2]">{preset.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetForm()
+                    setRole(preset.role)
+                    setCanPublishDirectly(preset.canPublish)
+                    setRequireApproval(preset.requireApproval)
+                    setActiveTab('members')
+                    setModalOpen(true)
+                  }}
+                  className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg border border-[#6B2CD9]/60 bg-[#6B2CD9]/25 text-xs font-bold text-white transition hover:bg-[#6B2CD9]/50"
+                >
+                  Use Template →
+                </button>
+              </div>
+            ))}
+        </div>
+      )}
+
+      {activeTab === 'members' && (
+      <>
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
         <div className="flex items-center gap-3">
@@ -520,6 +686,8 @@ export function TeamManager({
           ))
         )}
       </div>
+      </>
+      )}
 
       {/* Create / Edit Admin Modal */}
       <ModalDialog
