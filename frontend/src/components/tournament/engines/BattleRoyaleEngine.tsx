@@ -7,6 +7,7 @@ import { Term } from '@/components/ui/Term'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { Media } from '@/components/ui/Media'
+import { BrPerformanceRadar } from './BrPerformanceRadar'
 import { playerProfileHref } from '@/lib/player-profile'
 import type { BrStandingRow } from '@esportstalks/backend'
 
@@ -212,6 +213,7 @@ export function BattleRoyaleEngine({
   advancementZones,
 }: BattleRoyaleEngineProps) {
   const [selectedMap, setSelectedMap] = useState<string>('overall')
+  const [viewMode, setViewMode] = useState<'summary' | 'per_match'>('summary')
 
   const availableMaps = useMemo(() => {
     const mapSet = new Set<string>()
@@ -314,6 +316,28 @@ export function BattleRoyaleEngine({
     )
   }, [matches, selectedMap])
 
+  const matchMatrix = useMemo(() => {
+    const scoredMatches = filteredMatches
+      .filter((m) => m.brResults.length > 0)
+      .sort((a, b) => a.matchNumber - b.matchNumber)
+    const byTeam = new Map<
+      string,
+      Map<string, { placement: number; elims: number; totalPoints: number; isWwcd: boolean }>
+    >()
+    for (const m of scoredMatches) {
+      for (const r of m.brResults) {
+        if (!byTeam.has(r.teamId)) byTeam.set(r.teamId, new Map())
+        byTeam.get(r.teamId)!.set(m.id, {
+          placement: r.placement,
+          elims: r.elims,
+          totalPoints: r.totalPoints,
+          isWwcd: r.isWwcd,
+        })
+      }
+    }
+    return { scoredMatches, byTeam }
+  }, [filteredMatches])
+
   const zones = useMemo(
     () =>
       selectedMap === 'overall'
@@ -339,14 +363,44 @@ export function BattleRoyaleEngine({
       {/* Standings table */}
       <section aria-label="Overall standings" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-xl font-bold text-white">
-            Standings
-            {selectedMap !== 'overall' && (
-              <span className="ml-2 font-mono text-xs font-semibold text-[#C4A8FF]">
-                · {selectedMap}
-              </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-heading text-xl font-bold text-white">
+              Event Leaderboard
+              {selectedMap !== 'overall' && (
+                <span className="ml-2 font-mono text-xs font-semibold text-[#C4A8FF]">
+                  · {selectedMap}
+                </span>
+              )}
+            </h2>
+
+            {/* SUMMARY | PER MATCH toggle */}
+            {matchMatrix.scoredMatches.length > 0 && (
+              <div className="inline-flex rounded-xl border border-white/15 bg-[#0B0814]/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('summary')}
+                  className={`rounded-lg px-3 py-1 font-mono text-[10px] font-extrabold tracking-wider uppercase transition ${
+                    viewMode === 'summary'
+                      ? 'bg-[#FFC93C] text-[#0B0814] shadow-sm'
+                      : 'text-white/65 hover:text-white'
+                  }`}
+                >
+                  Summary
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('per_match')}
+                  className={`rounded-lg px-3 py-1 font-mono text-[10px] font-extrabold tracking-wider uppercase transition ${
+                    viewMode === 'per_match'
+                      ? 'bg-[#FFC93C] text-[#0B0814] shadow-sm'
+                      : 'text-white/65 hover:text-white'
+                  }`}
+                >
+                  Per Match
+                </button>
+              </div>
             )}
-          </h2>
+          </div>
 
           {/* Map-wise filter pills */}
           {availableMaps.length > 0 && (
@@ -459,77 +513,277 @@ export function BattleRoyaleEngine({
               </div>
             </div>
 
-            {/* Desktop Full Broadcast Table */}
-            <div className="hidden overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl sm:block">
-              <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-                <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
-                  <tr>
-                    <th className="px-4 py-3.5">#</th>
-                    <th className="px-4 py-3.5">Team</th>
-                    <th className="px-4 py-3.5 text-right">Matches</th>
-                    <th className="px-4 py-3.5 text-right">WWCD</th>
-                    <th className="px-4 py-3.5 text-right">Place Pts</th>
-                    <th className="px-4 py-3.5 text-right">Kills</th>
-                    <th className="px-4 py-3.5 text-right">Points</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {displayedStandings.map((row) => {
-                    const zone = getZoneForRank(row.rank, zones)
-                    const zStyle = zone ? ZONE_STYLE[zone.color] : null
-                    return (
-                      <tr
-                        key={row.teamId}
-                        className={`transition hover:bg-white/[0.04] ${zStyle?.bar ?? ''}`}
-                      >
-                        <td className="px-4 py-3 font-mono font-bold tabular-nums text-white/55">
-                          {row.rank}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
-                              <Media
-                                src={row.teamLogoUrl}
-                                alt={row.teamName}
-                                fallbackText={row.teamTag || row.teamName}
-                                className="h-full w-full"
-                                imgClassName="h-full w-full object-contain"
-                                rounded="none"
-                              />
+            {/* PER MATCH MATRIX VIEW (Desktop + Mobile scroll) */}
+            {viewMode === 'per_match' && matchMatrix.scoredMatches.length > 0 ? (
+              <div
+                className={`grid grid-cols-1 gap-4 ${
+                  playerStats.length > 0 ? 'xl:grid-cols-[minmax(0,1fr)_310px] xl:items-start' : ''
+                }`}
+              >
+                <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
+                      <tr>
+                        <th className="sticky left-0 z-10 bg-[#0E0A19] px-3 py-3">#</th>
+                        <th className="sticky left-[34px] z-10 min-w-[165px] bg-[#0E0A19] px-3 py-3">
+                          Team
+                        </th>
+                        <th className="px-2.5 py-3 text-right">Kills</th>
+                        <th className="border-r border-white/10 px-2.5 py-3 text-right text-amber-300">
+                          Total
+                        </th>
+                        {matchMatrix.scoredMatches.map((m, idx) => (
+                          <th
+                            key={m.id}
+                            colSpan={3}
+                            className="border-r border-white/10 px-2 py-2 text-center last:border-r-0"
+                          >
+                            <div className="text-[10px] font-extrabold text-white">
+                              MATCH {String(m.matchNumber || idx + 1).padStart(2, '0')}
                             </div>
-                            <span className="font-heading font-bold text-white">
-                              {row.teamName}
-                            </span>
-                            {zone && zStyle && (
-                              <span
-                                className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide uppercase ${zStyle.pill}`}
-                              >
-                                → {zone.label}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-white/75">
-                          {row.matchesPlayed}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-amber-300">
-                          {row.wwcd}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-white/75">
-                          {row.placementPoints}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-white/80">
-                          {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono font-extrabold tabular-nums text-[#C4A8FF]">
-                          {row.totalPoints}
-                        </td>
+                            <div className="text-[9px] font-semibold text-[#C4A8FF]">
+                              {m.mapName || 'LOBBY'}
+                            </div>
+                          </th>
+                        ))}
                       </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      <tr className="border-t border-white/10 text-[9px] text-white/45">
+                        <th className="sticky left-0 z-10 bg-[#0E0A19]" />
+                        <th className="sticky left-[34px] z-10 bg-[#0E0A19]" />
+                        <th />
+                        <th className="border-r border-white/10" />
+                        {matchMatrix.scoredMatches.map((m) => (
+                          <th
+                            key={`sub-${m.id}`}
+                            colSpan={3}
+                            className="border-r border-white/10 px-1 py-1 last:border-r-0"
+                          >
+                            <div className="grid grid-cols-3 text-center">
+                              <span>K</span>
+                              <span>RNK</span>
+                              <span>PTS</span>
+                            </div>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {displayedStandings.map((row) => {
+                        const teamMap = matchMatrix.byTeam.get(row.teamId)
+                        return (
+                          <tr key={`pm-${row.teamId}`} className="transition hover:bg-white/[0.03]">
+                            <td className="sticky left-0 z-10 bg-[#0B0814] px-3 py-2.5 font-mono font-bold tabular-nums text-white/60">
+                              #{row.rank}
+                            </td>
+                            <td className="sticky left-[34px] z-10 bg-[#0B0814] px-3 py-2.5">
+                              <div className="flex items-center gap-2">
+                                <div className="h-6 w-6 shrink-0 overflow-hidden rounded border border-white/15 bg-[#120926] p-0.5">
+                                  <Media
+                                    src={row.teamLogoUrl}
+                                    alt={row.teamName}
+                                    fallbackText={row.teamTag || row.teamName}
+                                    className="h-full w-full"
+                                    imgClassName="h-full w-full object-contain"
+                                    rounded="none"
+                                  />
+                                </div>
+                                <span className="max-w-[130px] truncate font-heading text-xs font-bold text-white">
+                                  {row.teamName}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-2.5 py-2.5 text-right font-mono tabular-nums text-white/80">
+                              {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
+                            </td>
+                            <td className="border-r border-white/10 px-2.5 py-2.5 text-right font-mono font-extrabold tabular-nums text-amber-300">
+                              {row.totalPoints}
+                            </td>
+                            {matchMatrix.scoredMatches.map((m) => {
+                              const cell = teamMap?.get(m.id)
+                              const cellBg = !cell
+                                ? ''
+                                : cell.placement === 1
+                                  ? 'bg-gradient-to-r from-amber-500/25 via-amber-400/20 to-amber-500/15 text-amber-100 font-bold'
+                                  : cell.placement === 2
+                                    ? 'bg-gradient-to-r from-slate-300/20 to-slate-400/10 text-slate-100 font-semibold'
+                                    : cell.placement === 3
+                                      ? 'bg-gradient-to-r from-orange-500/20 to-orange-400/10 text-orange-100 font-semibold'
+                                      : 'text-white/75'
+                              return (
+                                <td
+                                  key={`${row.teamId}-${m.id}`}
+                                  colSpan={3}
+                                  className={`min-w-[96px] border-r border-white/10 px-1.5 py-2 last:border-r-0 ${cellBg}`}
+                                >
+                                  {cell ? (
+                                    <div className="grid grid-cols-3 text-center font-mono text-[11px] tabular-nums">
+                                      <span>{cell.elims}</span>
+                                      <span
+                                        className={
+                                          cell.placement === 1
+                                            ? 'font-extrabold text-amber-300'
+                                            : cell.placement === 2
+                                              ? 'font-bold text-slate-200'
+                                              : cell.placement === 3
+                                                ? 'font-bold text-orange-300'
+                                                : ''
+                                        }
+                                      >
+                                        {cell.placement}
+                                      </span>
+                                      <span className="font-bold text-white">
+                                        {cell.totalPoints}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div className="text-center font-mono text-[10px] text-white/25">
+                                      —
+                                    </div>
+                                  )}
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {playerStats.length > 0 && (
+                  <BrPerformanceRadar
+                    gameSlug={gameSlug}
+                    playerStats={playerStats}
+                    stageLabel={activeStageName}
+                  />
+                )}
+              </div>
+            ) : (
+              /* SUMMARY VIEW: 2-Column Broadcast Split on Desktop + Performance Squad Radar */
+              <div
+                className={`hidden gap-4 sm:grid ${
+                  playerStats.length > 0 ? 'xl:grid-cols-[minmax(0,1fr)_310px] xl:items-start' : ''
+                }`}
+              >
+                <div
+                  className={`grid grid-cols-1 gap-4 ${
+                    displayedStandings.length >= 8 ? 'lg:grid-cols-2' : ''
+                  }`}
+                >
+                  {(displayedStandings.length >= 8
+                    ? [
+                        displayedStandings.slice(0, Math.ceil(displayedStandings.length / 2)),
+                        displayedStandings.slice(Math.ceil(displayedStandings.length / 2)),
+                      ]
+                    : [displayedStandings]
+                  ).map((slice, colIdx) => (
+                    <div
+                      key={`col-${colIdx}`}
+                      className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl"
+                    >
+                      <div className="grid grid-cols-[36px_minmax(0,1fr)_38px_46px_46px_54px] items-center gap-1 border-b border-white/10 bg-white/[0.05] px-3 py-2.5 font-mono text-[10px] font-bold tracking-wider text-white/55 uppercase">
+                        <span>#</span>
+                        <span>Team</span>
+                        <span className="text-right">MAT</span>
+                        <span className="text-right">RANK</span>
+                        <span className="text-right">KILLS</span>
+                        <span className="text-right">TOTAL</span>
+                      </div>
+                      <div className="divide-y divide-white/10">
+                        {slice.map((row) => {
+                          const zone = getZoneForRank(row.rank, zones)
+                          const zStyle = zone ? ZONE_STYLE[zone.color] : null
+                          const podiumClass =
+                            row.rank === 1
+                              ? 'bg-gradient-to-r from-amber-500/35 via-amber-400/18 to-transparent'
+                              : row.rank === 2
+                                ? 'bg-gradient-to-r from-slate-300/25 via-slate-300/10 to-transparent'
+                                : row.rank === 3
+                                  ? 'bg-gradient-to-r from-orange-500/28 via-orange-400/12 to-transparent'
+                                  : zStyle?.bar ?? ''
+                          return (
+                            <div
+                              key={row.teamId}
+                              className={`grid grid-cols-[36px_minmax(0,1fr)_38px_46px_46px_54px] items-center gap-1 px-3 py-2.5 text-xs transition hover:bg-white/[0.05] ${podiumClass}`}
+                            >
+                              <span
+                                className={`font-mono font-extrabold tabular-nums ${
+                                  row.rank === 1
+                                    ? 'text-amber-300'
+                                    : row.rank === 2
+                                      ? 'text-slate-200'
+                                      : row.rank === 3
+                                        ? 'text-orange-300'
+                                        : 'text-white/55'
+                                }`}
+                              >
+                                #{row.rank}
+                              </span>
+                              <div className="flex min-w-0 items-center gap-2">
+                                <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
+                                  <Media
+                                    src={row.teamLogoUrl}
+                                    alt={row.teamName}
+                                    fallbackText={row.teamTag || row.teamName}
+                                    className="h-full w-full"
+                                    imgClassName="h-full w-full object-contain"
+                                    rounded="none"
+                                  />
+                                </div>
+                                <span className="truncate font-heading text-xs font-bold text-white sm:text-sm">
+                                  {row.teamName}
+                                </span>
+                              </div>
+                              <span className="text-right font-mono tabular-nums text-white/70">
+                                {row.matchesPlayed}
+                              </span>
+                              <span className="text-right font-mono tabular-nums text-white/75">
+                                {row.placementPoints}
+                              </span>
+                              <span className="text-right font-mono tabular-nums text-white/85">
+                                {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
+                              </span>
+                              <span
+                                className={`text-right font-mono text-sm font-extrabold tabular-nums ${
+                                  row.rank === 1
+                                    ? 'text-amber-300'
+                                    : row.rank === 2
+                                      ? 'text-slate-100'
+                                      : row.rank === 3
+                                        ? 'text-orange-200'
+                                        : 'text-[#C4A8FF]'
+                                }`}
+                              >
+                                {row.totalPoints}
+                              </span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {playerStats.length > 0 && (
+                  <BrPerformanceRadar
+                    gameSlug={gameSlug}
+                    playerStats={playerStats}
+                    stageLabel={activeStageName}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Mobile Performance Squad MVP card */}
+            {playerStats.length > 0 && (
+              <div className="sm:hidden">
+                <BrPerformanceRadar
+                  gameSlug={gameSlug}
+                  playerStats={playerStats}
+                  stageLabel={activeStageName}
+                />
+              </div>
+            )}
 
             {/* Qualification Criteria Legend below standings */}
             {zones.length > 0 && (
