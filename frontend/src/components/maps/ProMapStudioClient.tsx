@@ -344,7 +344,8 @@ export function ProMapStudioClient({
         return
       }
       const top = el.getBoundingClientRect().top
-      const next = Math.max(440, Math.floor(window.innerHeight - Math.max(0, top) - 16))
+      const safeTop = Math.min(180, Math.max(88, top))
+      const next = Math.max(520, Math.floor(window.innerHeight - safeTop - 16))
       setStudioHeight(next)
     }
     updateStudioHeight()
@@ -877,7 +878,7 @@ export function ProMapStudioClient({
       className={
         fullscreen
           ? 'fixed inset-0 z-[9999] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#07050E] p-2.5 text-white sm:p-3'
-          : 'flex flex-col gap-2.5 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/88 p-2.5 text-white shadow-2xl backdrop-blur-xl sm:p-3'
+          : 'flex flex-col gap-2.5 rounded-3xl border border-white/15 bg-[#0B0814]/88 p-2.5 text-white shadow-2xl backdrop-blur-xl sm:p-3'
       }
     >
       {/* Top Bar: Map Switcher + Saved Boards + Fullscreen */}
@@ -1036,7 +1037,7 @@ export function ProMapStudioClient({
                   setTool(t.id)
                   setPendingStart(null)
                 }}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
                   tool === t.id
                     ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-md'
                     : 'border-transparent text-white/70 hover:bg-white/[0.08] hover:text-white'
@@ -1053,7 +1054,7 @@ export function ProMapStudioClient({
             type="button"
             title="Toggle 8×8 Grid (G)"
             onClick={() => setShowGrid((v) => !v)}
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
               showGrid
                 ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
                 : 'border-transparent text-white/60 hover:bg-white/[0.08] hover:text-white'
@@ -1066,7 +1067,7 @@ export function ProMapStudioClient({
             title="Undo (Ctrl+Z)"
             disabled={history.length === 0}
             onClick={handleUndo}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-white/70 hover:bg-white/[0.08] hover:text-white disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-white/70 hover:bg-white/[0.08] hover:text-white disabled:opacity-30"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -1079,7 +1080,7 @@ export function ProMapStudioClient({
               setMeasurePts({ a: null, b: null })
               setZonePhase(1)
             }}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-rose-300/80 hover:bg-rose-500/15 hover:text-rose-200"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-rose-300/80 hover:bg-rose-500/15 hover:text-rose-200"
           >
             <Trash2 className="h-4 w-4" />
           </button>

@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
-import { getAlertsAdminDashboard } from '@esportstalks/backend'
+import { getAlertsAdminDashboard, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { AlertsManager } from '@/components/alerts-manager'
+import { MyNotificationsInbox } from '@/components/my-notifications-inbox'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,13 +10,9 @@ export default async function CmsAlertsPage() {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
 
-  if (actor.role !== 'super_admin') {
-    return (
-      <div className="rounded-2xl border border-[#7F1D1D] bg-[#3A121B] p-6 text-sm font-semibold text-[#FCA5A5]">
-        Super Admin access required to broadcast CMS alerts or configure
-        automated notification rules.
-      </div>
-    )
+  // Contributors & editors see their own personal notifications inbox instead of being blocked!
+  if (actor.role !== 'super_admin' && !hasPermission(actor, 'send_alerts')) {
+    return <MyNotificationsInbox />
   }
 
   const dashboard = await getAlertsAdminDashboard(actor)
