@@ -118,11 +118,11 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
       }`}
     >
 
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6 xl:px-8">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-5 xl:gap-6">
           <Link
             href="/"
-            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg pr-1 focus-visible:outline-white sm:gap-2.5 sm:pr-2"
+            className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg pr-1 focus-visible:outline-white sm:gap-2.5 sm:pr-2"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -130,7 +130,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
               alt={settings.siteName || 'EsportsTalks'}
               className="h-8 w-8 shrink-0 rounded-lg border border-white/25 object-cover sm:h-9 sm:w-9"
             />
-            <span className="truncate font-heading text-base font-extrabold tracking-tight text-white sm:text-lg">
+            <span className="whitespace-nowrap font-heading text-base font-extrabold tracking-tight text-white sm:text-lg">
               {settings.siteName || 'EsportsTalks'}
             </span>
           </Link>
@@ -142,7 +142,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                 href={item.href}
                 target={item.openInNewTab ? '_blank' : undefined}
                 rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:px-3"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:px-2.5 xl:text-sm"
               >
                 {item.href === '/live' && (
                   <span className="relative flex h-2 w-2" aria-hidden="true">
