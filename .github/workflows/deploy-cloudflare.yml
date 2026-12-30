@@ -1,0 +1,197 @@
+name: Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Services to deploy'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - all
+          - backend
+          - cms
+          - frontend
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      cms: ${{ steps.filter.outputs.cms }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: filter
+        run: |
+          TARGET="${{ github.event.inputs.target || 'auto' }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$TARGET" != "auto" ]; then
+            echo "backend=$([ "$TARGET" = "all" ] || [ "$TARGET" = "backend" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            echo "cms=$([ "$TARGET" = "all" ] || [ "$TARGET" = "cms" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            echo "frontend=$([ "$TARGET" = "all" ] || [ "$TARGET" = "frontend" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git rev-parse HEAD~1 >/dev/null 2>&1; then
+              BEFORE="HEAD~1"
+            else
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+              echo "cms=true" >> "$GITHUB_OUTPUT"
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          CHANGED=$(git diff --name-only "$BEFORE" HEAD || true)
+          echo "Changed files ($BEFORE..HEAD):"
+          echo "$CHANGED"
+
+          if echo "$CHANGED" | grep -qE '^(backend/|package\.json|package-lock\.json|\.github/workflows/deploy-cloudflare\.yml)'; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(cms/|backend/|package\.json|package-lock\.json|\.github/workflows/deploy-cloudflare\.yml)'; then
+            echo "cms=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cms=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(frontend/|backend/|package\.json|package-lock\.json|\.github/workflows/deploy-cloudflare\.yml)'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-backend:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: 9c917044-f391-4a44-8f7f-1351a6cb5b32
+    steps:
+      - name: Verify Cloudflare credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID GitHub Actions secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm --workspace=backend run typecheck
+      - run: npm --workspace=backend run cf:deploy
+
+  deploy-cms:
+    needs:
+      - detect-changes
+      - deploy-backend
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.detect-changes.result == 'success' &&
+      needs.deploy-backend.result != 'failure' &&
+      needs.deploy-backend.result != 'cancelled' &&
+      needs.detect-changes.outputs.cms == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: 9c917044-f391-4a44-8f7f-1351a6cb5b32
+      FRONTEND_URL: https://esportstalks.com
+      CMS_URL: https://admin.esportstalks.com
+      BACKEND_URL: https://api.esportstalks.com
+      NEXT_PUBLIC_BACKEND_URL: https://api.esportstalks.com
+      R2_BUCKET_NAME: esport-talk
+      R2_PUBLIC_URL: https://cdn.esportstalks.com
+    steps:
+      - name: Verify Cloudflare credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID GitHub Actions secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm --workspace=cms run typecheck
+      - run: npm --workspace=cms run cf:build
+      - run: npm --workspace=cms run cf:deploy
+
+  deploy-frontend:
+    needs:
+      - detect-changes
+      - deploy-backend
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.detect-changes.result == 'success' &&
+      needs.deploy-backend.result != 'failure' &&
+      needs.deploy-backend.result != 'cancelled' &&
+      needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: 9c917044-f391-4a44-8f7f-1351a6cb5b32
+      FRONTEND_URL: https://esportstalks.com
+      BACKEND_URL: https://api.esportstalks.com
+      NEXT_PUBLIC_SITE_URL: https://esportstalks.com
+      NEXT_PUBLIC_BACKEND_URL: https://api.esportstalks.com
+      R2_BUCKET_NAME: esport-talk
+      R2_PUBLIC_URL: https://cdn.esportstalks.com
+    steps:
+      - name: Verify Cloudflare credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID GitHub Actions secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm --workspace=frontend run typecheck
+      - run: npm --workspace=frontend run cf:build
+      - run: npm --workspace=frontend run cf:deploy
