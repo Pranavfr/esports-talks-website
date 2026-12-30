@@ -17,6 +17,7 @@ const BASE_TABS = [
   { label: 'Players', path: '/players' },
   { label: 'Transfers', path: '/transfers' },
   { label: 'Codex', path: '/codex' },
+  { label: 'Patches', path: '/patches' },
   { label: 'Maps', path: '/maps', brOnly: true },
   { label: 'Compare', path: '/compare' },
 ]

@@ -7,6 +7,7 @@ import { Term } from '@/components/ui/Term'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Media } from '@/components/ui/Media'
 import { BrPerformanceRadar } from './BrPerformanceRadar'
+import { DownloadStandingsButton } from './DownloadStandingsButton'
 import { playerProfileHref } from '@/lib/player-profile'
 import type { BrStandingRow } from '@esportstalks/backend'
 
@@ -371,6 +372,15 @@ export function BattleRoyaleEngine({
                 </span>
               )}
             </h2>
+
+            {/* Customized ET Standings Card Download */}
+            {displayedStandings.length > 0 && (
+              <DownloadStandingsButton
+                gameSlug={gameSlug}
+                standings={displayedStandings}
+                stageName={activeStageName}
+              />
+            )}
 
             {/* SUMMARY | PER MATCH toggle */}
             {matchMatrix.scoredMatches.length > 0 && (
