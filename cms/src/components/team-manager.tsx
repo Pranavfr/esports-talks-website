@@ -26,6 +26,7 @@ interface AdminMember {
   id: string
   email: string
   displayName: string
+  publicName?: string | null
   role: string
   assignedGameIds: string[]
   allGamesAccess: boolean
@@ -79,6 +80,7 @@ export function TeamManager({
       if (!q) return true
       return (
         m.displayName.toLowerCase().includes(q) ||
+        (m.publicName ?? '').toLowerCase().includes(q) ||
         m.email.toLowerCase().includes(q) ||
         m.role.toLowerCase().includes(q)
       )
@@ -97,6 +99,7 @@ export function TeamManager({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [publicName, setPublicName] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [role, setRole] = useState<AdminRole>('game_editor')
@@ -115,6 +118,7 @@ export function TeamManager({
     setEditingId(null)
     setEmail('')
     setDisplayName('')
+    setPublicName('')
     setPassword('')
     setShowPassword(false)
     setRole('game_editor')
@@ -134,6 +138,7 @@ export function TeamManager({
     setEditingId(member.id)
     setEmail(member.email)
     setDisplayName(member.displayName)
+    setPublicName(member.publicName ?? '')
     setPassword('')
     setShowPassword(false)
     setRole(member.role as AdminRole)
@@ -204,6 +209,7 @@ export function TeamManager({
           ...(editingId ? { id: editingId } : {}),
           email,
           displayName,
+          publicName: publicName.trim() || null,
           ...(password.trim().length > 0 ? { password } : {}),
           role,
           assignedGameIds:
@@ -420,8 +426,13 @@ export function TeamManager({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-display text-base font-bold text-[#F4F1FA]">
-                  {m.displayName}
+                  {m.publicName || m.displayName}
                 </p>
+                {m.publicName && (
+                  <span className="rounded bg-[#2C2449] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF]">
+                    @{m.displayName.toLowerCase()}
+                  </span>
+                )}
                 <span className="text-xs text-[#A79EC2]">({m.email})</span>
                 <span className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                   {ROLE_DESCRIPTIONS[m.role as AdminRole]?.label ?? m.role}
@@ -564,13 +575,26 @@ export function TeamManager({
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              Display Name
+              Username (handle · locked for contributor)
             </label>
             <input
               required
-              placeholder="e.g. Aryan (BGMI Lead)"
+              placeholder="e.g. dracula"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
+              className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              Display Name (public · editable by contributor)
+            </label>
+            <input
+              maxLength={80}
+              placeholder="e.g. Pranav Rathore"
+              value={publicName}
+              onChange={(e) => setPublicName(e.target.value)}
               className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
             />
           </div>

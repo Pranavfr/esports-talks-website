@@ -3079,6 +3079,7 @@ export async function listAdminUsers(actor: AdminActor) {
     id: r.id,
     email: r.email,
     displayName: r.displayName,
+    publicName: r.publicName ?? null,
     role: r.role,
     assignedGameIds: r.assignedGameIds ?? [],
     allGamesAccess: r.allGamesAccess ?? false,
@@ -3146,6 +3147,7 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
   const baseFields = {
     email: cleanEmail,
     displayName: input.displayName,
+    ...(input.publicName !== undefined ? { publicName: input.publicName } : {}),
     role: input.role,
     assignedGameIds: isGameScopedRole(input.role) && !input.allGamesAccess
       ? input.assignedGameIds

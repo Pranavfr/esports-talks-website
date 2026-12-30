@@ -423,6 +423,13 @@ export const adminUserUpsertSchema = z.object({
   id: z.string().uuid().optional(),
   email: z.string().trim().email('Valid email required'),
   displayName: z.string().trim().min(2).max(80),
+  publicName: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   password: z
     .string()
     .trim()
