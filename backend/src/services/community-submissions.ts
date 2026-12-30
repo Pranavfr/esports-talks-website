@@ -452,7 +452,8 @@ export async function reviewCommunitySubmission(
   actor: AdminActor,
   id: string,
   decision: 'approved' | 'rejected',
-  reviewNote?: string
+  reviewNote?: string,
+  approvedFields?: string[]
 ) {
   assertPermission(actor, 'review_queue')
   if (!isDatabaseConfigured()) throw new Error('Database not configured')
@@ -481,7 +482,13 @@ export async function reviewCommunitySubmission(
   }
 
   if (decision === 'approved' && sub.action === 'update' && sub.entityId) {
-    const p = sub.proposedChanges
+    const rawProposed = sub.proposedChanges
+    const p: Record<string, unknown> =
+      approvedFields && approvedFields.length > 0
+        ? Object.fromEntries(
+            Object.entries(rawProposed).filter(([k]) => approvedFields.includes(k))
+          )
+        : rawProposed
     if (sub.entityType === 'player') {
       const [existing] = await db
         .select()
@@ -608,6 +615,12 @@ export async function reviewCommunitySubmission(
             ...(p.prizePoolInr && !Number.isNaN(Number(p.prizePoolInr))
               ? { prizePoolInr: Number(p.prizePoolInr) }
               : {}),
+            ...(p.prizePoolUsd && !Number.isNaN(Number(p.prizePoolUsd))
+              ? { prizePoolUsd: Number(p.prizePoolUsd) }
+              : {}),
+            ...(sanitizeSafeHttpUrl(p.sourceUrl)
+              ? { sourceUrl: sanitizeSafeHttpUrl(p.sourceUrl)! }
+              : {}),
           })
           .where(eq(tournaments.id, sub.entityId))
       }
@@ -645,7 +658,23 @@ export async function reviewCommunitySubmission(
   })
 
   if (decision === 'approved') {
-    await triggerFrontendRevalidate(['/', '/players', '/orgs']).catch(() => {})
+    const paths = ['/', '/players', '/orgs', '/tournaments']
+    if (sub.gameSlug) {
+      paths.push(`/${sub.gameSlug}`)
+      if (sub.entitySlug) {
+        if (sub.entityType === 'player') paths.push(`/${sub.gameSlug}/players/${sub.entitySlug}`)
+        if (sub.entityType === 'tournament') paths.push(`/${sub.gameSlug}/tournaments/${sub.entitySlug}`)
+      }
+    }
+    if (sub.entityType === 'org' && sub.entitySlug) {
+      paths.push(`/org/${sub.entitySlug}`)
+    }
+    await triggerFrontendRevalidate(paths, [
+      'players',
+      'orgs',
+      'tournaments',
+      ...(sub.entityType ? [`${sub.entityType}s`] : []),
+    ]).catch(() => {})
   }
 
   return updated

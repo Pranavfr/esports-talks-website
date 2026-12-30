@@ -16,6 +16,7 @@ export async function POST(
     const body = (await request.json()) as {
       decision?: 'approved' | 'rejected'
       reviewNote?: string
+      approvedFields?: string[]
     }
     if (body.decision !== 'approved' && body.decision !== 'rejected') {
       return NextResponse.json(
@@ -23,11 +24,15 @@ export async function POST(
         { status: 400 }
       )
     }
+    const approvedFields = Array.isArray(body.approvedFields)
+      ? body.approvedFields.filter((f): f is string => typeof f === 'string')
+      : undefined
     const item = await reviewCommunitySubmission(
       actor,
       id,
       body.decision,
-      body.reviewNote
+      body.reviewNote,
+      approvedFields
     )
     return NextResponse.json({ ok: true, item })
   } catch (err) {
