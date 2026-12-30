@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { HowItWorks } from '@/components/ui/HowItWorks'
 import { Term } from '@/components/ui/Term'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { StatusPill } from '@/components/ui/StatusPill'
 import { Media } from '@/components/ui/Media'
 import { BrPerformanceRadar } from './BrPerformanceRadar'
 import { playerProfileHref } from '@/lib/player-profile'
@@ -817,85 +816,6 @@ export function BattleRoyaleEngine({
           </>
         )}
       </section>
-
-      {/* Match / Lobby list */}
-      {filteredMatches.length > 0 && (
-        <section aria-label="Match lobbies" className="space-y-3">
-          <h2 className="font-heading text-xl font-bold text-white">
-            Match Lobbies
-            {selectedMap !== 'overall' && (
-              <span className="ml-2 font-mono text-xs font-semibold text-[#C4A8FF]">
-                · {selectedMap} ({filteredMatches.length})
-              </span>
-            )}
-          </h2>
-          <div className="space-y-3">
-            {filteredMatches.map((m) => (
-              <details
-                key={m.id}
-                className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl"
-              >
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-white/[0.04]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-heading font-bold text-white">
-                      {m.title || `Match ${m.matchNumber}`}
-                    </span>
-                    {m.mapName && (
-                      <span className="rounded-full border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C4A8FF]">
-                        {m.mapName}
-                      </span>
-                    )}
-                    {m.stageName && (
-                      <span className="text-xs text-white/55">{m.stageName}</span>
-                    )}
-                  </div>
-                  <StatusPill status={m.status} />
-                </summary>
-                {m.brResults.length > 0 ? (
-                  <div className="overflow-x-auto border-t border-white/10">
-                    <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                      <thead className="bg-white/[0.04] font-mono text-[11px] font-bold text-white/60 uppercase">
-                        <tr>
-                          <th className="px-4 py-2.5">Place</th>
-                          <th className="px-4 py-2.5">Team</th>
-                          <th className="px-4 py-2.5 text-right">Placement pts</th>
-                          <th className="px-4 py-2.5 text-right">Kills</th>
-                          <th className="px-4 py-2.5 text-right">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/10">
-                        {m.brResults.map((r) => (
-                          <tr key={r.teamId} className="hover:bg-white/[0.03]">
-                            <td className="px-4 py-2 font-mono font-bold tabular-nums text-white">
-                              #{r.placement} {r.isWwcd ? '🏆' : ''}
-                            </td>
-                            <td className="px-4 py-2 font-semibold text-white/90">
-                              {r.teamName}
-                            </td>
-                            <td className="px-4 py-2 text-right tabular-nums text-white/70">
-                              {r.placementPoints}
-                            </td>
-                            <td className="px-4 py-2 text-right tabular-nums text-white/75">
-                              {r.elims}
-                            </td>
-                            <td className="px-4 py-2 text-right font-mono font-bold tabular-nums text-[#C4A8FF]">
-                              {r.totalPoints}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="border-t border-white/10 px-5 py-3 text-sm text-white/55">
-                    Lobby breakdown not recorded yet.
-                  </p>
-                )}
-              </details>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Top players */}
       {playerStats.length > 0 && (
