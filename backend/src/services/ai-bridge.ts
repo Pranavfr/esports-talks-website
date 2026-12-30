@@ -57,6 +57,7 @@ import {
   getPlayerHistoryForAi,
   mergeDuplicatePlayersForAi,
 } from './ai-p1-ops'
+import { getEwcHubData } from './ewc'
 import {
   AI_EXTRA_MCP_TOOLS,
   AI_EXTRA_WRITE_TOOLS,
@@ -3217,6 +3218,29 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'get_ewc_hub',
+    description: 'Read Esports World Cup (EWC) hub data: season years, Club Championship leaderboard, game cards, India org spotlight, and live/upcoming matches.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        seasonYear: { type: 'number', description: 'Optional season year, e.g. 2026.' },
+      },
+    },
+  },
+  {
+    name: 'tag_ewc_tournament',
+    description: 'Tag any existing tournament as an Esports World Cup (EWC) event (sets seriesSlug="ewc" and seasonYear) without touching any other fields.',
+    inputSchema: {
+      type: 'object',
+      required: ['tournamentId', 'seasonYear'],
+      properties: {
+        tournamentId: { type: 'string', description: 'Tournament UUID or slug.' },
+        seriesSlug: { type: 'string', description: 'Default: "ewc".' },
+        seasonYear: { type: 'number', description: 'e.g. 2025 or 2026.' },
+      },
+    },
+  },
+  {
     name: 'validate_tournament',
     description:
       'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
@@ -3991,6 +4015,40 @@ export async function executeAiMcpTool(
       case 'find_orphan_media':
         result = await findOrphanMediaForAi(actor, args.limit ? Number(args.limit) : 100)
         break
+      case 'get_ewc_hub':
+        result = await getEwcHubData(args.seasonYear ? Number(args.seasonYear) : undefined)
+        break
+      case 'tag_ewc_tournament': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const raw = String(args.tournamentId ?? '').trim()
+        if (!raw) throw new Error('tournamentId (UUID or slug) is required')
+        const db = getDb()
+        const isUuid = UUID_REGEX.test(raw)
+        const [tRow] = await db
+          .select()
+          .from(tournaments)
+          .where(isUuid ? eq(tournaments.id, raw) : eq(tournaments.slug, raw))
+          .limit(1)
+        if (!tRow) throw new Error('Tournament not found')
+        assertPermission(actor, 'manage_tournaments', tRow.gameId)
+        const seriesSlug = args.seriesSlug ? String(args.seriesSlug).trim().toLowerCase() : 'ewc'
+        const seasonYear = Number(args.seasonYear)
+        const [updated] = await db
+          .update(tournaments)
+          .set({ seriesSlug, seasonYear: Number.isFinite(seasonYear) ? seasonYear : null })
+          .where(eq(tournaments.id, tRow.id))
+          .returning({ id: tournaments.id, name: tournaments.name, seriesSlug: tournaments.seriesSlug, seasonYear: tournaments.seasonYear })
+        await db.insert(auditLogs).values({
+          actorEmail: actor.email.toLowerCase(),
+          action: 'tag_ewc_tournament',
+          entityType: 'tournament',
+          entityId: tRow.id,
+          afterData: { seriesSlug, seasonYear },
+          details: { source: 'mcp', name: tRow.name },
+        })
+        result = updated
+        break
+      }
       case 'validate_tournament':
         result = await validateTournamentData({
           tournamentId: args.tournamentId ? String(args.tournamentId) : undefined,

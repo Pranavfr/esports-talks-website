@@ -19,7 +19,8 @@ export const tournaments = sqliteTable('tournaments', {
     .notNull()
     .references(() => games.id, { onDelete: 'cascade' }),
   slug: text('slug').notNull(),
-  seriesSlug: text('series_slug'), // e.g. bmps -> links 2024, 2025, 2026 editions
+  seriesSlug: text('series_slug'), // e.g. bmps, ewc -> links editions across years
+  seasonYear: integer('season_year'),
   editionYear: integer('edition_year'),
   name: text('name').notNull(),
   shortName: text('short_name').notNull(),
@@ -110,10 +111,12 @@ export const tournamentParticipants = sqliteTable('tournament_participants', {
     onDelete: 'set null',
   }),
   seedType: text('seed_type').notNull().default('qualified'), // invited | qualified
+  qualificationPath: text('qualification_path'),
   finalPlacement: integer('final_placement'),
   prizeWonInr: integer('prize_won_inr').notNull().default(0),
   prizeWonUsd: integer('prize_won_usd').notNull().default(0),
   circuitPointsEarned: integer('circuit_points_earned').notNull().default(0),
+  clubPointsOverride: integer('club_points_override'),
   sourceUrl: text('source_url'),
   createdAt: isoTimestamp('created_at')
     .notNull()
