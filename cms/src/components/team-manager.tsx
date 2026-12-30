@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Search, Shield, Trash2 } from 'lucide-react'
+import { Check, Eye, EyeOff, KeyRound, Link2, Pencil, Plus, RotateCcw, Search, Shield, Trash2 } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import {
@@ -116,6 +116,29 @@ export function TeamManager({
   const [msg, setMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [copiedInviteId, setCopiedInviteId] = useState<string | null>(null)
+
+  async function handleCopyInviteLink(member: AdminMember) {
+    setErrorMsg(null)
+    try {
+      const res = await fetch('/api/team/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: member.id }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { setupUrl?: string; error?: string }
+      if (!res.ok || !data.setupUrl) {
+        setErrorMsg(data.error || 'Could not generate setup link.')
+        return
+      }
+      await navigator.clipboard.writeText(data.setupUrl)
+      setCopiedInviteId(member.id)
+      setMsg(`Copied 7-day setup link for ${member.email}.`)
+      setTimeout(() => setCopiedInviteId((cur) => (cur === member.id ? null : cur)), 2500)
+    } catch {
+      setErrorMsg('Could not copy setup link.')
+    }
+  }
 
   function resetForm() {
     setEditingId(null)
@@ -659,6 +682,20 @@ export function TeamManager({
               {(!isCoordinator ||
                 COORDINATOR_MANAGED_ROLES.includes(m.role as AdminRole)) ? (
                 <>
+                  {!m.hasPassword && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyInviteLink(m)}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#34D399]/40 bg-[#123828] px-3 text-xs font-semibold text-[#6EE7B7] transition hover:bg-[#165038]"
+                    >
+                      {copiedInviteId === m.id ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Link2 className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copiedInviteId === m.id ? 'Copied!' : 'Setup Link'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => loadMemberIntoForm(m)}
@@ -769,17 +806,16 @@ export function TeamManager({
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
-              {editingId ? 'Reset Password (optional)' : 'Admin Password'}
+              {editingId ? 'Reset Password (optional)' : 'Password (optional · or send Setup Link)'}
             </label>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
-                required={!editingId}
                 minLength={6}
                 placeholder={
                   editingId
                     ? 'Leave blank to keep existing'
-                    : 'Min 6 characters'
+                    : 'Leave blank to use 1-time Setup Link'
                 }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
