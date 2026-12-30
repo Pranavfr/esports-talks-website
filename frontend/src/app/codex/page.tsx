@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, Crosshair, Map as MapIcon, Search, S
 import { cachedCodexByGame, cachedEntityCredits, cachedShellData } from '@/lib/cache'
 import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { CodexGamePickerClient } from '@/components/codex/CodexGamePickerClient'
+import { CodexGameSwitcherClient } from '@/components/codex/CodexGameSwitcherClient'
 import { InteractiveDropMapClient } from '@/components/codex/InteractiveDropMapClient'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
@@ -296,32 +297,16 @@ export default async function GlobalCodexPage({
         </div>
 
         {games.length > 1 && (
-          <div className="no-scrollbar mt-5 flex items-center gap-2 overflow-x-auto border-t border-white/10 pt-4 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            {games.map((g) => {
-              const active = g.slug === gameSlug
-              return (
-                <Link
-                  key={g.id}
-                  href={buildHref({ g: g.slug })}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                      : 'border-white/15 bg-white/[0.05] text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  {g.logoUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={g.logoUrl}
-                      alt=""
-                      className="h-4 w-4 rounded-xs object-contain"
-                    />
-                  )}
-                  {g.shortName || g.name}
-                </Link>
-              )
-            })}
-          </div>
+          <CodexGameSwitcherClient
+            activeSlug={gameSlug}
+            games={games.map((g) => ({
+              id: g.id,
+              slug: g.slug,
+              name: g.name,
+              shortName: g.shortName || g.name,
+              logoUrl: g.logoUrl,
+            }))}
+          />
         )}
       </header>
 
