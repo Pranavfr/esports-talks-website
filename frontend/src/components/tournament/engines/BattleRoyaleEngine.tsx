@@ -681,6 +681,7 @@ export function BattleRoyaleEngine({
                   <table className="w-full min-w-[480px] border-collapse text-left">
                     <thead className="border-b border-white/10 bg-white/[0.05] font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
                       <tr>
+                        {zones.length > 0 && <th className="w-7 px-0 py-1.5" aria-label="Qualification bracket" />}
                         <th className="w-11 px-3 py-1.5">#</th>
                         <th className="px-3 py-1.5">Team</th>
                         <th className="w-14 px-2 py-1.5 text-center">WWCD</th>
@@ -691,9 +692,22 @@ export function BattleRoyaleEngine({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.08]">
-                      {displayedStandings.map((row) => {
+                      {displayedStandings.map((row, rowIdx) => {
                         const zone = getZoneForRank(row.rank, zones)
                         const zStyle = zone ? ZONE_STYLE[zone.color] : null
+                        const prevZone =
+                          rowIdx > 0 ? getZoneForRank(displayedStandings[rowIdx - 1].rank, zones) : null
+                        const isZoneStart =
+                          zones.length > 0 &&
+                          (!prevZone || prevZone.label !== zone?.label)
+                        let zoneSpan = 1
+                        if (isZoneStart && zone) {
+                          for (let j = rowIdx + 1; j < displayedStandings.length; j++) {
+                            const nextZ = getZoneForRank(displayedStandings[j].rank, zones)
+                            if (nextZ?.label === zone.label) zoneSpan++
+                            else break
+                          }
+                        }
                         const podiumClass =
                           row.rank === 1
                             ? 'bg-gradient-to-r from-amber-500/30 via-amber-400/12 to-transparent'
@@ -701,12 +715,40 @@ export function BattleRoyaleEngine({
                               ? 'bg-gradient-to-r from-slate-300/22 via-slate-300/8 to-transparent'
                               : row.rank === 3
                                 ? 'bg-gradient-to-r from-orange-500/25 via-orange-400/10 to-transparent'
-                                : zStyle?.bar ?? ''
+                                : ''
                         return (
                           <tr
                             key={row.teamId}
                             className={`h-[31px] leading-none transition hover:bg-white/[0.06] ${podiumClass}`}
                           >
+                            {isZoneStart && (
+                              <td
+                                rowSpan={zoneSpan}
+                                className={`w-7 border-b border-white/15 p-0 align-middle ${
+                                  zone && zStyle ? `${zStyle.bar} bg-white/[0.02]` : ''
+                                }`}
+                              >
+                                {zone && zStyle && (
+                                  <div className="flex h-full items-center justify-center py-1">
+                                    <span
+                                      className={`font-mono text-[9px] font-extrabold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 ${
+                                        zone.color === 'emerald'
+                                          ? 'text-emerald-300'
+                                          : zone.color === 'amber'
+                                            ? 'text-amber-300'
+                                            : zone.color === 'rose'
+                                              ? 'text-rose-300'
+                                              : zone.color === 'sky'
+                                                ? 'text-sky-300'
+                                                : 'text-[#C4A8FF]'
+                                      }`}
+                                    >
+                                      {zone.label}
+                                    </span>
+                                  </div>
+                                )}
+                              </td>
+                            )}
                             <td className="px-3 py-1">
                               <span
                                 className={`font-mono text-xs font-extrabold tabular-nums ${
@@ -737,13 +779,6 @@ export function BattleRoyaleEngine({
                                 <span className="truncate font-heading text-xs font-bold text-white sm:text-[13px]">
                                   {row.teamName}
                                 </span>
-                                {zone && zStyle && (
-                                  <span
-                                    className={`inline-block shrink-0 rounded border px-1.5 py-px font-mono text-[8px] font-bold uppercase ${zStyle.pill}`}
-                                  >
-                                    → {zone.label}
-                                  </span>
-                                )}
                               </div>
                             </td>
                             <td className="px-2 py-1 text-center font-mono text-xs font-bold tabular-nums text-amber-300">
