@@ -794,7 +794,9 @@ export async function markUserNotificationsRead(
 }
 
 export async function getAlertsAdminDashboard(actor: AdminActor) {
-  assertSuperAdmin(actor)
+  if (actor.role !== 'super_admin' && !hasPermission(actor, 'send_alerts')) {
+    throw new Error('Permission denied: requires send_alerts or super_admin.')
+  }
   if (!isDatabaseConfigured()) {
     return { rules: DEFAULT_ALERT_RULES, campaigns: [], recipients: [] }
   }

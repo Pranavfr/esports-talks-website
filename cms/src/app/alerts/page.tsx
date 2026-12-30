@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getAlertsAdminDashboard, hasPermission } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
-import { AlertsManager } from '@/components/alerts-manager'
+import { AlertsPageTabs } from '@/components/alerts-page-tabs'
 import { MyNotificationsInbox } from '@/components/my-notifications-inbox'
 
 export const dynamic = 'force-dynamic'
@@ -32,7 +32,7 @@ export default async function CmsAlertsPage() {
         </p>
       </div>
 
-      <AlertsManager
+      <AlertsPageTabs
         initialRules={dashboard.rules}
         initialCampaigns={dashboard.campaigns}
         recipients={dashboard.recipients}
