@@ -43,6 +43,7 @@ export async function GET() {
   const [row] = await db
     .select({
       avatarUrl: adminUsers.avatarUrl,
+      bannerUrl: adminUsers.bannerUrl,
       bio: adminUsers.bio,
       socials: adminUsers.socials,
     })
@@ -51,6 +52,7 @@ export async function GET() {
     .limit(1)
   return NextResponse.json({
     avatarUrl: row?.avatarUrl ?? null,
+    bannerUrl: row?.bannerUrl ?? null,
     bio: row?.bio ?? null,
     socials: row?.socials ?? {},
   })
@@ -64,11 +66,13 @@ export async function PATCH(req: NextRequest) {
   }
   const body = (await req.json().catch(() => ({}))) as {
     avatarUrl?: string | null
+    bannerUrl?: string | null
     bio?: string | null
     socials?: Record<string, unknown>
   }
 
   const avatarUrl = cleanSafeUrl(body.avatarUrl)
+  const bannerUrl = cleanSafeUrl(body.bannerUrl)
   const bio =
     typeof body.bio === 'string' ? body.bio.trim().slice(0, 400) || null : null
 
@@ -89,10 +93,10 @@ export async function PATCH(req: NextRequest) {
   const db = getDb()
   await db
     .update(adminUsers)
-    .set({ avatarUrl, bio, socials })
+    .set({ avatarUrl, bannerUrl, bio, socials })
     .where(eq(adminUsers.email, actor.email.toLowerCase()))
 
   triggerFrontendRevalidate(['/contributors'], ['contributors']).catch(() => {})
 
-  return NextResponse.json({ ok: true, avatarUrl, bio, socials })
+  return NextResponse.json({ ok: true, avatarUrl, bannerUrl, bio, socials })
 }

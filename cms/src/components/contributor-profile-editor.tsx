@@ -15,6 +15,7 @@ const SOCIAL_FIELDS = [
 export function ContributorProfileEditor({
   displayName,
   initialAvatarUrl,
+  initialBannerUrl = null,
   initialBio,
   initialSocials,
   isOnboarding = false,
@@ -23,6 +24,7 @@ export function ContributorProfileEditor({
 }: {
   displayName: string
   initialAvatarUrl: string | null
+  initialBannerUrl?: string | null
   initialBio: string | null
   initialSocials: Record<string, string>
   isOnboarding?: boolean
@@ -30,13 +32,16 @@ export function ContributorProfileEditor({
   onSkip?: () => void
 }) {
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? '')
+  const [bannerUrl, setBannerUrl] = useState(initialBannerUrl ?? '')
   const [bio, setBio] = useState(initialBio ?? '')
   const [socials, setSocials] = useState<Record<string, string>>(initialSocials ?? {})
   const [uploading, setUploading] = useState(false)
+  const [uploadingBanner, setUploadingBanner] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const bannerInputRef = useRef<HTMLInputElement | null>(null)
 
   const handle = displayName
     .toLowerCase()
@@ -73,6 +78,29 @@ export function ContributorProfileEditor({
     }
   }
 
+  const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploadingBanner(true)
+    setError(null)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('kind', 'banner')
+      const res = await fetch('/api/profile/avatar', { method: 'POST', body: fd })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed to upload banner')
+      setBannerUrl(data.url)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload banner')
+    } finally {
+      setUploadingBanner(false)
+    }
+  }
+
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -84,6 +112,7 @@ export function ContributorProfileEditor({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           avatarUrl: avatarUrl.trim() || null,
+          bannerUrl: bannerUrl.trim() || null,
           bio: bio.trim() || null,
           socials,
         }),
@@ -157,6 +186,55 @@ export function ContributorProfileEditor({
           {error}
         </p>
       )}
+
+      {/* Banner Upload Row */}
+      <div className="mt-5 overflow-hidden rounded-xl border border-[#2C2449] bg-[#0D0917]">
+        <div className="relative h-28 w-full bg-[#1A142D]">
+          {bannerUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={bannerUrl}
+              alt="Profile banner preview"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-[#A79EC2]">
+              No custom banner set — uses default arena artwork
+            </div>
+          )}
+          <div className="absolute right-3 bottom-3 flex items-center gap-2">
+            <input
+              ref={bannerInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={handleBannerChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadingBanner}
+              onClick={() => bannerInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/90 disabled:opacity-60"
+            >
+              {uploadingBanner ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {uploadingBanner ? 'Uploading…' : 'Upload Banner'}
+            </button>
+          </div>
+        </div>
+        <div className="p-3">
+          <input
+            type="url"
+            value={bannerUrl}
+            onChange={(e) => setBannerUrl(e.target.value)}
+            placeholder="Or paste a banner image / GIF URL (https://cdn.esportstalks.com/...)"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-[#8E5CF6] focus:outline-none"
+          />
+        </div>
+      </div>
 
       {/* Avatar Upload Row */}
       <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-[#2C2449] bg-[#0D0917] p-4">

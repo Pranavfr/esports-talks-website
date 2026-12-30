@@ -20,25 +20,26 @@ export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData()
     const file = formData.get('file')
+    const kind = String(formData.get('kind') ?? 'avatar').toLowerCase() === 'banner' ? 'banner' : 'avatar'
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'Image file is required' }, { status: 400 })
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      return NextResponse.json({ error: 'Profile photo must be 5 MB or smaller' }, { status: 400 })
+      return NextResponse.json({ error: 'Image must be 5 MB or smaller' }, { status: 400 })
     }
     const buffer = Buffer.from(await file.arrayBuffer())
     const uploaded = await uploadMediaBuffer({
       buffer,
-      filename: file.name || 'avatar.webp',
+      filename: file.name || `${kind}.webp`,
       mimeType: file.type || 'image/webp',
-      folder: 'contributors',
+      folder: kind === 'banner' ? 'contributors/banners' : 'contributors',
     })
 
     if (isDatabaseConfigured()) {
       const db = getDb()
       await db
         .update(adminUsers)
-        .set({ avatarUrl: uploaded.url })
+        .set(kind === 'banner' ? { bannerUrl: uploaded.url } : { avatarUrl: uploaded.url })
         .where(eq(adminUsers.email, actor.email.toLowerCase()))
       triggerFrontendRevalidate(['/contributors'], ['contributors']).catch(() => {})
     }

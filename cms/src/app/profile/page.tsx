@@ -17,6 +17,7 @@ export default async function CmsMyProfilePage() {
   if (!actor) redirect('/login')
 
   let avatarUrl: string | null = null
+  let bannerUrl: string | null = null
   let bio: string | null = null
   let socials: Record<string, string> = {}
 
@@ -25,6 +26,7 @@ export default async function CmsMyProfilePage() {
     const [row] = await db
       .select({
         avatarUrl: adminUsers.avatarUrl,
+        bannerUrl: adminUsers.bannerUrl,
         bio: adminUsers.bio,
         socials: adminUsers.socials,
       })
@@ -32,6 +34,7 @@ export default async function CmsMyProfilePage() {
       .where(eq(adminUsers.email, actor.email.toLowerCase()))
       .limit(1)
     avatarUrl = row?.avatarUrl ?? null
+    bannerUrl = row?.bannerUrl ?? null
     bio = row?.bio ?? null
     socials = row?.socials ?? {}
   }
@@ -81,6 +84,7 @@ export default async function CmsMyProfilePage() {
       <ContributorProfileEditor
         displayName={actor.displayName}
         initialAvatarUrl={avatarUrl}
+        initialBannerUrl={bannerUrl}
         initialBio={bio}
         initialSocials={socials}
       />

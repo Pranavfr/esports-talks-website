@@ -2168,6 +2168,7 @@ export interface PublicContributorSummary {
   role: string
   roleLabel: string
   avatarUrl: string | null
+  bannerUrl: string | null
   bio: string | null
   socials: Record<string, string>
   country: string
@@ -2224,6 +2225,7 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
         displayName: adminUsers.displayName,
         role: adminUsers.role,
         avatarUrl: adminUsers.avatarUrl,
+        bannerUrl: adminUsers.bannerUrl,
         bio: adminUsers.bio,
         socials: adminUsers.socials,
         assignedGameIds: adminUsers.assignedGameIds,
@@ -2315,6 +2317,7 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
       role: u.role,
       roleLabel: ROLE_DESCRIPTIONS[u.role as AdminRole]?.label ?? u.role,
       avatarUrl: u.avatarUrl ?? null,
+      bannerUrl: u.bannerUrl ?? null,
       bio: u.bio ?? null,
       socials: u.socials ?? {},
       country: appMeta?.country ?? 'India',

@@ -130,6 +130,7 @@ export const adminUsers = sqliteTable('admin_users', {
   passwordHash: text('password_hash'),
   role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | contributor | writer
   avatarUrl: text('avatar_url'),
+  bannerUrl: text('banner_url'),
   bio: text('bio'),
   socials: text('socials', { mode: 'json' }).$type<Record<string, string>>().notNull().default({}),
   assignedGameIds: text('assigned_game_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
