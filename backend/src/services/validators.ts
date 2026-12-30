@@ -582,6 +582,7 @@ export const brMatchSaveSchema = z.object({
   title: z.string().trim().min(2, 'Match title required').max(120),
   mapName: z.string().trim().max(60).nullable().optional(),
   status: z.enum(['scheduled', 'live', 'completed']).default('completed'),
+  scheduledAt: z.string().trim().max(60).nullable().optional(),
   streamUrl: optionalUrlSchema,
   entries: z
     .array(
@@ -691,6 +692,7 @@ export const seriesMatchSaveSchema = z.object({
   groupName: z.string().trim().max(60).nullable().optional(),
   title: z.string().trim().min(2, 'Match title required').max(120),
   status: z.enum(['scheduled', 'live', 'completed']).default('completed'),
+  scheduledAt: z.string().trim().max(60).nullable().optional(),
   streamUrl: optionalUrlSchema,
   teamAId: z.string().uuid().nullable().optional(),
   teamBId: z.string().uuid().nullable().optional(),

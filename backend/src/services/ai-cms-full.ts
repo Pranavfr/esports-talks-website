@@ -428,11 +428,15 @@ export const AI_EXTRA_MCP_TOOLS = [
   },
   {
     name: 'list_audit_logs',
-    description: 'Read recent CMS audit logs (requires view_audit permission).',
+    description: 'Read recent CMS audit logs with optional entity, actor, and action filters (requires view_audit permission).',
     inputSchema: {
       type: 'object',
       properties: {
-        limit: { type: 'number', description: 'Max rows (default 50)' },
+        limit: { type: 'number', description: 'Max rows (default 50, max 500)' },
+        entityType: { type: 'string', description: 'Optional filter, e.g. player, org, tournament, match, codex_entry.' },
+        entityId: { type: 'string', description: 'Optional entity UUID/ID filter.' },
+        actorEmail: { type: 'string', description: 'Optional contributor email filter.' },
+        action: { type: 'string', description: 'Optional action filter.' },
       },
     },
   },
@@ -847,7 +851,15 @@ export async function executeAiExtraMcpTool(
       return { handled: true, result: await upsertAdminUser(actor, args) }
     case 'list_audit_logs':
       assertPermission(actor, 'view_audit')
-      return { handled: true, result: await listAuditLogs(actor, args.limit ? Number(args.limit) : 50) }
+      return {
+        handled: true,
+        result: await listAuditLogs(actor, args.limit ? Number(args.limit) : 50, {
+          entityType: args.entityType ? String(args.entityType) : undefined,
+          entityId: args.entityId ? String(args.entityId) : undefined,
+          actorEmail: args.actorEmail ? String(args.actorEmail) : undefined,
+          action: args.action ? String(args.action) : undefined,
+        }),
+      }
     case 'get_team_activity':
       assertPermission(actor, 'view_audit')
       return { handled: true, result: await getTeamActivitySummary(args.days ? Number(args.days) : 7) }

@@ -3976,6 +3976,10 @@ export async function recordOrUpdateBrMatch(
     .from(matches)
     .where(eq(matches.tournamentId, t.id))
 
+  const scheduledDate = input.scheduledAt ? new Date(input.scheduledAt) : null
+  const validScheduledAt =
+    scheduledDate && !Number.isNaN(scheduledDate.getTime()) ? scheduledDate : null
+
   const [savedMatch] = input.matchId
     ? await db
         .update(matches)
@@ -3986,6 +3990,7 @@ export async function recordOrUpdateBrMatch(
           mapName: input.mapName ?? null,
           status: input.status,
           streamUrl: input.streamUrl ?? null,
+          ...(validScheduledAt ? { scheduledAt: validScheduledAt } : {}),
         })
         .where(and(eq(matches.id, input.matchId), eq(matches.tournamentId, t.id)))
         .returning()
@@ -4000,7 +4005,7 @@ export async function recordOrUpdateBrMatch(
           mapName: input.mapName ?? null,
           status: input.status,
           streamUrl: input.streamUrl ?? null,
-          scheduledAt: new Date(),
+          scheduledAt: validScheduledAt ?? new Date(),
         })
         .returning()
   if (!savedMatch) throw new Error('Match not found for this tournament')
@@ -4116,6 +4121,12 @@ export async function recordOrUpdateSeriesMatch(
     .from(matches)
     .where(eq(matches.tournamentId, t.id))
 
+  const seriesScheduledDate = input.scheduledAt ? new Date(input.scheduledAt) : null
+  const validSeriesScheduledAt =
+    seriesScheduledDate && !Number.isNaN(seriesScheduledDate.getTime())
+      ? seriesScheduledDate
+      : null
+
   const [savedMatch] = input.matchId
     ? await db
         .update(matches)
@@ -4131,6 +4142,7 @@ export async function recordOrUpdateSeriesMatch(
           teamAScore: input.teamAScore,
           teamBScore: input.teamBScore,
           seriesDetails: input.seriesDetails,
+          ...(validSeriesScheduledAt ? { scheduledAt: validSeriesScheduledAt } : {}),
         })
         .where(and(eq(matches.id, input.matchId), eq(matches.tournamentId, t.id)))
         .returning()
@@ -4150,7 +4162,7 @@ export async function recordOrUpdateSeriesMatch(
           teamAScore: input.teamAScore,
           teamBScore: input.teamBScore,
           seriesDetails: input.seriesDetails,
-          scheduledAt: new Date(),
+          scheduledAt: validSeriesScheduledAt ?? new Date(),
         })
         .returning()
   if (!savedMatch) throw new Error('Match not found for this tournament')
@@ -5549,15 +5561,45 @@ export async function recordMediaDeleteAudit(actor: AdminActor, id: string) {
   })
 }
 
-export async function listAuditLogs(actor: AdminActor, limitCount = 100) {
+export async function listAuditLogs(
+  actor: AdminActor,
+  limitCount = 100,
+  filters?: {
+    entityType?: string
+    entityId?: string
+    actorEmail?: string
+    action?: string
+  }
+) {
   assertPermission(actor, 'view_audit')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  return db
-    .select()
-    .from(auditLogs)
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(limitCount)
+  const conditions = []
+  if (filters?.entityType?.trim()) {
+    conditions.push(eq(auditLogs.entityType, filters.entityType.trim()))
+  }
+  if (filters?.entityId?.trim()) {
+    conditions.push(eq(auditLogs.entityId, filters.entityId.trim()))
+  }
+  if (filters?.actorEmail?.trim()) {
+    conditions.push(eq(auditLogs.actorEmail, filters.actorEmail.trim().toLowerCase()))
+  }
+  if (filters?.action?.trim()) {
+    conditions.push(eq(auditLogs.action, filters.action.trim()))
+  }
+  const safeLimit = Math.min(Math.max(1, Number(limitCount) || 100), 500)
+  return conditions.length > 0
+    ? db
+        .select()
+        .from(auditLogs)
+        .where(and(...conditions))
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(safeLimit)
+    : db
+        .select()
+        .from(auditLogs)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(safeLimit)
 }
 
 

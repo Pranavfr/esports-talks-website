@@ -46,6 +46,7 @@ import {
   upsertCodexCategory,
   upsertCodexEntry,
 } from './codex-ops'
+import { getPublicTournamentDetail } from './store'
 import {
   AI_EXTRA_MCP_TOOLS,
   AI_EXTRA_WRITE_TOOLS,
@@ -1869,10 +1870,22 @@ export async function addTournamentTeamsForAi(
     if (stage) stageId = stage.id
   }
 
+  const teamIdSet = new Set<string>()
+  if (typeof args.teamId === 'string' && UUID_REGEX.test(args.teamId.trim())) {
+    teamIdSet.add(args.teamId.trim())
+  }
+  if (Array.isArray(args.teamIds)) {
+    for (const id of args.teamIds) {
+      if (typeof id === 'string' && UUID_REGEX.test(id.trim())) {
+        teamIdSet.add(id.trim())
+      }
+    }
+  }
+
   const res = await bulkAddTournamentTeams(actor, {
     tournamentId,
     orgIds: Array.from(orgIdSet),
-    teamIds: [],
+    teamIds: Array.from(teamIdSet),
     seedType: args.seedType === 'invited' ? 'invited' : 'qualified',
     stageId,
   })
@@ -2287,10 +2300,17 @@ export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<stri
     ...(clean.matchCode ? { matchCode: String(clean.matchCode) } : {}),
     maps: normalizedMaps,
   }
+  const scheduledAt =
+    typeof clean.scheduledAt === 'string' && clean.scheduledAt.trim()
+      ? clean.scheduledAt.trim()
+      : typeof clean.playedAt === 'string' && clean.playedAt.trim()
+        ? clean.playedAt.trim()
+        : undefined
   return recordOrUpdateSeriesMatch(actor, {
     ...clean,
     tournamentId,
     seriesDetails,
+    ...(scheduledAt ? { scheduledAt } : {}),
   })
 }
 
@@ -3053,9 +3073,22 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'get_tournament_full',
+    description:
+      'Read complete tournament data in one call: tournament metadata, stages, participants, matches (BR & series/bracket), and standings.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string', description: 'Tournament UUID.' },
+        tournamentSlug: { type: 'string', description: 'Tournament slug.' },
+        gameSlug: { type: 'string', description: 'Optional game slug (auto-resolved if omitted).' },
+      },
+    },
+  },
+  {
     name: 'add_tournament_teams',
     description:
-      'Add participating orgs/teams to a tournament (and optionally to a specific stage). Resolves orgNames and tournamentSlug automatically.',
+      'Add participating orgs or direct team UUIDs to a tournament (and optionally to a specific stage). Resolves orgNames and tournamentSlug automatically.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -3063,6 +3096,8 @@ const RAW_AI_MCP_TOOLS = [
         tournamentSlug: { type: 'string' },
         orgNames: { type: 'array', items: { type: 'string' } },
         orgIds: { type: 'array', items: { type: 'string' } },
+        teamId: { type: 'string', description: 'Single team UUID to add directly.' },
+        teamIds: { type: 'array', items: { type: 'string' }, description: 'Direct team UUIDs to add.' },
         stageId: { type: 'string' },
         stageName: { type: 'string' },
         seedType: { type: 'string', enum: ['invited', 'qualified'] },
@@ -3204,6 +3239,8 @@ const RAW_AI_MCP_TOOLS = [
         teamAScore: { type: 'number' },
         teamBScore: { type: 'number' },
         status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
+        scheduledAt: { type: 'string', description: 'Optional historical/scheduled ISO timestamp.' },
+        playedAt: { type: 'string', description: 'Alias for scheduledAt (ISO timestamp).' },
         format: { type: 'string', description: 'Series format, e.g. BO1, BO3, BO5, BO7.' },
         bracketSide: {
           type: 'string',
@@ -3674,6 +3711,37 @@ export async function executeAiMcpTool(
       case 'upsert_tournament_stage':
         result = await upsertTournamentStageForAi(actor, args)
         break
+      case 'get_tournament_full': {
+        const rawId = typeof args.tournamentId === 'string' ? args.tournamentId.trim() : ''
+        const rawSlug = typeof args.tournamentSlug === 'string' ? args.tournamentSlug.trim() : ''
+        let resolvedGameSlug = typeof args.gameSlug === 'string' ? args.gameSlug.trim() : ''
+        let resolvedTourneySlug = rawSlug
+        if (isDatabaseConfigured() && (rawId || rawSlug)) {
+          const db = getDb()
+          const [tRow] = await db
+            .select({ slug: tournaments.slug, gameId: tournaments.gameId })
+            .from(tournaments)
+            .where(rawId ? eq(tournaments.id, rawId) : eq(tournaments.slug, rawSlug))
+            .limit(1)
+          if (!tRow) throw new Error('Tournament not found')
+          resolvedTourneySlug = tRow.slug
+          if (!resolvedGameSlug) {
+            const [gRow] = await db
+              .select({ slug: games.slug })
+              .from(games)
+              .where(eq(games.id, tRow.gameId))
+              .limit(1)
+            resolvedGameSlug = gRow?.slug ?? ''
+          }
+        }
+        if (!resolvedGameSlug || !resolvedTourneySlug) {
+          throw new Error('Pass tournamentId or tournamentSlug (with optional gameSlug).')
+        }
+        const detail = await getPublicTournamentDetail(resolvedGameSlug, resolvedTourneySlug)
+        if (!detail) throw new Error('Tournament not found')
+        result = detail
+        break
+      }
       case 'add_tournament_teams':
         result = await addTournamentTeamsForAi(actor, args)
         break
