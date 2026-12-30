@@ -4,7 +4,7 @@ import { Gamepad2 } from 'lucide-react'
 import { cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
-import { GameCard } from '@/components/home/GameCard'
+import { GamesDirectoryClient } from '@/components/game/GamesDirectoryClient'
 
 export const revalidate = 300
 
@@ -17,7 +17,7 @@ export default async function GamesPage() {
   const shell = await cachedShellData()
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+    <div className="relative z-0 w-full px-3 pt-4 pb-10 sm:px-5 lg:px-6 xl:px-8">
       <PageBackdrop src="/Purple Esports World Map Montage.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -63,11 +63,7 @@ export default async function GamesPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-          {shell.games.map((game) => (
-            <GameCard key={game.id} game={game} />
-          ))}
-        </div>
+        <GamesDirectoryClient games={shell.games} />
       )}
     </div>
   )
