@@ -368,6 +368,76 @@ export default async function TournamentProfileContent({
       </header>
 
       <div className="space-y-6">
+        {/* Full-width Tournament Details Card (right below hero card, above stages) */}
+        <section
+          aria-label="Tournament details"
+          className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-5 py-3">
+            <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
+              Tournament Details
+            </h2>
+            {leader && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 uppercase">
+                <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                {tournament.status === 'completed' ? 'Champion' : 'Leader'}: {leader}
+              </span>
+            )}
+          </div>
+          <dl className="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4 lg:grid-cols-8">
+            <div>
+              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Game</dt>
+              <dd className="mt-1 font-semibold text-white">
+                <Link href={`/${gameSlug}`} className="text-[#C4A8FF] hover:text-white hover:underline">
+                  {gameName}
+                </Link>
+              </dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Tier</dt>
+              <dd className="mt-1 font-semibold text-white">{tournament.tier}</dd>
+            </div>
+            {prize && (
+              <div>
+                <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Prize Pool</dt>
+                <dd className="mt-1 font-bold text-emerald-300">{prize}</dd>
+              </div>
+            )}
+            {tournament.organizer && (
+              <div>
+                <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Organizer</dt>
+                <dd className="mt-1 font-medium text-white">{tournament.organizer}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Region</dt>
+              <dd className="mt-1 font-medium text-white">{tournament.region}</dd>
+            </div>
+            {tournament.venue && (
+              <div>
+                <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Venue</dt>
+                <dd className="mt-1 font-medium text-white">{tournament.venue}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Starts</dt>
+              <dd className="mt-1 font-medium text-white">{formatDateShort(tournament.startsAt) ?? 'TBA'}</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Ends</dt>
+              <dd className="mt-1 font-medium text-white">{formatDateShort(tournament.endsAt) ?? 'TBA'}</dd>
+            </div>
+          </dl>
+          {tournament.formatSummary && (
+            <div className="border-t border-white/10 px-5 py-3.5 text-sm text-white/80">
+              <span className="mr-2 font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+                Format:
+              </span>
+              {tournament.formatSummary}
+            </div>
+          )}
+        </section>
+
         <StageTracker
           stages={tournament.stages}
           tournamentStatus={tournament.status}
@@ -521,76 +591,6 @@ export default async function TournamentProfileContent({
                   <span className="truncate">{p.teamName}</span>
                 </Link>
               ))}
-            </div>
-          )}
-        </section>
-
-        {/* Full-width Tournament Details Card (relocated out of cramped sidebar) */}
-        <section
-          aria-label="Tournament details"
-          className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-5 py-3">
-            <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">
-              Tournament Details
-            </h2>
-            {leader && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 uppercase">
-                <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
-                {tournament.status === 'completed' ? 'Champion' : 'Leader'}: {leader}
-              </span>
-            )}
-          </div>
-          <dl className="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-3 lg:grid-cols-5">
-            <div>
-              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Game</dt>
-              <dd className="mt-1 font-semibold text-white">
-                <Link href={`/${gameSlug}`} className="text-[#C4A8FF] hover:text-white hover:underline">
-                  {gameName}
-                </Link>
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Tier</dt>
-              <dd className="mt-1 font-semibold text-white">{tournament.tier}</dd>
-            </div>
-            {prize && (
-              <div>
-                <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Prize Pool</dt>
-                <dd className="mt-1 font-bold text-emerald-300">{prize}</dd>
-              </div>
-            )}
-            {tournament.organizer && (
-              <div>
-                <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Organizer</dt>
-                <dd className="mt-1 font-medium text-white">{tournament.organizer}</dd>
-              </div>
-            )}
-            <div>
-              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Region</dt>
-              <dd className="mt-1 font-medium text-white">{tournament.region}</dd>
-            </div>
-            {tournament.venue && (
-              <div>
-                <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Venue</dt>
-                <dd className="mt-1 font-medium text-white">{tournament.venue}</dd>
-              </div>
-            )}
-            <div>
-              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Starts</dt>
-              <dd className="mt-1 font-medium text-white">{formatDateShort(tournament.startsAt) ?? 'TBA'}</dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">Ends</dt>
-              <dd className="mt-1 font-medium text-white">{formatDateShort(tournament.endsAt) ?? 'TBA'}</dd>
-            </div>
-          </dl>
-          {tournament.formatSummary && (
-            <div className="border-t border-white/10 px-5 py-3.5 text-sm text-white/80">
-              <span className="mr-2 font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
-                Format:
-              </span>
-              {tournament.formatSummary}
             </div>
           )}
         </section>
