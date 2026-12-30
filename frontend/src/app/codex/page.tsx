@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, BookOpen, Crosshair, Map as MapIcon, Search, Shield } from 'lucide-react'
-import { cachedCodexByGame, cachedEntityCredits, cachedShellData } from '@/lib/cache'
+import { cachedCodexByGame, cachedEntityCredits, cachedShellData, cachedTeamsList } from '@/lib/cache'
 import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { CodexGamePickerClient } from '@/components/codex/CodexGamePickerClient'
 import { CodexGameSwitcherClient } from '@/components/codex/CodexGameSwitcherClient'
@@ -223,9 +223,33 @@ export default async function GlobalCodexPage({
     filteredEntries[0] ||
     null
 
-  const entryCredits = selectedEntry
-    ? await cachedEntityCredits('codex_entry', selectedEntry.id)
-    : []
+  const isBrMapEntry =
+    Boolean(selectedEntry?.imageUrl) &&
+    ['bgmi', 'pubg', 'pubgm'].includes(gameSlug.toLowerCase()) &&
+    Boolean(
+      category?.toLowerCase().includes('map') ||
+        codex.categories
+          .find((c) => c.id === selectedEntry?.categoryId)
+          ?.slug?.toLowerCase()
+          .includes('map') ||
+        /erangel|miramar|sanhok|vikendi|rondo|taego|deston|karakin|paramo|livik|nus[ae]/i.test(
+          selectedEntry?.name ?? ''
+        )
+    )
+
+  const [entryCredits, mapTeamsRaw] = await Promise.all([
+    selectedEntry ? cachedEntityCredits('codex_entry', selectedEntry.id) : Promise.resolve([]),
+    isBrMapEntry ? cachedTeamsList(gameSlug).catch(() => []) : Promise.resolve([]),
+  ])
+
+  const mapTeams = (mapTeamsRaw as Array<{ id: string; name: string; tag?: string | null; logoUrl?: string | null }>).map(
+    (t) => ({
+      id: t.id,
+      name: t.name,
+      tag: t.tag || t.name.slice(0, 4).toUpperCase(),
+      logoUrl: t.logoUrl ?? null,
+    })
+  )
 
   const buildHref = (opts: { g?: string; cat?: string; entry?: string }) => {
     const p = new URLSearchParams()
@@ -597,24 +621,15 @@ export default async function GlobalCodexPage({
 
               <CreditsBar credits={entryCredits} />
 
-              {selectedEntry &&
-                selectedEntry.imageUrl &&
-                ['bgmi', 'pubg', 'pubgm'].includes(gameSlug.toLowerCase()) &&
-                (category?.toLowerCase().includes('map') ||
-                  codex.categories
-                    .find((c) => c.id === selectedEntry.categoryId)
-                    ?.slug?.toLowerCase()
-                    .includes('map') ||
-                  /erangel|miramar|sanhok|vikendi|rondo|taego|deston|karakin|paramo|livik|nus[ae]/i.test(
-                    selectedEntry.name
-                  )) && (
-                  <InteractiveDropMapClient
-                    mapKey={`${gameSlug}-${selectedEntry.slug}`}
-                    mapName={selectedEntry.name}
-                    imageUrl={selectedEntry.imageUrl}
-                    gameName={gameName}
-                  />
-                )}
+              {selectedEntry && selectedEntry.imageUrl && isBrMapEntry && (
+                <InteractiveDropMapClient
+                  mapKey={`${gameSlug}-${selectedEntry.slug}`}
+                  mapName={selectedEntry.name}
+                  imageUrl={selectedEntry.imageUrl}
+                  gameName={gameName}
+                  availableTeams={mapTeams}
+                />
+              )}
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {filteredEntries.map((entry) => {
