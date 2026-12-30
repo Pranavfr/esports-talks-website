@@ -450,60 +450,77 @@ export function BattleRoyaleEngine({
           />
         ) : (
           <>
-            {/* Mobile Compact Standings (always visible on phones, zero clipping) */}
-            <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl sm:hidden">
-              <div className="grid grid-cols-[28px_minmax(0,1fr)_36px_42px_48px] items-center gap-1.5 border-b border-white/10 bg-white/[0.05] px-3 py-2 font-mono text-[9px] font-bold tracking-wider text-white/65 uppercase">
+            {/* Mobile Compact Standings (all #1–#16 fit cleanly in a single phone screen!) */}
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 text-white backdrop-blur-xl sm:hidden">
+              <div className="grid grid-cols-[24px_minmax(0,1fr)_28px_34px_38px] items-center gap-1 border-b border-white/10 bg-white/[0.05] px-2.5 py-1.5 font-mono text-[9px] font-bold tracking-wider text-white/65 uppercase">
                 <span>#</span>
                 <span>Team</span>
                 <span className="text-center">W</span>
-                <span className="text-right">Kills</span>
-                <span className="text-right">Pts</span>
+                <span className="text-right">K</span>
+                <span className="text-right text-amber-300">Pts</span>
               </div>
-              <div className="divide-y divide-white/10">
+              <div className="divide-y divide-white/[0.08]">
                 {displayedStandings.map((row) => {
                   const zone = getZoneForRank(row.rank, zones)
                   const zStyle = zone ? ZONE_STYLE[zone.color] : null
                   return (
                     <div
                       key={`m-${row.teamId}`}
-                      className={`grid grid-cols-[28px_minmax(0,1fr)_36px_42px_48px] items-center gap-1.5 px-3 py-2.5 text-xs ${
-                        zStyle?.bar ?? ''
+                      className={`grid h-[30px] grid-cols-[24px_minmax(0,1fr)_28px_34px_38px] items-center gap-1 px-2.5 text-[11px] leading-none ${
+                        row.rank === 1
+                          ? 'bg-gradient-to-r from-amber-500/25 via-amber-400/10 to-transparent'
+                          : row.rank === 2
+                            ? 'bg-gradient-to-r from-slate-300/18 via-slate-300/8 to-transparent'
+                            : row.rank === 3
+                              ? 'bg-gradient-to-r from-orange-500/20 via-orange-400/8 to-transparent'
+                              : zStyle?.bar ?? ''
                       }`}
                     >
-                      <span className="font-mono font-bold tabular-nums text-white/65">
+                      <span
+                        className={`font-mono text-[10px] font-extrabold tabular-nums ${
+                          row.rank === 1
+                            ? 'text-amber-300'
+                            : row.rank === 2
+                              ? 'text-slate-200'
+                              : row.rank === 3
+                                ? 'text-orange-300'
+                                : 'text-white/60'
+                        }`}
+                      >
                         {row.rank}
                       </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <div className="h-6 w-6 shrink-0 overflow-hidden rounded border border-white/15 bg-[#120926] p-0.5">
-                            <Media
-                              src={row.teamLogoUrl}
-                              alt={row.teamName}
-                              fallbackText={row.teamTag || row.teamName}
-                              className="h-full w-full"
-                              imgClassName="h-full w-full object-contain"
-                              rounded="none"
-                            />
-                          </div>
-                          <span className="truncate font-heading font-bold text-white">
-                            {row.teamName}
-                          </span>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <div className="h-[18px] w-[18px] shrink-0 overflow-hidden rounded border border-white/15 bg-[#120926] p-px">
+                          <Media
+                            src={row.teamLogoUrl}
+                            alt={row.teamName}
+                            fallbackText={row.teamTag || row.teamName}
+                            className="h-full w-full"
+                            imgClassName="h-full w-full object-contain"
+                            rounded="none"
+                          />
                         </div>
+                        <span className="truncate font-heading text-[11px] font-bold text-white">
+                          {row.teamName}
+                        </span>
                         {zone && zStyle && (
                           <span
-                            className={`mt-1 inline-block rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${zStyle.pill}`}
-                          >
-                            → {zone.label}
-                          </span>
+                            title={`→ ${zone.label}`}
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${zStyle.dot}`}
+                          />
                         )}
                       </div>
-                      <span className="text-center font-mono text-[11px] font-bold tabular-nums text-amber-300">
-                        {row.wwcd}
+                      <span className="text-center font-mono text-[10px] font-bold tabular-nums text-amber-300">
+                        {row.wwcd > 0 ? row.wwcd : '—'}
                       </span>
-                      <span className="text-right font-mono text-[11px] tabular-nums text-white/75">
+                      <span className="text-right font-mono text-[10px] tabular-nums text-white/75">
                         {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
                       </span>
-                      <span className="text-right font-mono text-sm font-extrabold tabular-nums text-[#C4A8FF]">
+                      <span
+                        className={`text-right font-mono text-[11px] font-extrabold tabular-nums ${
+                          row.rank === 1 ? 'text-amber-300' : 'text-[#C4A8FF]'
+                        }`}
+                      >
                         {row.totalPoints}
                       </span>
                     </div>
@@ -658,22 +675,22 @@ export function BattleRoyaleEngine({
                 )}
               </div>
             ) : (
-              /* SUMMARY VIEW: Full-Width #1–#16 Leaderboard Table (zero clipping, full team names) */
+              /* SUMMARY VIEW: Full-Width Single-Frame #1–#16 Leaderboard Table (fits 1 laptop screen with zero scroll!) */
               <div className="hidden space-y-4 sm:block">
-                <div className="w-full overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
+                <div className="w-full overflow-x-auto rounded-2xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead className="border-b border-white/10 bg-white/[0.05] font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
                       <tr>
-                        <th className="w-12 px-4 py-3">#</th>
-                        <th className="px-4 py-3">Team</th>
-                        <th className="w-16 px-3 py-3 text-center">WWCD</th>
-                        <th className="w-16 px-3 py-3 text-right">MAT</th>
-                        <th className="w-20 px-3 py-3 text-right">Rank Pts</th>
-                        <th className="w-20 px-3 py-3 text-right">Kills</th>
-                        <th className="w-24 px-4 py-3 text-right text-amber-300">Total</th>
+                        <th className="w-11 px-3 py-1.5">#</th>
+                        <th className="px-3 py-1.5">Team</th>
+                        <th className="w-14 px-2 py-1.5 text-center">WWCD</th>
+                        <th className="w-14 px-2 py-1.5 text-right">MAT</th>
+                        <th className="w-20 px-2 py-1.5 text-right">Rank Pts</th>
+                        <th className="w-16 px-2 py-1.5 text-right">Kills</th>
+                        <th className="w-20 px-3 py-1.5 text-right text-amber-300">Total</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/10">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {displayedStandings.map((row) => {
                         const zone = getZoneForRank(row.rank, zones)
                         const zStyle = zone ? ZONE_STYLE[zone.color] : null
@@ -688,11 +705,11 @@ export function BattleRoyaleEngine({
                         return (
                           <tr
                             key={row.teamId}
-                            className={`transition hover:bg-white/[0.05] ${podiumClass}`}
+                            className={`h-[31px] leading-none transition hover:bg-white/[0.06] ${podiumClass}`}
                           >
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-1">
                               <span
-                                className={`font-mono text-sm font-extrabold tabular-nums ${
+                                className={`font-mono text-xs font-extrabold tabular-nums ${
                                   row.rank === 1
                                     ? 'text-amber-300'
                                     : row.rank === 2
@@ -705,9 +722,9 @@ export function BattleRoyaleEngine({
                                 #{row.rank}
                               </span>
                             </td>
-                            <td className="px-4 py-3">
-                              <div className="flex min-w-0 items-center gap-3">
-                                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#120926] p-0.5">
+                            <td className="px-3 py-1">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <div className="h-[22px] w-[22px] shrink-0 overflow-hidden rounded border border-white/15 bg-[#120926] p-px">
                                   <Media
                                     src={row.teamLogoUrl}
                                     alt={row.teamName}
@@ -717,37 +734,33 @@ export function BattleRoyaleEngine({
                                     rounded="none"
                                   />
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-heading text-sm font-bold text-white">
-                                      {row.teamName}
-                                    </span>
-                                    {zone && zStyle && (
-                                      <span
-                                        className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${zStyle.pill}`}
-                                      >
-                                        → {zone.label}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
+                                <span className="truncate font-heading text-xs font-bold text-white sm:text-[13px]">
+                                  {row.teamName}
+                                </span>
+                                {zone && zStyle && (
+                                  <span
+                                    className={`inline-block shrink-0 rounded border px-1.5 py-px font-mono text-[8px] font-bold uppercase ${zStyle.pill}`}
+                                  >
+                                    → {zone.label}
+                                  </span>
+                                )}
                               </div>
                             </td>
-                            <td className="px-3 py-3 text-center font-mono text-xs font-bold tabular-nums text-amber-300">
+                            <td className="px-2 py-1 text-center font-mono text-xs font-bold tabular-nums text-amber-300">
                               {row.wwcd > 0 ? row.wwcd : '—'}
                             </td>
-                            <td className="px-3 py-3 text-right font-mono text-xs tabular-nums text-white/75">
+                            <td className="px-2 py-1 text-right font-mono text-xs tabular-nums text-white/75">
                               {row.matchesPlayed}
                             </td>
-                            <td className="px-3 py-3 text-right font-mono text-xs tabular-nums text-white/80">
+                            <td className="px-2 py-1 text-right font-mono text-xs tabular-nums text-white/80">
                               {row.placementPoints}
                             </td>
-                            <td className="px-3 py-3 text-right font-mono text-xs tabular-nums text-white/90">
+                            <td className="px-2 py-1 text-right font-mono text-xs tabular-nums text-white/90">
                               {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
                             </td>
-                            <td className="px-4 py-3 text-right">
+                            <td className="px-3 py-1 text-right">
                               <span
-                                className={`font-mono text-base font-extrabold tabular-nums ${
+                                className={`font-mono text-sm font-extrabold tabular-nums ${
                                   row.rank === 1
                                     ? 'text-amber-300'
                                     : row.rank === 2
