@@ -1,19 +1,19 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import type { GameData } from '@esportstalks/backend'
 import {
-  CheckCircle2,
   AlertCircle,
-  MessageCircle,
-  Check,
-  Plus,
-  Sparkles,
   ArrowRight,
-  ChevronRight,
+  Check,
+  CheckCircle2,
+  Loader2,
+  MessageCircle,
+  Search,
+  Sparkles,
+  X,
 } from 'lucide-react'
-import { Media } from '@/components/ui/Media'
 
 const COUNTRIES = [
   'India',
@@ -21,128 +21,69 @@ const COUNTRIES = [
   'Philippines',
   'UAE',
   'Singapore',
+  'Malaysia',
   'United Kingdom',
   'United States',
+  'Other',
 ]
 
 const DATA_AREAS = [
-  {
-    id: 'Organizations & Rosters',
-    shortLabel: 'Organizations',
-    badge: 'WIKI CORE',
-    title: 'Organizations & Rosters',
-    description: 'Org profiles, divisions & lineups',
-  },
-  {
-    id: 'Player Profiles & Career Stats',
-    shortLabel: 'Players',
-    badge: 'WIKI CORE',
-    title: 'Player Profiles & Career Stats',
-    description: 'Bios, team history & stats',
-  },
-  {
-    id: 'Tournaments & Live Scoring',
-    shortLabel: 'Tournaments',
-    badge: 'EVENTS',
-    title: 'Tournaments & Live Scoring',
-    description: 'Brackets, placements & live scores',
-  },
-  {
-    id: 'Rostermania Transfers',
-    shortLabel: 'Transfers',
-    badge: 'LIVE FEED',
-    title: 'Rostermania Transfers',
-    description: 'Signings, loans & releases',
-  },
-  {
-    id: 'Content Creators & Talent',
-    shortLabel: 'Creators',
-    badge: 'TALENT',
-    title: 'Content Creators & Talent',
-    description: 'Streamers, casters & coaches',
-  },
-  {
-    id: 'Esports News & Breakdowns',
-    shortLabel: 'News',
-    badge: 'EDITORIAL',
-    title: 'Esports News & Breakdowns',
-    description: 'Recaps, patch notes & articles',
-  },
-  {
-    id: 'Logos & Visual Assets',
-    shortLabel: 'Assets',
-    badge: 'DESIGN',
-    title: 'Logos & Visual Assets',
-    description: 'Logos, portraits & banners',
-  },
+  { id: 'Organizations & Rosters', label: 'Orgs & Rosters' },
+  { id: 'Player Profiles & Career Stats', label: 'Players & Stats' },
+  { id: 'Tournaments & Live Scoring', label: 'Tournaments & Scores' },
+  { id: 'Rostermania Transfers', label: 'Transfers' },
+  { id: 'Content Creators & Talent', label: 'Creators & Talent' },
+  { id: 'Esports News & Breakdowns', label: 'News & Articles' },
+  { id: 'Logos & Visual Assets', label: 'Logos & Media' },
 ] as const
 
-const QUICK_ADD_ORGS = [
-  'S8UL / GodLike / Revenant',
-  'BMPS & BGIS Teams',
-  'Valorant Challengers South Asia',
-  'APAC & SEA Rosters',
-  'MLBB / Free Fire Orgs',
-]
+const PINNED_GAME_SLUGS = ['bgmi', 'valorant', 'pubgm', 'pubg', 'cs2', 'mlbb', 'free-fire', 'dota2', 'lol', 'codm']
 
 const EDITORIAL_ROLES = [
   {
     value: 'contributor' as const,
-    title: 'Verified Contributor (Recommended)',
-    description: 'Edits go to Review Queue for fast Lead approval.',
-    tags: ['Review Queue', 'Starter Role'],
-    featured: true,
-  },
-  {
-    value: 'team_coordinator' as const,
-    title: 'Org & Roster Coordinator',
-    description: 'Manage orgs, divisions, creators & lineups.',
-    tags: ['Orgs & Lineups'],
-    featured: false,
+    title: 'Contributor',
+    badge: 'Recommended',
+    description: 'Edits enter our quick review queue for fast approval.',
   },
   {
     value: 'tournament_scorer' as const,
-    title: 'Tournament & Stats Scorer',
-    description: 'Score live matches & bulk standings.',
-    tags: ['Match Scorer'],
-    featured: false,
+    title: 'Tournament Scorer',
+    badge: 'Matchday',
+    description: 'Update live scores, brackets, and match standings.',
   },
   {
     value: 'rostermania_editor' as const,
-    title: 'Rostermania Transfer Editor',
-    description: 'Verify player transfers & career tenures.',
-    tags: ['Transfer Feed'],
-    featured: false,
+    title: 'Rostermania Editor',
+    badge: 'Transfers',
+    description: 'Verify signings, releases, and roster histories.',
   },
   {
     value: 'game_editor' as const,
     title: 'Game Data Editor',
-    description: 'Edit all entities within assigned games.',
-    tags: ['Game Scoped'],
-    featured: false,
+    badge: 'All Entities',
+    description: 'Manage orgs, teams, players, and codex for your games.',
   },
   {
     value: 'writer' as const,
-    title: 'News Reporter / Writer',
-    description: 'Write news, patch notes & recaps.',
-    tags: ['Newsroom'],
-    featured: false,
+    title: 'Newsroom Writer',
+    badge: 'Editorial',
+    description: 'Write recaps, patch breakdowns, and transfer stories.',
   },
   {
     value: 'media_curator' as const,
-    title: 'Media & Assets Curator',
-    description: 'Upload clean logos, photos & banners.',
-    tags: ['R2 Library'],
-    featured: false,
+    title: 'Media Curator',
+    badge: 'Assets',
+    description: 'Upload clean logos, player portraits, and banners.',
   },
-]
+] as const
 
 const EXPERIENCE_LEVELS = [
-  { value: 'beginner' as const, label: 'New to Wiki Editing' },
+  { value: 'beginner' as const, label: 'New to Editing' },
   { value: 'community' as const, label: 'Scene Follower / Mod' },
   { value: 'experienced_liquipedia' as const, label: 'Liquipedia / Wiki Editor' },
   { value: 'tournament_admin' as const, label: 'Tournament / Stats Admin' },
-]
+] as const
 
 const WEEKLY_HOURS_OPTIONS = [
   '2–5 hrs / week',
@@ -153,19 +94,13 @@ const WEEKLY_HOURS_OPTIONS = [
 
 const ApplicationSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your name or handle.'),
-  email: z.string().trim().email('Enter a valid email.'),
-  discordHandle: z
-    .string()
-    .trim()
-    .min(6, 'Enter WhatsApp number with country code.'),
+  email: z.string().trim().email('Enter a valid email address.'),
+  discordHandle: z.string().trim().min(6, 'Enter your WhatsApp number with country code.'),
   country: z.string().trim().min(2),
   socialOrPortfolioUrl: z
     .string()
     .trim()
-    .refine(
-      (val) => !val || /^https?:\/\/.+/i.test(val),
-      'URL must start with http:// or https://'
-    ),
+    .refine((val) => !val || /^https?:\/\/.+/i.test(val), 'URL must start with https:// or http://'),
   contributionFocus: z.array(z.string()).min(1, 'Pick at least one area.'),
   targetGameIds: z.array(z.string()),
   allGamesRequested: z.boolean(),
@@ -179,27 +114,16 @@ const ApplicationSchema = z.object({
     'media_curator',
     'writer',
   ]),
-  experienceLevel: z.enum([
-    'beginner',
-    'community',
-    'experienced_liquipedia',
-    'tournament_admin',
-  ]),
+  experienceLevel: z.enum(['beginner', 'community', 'experienced_liquipedia', 'tournament_admin']),
   weeklyHours: z.string().trim(),
-  pitchSummary: z
-    .string()
-    .trim()
-    .min(20, 'Minimum 20 characters required.')
-    .max(3000),
-  sampleProofLinks: z.array(
-    z.string().trim().regex(/^https?:\/\/.+/i, 'Links must start with http:// or https://')
-  ),
+  pitchSummary: z.string().trim().min(20, 'Write at least 20 characters about how you want to help.'),
+  sampleProofLinks: z.array(z.string()),
 })
 
 type FieldErrors = Partial<Record<keyof z.infer<typeof ApplicationSchema>, string>>
 
 const INPUT_CLASS =
-  'mt-1.5 h-11 w-full rounded-xl border border-[#E4DCF4] bg-[#FAF8FE] px-3.5 text-sm text-[#1E1633] transition placeholder:text-[#8E86A4] focus:border-[#5B2FA3] focus:bg-white focus:ring-2 focus:ring-[#5B2FA3]/15 focus:outline-none'
+  'mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#120926] px-3.5 text-sm text-white placeholder:text-white/35 transition focus:border-[#8E5CF6] focus:ring-2 focus:ring-[#8E5CF6]/20 focus:outline-none'
 
 export function ContributeForm({ games }: { games: GameData[] }) {
   const [fullName, setFullName] = useState('')
@@ -214,15 +138,13 @@ export function ContributeForm({ games }: { games: GameData[] }) {
   ])
   const [allGamesRequested, setAllGamesRequested] = useState(false)
   const [targetGameIds, setTargetGameIds] = useState<string[]>([])
+  const [gameQuery, setGameQuery] = useState('')
   const [targetOrgsNote, setTargetOrgsNote] = useState('')
 
-  const [requestedRole, setRequestedRole] = useState<
-    (typeof EDITORIAL_ROLES)[number]['value']
-  >('contributor')
-
-  const [experienceLevel, setExperienceLevel] = useState<
-    (typeof EXPERIENCE_LEVELS)[number]['value']
-  >('community')
+  const [requestedRole, setRequestedRole] =
+    useState<(typeof EDITORIAL_ROLES)[number]['value']>('contributor')
+  const [experienceLevel, setExperienceLevel] =
+    useState<(typeof EXPERIENCE_LEVELS)[number]['value']>('community')
   const [weeklyHours, setWeeklyHours] = useState('5–10 hrs / week')
   const [pitchSummary, setPitchSummary] = useState('')
   const [sampleProofRaw, setSampleProofRaw] = useState('')
@@ -233,28 +155,56 @@ export function ContributeForm({ games }: { games: GameData[] }) {
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
-  const selectedRoleMeta =
-    EDITORIAL_ROLES.find((r) => r.value === requestedRole) ?? EDITORIAL_ROLES[0]
+  const displayedGames = useMemo(() => {
+    const q = gameQuery.trim().toLowerCase()
+    if (q) {
+      return games
+        .filter(
+          (g) =>
+            g.name.toLowerCase().includes(q) ||
+            (g.shortName ?? '').toLowerCase().includes(q) ||
+            g.slug.toLowerCase().includes(q)
+        )
+        .slice(0, 18)
+    }
+    const bySlug = new Map(games.map((g) => [g.slug, g]))
+    const list: GameData[] = []
+    const seen = new Set<string>()
+    for (const s of PINNED_GAME_SLUGS) {
+      const g = bySlug.get(s)
+      if (g && !seen.has(g.id)) {
+        seen.add(g.id)
+        list.push(g)
+      }
+    }
+    for (const g of games) {
+      if (targetGameIds.includes(g.id) && !seen.has(g.id)) {
+        seen.add(g.id)
+        list.push(g)
+      }
+    }
+    return list
+  }, [games, gameQuery, targetGameIds])
 
   const selectedGames = useMemo(
     () => games.filter((g) => targetGameIds.includes(g.id)),
     [games, targetGameIds]
   )
 
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  const whatsappValid = whatsappNumber.trim().length >= 6
-  const gamesValid = allGamesRequested || targetGameIds.length > 0
-  const pitchValid = pitchSummary.trim().length >= 20
+  const selectedRoleMeta =
+    EDITORIAL_ROLES.find((r) => r.value === requestedRole) ?? EDITORIAL_ROLES[0]
 
-  const readinessPercent = useMemo(() => {
-    let score = 15
-    if (fullName.trim().length >= 2) score += 15
-    if (emailValid) score += 15
-    if (whatsappValid) score += 15
-    if (gamesValid) score += 15
-    if (pitchValid) score += 25
-    return Math.min(100, score)
-  }, [fullName, emailValid, whatsappValid, gamesValid, pitchValid])
+  const checks = [
+    { label: 'Name / handle', ok: fullName.trim().length >= 2 },
+    { label: 'Valid email', ok: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) },
+    { label: 'WhatsApp number', ok: whatsappNumber.trim().length >= 6 },
+    { label: 'At least 1 focus area', ok: contributionFocus.length > 0 },
+    { label: 'Game(s) selected', ok: allGamesRequested || targetGameIds.length > 0 },
+    { label: 'Short intro (20+ chars)', ok: pitchSummary.trim().length >= 20 },
+  ]
+  const completionPct = Math.round(
+    (checks.filter((c) => c.ok).length / checks.length) * 100
+  )
 
   function toggleArea(areaId: string) {
     setContributionFocus((prev) =>
@@ -262,36 +212,11 @@ export function ContributeForm({ games }: { games: GameData[] }) {
     )
   }
 
-  function toggleAllAreas() {
-    if (contributionFocus.length === DATA_AREAS.length) {
-      setContributionFocus([])
-    } else {
-      setContributionFocus(DATA_AREAS.map((a) => a.id))
-    }
-  }
-
   function toggleGame(gameId: string) {
     setAllGamesRequested(false)
     setTargetGameIds((prev) =>
       prev.includes(gameId) ? prev.filter((id) => id !== gameId) : [...prev, gameId]
     )
-  }
-
-  function toggleAllGames() {
-    setAllGamesRequested((prev) => {
-      const next = !prev
-      if (next) setTargetGameIds([])
-      return next
-    })
-  }
-
-  function addQuickOrgChip(text: string) {
-    setTargetOrgsNote((prev) => {
-      const clean = prev.trim()
-      if (!clean) return text
-      if (clean.includes(text)) return clean
-      return `${clean}, ${text}`
-    })
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -330,6 +255,11 @@ export function ContributeForm({ games }: { games: GameData[] }) {
       return
     }
 
+    if (!allGamesRequested && targetGameIds.length === 0) {
+      setErrors({ targetGameIds: 'Select at least one game or toggle All Games.' })
+      return
+    }
+
     setErrors({})
     setSubmitting(true)
 
@@ -347,12 +277,11 @@ export function ContributeForm({ games }: { games: GameData[] }) {
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) {
-        setServerError(data.error || 'Submission failed. Please try again.')
-        return
+        throw new Error(data.error || 'Could not submit application. Please try again.')
       }
       setSubmitted(true)
-    } catch {
-      setServerError('Network error. Please try again.')
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
       setSubmitting(false)
     }
@@ -360,157 +289,120 @@ export function ContributeForm({ games }: { games: GameData[] }) {
 
   if (submitted) {
     return (
-      <div className="et-card mx-auto max-w-xl p-8 text-center shadow-md">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]">
-          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+      <section className="rounded-3xl border border-emerald-400/35 bg-[#0B0814]/88 p-8 text-center text-white shadow-2xl backdrop-blur-xl sm:p-12">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/20 text-emerald-300">
+          <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h2 className="text-xl font-extrabold text-[#2A1556]">
-          Application submitted!
+        <h2 className="mt-5 font-heading text-2xl font-extrabold text-white sm:text-3xl">
+          Application Received!
         </h2>
-        <p className="mt-2 text-sm text-[#5F5875]">
-          We&apos;ll review and reply on WhatsApp ({whatsappNumber}) for{' '}
-          <strong className="text-[#2A1556]">{email}</strong>.
+        <p className="mx-auto mt-2 max-w-md text-sm text-white/70">
+          Thanks <strong className="text-white">{fullName}</strong>! Our leads review applications daily and will send your CMS credentials straight to your WhatsApp (<span className="text-emerald-300">{whatsappNumber}</span>) or email.
         </p>
-      </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href="/"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#5B2FA3] px-5 text-sm font-bold text-white transition hover:bg-[#6E3BC2]"
+          >
+            Back to EsportsTalks
+          </a>
+          <a
+            href="/contributors"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-5 text-sm font-semibold text-white/85 hover:bg-white/10"
+          >
+            View Contributors
+          </a>
+        </div>
+      </section>
     )
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-      {/* Mobile/Tablet Quick Jump Rail */}
-      <nav
-        aria-label="Application steps"
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden"
-      >
-        {[
-          { href: '#pitch-identity', label: '1. Details' },
-          { href: '#pitch-scope', label: '2. Scope' },
-          { href: '#pitch-access', label: '3. Role' },
-          { href: '#pitch-details', label: '4. Proof' },
-        ].map((step) => (
-          <a
-            key={step.href}
-            href={step.href}
-            className="inline-flex min-h-[40px] shrink-0 items-center rounded-full border border-[#E4DCF4] bg-white px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[#2A1556] hover:border-[#5B2FA3] hover:text-[#5B2FA3]"
-          >
-            {step.label}
-          </a>
-        ))}
-      </nav>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_350px] lg:items-start"
+    >
+      {/* Hidden anti-spam honeypot */}
+      <input
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+        className="hidden"
+        aria-hidden="true"
+      />
 
-      <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-6">
-        {serverError && (
-          <div
-            role="alert"
-            className="flex items-start justify-between gap-3 rounded-2xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm text-[#991B1B]"
-          >
-            <div className="flex items-start gap-2">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{serverError}</span>
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="shrink-0 font-bold underline"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {/* Honeypot */}
-        <div aria-hidden="true" className="hidden">
-          <label htmlFor="website">Website</label>
-          <input
-            id="website"
-            name="website"
-            type="text"
-            tabIndex={-1}
-            autoComplete="off"
-            value={honeypot}
-            onChange={(e) => setHoneypot(e.target.value)}
-          />
-        </div>
-
-        {/* 1. Your Details & WhatsApp Contact */}
-        <section id="pitch-identity" className="et-card scroll-mt-24 space-y-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4DCF4] pb-3.5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5B2FA3] text-xs font-extrabold text-white">
-                1
-              </span>
-              <h2 className="text-base font-extrabold text-[#2A1556] sm:text-lg">
-                Details &amp; WhatsApp
-              </h2>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#166534]">
-              <MessageCircle className="h-3 w-3" aria-hidden="true" />
-              WhatsApp Login
+      {/* Left: Clean 3-Section Form */}
+      <div className="space-y-5">
+        {/* Section 1: About You */}
+        <section className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+          <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B2FA3] font-mono text-xs font-extrabold text-white">
+              1
             </span>
+            <div>
+              <h2 className="font-heading text-base font-extrabold text-white sm:text-lg">
+                About You
+              </h2>
+              <p className="text-xs text-white/55">Where should we send your contributor access?</p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="fullName" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Name / Handle *
+              <label className="text-xs font-semibold text-white/85">
+                Name or Handle <span className="text-rose-400">*</span>
               </label>
               <input
-                id="fullName"
-                name="fullName"
                 type="text"
-                placeholder="Aarav / @AaravStats"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
+                placeholder="e.g. Aryan / @aryan_bgmi"
                 className={INPUT_CLASS}
               />
               {errors.fullName && (
-                <p className="mt-1 text-xs font-medium text-[#991B1B]">{errors.fullName}</p>
+                <p className="mt-1 text-xs text-rose-400">{errors.fullName}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Email (CMS User ID) *
+              <label className="text-xs font-semibold text-white/85">
+                Email Address <span className="text-rose-400">*</span>
               </label>
               <input
-                id="email"
-                name="email"
                 type="email"
-                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 className={INPUT_CLASS}
               />
               {errors.email && (
-                <p className="mt-1 text-xs font-medium text-[#991B1B]">{errors.email}</p>
+                <p className="mt-1 text-xs text-rose-400">{errors.email}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="whatsappNumber" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                WhatsApp Number *
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                WhatsApp Number <span className="text-rose-400">*</span>
               </label>
               <input
-                id="whatsappNumber"
-                name="whatsappNumber"
                 type="tel"
-                placeholder="+91 98765 43210"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
+                placeholder="+91 98765 43210"
                 className={INPUT_CLASS}
               />
               {errors.discordHandle && (
-                <p className="mt-1 text-xs font-medium text-[#991B1B]">{errors.discordHandle}</p>
+                <p className="mt-1 text-xs text-rose-400">{errors.discordHandle}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="country" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Country *
-              </label>
+              <label className="text-xs font-semibold text-white/85">Country</label>
               <select
-                id="country"
-                name="country"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 className={INPUT_CLASS}
@@ -522,282 +414,217 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                 ))}
               </select>
             </div>
-          </div>
 
-          <div>
-            <label htmlFor="socialOrPortfolioUrl" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-              X / Instagram / Portfolio URL
-            </label>
-            <input
-              id="socialOrPortfolioUrl"
-              name="socialOrPortfolioUrl"
-              type="url"
-              placeholder="https://x.com/yourhandle"
-              value={socialOrPortfolioUrl}
-              onChange={(e) => setSocialOrPortfolioUrl(e.target.value)}
-              className={INPUT_CLASS}
-            />
-            {errors.socialOrPortfolioUrl && (
-              <p className="mt-1 text-xs font-medium text-[#991B1B]">{errors.socialOrPortfolioUrl}</p>
-            )}
+            <div className="sm:col-span-2">
+              <label className="text-xs font-semibold text-white/85">
+                Main Social / Portfolio Link{' '}
+                <span className="font-normal text-white/45">(optional)</span>
+              </label>
+              <input
+                type="url"
+                value={socialOrPortfolioUrl}
+                onChange={(e) => setSocialOrPortfolioUrl(e.target.value)}
+                placeholder="https://x.com/yourhandle or https://instagram.com/..."
+                className={INPUT_CLASS}
+              />
+              {errors.socialOrPortfolioUrl && (
+                <p className="mt-1 text-xs text-rose-400">{errors.socialOrPortfolioUrl}</p>
+              )}
+            </div>
           </div>
         </section>
 
-        {/* 2. Scope & Games */}
-        <section id="pitch-scope" className="et-card scroll-mt-24 space-y-5 p-5 sm:p-6">
-          <div className="flex items-center gap-3 border-b border-[#E4DCF4] pb-3.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5B2FA3] text-xs font-extrabold text-white">
+        {/* Section 2: Games & What You Track */}
+        <section className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+          <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B2FA3] font-mono text-xs font-extrabold text-white">
               2
             </span>
-            <h2 className="text-base font-extrabold text-[#2A1556] sm:text-lg">
-              Scope &amp; Games
-            </h2>
+            <div>
+              <h2 className="font-heading text-base font-extrabold text-white sm:text-lg">
+                Games &amp; Focus Areas
+              </h2>
+              <p className="text-xs text-white/55">Pick the titles and sections you know best.</p>
+            </div>
           </div>
 
-          {/* Data Areas */}
-          <div>
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Edit Areas *
-              </span>
+          {/* Searchable Compact Game Picker */}
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-white/85">
+                Which games do you follow? <span className="text-rose-400">*</span>
+              </label>
               <button
                 type="button"
-                onClick={toggleAllAreas}
-                className="rounded-lg bg-[#F3EDFC] px-2.5 py-1 text-xs font-bold text-[#5B2FA3] hover:bg-[#EDE6FA]"
-              >
-                {contributionFocus.length === DATA_AREAS.length ? 'Clear All' : 'Select All'}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {DATA_AREAS.map((area) => {
-                const selected = contributionFocus.includes(area.id)
-                return (
-                  <button
-                    key={area.id}
-                    type="button"
-                    onClick={() => toggleArea(area.id)}
-                    aria-pressed={selected}
-                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
-                      selected
-                        ? 'border-[#5B2FA3] bg-[#F7F3FE] ring-2 ring-[#5B2FA3]/15'
-                        : 'border-[#E4DCF4] bg-white hover:border-[#5B2FA3]/60'
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#EDE6FA] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5B2FA3]">
-                        {area.badge}
-                      </span>
-                      <span
-                        className={`flex h-4 w-4 items-center justify-center rounded-full border ${
-                          selected
-                            ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
-                            : 'border-[#D1C6EA] bg-white'
-                        }`}
-                      >
-                        {selected && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
-                      </span>
-                    </div>
-                    <span className="mt-2 text-sm font-bold text-[#2A1556]">
-                      {area.title}
-                    </span>
-                    <span className="mt-0.5 text-xs text-[#5F5875]">
-                      {area.description}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            {errors.contributionFocus && (
-              <p className="mt-1.5 text-xs font-medium text-[#991B1B]">
-                {errors.contributionFocus}
-              </p>
-            )}
-          </div>
-
-          {/* Games Coverage */}
-          <div>
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Games ({allGamesRequested ? 'All' : targetGameIds.length})
-              </span>
-              <button
-                type="button"
-                onClick={toggleAllGames}
-                className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                onClick={() => {
+                  setAllGamesRequested((v) => !v)
+                  setTargetGameIds([])
+                }}
+                className={`rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
                   allGamesRequested
-                    ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
-                    : 'border-[#E4DCF4] bg-white text-[#5B2FA3] hover:border-[#5B2FA3]'
+                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                    : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
                 }`}
               >
-                {allGamesRequested ? '✓ All Games' : 'Cover All Games'}
+                {allGamesRequested ? '✓ All Games Selected' : 'Apply for All Games'}
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {games.map((g) => {
-                const selected = allGamesRequested || targetGameIds.includes(g.id)
+            <div className="relative mt-2">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/40" />
+              <input
+                type="search"
+                value={gameQuery}
+                onChange={(e) => setGameQuery(e.target.value)}
+                placeholder="Search any game (BGMI, Valorant, CS2, MLBB, Free Fire…)"
+                className="h-10 w-full rounded-xl border border-white/15 bg-[#120926] pr-9 pl-10 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+              />
+              {gameQuery && (
+                <button
+                  type="button"
+                  onClick={() => setGameQuery('')}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-white/45 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {displayedGames.map((g) => {
+                const active = targetGameIds.includes(g.id)
                 return (
                   <button
                     key={g.id}
                     type="button"
                     onClick={() => toggleGame(g.id)}
-                    aria-pressed={selected}
-                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition ${
-                      selected
-                        ? 'border-[#5B2FA3] bg-[#F7F3FE] text-[#2A1556] ring-1 ring-[#5B2FA3]/25'
-                        : 'border-[#E4DCF4] bg-white text-[#5F5875] hover:border-[#5B2FA3]/60'
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow'
+                        : 'border-white/12 bg-white/[0.04] text-white/80 hover:border-white/30 hover:text-white'
                     }`}
                   >
-                    <Media
-                      src={g.logoUrl}
-                      alt={g.name}
-                      fallbackText={g.shortName || g.name}
-                      className="h-4 w-4 shrink-0"
-                      rounded="md"
-                    />
+                    {g.logoUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={g.logoUrl} alt="" className="h-4 w-4 rounded-xs object-contain" />
+                    )}
                     <span>{g.shortName || g.name}</span>
+                    {active && <Check className="h-3.5 w-3.5" />}
                   </button>
                 )
               })}
             </div>
+            {errors.targetGameIds && (
+              <p className="mt-1.5 text-xs text-rose-400">{errors.targetGameIds}</p>
+            )}
           </div>
 
-          {/* Specific Orgs */}
-          <div>
-            <label htmlFor="targetOrgsNote" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-              Orgs / Teams / Events (Optional)
+          {/* Focus Area Pills */}
+          <div className="mt-5">
+            <label className="text-xs font-semibold text-white/85">
+              What would you like to update? <span className="text-rose-400">*</span>
+            </label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {DATA_AREAS.map((area) => {
+                const active = contributionFocus.includes(area.id)
+                return (
+                  <button
+                    key={area.id}
+                    type="button"
+                    onClick={() => toggleArea(area.id)}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? 'border-[#8E5CF6]/80 bg-[#5B2FA3]/55 text-white'
+                        : 'border-white/12 bg-white/[0.03] text-white/75 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {active && <Check className="h-3.5 w-3.5 text-[#C4A8FF]" />}
+                    {area.label}
+                  </button>
+                )
+              })}
+            </div>
+            {errors.contributionFocus && (
+              <p className="mt-1.5 text-xs text-rose-400">{errors.contributionFocus}</p>
+            )}
+          </div>
+
+          <div className="mt-4">
+            <label className="text-xs font-semibold text-white/85">
+              Specific teams, leagues, or regions{' '}
+              <span className="font-normal text-white/45">(optional)</span>
             </label>
             <input
-              id="targetOrgsNote"
-              name="targetOrgsNote"
               type="text"
-              placeholder="S8UL, GodLike, BGIS 2026..."
               value={targetOrgsNote}
               onChange={(e) => setTargetOrgsNote(e.target.value)}
+              placeholder="e.g. BMPS / BGIS teams, VCL South Asia, MPL ID…"
               className={INPUT_CLASS}
             />
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {QUICK_ADD_ORGS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => addQuickOrgChip(item)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#E4DCF4] bg-[#F6F3FC] px-2.5 py-1 text-[11px] font-semibold text-[#5B2FA3] hover:border-[#5B2FA3]"
-                >
-                  <Plus className="h-3 w-3" aria-hidden="true" />
-                  {item}
-                </button>
-              ))}
-            </div>
           </div>
         </section>
 
-        {/* 3. Access Level */}
-        <section id="pitch-access" className="et-card scroll-mt-24 space-y-4 p-5 sm:p-6">
-          <div className="flex items-center gap-3 border-b border-[#E4DCF4] pb-3.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5B2FA3] text-xs font-extrabold text-white">
+        {/* Section 3: Role & Short Intro */}
+        <section className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+          <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B2FA3] font-mono text-xs font-extrabold text-white">
               3
             </span>
-            <h2 className="text-base font-extrabold text-[#2A1556] sm:text-lg">
-              Editorial Access Level
-            </h2>
+            <div>
+              <h2 className="font-heading text-base font-extrabold text-white sm:text-lg">
+                Preferred Role &amp; Pitch
+              </h2>
+              <p className="text-xs text-white/55">Takes less than 30 seconds.</p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {EDITORIAL_ROLES.map((role) => {
-              const selected = requestedRole === role.value
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {EDITORIAL_ROLES.map((r) => {
+              const active = requestedRole === r.value
               return (
                 <button
-                  key={role.value}
+                  key={r.value}
                   type="button"
-                  onClick={() => setRequestedRole(role.value)}
-                  aria-pressed={selected}
-                  className={`flex flex-col items-start justify-between rounded-xl border p-3.5 text-left transition ${
-                    role.featured ? 'sm:col-span-2' : ''
-                  } ${
-                    selected
-                      ? 'border-[#5B2FA3] bg-[#F7F3FE] ring-2 ring-[#5B2FA3]/15'
-                      : 'border-[#E4DCF4] bg-white hover:border-[#5B2FA3]/60'
+                  onClick={() => setRequestedRole(r.value)}
+                  className={`flex flex-col rounded-2xl border p-3.5 text-left transition ${
+                    active
+                      ? 'border-[#8E5CF6] bg-[#5B2FA3]/30 shadow-md'
+                      : 'border-white/12 bg-white/[0.03] hover:border-white/25'
                   }`}
                 >
-                  <div className="w-full">
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#2A1556]">
-                        {role.title}
-                      </span>
-                      <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                          selected
-                            ? 'border-[#5B2FA3] bg-[#5B2FA3] text-white'
-                            : 'border-[#D1C6EA] bg-white'
-                        }`}
-                      >
-                        {selected && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#5F5875]">
-                      {role.description}
-                    </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-heading text-xs font-bold text-white">{r.title}</span>
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4A8FF] uppercase">
+                      {r.badge}
+                    </span>
                   </div>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {role.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-[#EDE6FA] px-2 py-0.5 text-[10px] font-semibold text-[#3B1D6E]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-white/60">{r.description}</p>
                 </button>
               )
             })}
           </div>
-        </section>
 
-        {/* 4. Background & Verification Proof */}
-        <section id="pitch-details" className="et-card scroll-mt-24 space-y-4 p-5 sm:p-6">
-          <div className="flex items-center gap-3 border-b border-[#E4DCF4] pb-3.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5B2FA3] text-xs font-extrabold text-white">
-              4
-            </span>
-            <h2 className="text-base font-extrabold text-[#2A1556] sm:text-lg">
-              Background &amp; Proof
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="experienceLevel" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Experience
-              </label>
+              <label className="text-xs font-semibold text-white/85">Experience Level</label>
               <select
-                id="experienceLevel"
-                name="experienceLevel"
                 value={experienceLevel}
                 onChange={(e) =>
-                  setExperienceLevel(
-                    e.target.value as (typeof EXPERIENCE_LEVELS)[number]['value']
-                  )
+                  setExperienceLevel(e.target.value as (typeof EXPERIENCE_LEVELS)[number]['value'])
                 }
                 className={INPUT_CLASS}
               >
-                {EXPERIENCE_LEVELS.map((lvl) => (
-                  <option key={lvl.value} value={lvl.value}>
-                    {lvl.label}
+                {EXPERIENCE_LEVELS.map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {l.label}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="weeklyHours" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Weekly Availability
-              </label>
+              <label className="text-xs font-semibold text-white/85">Weekly Availability</label>
               <select
-                id="weeklyHours"
-                name="weeklyHours"
                 value={weeklyHours}
                 onChange={(e) => setWeeklyHours(e.target.value)}
                 className={INPUT_CLASS}
@@ -811,205 +638,123 @@ export function ContributeForm({ games }: { games: GameData[] }) {
             </div>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="pitchSummary" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-                Why do you want to contribute? *
-              </label>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                  pitchValid
-                    ? 'bg-[#DCFCE7] text-[#166534]'
-                    : 'bg-[#F3EDFC] text-[#5F5875]'
-                }`}
-              >
-                {pitchSummary.trim().length} / 20+
-              </span>
-            </div>
+          <div className="mt-4">
+            <label className="text-xs font-semibold text-white/85">
+              Quick Intro — Why do you want to contribute? <span className="text-rose-400">*</span>
+            </label>
             <textarea
-              id="pitchSummary"
-              name="pitchSummary"
               rows={3}
               value={pitchSummary}
               onChange={(e) => setPitchSummary(e.target.value)}
-              placeholder="Games/circuits you follow, official sources you check (Liquipedia, X, Krafton, Riot), and past experience..."
-              className="mt-1.5 w-full rounded-xl border border-[#E4DCF4] bg-[#FAF8FE] p-3.5 text-sm text-[#1E1633] transition focus:border-[#5B2FA3] focus:bg-white focus:ring-2 focus:ring-[#5B2FA3]/15 focus:outline-none"
+              placeholder="Tell us which scene you follow, any past wiki/tournament work, or how you'd like to help…"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#120926] p-3.5 text-sm text-white placeholder:text-white/35 focus:border-[#8E5CF6] focus:ring-2 focus:ring-[#8E5CF6]/20 focus:outline-none"
             />
-            {errors.pitchSummary && (
-              <p className="mt-1 text-xs font-medium text-[#991B1B]">
-                {errors.pitchSummary}
-              </p>
-            )}
+            <div className="mt-1 flex items-center justify-between text-[11px]">
+              {errors.pitchSummary ? (
+                <span className="text-rose-400">{errors.pitchSummary}</span>
+              ) : (
+                <span className="text-white/40">Min 20 characters</span>
+              )}
+              <span className="font-mono text-white/45">{pitchSummary.trim().length} chars</span>
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="sampleProofRaw" className="block text-xs font-bold uppercase tracking-wider text-[#2A1556]">
-              Sample URLs (Optional, one per line)
+          <div className="mt-3">
+            <label className="text-xs font-semibold text-white/85">
+              Sample Links{' '}
+              <span className="font-normal text-white/45">(optional, one per line)</span>
             </label>
             <textarea
-              id="sampleProofRaw"
-              name="sampleProofRaw"
               rows={2}
               value={sampleProofRaw}
               onChange={(e) => setSampleProofRaw(e.target.value)}
-              placeholder={'https://liquipedia.net/...\nhttps://x.com/...'}
-              className="mt-1.5 w-full rounded-xl border border-[#E4DCF4] bg-[#FAF8FE] p-3.5 text-sm text-[#1E1633] transition focus:border-[#5B2FA3] focus:bg-white focus:ring-2 focus:ring-[#5B2FA3]/15 focus:outline-none"
+              placeholder="https://liquipedia.net/..."
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#120926] p-3 text-xs text-white placeholder:text-white/35 focus:border-[#8E5CF6] focus:outline-none"
             />
-            {errors.sampleProofLinks && (
-              <p className="mt-1 text-xs font-medium text-[#991B1B]">
-                {errors.sampleProofLinks}
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-col items-start justify-between gap-3 border-t border-[#E4DCF4] pt-4 sm:flex-row sm:items-center">
-            <p className="text-xs text-[#5F5875]">
-              Replies sent on WhatsApp after review.
-            </p>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5B2FA3] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#3B1D6E] disabled:opacity-60 sm:w-auto"
-            >
-              <span>{submitting ? 'Submitting…' : 'Become a Contributor'}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
           </div>
         </section>
-      </form>
+      </div>
 
-      {/* Right Sticky Summary Sidebar */}
-      <aside className="space-y-4 lg:sticky lg:top-20">
-        <div className="et-card overflow-hidden shadow-sm">
-          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#5B2FA3] to-[#3B1D6E] px-4 py-3 text-white">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-white" aria-hidden="true" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-white">
-                Summary
-              </h2>
-            </div>
-            <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
-              {readinessPercent}% ready
-            </span>
+      {/* Right: Sticky Live Checklist & Submit Card */}
+      <aside className="rounded-3xl border border-white/15 bg-[#0B0814]/88 p-5 text-white shadow-2xl backdrop-blur-xl lg:sticky lg:top-20">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+            <Sparkles className="h-3.5 w-3.5" />
+            Ready to Apply
+          </span>
+          <span className="font-mono text-sm font-extrabold text-white">{completionPct}%</span>
+        </div>
+
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#8E5CF6] to-emerald-400 transition-all duration-300"
+            style={{ width: `${completionPct}%` }}
+          />
+        </div>
+
+        <ul className="mt-4 space-y-2 text-xs">
+          {checks.map((c) => (
+            <li key={c.label} className="flex items-center gap-2">
+              <span
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                  c.ok
+                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
+                    : 'border-white/20 text-transparent'
+                }`}
+              >
+                <Check className="h-2.5 w-2.5" />
+              </span>
+              <span className={c.ok ? 'text-white/90' : 'text-white/45'}>{c.label}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 space-y-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs">
+          <div className="flex justify-between gap-2">
+            <span className="text-white/50">Role</span>
+            <span className="font-bold text-white">{selectedRoleMeta.title}</span>
           </div>
-
-          <div className="p-4">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EDE6FA]">
-              <div
-                className="h-full rounded-full bg-[#5B2FA3] transition-all duration-300"
-                style={{ width: `${readinessPercent}%` }}
-              />
-            </div>
-
-            <dl className="mt-4 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E4DCF4] bg-[#FAF8FE] px-3 py-2">
-                <div className="min-w-0">
-                  <dt className="text-[10px] font-bold uppercase text-[#5F5875]">
-                    CMS Login
-                  </dt>
-                  <dd className="truncate font-semibold text-[#1E1633]">
-                    {email.trim() || 'Step 1'}
-                  </dd>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    emailValid ? 'bg-[#16A34A]' : 'bg-[#D1C6EA]'
-                  }`}
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E4DCF4] bg-[#FAF8FE] px-3 py-2">
-                <div className="min-w-0">
-                  <dt className="text-[10px] font-bold uppercase text-[#5F5875]">
-                    WhatsApp
-                  </dt>
-                  <dd className="truncate font-semibold text-[#1E1633]">
-                    {whatsappNumber.trim() || 'Step 1'}
-                  </dd>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    whatsappValid ? 'bg-[#16A34A]' : 'bg-[#D1C6EA]'
-                  }`}
-                />
-              </div>
-
-              <div className="pt-1">
-                <dt className="text-[10px] font-bold uppercase text-[#5F5875]">
-                  Role
-                </dt>
-                <dd className="font-bold text-[#2A1556]">
-                  {selectedRoleMeta.title}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-[10px] font-bold uppercase text-[#5F5875]">
-                  Games
-                </dt>
-                <dd className="font-semibold text-[#1E1633]">
-                  {allGamesRequested
-                    ? 'All Games'
-                    : selectedGames.length > 0
-                      ? selectedGames.map((g) => g.shortName || g.name).join(', ')
-                      : 'None'}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-[10px] font-bold uppercase text-[#5F5875]">
-                  Areas ({contributionFocus.length})
-                </dt>
-                <dd className="mt-1 flex flex-wrap gap-1">
-                  {contributionFocus.length === 0 ? (
-                    <span className="text-[#5F5875]">None</span>
-                  ) : (
-                    contributionFocus.map((id) => {
-                      const meta = DATA_AREAS.find((a) => a.id === id)
-                      return (
-                        <span
-                          key={id}
-                          className="rounded-full bg-[#EDE6FA] px-2 py-0.5 text-[10px] font-semibold text-[#3B1D6E]"
-                        >
-                          {meta?.shortLabel ?? id}
-                        </span>
-                      )
-                    })
-                  )}
-                </dd>
-              </div>
-            </dl>
+          <div className="flex justify-between gap-2">
+            <span className="text-white/50">Games</span>
+            <span className="truncate font-semibold text-[#C4A8FF]">
+              {allGamesRequested
+                ? 'All Games'
+                : selectedGames.length > 0
+                  ? selectedGames.map((g) => g.shortName || g.name).join(', ')
+                  : 'None yet'}
+            </span>
           </div>
         </div>
 
-        <nav aria-label="Jump to section" className="et-card p-3">
-          <ul className="space-y-0.5 text-xs">
-            {[
-              { href: '#pitch-identity', num: '1', label: 'Details & WhatsApp' },
-              { href: '#pitch-scope', num: '2', label: 'Scope & Games' },
-              { href: '#pitch-access', num: '3', label: 'Access Level' },
-              { href: '#pitch-details', num: '4', label: 'Background & Proof' },
-            ].map((item) => (
-              <li key={item.href}>
-                <a
-                  href={item.href}
-                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 font-semibold text-[#5F5875] transition hover:bg-[#F6F3FC] hover:text-[#5B2FA3]"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#EDE6FA] text-[10px] font-extrabold text-[#5B2FA3]">
-                      {item.num}
-                    </span>
-                    <span>{item.label}</span>
-                  </span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[#5F5875]/60" aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {serverError && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-xs text-rose-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{serverError}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6B2CD9] to-[#8E5CF6] px-4 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Submitting…
+            </>
+          ) : (
+            <>
+              Submit Application
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
+
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-white/45">
+          No coding or wiki syntax required. Credentials are sent directly on WhatsApp after approval.
+        </p>
       </aside>
-    </div>
+    </form>
   )
 }

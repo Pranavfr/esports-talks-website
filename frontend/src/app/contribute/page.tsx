@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Award, Megaphone, Zap, ChevronRight } from 'lucide-react'
+import { Award, ChevronRight, Globe2, Megaphone, ShieldCheck, Sparkles, Zap } from 'lucide-react'
 import { cachedShellData } from '@/lib/cache'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { ContributeForm } from '@/components/contribute/ContributeForm'
@@ -8,30 +8,35 @@ import { ContributeForm } from '@/components/contribute/ContributeForm'
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-  title: 'Contribute',
-  description: 'Apply for EsportsTalks contributor access.',
+  title: 'Become a Contributor — EsportsTalks',
+  description:
+    'Join EsportsTalks as a founding contributor. Get your own public profile page, direct social links, edit credits on every tournament and player page, and a zero-code CMS.',
 }
+
+const RANK_TIERS = [
+  { lvl: 'LV.1', label: 'Newcomer', color: 'text-slate-300 border-white/15 bg-white/[0.04]' },
+  { lvl: 'LV.3', label: 'Verified', color: 'text-emerald-300 border-emerald-400/35 bg-emerald-500/12' },
+  { lvl: 'LV.5', label: 'Elite', color: 'text-[#C4A8FF] border-[#8E5CF6]/45 bg-[#5B2FA3]/25' },
+  { lvl: 'LV.6', label: 'Mythic', color: 'text-amber-300 border-amber-400/40 bg-amber-500/15' },
+]
 
 export default async function ContributePage() {
   const shell = await cachedShellData()
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/EsportsTalks Admin Studio Dusk.png" />
+    <div className="relative z-0 w-full space-y-5 px-3 pt-4 pb-12 sm:px-5 lg:px-6 xl:px-8">
+      <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
 
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-4">
-        <ol className="flex flex-wrap items-center gap-1.5 text-xs text-white/70 sm:text-sm">
+      <nav aria-label="Breadcrumb">
+        <ol className="flex flex-wrap items-center gap-1.5 text-xs text-white/65">
           <li>
-            <Link
-              href="/"
-              className="rounded px-1 py-0.5 font-medium text-[#C4A8FF] hover:text-white"
-            >
+            <Link href="/" className="font-medium text-[#C4A8FF] hover:text-white">
               Home
             </Link>
           </li>
           <li className="flex items-center gap-1.5">
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/45" aria-hidden="true" />
+            <ChevronRight className="h-3.5 w-3.5 text-white/40" aria-hidden="true" />
             <span aria-current="page" className="font-semibold text-white/90">
               Contribute
             </span>
@@ -39,77 +44,73 @@ export default async function ContributePage() {
         </ol>
       </nav>
 
-      {/* Hero Banner */}
-      <section className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center rounded-full border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-            Contributor Program
-          </span>
-          <h1 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Become a Contributor
-          </h1>
-          <p className="mt-2 text-sm text-white/75 sm:text-base">
-            Help build the most accurate esports database. Keep rosters, scores, and breaking news updated — credentials sent directly on WhatsApp.
-          </p>
-        </div>
+      {/* Editorial Hero */}
+      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+        <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              Founding Contributor Program
+            </span>
+            <h1 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
+              Get Credited for Every Score, Roster &amp; Stat You Track
+            </h1>
+            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
+              Unlike traditional wikis where editors stay invisible, every EsportsTalks contributor gets a dedicated profile page with direct social links and automatic credits across player, tournament, and codex pages.
+            </p>
 
-        {/* 3 Value Cards */}
-        <div
-          aria-label="Contributor benefits"
-          className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-3"
-        >
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition hover:border-[#8E5CF6]/50">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 text-[#C4A8FF]">
-                <Award className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-heading text-sm font-bold text-white">
-                  Wiki Credit
-                </h2>
-                <p className="mt-0.5 text-xs text-white/65">
-                  Auto-updated portfolio on every page you edit.
-                </p>
-              </div>
+            {/* Clean Rank Progression Strip */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {RANK_TIERS.map((r) => (
+                <span
+                  key={r.lvl}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[10px] font-bold ${r.color}`}
+                >
+                  <span>{r.lvl}</span>
+                  <span className="text-white/85">{r.label}</span>
+                </span>
+              ))}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition hover:border-amber-400/40">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/15 text-amber-300">
-                <Megaphone className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-heading text-sm font-bold text-white">
-                  Scoop Shoutouts
-                </h2>
-                <p className="mt-0.5 text-xs text-white/65">
-                  @YourHandle credited on X, Instagram &amp; Discord.
-                </p>
-              </div>
+          {/* 4 Compact Benefits Grid */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+              <Award className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
+              <p className="mt-2 font-heading text-xs font-bold text-white">Public Profile</p>
+              <p className="mt-0.5 text-[11px] text-white/55">Custom banner, avatar &amp; bio</p>
             </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition hover:border-emerald-400/40">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
-                <Zap className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-heading text-sm font-bold text-white">
-                  Zero-Code CMS
-                </h2>
-                <p className="mt-0.5 text-xs text-white/65">
-                  No wiki syntax — mass desk, CSV import &amp; R2 uploads.
-                </p>
-              </div>
+            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+              <Megaphone className="h-4 w-4 text-amber-300" aria-hidden="true" />
+              <p className="mt-2 font-heading text-xs font-bold text-white">Direct Socials</p>
+              <p className="mt-0.5 text-[11px] text-white/55">X, IG, YouTube &amp; Discord</p>
+            </div>
+            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+              <Zap className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+              <p className="mt-2 font-heading text-xs font-bold text-white">Zero-Code CMS</p>
+              <p className="mt-0.5 text-[11px] text-white/55">Forms + AI MCP connectors</p>
+            </div>
+            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+              <Globe2 className="h-4 w-4 text-sky-300" aria-hidden="true" />
+              <p className="mt-2 font-heading text-xs font-bold text-white">Live Credits</p>
+              <p className="mt-0.5 text-[11px] text-white/55">Shown on every page you edit</p>
             </div>
           </div>
         </div>
-      </section>
+      </header>
 
-      <div className="mt-6">
-        <ContributeForm games={shell.games} />
+      {/* Application Form */}
+      <ContributeForm games={shell.games} />
+
+      {/* Subtle footer trust line */}
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/50">
+        <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          Reviewed personally by EsportsTalks Leads
+        </span>
+        <Link href="/contributors" className="text-[#C4A8FF] hover:text-white hover:underline">
+          Meet our current contributors →
+        </Link>
       </div>
     </div>
   )
