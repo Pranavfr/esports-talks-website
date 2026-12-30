@@ -854,6 +854,9 @@ export function TeamManager({
                 if (nextRole === 'contributor') {
                   setRequireApproval(true)
                   setCanPublishDirectly(false)
+                } else if (role === 'contributor') {
+                  setRequireApproval(false)
+                  setCanPublishDirectly(true)
                 }
               }}
               className="w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs font-semibold text-[#F4F1FA] focus:border-[#6B2CD9] focus:outline-none"
