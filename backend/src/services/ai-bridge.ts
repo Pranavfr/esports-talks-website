@@ -9,6 +9,7 @@ import {
   gameCodexEntries,
   games,
   liveStreams,
+  matches,
   mediaAssets,
   orgCreators,
   orgs,
@@ -2323,12 +2324,27 @@ export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<stri
           : teamB > teamA
             ? 'teamB'
             : 'draw'
+    const rawDraft =
+      row.draft && typeof row.draft === 'object' ? (row.draft as Record<string, unknown>) : null
+    const toStrArr = (v: unknown) =>
+      Array.isArray(v) ? v.map((x) => String(x ?? '').trim()).filter(Boolean) : undefined
+    const draft = rawDraft
+      ? {
+          ...(toStrArr(rawDraft.teamAPicks) ? { teamAPicks: toStrArr(rawDraft.teamAPicks) } : {}),
+          ...(toStrArr(rawDraft.teamABans) ? { teamABans: toStrArr(rawDraft.teamABans) } : {}),
+          ...(toStrArr(rawDraft.teamBPicks) ? { teamBPicks: toStrArr(rawDraft.teamBPicks) } : {}),
+          ...(toStrArr(rawDraft.teamBBans) ? { teamBBans: toStrArr(rawDraft.teamBBans) } : {}),
+        }
+      : undefined
     return {
       map: String(row.map ?? ''),
       ...(row.mode ? { mode: String(row.mode) } : {}),
       teamA,
       teamB,
       winner,
+      ...(row.duration ? { duration: String(row.duration) } : {}),
+      ...(row.mvp ? { mvp: String(row.mvp) } : {}),
+      ...(draft && Object.keys(draft).length > 0 ? { draft } : {}),
     }
   })
   const seriesDetails = {
@@ -3434,7 +3450,8 @@ const RAW_AI_MCP_TOOLS = [
         matchCode: { type: 'string', description: 'Optional ordering code, e.g. UB-QF1, LB-R1, GF.' },
         maps: {
           type: 'array',
-          description: 'Per-map breakdown: { map, mode?, teamA, teamB, winner? }.',
+          description:
+            'Per-map breakdown: { map, mode?, teamA, teamB, winner?, duration?, mvp?, draft?: { teamAPicks[], teamABans[], teamBPicks[], teamBBans[] } }.',
           items: {
             type: 'object',
             properties: {
@@ -3443,6 +3460,18 @@ const RAW_AI_MCP_TOOLS = [
               teamA: { type: 'number' },
               teamB: { type: 'number' },
               winner: { type: 'string', enum: ['teamA', 'teamB', 'draw'] },
+              duration: { type: 'string', description: 'Optional map duration (e.g. 14:32).' },
+              mvp: { type: 'string', description: 'Optional map MVP player IGN.' },
+              draft: {
+                type: 'object',
+                description: 'MOBA/hero-shooter draft picks and bans for this game.',
+                properties: {
+                  teamAPicks: { type: 'array', items: { type: 'string' } },
+                  teamABans: { type: 'array', items: { type: 'string' } },
+                  teamBPicks: { type: 'array', items: { type: 'string' } },
+                  teamBBans: { type: 'array', items: { type: 'string' } },
+                },
+              },
             },
           },
         },
@@ -3546,6 +3575,34 @@ const RAW_AI_MCP_TOOLS = [
             },
           },
         },
+      },
+    },
+  },
+  {
+    name: 'list_matches',
+    description:
+      'List existing match IDs and metadata across one or multiple tournaments (including draft presence, map count, status, scores, and team IDs).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string', description: 'Optional tournament UUID filter.' },
+        tournamentSlug: { type: 'string', description: 'Optional tournament slug filter.' },
+        gameSlug: { type: 'string', description: 'Optional game slug filter (e.g. mlbb, valorant, bgmi).' },
+        status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
+        limit: { type: 'number', description: 'Max matches to return (default 100, max 300).' },
+      },
+    },
+  },
+  {
+    name: 'get_tournament_player_stats',
+    description:
+      'Retrieve tournament-specific player stats and ranking rows (kills, assists, damage, MVPs, matches played) for a given tournament.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        gameSlug: { type: 'string' },
       },
     },
   },
@@ -4168,6 +4225,116 @@ export async function executeAiMcpTool(
           details: { source: 'mcp', ign: playerRow.ign },
         })
         result = updated
+        break
+      }
+      case 'list_matches': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const limit = Math.max(1, Math.min(300, Number(args.limit ?? 100)))
+        const tIdArg = typeof args.tournamentId === 'string' ? args.tournamentId.trim() : ''
+        const tSlugArg = typeof args.tournamentSlug === 'string' ? args.tournamentSlug.trim() : ''
+        const gSlugArg = typeof args.gameSlug === 'string' ? args.gameSlug.trim().toLowerCase() : ''
+        const statusArg = typeof args.status === 'string' ? args.status.trim() : ''
+
+        let targetTourneyIds: Set<string> | null = null
+        const allT = await db
+          .select({ id: tournaments.id, slug: tournaments.slug, name: tournaments.name, gameId: tournaments.gameId })
+          .from(tournaments)
+        const allG = await db.select({ id: games.id, slug: games.slug }).from(games)
+        const tMap = new Map(allT.map((x) => [x.id, x]))
+        const gMap = new Map(allG.map((x) => [x.id, x.slug]))
+
+        if (tIdArg) {
+          targetTourneyIds = new Set([tIdArg])
+        } else if (tSlugArg) {
+          targetTourneyIds = new Set(allT.filter((x) => x.slug === tSlugArg).map((x) => x.id))
+        } else if (gSlugArg) {
+          targetTourneyIds = new Set(allT.filter((x) => gMap.get(x.gameId) === gSlugArg).map((x) => x.id))
+        }
+
+        const rawMatches = await db.select().from(matches)
+        const filtered = rawMatches
+          .filter((m) => {
+            if (targetTourneyIds && !targetTourneyIds.has(m.tournamentId)) return false
+            if (statusArg && m.status !== statusArg) return false
+            return true
+          })
+          .slice(0, limit)
+
+        const allTeams = await db
+          .select({ id: teams.id, name: teams.name, tag: teams.tag })
+          .from(teams)
+        const tmMap = new Map(allTeams.map((x) => [x.id, x]))
+
+        result = {
+          total: filtered.length,
+          matches: filtered.map((m) => {
+            const tInfo = tMap.get(m.tournamentId)
+            const sd = (m.seriesDetails ?? {}) as Record<string, unknown>
+            const mapsArr = Array.isArray(sd.maps) ? sd.maps : []
+            const hasDraft = mapsArr.some(
+              (mp) => mp && typeof mp === 'object' && Boolean((mp as Record<string, unknown>).draft)
+            )
+            return {
+              id: m.id,
+              tournamentId: m.tournamentId,
+              tournamentSlug: tInfo?.slug ?? null,
+              tournamentName: tInfo?.name ?? null,
+              gameSlug: tInfo ? gMap.get(tInfo.gameId) ?? null : null,
+              title: m.title,
+              matchNumber: m.matchNumber,
+              mapName: m.mapName,
+              status: m.status,
+              scheduledAt: m.scheduledAt,
+              teamAId: m.teamAId,
+              teamAName: m.teamAId ? tmMap.get(m.teamAId)?.name ?? null : null,
+              teamBId: m.teamBId,
+              teamBName: m.teamBId ? tmMap.get(m.teamBId)?.name ?? null : null,
+              teamAScore: m.teamAScore,
+              teamBScore: m.teamBScore,
+              mapCount: mapsArr.length,
+              hasDraft,
+              maps: mapsArr,
+            }
+          }),
+        }
+        break
+      }
+      case 'get_tournament_player_stats': {
+        const rawId = typeof args.tournamentId === 'string' ? args.tournamentId.trim() : ''
+        const rawSlug = typeof args.tournamentSlug === 'string' ? args.tournamentSlug.trim() : ''
+        let resolvedGameSlug = typeof args.gameSlug === 'string' ? args.gameSlug.trim() : ''
+        let resolvedTourneySlug = rawSlug
+        if (isDatabaseConfigured() && (rawId || rawSlug)) {
+          const db = getDb()
+          const [tRow] = await db
+            .select({ slug: tournaments.slug, gameId: tournaments.gameId })
+            .from(tournaments)
+            .where(rawId ? eq(tournaments.id, rawId) : eq(tournaments.slug, rawSlug))
+            .limit(1)
+          if (!tRow) throw new Error('Tournament not found')
+          resolvedTourneySlug = tRow.slug
+          if (!resolvedGameSlug) {
+            const [gRow] = await db
+              .select({ slug: games.slug })
+              .from(games)
+              .where(eq(games.id, tRow.gameId))
+              .limit(1)
+            resolvedGameSlug = gRow?.slug ?? ''
+          }
+        }
+        if (!resolvedGameSlug || !resolvedTourneySlug) {
+          throw new Error('Pass tournamentId or tournamentSlug (with optional gameSlug).')
+        }
+        const detail = await getPublicTournamentDetail(resolvedGameSlug, resolvedTourneySlug)
+        if (!detail) throw new Error('Tournament not found')
+        result = {
+          tournamentId: detail.id,
+          tournamentSlug: detail.slug,
+          gameSlug: resolvedGameSlug,
+          playerCount: detail.playerStats.length,
+          playerStats: detail.playerStats,
+        }
         break
       }
       case 'list_rankings':
