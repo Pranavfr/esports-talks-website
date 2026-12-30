@@ -13,6 +13,9 @@ export function buildContributorPublicUrl(displayName: string): string {
   return `https://esportstalks.com/contributors/${encodeURIComponent(handle)}`
 }
 
+export const MCP_CHATGPT_GUIDE_URL =
+  'https://drive.google.com/file/d/1CKCX0JUI4yPZqXQgedN1OaWWSLhj_QI8/view?usp=sharing'
+
 export function buildContributorWelcomeMessage(params: {
   name: string
   username: string
@@ -45,7 +48,8 @@ export function buildContributorWelcomeMessage(params: {
     '',
     "We'll be using EsportsTalks MCP for our daily contribution work. It will help you automate several tasks, make your workflow smoother, and save you a lot of time when managing esports data.",
     '',
-    "I'll personally guide you through the MCP setup. We'll complete the configuration one contributor at a time, so don't worry if you're new to it!",
+    "I'll personally guide you through the MCP setup. If you're using ChatGPT, follow this quick setup video:",
+    MCP_CHATGPT_GUIDE_URL,
     '',
     'All your submissions will go through our editorial review process before being published.',
     '',
