@@ -659,68 +659,56 @@ export function BattleRoyaleEngine({
                 )}
               </div>
             ) : (
-              /* SUMMARY VIEW: 2-Column Broadcast Split on Desktop + Performance Squad Radar */
-              <div
-                className={`hidden gap-4 sm:grid ${
-                  playerStats.length > 0 ? 'xl:grid-cols-[minmax(0,1fr)_310px] xl:items-start' : ''
-                }`}
-              >
-                <div
-                  className={`grid grid-cols-1 gap-4 ${
-                    displayedStandings.length >= 8 ? 'lg:grid-cols-2' : ''
-                  }`}
-                >
-                  {(displayedStandings.length >= 8
-                    ? [
-                        displayedStandings.slice(0, Math.ceil(displayedStandings.length / 2)),
-                        displayedStandings.slice(Math.ceil(displayedStandings.length / 2)),
-                      ]
-                    : [displayedStandings]
-                  ).map((slice, colIdx) => (
-                    <div
-                      key={`col-${colIdx}`}
-                      className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl"
-                    >
-                      <div className="grid grid-cols-[36px_minmax(0,1fr)_38px_46px_46px_54px] items-center gap-1 border-b border-white/10 bg-white/[0.05] px-3 py-2.5 font-mono text-[10px] font-bold tracking-wider text-white/55 uppercase">
-                        <span>#</span>
-                        <span>Team</span>
-                        <span className="text-right">MAT</span>
-                        <span className="text-right">RANK</span>
-                        <span className="text-right">KILLS</span>
-                        <span className="text-right">TOTAL</span>
-                      </div>
-                      <div className="divide-y divide-white/10">
-                        {slice.map((row) => {
-                          const zone = getZoneForRank(row.rank, zones)
-                          const zStyle = zone ? ZONE_STYLE[zone.color] : null
-                          const podiumClass =
-                            row.rank === 1
-                              ? 'bg-gradient-to-r from-amber-500/35 via-amber-400/18 to-transparent'
-                              : row.rank === 2
-                                ? 'bg-gradient-to-r from-slate-300/25 via-slate-300/10 to-transparent'
-                                : row.rank === 3
-                                  ? 'bg-gradient-to-r from-orange-500/28 via-orange-400/12 to-transparent'
-                                  : zStyle?.bar ?? ''
-                          return (
-                            <div
-                              key={row.teamId}
-                              className={`grid grid-cols-[36px_minmax(0,1fr)_38px_46px_46px_54px] items-center gap-1 px-3 py-2.5 text-xs transition hover:bg-white/[0.05] ${podiumClass}`}
-                            >
+              /* SUMMARY VIEW: Full-Width #1–#16 Leaderboard Table (zero clipping, full team names) */
+              <div className="hidden space-y-4 sm:block">
+                <div className="w-full overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
+                  <table className="w-full min-w-[540px] border-collapse text-left">
+                    <thead className="border-b border-white/10 bg-white/[0.05] font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
+                      <tr>
+                        <th className="w-12 px-4 py-3">#</th>
+                        <th className="px-4 py-3">Team</th>
+                        <th className="w-16 px-3 py-3 text-center">WWCD</th>
+                        <th className="w-16 px-3 py-3 text-right">MAT</th>
+                        <th className="w-20 px-3 py-3 text-right">Rank Pts</th>
+                        <th className="w-20 px-3 py-3 text-right">Kills</th>
+                        <th className="w-24 px-4 py-3 text-right text-amber-300">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {displayedStandings.map((row) => {
+                        const zone = getZoneForRank(row.rank, zones)
+                        const zStyle = zone ? ZONE_STYLE[zone.color] : null
+                        const podiumClass =
+                          row.rank === 1
+                            ? 'bg-gradient-to-r from-amber-500/30 via-amber-400/12 to-transparent'
+                            : row.rank === 2
+                              ? 'bg-gradient-to-r from-slate-300/22 via-slate-300/8 to-transparent'
+                              : row.rank === 3
+                                ? 'bg-gradient-to-r from-orange-500/25 via-orange-400/10 to-transparent'
+                                : zStyle?.bar ?? ''
+                        return (
+                          <tr
+                            key={row.teamId}
+                            className={`transition hover:bg-white/[0.05] ${podiumClass}`}
+                          >
+                            <td className="px-4 py-3">
                               <span
-                                className={`font-mono font-extrabold tabular-nums ${
+                                className={`font-mono text-sm font-extrabold tabular-nums ${
                                   row.rank === 1
                                     ? 'text-amber-300'
                                     : row.rank === 2
                                       ? 'text-slate-200'
                                       : row.rank === 3
                                         ? 'text-orange-300'
-                                        : 'text-white/55'
+                                        : 'text-white/60'
                                 }`}
                               >
                                 #{row.rank}
                               </span>
-                              <div className="flex min-w-0 items-center gap-2">
-                                <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#120926] p-0.5">
                                   <Media
                                     src={row.teamLogoUrl}
                                     alt={row.teamName}
@@ -730,21 +718,37 @@ export function BattleRoyaleEngine({
                                     rounded="none"
                                   />
                                 </div>
-                                <span className="truncate font-heading text-xs font-bold text-white sm:text-sm">
-                                  {row.teamName}
-                                </span>
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-heading text-sm font-bold text-white">
+                                      {row.teamName}
+                                    </span>
+                                    {zone && zStyle && (
+                                      <span
+                                        className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${zStyle.pill}`}
+                                      >
+                                        → {zone.label}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
-                              <span className="text-right font-mono tabular-nums text-white/70">
-                                {row.matchesPlayed}
-                              </span>
-                              <span className="text-right font-mono tabular-nums text-white/75">
-                                {row.placementPoints}
-                              </span>
-                              <span className="text-right font-mono tabular-nums text-white/85">
-                                {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
-                              </span>
+                            </td>
+                            <td className="px-3 py-3 text-center font-mono text-xs font-bold tabular-nums text-amber-300">
+                              {row.wwcd > 0 ? row.wwcd : '—'}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono text-xs tabular-nums text-white/75">
+                              {row.matchesPlayed}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono text-xs tabular-nums text-white/80">
+                              {row.placementPoints}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono text-xs tabular-nums text-white/90">
+                              {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
+                            </td>
+                            <td className="px-4 py-3 text-right">
                               <span
-                                className={`text-right font-mono text-sm font-extrabold tabular-nums ${
+                                className={`font-mono text-base font-extrabold tabular-nums ${
                                   row.rank === 1
                                     ? 'text-amber-300'
                                     : row.rank === 2
@@ -756,20 +760,22 @@ export function BattleRoyaleEngine({
                               >
                                 {row.totalPoints}
                               </span>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ))}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
                 </div>
 
                 {playerStats.length > 0 && (
-                  <BrPerformanceRadar
-                    gameSlug={gameSlug}
-                    playerStats={playerStats}
-                    stageLabel={activeStageName}
-                  />
+                  <div className="max-w-sm">
+                    <BrPerformanceRadar
+                      gameSlug={gameSlug}
+                      playerStats={playerStats}
+                      stageLabel={activeStageName}
+                    />
+                  </div>
                 )}
               </div>
             )}
