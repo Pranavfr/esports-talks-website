@@ -14,6 +14,7 @@ const SOCIAL_FIELDS = [
 
 export function ContributorProfileEditor({
   displayName,
+  initialPublicName = null,
   initialAvatarUrl,
   initialBannerUrl = null,
   initialBio,
@@ -23,6 +24,7 @@ export function ContributorProfileEditor({
   onSkip,
 }: {
   displayName: string
+  initialPublicName?: string | null
   initialAvatarUrl: string | null
   initialBannerUrl?: string | null
   initialBio: string | null
@@ -31,6 +33,7 @@ export function ContributorProfileEditor({
   onSaved?: () => void
   onSkip?: () => void
 }) {
+  const [publicName, setPublicName] = useState(initialPublicName ?? '')
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? '')
   const [bannerUrl, setBannerUrl] = useState(initialBannerUrl ?? '')
   const [bio, setBio] = useState(initialBio ?? '')
@@ -111,6 +114,7 @@ export function ContributorProfileEditor({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          publicName: publicName.trim() || null,
           avatarUrl: avatarUrl.trim() || null,
           bannerUrl: bannerUrl.trim() || null,
           bio: bio.trim() || null,
@@ -287,6 +291,33 @@ export function ContributorProfileEditor({
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#A79EC2]">
+            Username (locked · assigned by admin)
+          </label>
+          <input
+            type="text"
+            value={`@${handle}`}
+            disabled
+            readOnly
+            className="w-full cursor-not-allowed rounded-lg border border-[#2C2449] bg-[#0B0814] px-3 py-2 text-sm font-semibold text-[#8E84AE]"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#A79EC2]">
+            Display Name (shown on your profile)
+          </label>
+          <input
+            type="text"
+            maxLength={80}
+            value={publicName}
+            onChange={(e) => setPublicName(e.target.value)}
+            placeholder="e.g. Pranav Rathore"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#0D0917] px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-[#8E5CF6] focus:outline-none"
+          />
+        </div>
+
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs font-medium text-[#A79EC2]">
             Short Bio (max 400 characters)

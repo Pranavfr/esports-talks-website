@@ -127,6 +127,7 @@ export const adminUsers = sqliteTable('admin_users', {
   authUserId: text('auth_user_id'),
   email: text('email').notNull().unique(),
   displayName: text('display_name').notNull(),
+  publicName: text('public_name'),
   passwordHash: text('password_hash'),
   role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | contributor | writer
   avatarUrl: text('avatar_url'),

@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import {
+  adminUsers,
   articles,
   auditLogs,
   cmsAiKeys,
@@ -3607,6 +3608,33 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'list_contributors',
+    description:
+      'List CMS contributors with their immutable username (displayName), editable publicName, role, avatarUrl, bannerUrl, bio, and socials.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'update_contributor_profile',
+    description:
+      'Update a contributor profile (publicName / display name, bio, avatarUrl, bannerUrl, socials). The username (displayName) is admin-assigned and immutable.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Contributor UUID.' },
+        email: { type: 'string', description: 'Contributor email.' },
+        username: { type: 'string', description: 'Contributor immutable username (displayName).' },
+        publicName: { type: 'string', description: 'Editable proper display name (max 80 chars).' },
+        bio: { type: 'string', description: 'Short bio (max 400 chars).' },
+        avatarUrl: { type: 'string', description: 'Profile photo HTTPS URL.' },
+        bannerUrl: { type: 'string', description: 'Profile banner HTTPS URL / GIF.' },
+        socials: { type: 'object', description: 'Social links: { x, instagram, youtube, twitch, kick, discord, website }.' },
+      },
+    },
+  },
+  {
     name: 'list_rankings',
     description: 'List published team and player power ranking snapshots across games (powers /rankings page).',
     inputSchema: {
@@ -4334,6 +4362,73 @@ export async function executeAiMcpTool(
           gameSlug: resolvedGameSlug,
           playerCount: detail.playerStats.length,
           playerStats: detail.playerStats,
+        }
+        break
+      }
+      case 'list_contributors': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const rows = await db
+          .select({
+            id: adminUsers.id,
+            email: adminUsers.email,
+            username: adminUsers.displayName,
+            publicName: adminUsers.publicName,
+            role: adminUsers.role,
+            avatarUrl: adminUsers.avatarUrl,
+            bannerUrl: adminUsers.bannerUrl,
+            bio: adminUsers.bio,
+            socials: adminUsers.socials,
+            isActive: adminUsers.isActive,
+          })
+          .from(adminUsers)
+        result = { total: rows.length, contributors: rows }
+        break
+      }
+      case 'update_contributor_profile': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const idArg = typeof args.id === 'string' ? args.id.trim() : ''
+        const emailArg = typeof args.email === 'string' ? args.email.trim().toLowerCase() : ''
+        const userArg = typeof args.username === 'string' ? args.username.trim().toLowerCase() : ''
+        const allUsers = await db.select().from(adminUsers)
+        const target = allUsers.find(
+          (u) =>
+            (idArg && u.id === idArg) ||
+            (emailArg && u.email.toLowerCase() === emailArg) ||
+            (userArg && u.displayName.toLowerCase() === userArg)
+        )
+        if (!target) throw new Error('Contributor not found. Pass id, email, or username.')
+        const patch: Partial<typeof adminUsers.$inferInsert> = {}
+        if (args.publicName !== undefined) {
+          patch.publicName =
+            typeof args.publicName === 'string' ? args.publicName.trim().slice(0, 80) || null : null
+        }
+        if (args.bio !== undefined) {
+          patch.bio = typeof args.bio === 'string' ? args.bio.trim().slice(0, 400) || null : null
+        }
+        if (args.avatarUrl !== undefined) {
+          patch.avatarUrl = typeof args.avatarUrl === 'string' && args.avatarUrl.trim() ? args.avatarUrl.trim() : null
+        }
+        if (args.bannerUrl !== undefined) {
+          patch.bannerUrl = typeof args.bannerUrl === 'string' && args.bannerUrl.trim() ? args.bannerUrl.trim() : null
+        }
+        if (args.socials && typeof args.socials === 'object') {
+          patch.socials = {
+            ...(target.socials ?? {}),
+            ...(args.socials as Record<string, string>),
+          }
+        }
+        await db.update(adminUsers).set(patch).where(eq(adminUsers.id, target.id))
+        result = {
+          ok: true,
+          id: target.id,
+          username: target.displayName,
+          publicName: patch.publicName !== undefined ? patch.publicName : target.publicName,
+          avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : target.avatarUrl,
+          bannerUrl: patch.bannerUrl !== undefined ? patch.bannerUrl : target.bannerUrl,
+          bio: patch.bio !== undefined ? patch.bio : target.bio,
+          socials: patch.socials ?? target.socials ?? {},
         }
         break
       }

@@ -37,11 +37,12 @@ export async function GET() {
   const actor = await getCmsActor()
   if (!actor) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ avatarUrl: null, bio: null, socials: {} })
+    return NextResponse.json({ publicName: null, avatarUrl: null, bio: null, socials: {} })
   }
   const db = getDb()
   const [row] = await db
     .select({
+      publicName: adminUsers.publicName,
       avatarUrl: adminUsers.avatarUrl,
       bannerUrl: adminUsers.bannerUrl,
       bio: adminUsers.bio,
@@ -51,6 +52,7 @@ export async function GET() {
     .where(eq(adminUsers.email, actor.email.toLowerCase()))
     .limit(1)
   return NextResponse.json({
+    publicName: row?.publicName ?? null,
     avatarUrl: row?.avatarUrl ?? null,
     bannerUrl: row?.bannerUrl ?? null,
     bio: row?.bio ?? null,
@@ -65,12 +67,17 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
   }
   const body = (await req.json().catch(() => ({}))) as {
+    publicName?: string | null
     avatarUrl?: string | null
     bannerUrl?: string | null
     bio?: string | null
     socials?: Record<string, unknown>
   }
 
+  const publicName =
+    typeof body.publicName === 'string'
+      ? body.publicName.trim().slice(0, 80) || null
+      : null
   const avatarUrl = cleanSafeUrl(body.avatarUrl)
   const bannerUrl = cleanSafeUrl(body.bannerUrl)
   const bio =
@@ -93,10 +100,10 @@ export async function PATCH(req: NextRequest) {
   const db = getDb()
   await db
     .update(adminUsers)
-    .set({ avatarUrl, bannerUrl, bio, socials })
+    .set({ publicName, avatarUrl, bannerUrl, bio, socials })
     .where(eq(adminUsers.email, actor.email.toLowerCase()))
 
   triggerFrontendRevalidate(['/contributors'], ['contributors']).catch(() => {})
 
-  return NextResponse.json({ ok: true, avatarUrl, bannerUrl, bio, socials })
+  return NextResponse.json({ ok: true, publicName, avatarUrl, bannerUrl, bio, socials })
 }
