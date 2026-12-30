@@ -290,8 +290,9 @@ export const AI_EXTRA_MCP_TOOLS = [
       required: ['id', 'decision'],
       properties: {
         id: { type: 'string' },
-        decision: { type: 'string', enum: ['approve', 'reject', 'return'] },
-        note: { type: 'string' },
+        decision: { type: 'string', enum: ['approved', 'rejected', 'returned'] },
+        reviewNote: { type: 'string', description: 'Optional reviewer note.' },
+        note: { type: 'string', description: 'Alias for reviewNote.' },
       },
     },
   },
@@ -775,16 +776,27 @@ export async function executeAiExtraMcpTool(
     case 'list_review_queue':
       assertPermission(actor, 'review_queue')
       return { handled: true, result: await listReviewQueue(actor) }
-    case 'process_review_queue_item':
+    case 'process_review_queue_item': {
       assertPermission(actor, 'review_queue')
+      const rawDec = String(args.decision ?? args.status ?? '').trim().toLowerCase()
+      const decision =
+        rawDec === 'approve' || rawDec === 'approved'
+          ? 'approved'
+          : rawDec === 'return' || rawDec === 'returned'
+            ? 'returned'
+            : rawDec === 'reject' || rawDec === 'rejected'
+              ? 'rejected'
+              : rawDec
+      const reviewNote = args.reviewNote ?? args.note
       return {
         handled: true,
         result: await processReviewQueueItem(actor, {
           id: String(args.id ?? ''),
-          decision: String(args.decision ?? 'reject'),
-          note: args.note ? String(args.note) : undefined,
+          decision,
+          reviewNote: reviewNote ? String(reviewNote) : undefined,
         }),
       }
+    }
     case 'list_community_submissions':
       assertPermission(actor, 'review_queue')
       return {
