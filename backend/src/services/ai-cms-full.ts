@@ -902,7 +902,7 @@ export async function executeAiExtraMcpTool(
               .update(adminUsers)
               .set({ inviteToken: tokenHash, inviteExpiresAt: expires })
               .where(eq(adminUsers.id, String(saved.id)))
-            setupUrl = `https://cms.esportstalks.com/login?invite=${rawToken}&email=${encodeURIComponent(email)}`
+            setupUrl = `https://admin.esportstalks.com/login?invite=${rawToken}&email=${encodeURIComponent(email)}`
           }
         }
       }

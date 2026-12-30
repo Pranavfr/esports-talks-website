@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     })
     .catch(() => {})
 
-  const origin = process.env.NEXT_PUBLIC_CMS_URL?.replace(/\/$/, '') || 'https://cms.esportstalks.com'
+  const origin = process.env.NEXT_PUBLIC_CMS_URL?.replace(/\/$/, '') || 'https://admin.esportstalks.com'
   const setupUrl = `${origin}/login?invite=${rawToken}&email=${encodeURIComponent(target.email)}`
   return NextResponse.json({ ok: true, setupUrl, expiresAt: expires.toISOString() })
 }
