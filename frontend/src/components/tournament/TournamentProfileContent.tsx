@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
+  cachedCodexByGame,
   cachedEntityCredits,
   cachedTournamentDetail,
   cachedShellData,
@@ -42,6 +43,30 @@ export default async function TournamentProfileContent({
   if (!tournament) notFound()
 
   const credits = await cachedEntityCredits('tournament', tournament.id)
+
+  const heroIndex: Record<
+    string,
+    { name: string; slug: string; imageUrl: string | null }
+  > = {}
+  if (
+    tournament.engineType === 'moba_5v5' ||
+    tournament.engineType === 'team_match'
+  ) {
+    const codexData = await cachedCodexByGame(gameSlug, 'heroes').catch(() => null)
+    for (const entry of codexData?.entries ?? []) {
+      const key = entry.name
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '')
+      heroIndex[key] = {
+        name: entry.name,
+        slug: entry.slug,
+        imageUrl: entry.imageUrl ?? null,
+      }
+      heroIndex[entry.slug.replace(/[^a-z0-9]/gi, '').toLowerCase()] = heroIndex[key]
+    }
+  }
 
   const gameObj = shell.games.find((g) => g.slug === gameSlug)
   const gameName = gameObj?.shortName || gameObj?.name || gameSlug.toUpperCase()
@@ -343,6 +368,9 @@ export default async function TournamentProfileContent({
                 standings={displayedStandings}
                 matches={filteredMatches}
                 playerStats={tournament.playerStats}
+                activeStageName={activeStage}
+                qualifyCount={activeStageObj?.qualifyCount ?? null}
+                advancementZones={activeStageObj?.advancementZones ?? undefined}
               />
             )}
             {tournament.engineType === 'series_bracket' && (
@@ -355,12 +383,25 @@ export default async function TournamentProfileContent({
             )}
             {(tournament.engineType === 'moba_5v5' ||
               tournament.engineType === 'team_match') && (
-              <TeamMatchEngine
-                gameSlug={gameSlug}
-                matches={filteredMatches}
-                playerStats={tournament.playerStats}
-                teamLogos={teamLogos}
-              />
+              <div className="space-y-6">
+                <TeamMatchEngine
+                  gameSlug={gameSlug}
+                  matches={filteredMatches}
+                  playerStats={tournament.playerStats}
+                  teamLogos={teamLogos}
+                  heroIndex={heroIndex}
+                />
+                {filteredMatches.some(
+                  (m) => m.fixture?.round || m.fixture?.bracketSide
+                ) && (
+                  <SeriesBracketEngine
+                    gameSlug={gameSlug}
+                    matches={filteredMatches}
+                    playerStats={tournament.playerStats}
+                    teamLogos={teamLogos}
+                  />
+                )}
+              </div>
             )}
             {tournament.engineType === 'solo_1v1' && (
               <Solo1v1Engine

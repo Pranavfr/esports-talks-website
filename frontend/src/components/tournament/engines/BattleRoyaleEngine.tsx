@@ -1,3 +1,6 @@
+'use client'
+
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { HowItWorks } from '@/components/ui/HowItWorks'
 import { Term } from '@/components/ui/Term'
@@ -29,6 +32,13 @@ export interface TournamentMatchFixtureMeta {
   matchUrl?: string | null
 }
 
+export interface SeriesMapDraft {
+  teamAPicks?: string[]
+  teamABans?: string[]
+  teamBPicks?: string[]
+  teamBBans?: string[]
+}
+
 export interface TournamentMatchItem {
   id: string
   stageName: string | null
@@ -51,7 +61,17 @@ export interface TournamentMatchItem {
   teamBLogoUrl?: string | null
   teamAScore: number | null
   teamBScore: number | null
-  seriesMaps: { map: string; teamA: number; teamB: number }[]
+  bestOf?: number | null
+  casters?: string[]
+  seriesMaps: {
+    map: string
+    teamA: number
+    teamB: number
+    winner?: 'teamA' | 'teamB' | 'draw'
+    duration?: string
+    mvp?: string
+    draft?: SeriesMapDraft
+  }[]
   fixture?: TournamentMatchFixtureMeta
   brResults: {
     teamId: string
@@ -79,11 +99,107 @@ export interface TournamentPlayerStatItem {
   teamPlacement: number | null
 }
 
+export interface AdvancementZone {
+  fromRank: number
+  toRank: number
+  label: string
+  color: 'emerald' | 'amber' | 'rose' | 'purple' | 'sky'
+}
+
 interface BattleRoyaleEngineProps {
   gameSlug: string
   standings: BrStandingRow[]
   matches: TournamentMatchItem[]
   playerStats: TournamentPlayerStatItem[]
+  activeStageName?: string | null
+  qualifyCount?: number | null
+  advancementZones?: AdvancementZone[]
+}
+
+const ZONE_STYLE: Record<
+  AdvancementZone['color'],
+  { pill: string; bar: string; dot: string }
+> = {
+  emerald: {
+    pill: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300',
+    bar: 'border-l-2 border-l-emerald-400',
+    dot: 'bg-emerald-400',
+  },
+  amber: {
+    pill: 'border-amber-400/40 bg-amber-500/15 text-amber-300',
+    bar: 'border-l-2 border-l-amber-400',
+    dot: 'bg-amber-400',
+  },
+  rose: {
+    pill: 'border-rose-400/40 bg-rose-500/15 text-rose-300',
+    bar: 'border-l-2 border-l-rose-400',
+    dot: 'bg-rose-400',
+  },
+  purple: {
+    pill: 'border-[#8E5CF6]/45 bg-[#5B2FA3]/25 text-[#D8C5FF]',
+    bar: 'border-l-2 border-l-[#8E5CF6]',
+    dot: 'bg-[#8E5CF6]',
+  },
+  sky: {
+    pill: 'border-sky-400/40 bg-sky-500/15 text-sky-300',
+    bar: 'border-l-2 border-l-sky-400',
+    dot: 'bg-sky-400',
+  },
+}
+
+const MAP_ORDER = ['erangel', 'miramar', 'sanhok', 'rondo', 'vikendi', 'livik']
+
+function resolveAdvancementZones(
+  activeStageName?: string | null,
+  qualifyCount?: number | null,
+  explicit?: AdvancementZone[],
+  totalTeams = 0
+): AdvancementZone[] {
+  if (explicit && explicit.length > 0) return explicit
+  const s = (activeStageName || '').toLowerCase()
+  if (s.includes('gauntlet')) {
+    return [
+      { fromRank: 1, toRank: 12, label: 'The Conquest', color: 'emerald' },
+      { fromRank: 13, toRank: 16, label: 'The Vanguard', color: 'amber' },
+    ]
+  }
+  if (s.includes('vanguard')) {
+    return [
+      { fromRank: 1, toRank: 4, label: 'The Conquest', color: 'emerald' },
+      { fromRank: 5, toRank: 16, label: 'The Final Survival', color: 'amber' },
+    ]
+  }
+  if (s.includes('conquest')) {
+    return [
+      { fromRank: 1, toRank: 12, label: 'Grand Finals', color: 'emerald' },
+      { fromRank: 13, toRank: 16, label: 'The Final Survival', color: 'amber' },
+    ]
+  }
+  if (s.includes('final survival')) {
+    return [
+      { fromRank: 1, toRank: 4, label: 'Grand Finals', color: 'emerald' },
+      { fromRank: 5, toRank: Math.max(16, totalTeams), label: 'Eliminated', color: 'rose' },
+    ]
+  }
+  if (qualifyCount && qualifyCount > 0) {
+    const zones: AdvancementZone[] = [
+      { fromRank: 1, toRank: qualifyCount, label: 'Advances', color: 'emerald' },
+    ]
+    if (totalTeams > qualifyCount) {
+      zones.push({
+        fromRank: qualifyCount + 1,
+        toRank: totalTeams,
+        label: 'Eliminated',
+        color: 'rose',
+      })
+    }
+    return zones
+  }
+  return []
+}
+
+function getZoneForRank(rank: number, zones: AdvancementZone[]) {
+  return zones.find((z) => rank >= z.fromRank && rank <= z.toRank) ?? null
 }
 
 export function BattleRoyaleEngine({
@@ -91,7 +207,126 @@ export function BattleRoyaleEngine({
   standings,
   matches,
   playerStats,
+  activeStageName = null,
+  qualifyCount = null,
+  advancementZones,
 }: BattleRoyaleEngineProps) {
+  const [selectedMap, setSelectedMap] = useState<string>('overall')
+
+  const availableMaps = useMemo(() => {
+    const mapSet = new Set<string>()
+    for (const m of matches) {
+      const clean = m.mapName?.trim()
+      if (clean && m.brResults.length > 0) mapSet.add(clean)
+    }
+    return Array.from(mapSet).sort((a, b) => {
+      const ai = MAP_ORDER.indexOf(a.toLowerCase())
+      const bi = MAP_ORDER.indexOf(b.toLowerCase())
+      if (ai !== -1 && bi !== -1) return ai - bi
+      if (ai !== -1) return -1
+      if (bi !== -1) return 1
+      return a.localeCompare(b)
+    })
+  }, [matches])
+
+  const logoByTeamId = useMemo(() => {
+    const map = new Map<string, string | null>()
+    for (const s of standings) {
+      map.set(s.teamId, s.teamLogoUrl ?? null)
+    }
+    return map
+  }, [standings])
+
+  const displayedStandings: BrStandingRow[] = useMemo(() => {
+    if (selectedMap === 'overall') return standings
+    const scoped = matches.filter(
+      (m) => (m.mapName ?? '').trim().toLowerCase() === selectedMap.toLowerCase()
+    )
+    const agg = new Map<
+      string,
+      {
+        teamId: string
+        teamName: string
+        teamTag: string
+        teamLogoUrl: string | null
+        matchesPlayed: number
+        wwcd: number
+        placementPoints: number
+        elimPoints: number
+        rawElims: number
+        totalPoints: number
+      }
+    >()
+    for (const m of scoped) {
+      for (const r of m.brResults) {
+        const cur = agg.get(r.teamId) ?? {
+          teamId: r.teamId,
+          teamName: r.teamName,
+          teamTag: r.teamTag,
+          teamLogoUrl: logoByTeamId.get(r.teamId) ?? null,
+          matchesPlayed: 0,
+          wwcd: 0,
+          placementPoints: 0,
+          elimPoints: 0,
+          rawElims: 0,
+          totalPoints: 0,
+        }
+        cur.matchesPlayed += 1
+        if (r.isWwcd) cur.wwcd += 1
+        cur.placementPoints += r.placementPoints
+        cur.elimPoints += r.elims
+        cur.rawElims += r.elims
+        cur.totalPoints += r.totalPoints
+        agg.set(r.teamId, cur)
+      }
+    }
+    return Array.from(agg.values())
+      .sort(
+        (a, b) =>
+          b.totalPoints - a.totalPoints ||
+          b.wwcd - a.wwcd ||
+          b.placementPoints - a.placementPoints ||
+          b.rawElims - a.rawElims
+      )
+      .map((row, idx) => ({
+        rank: idx + 1,
+        teamId: row.teamId,
+        teamName: row.teamName,
+        teamTag: row.teamTag,
+        teamLogoUrl: row.teamLogoUrl,
+        matchesPlayed: row.matchesPlayed,
+        wwcd: row.wwcd,
+        placementPoints: row.placementPoints,
+        elimPoints: row.elimPoints,
+        rawElims: row.rawElims,
+        bonusPoints: 0,
+        totalPoints: row.totalPoints,
+        lastMatchPoints: null,
+        lastMatchLabel: null,
+        isTopLastMatch: false,
+      }))
+  }, [selectedMap, standings, matches, logoByTeamId])
+
+  const filteredMatches = useMemo(() => {
+    if (selectedMap === 'overall') return matches
+    return matches.filter(
+      (m) => (m.mapName ?? '').trim().toLowerCase() === selectedMap.toLowerCase()
+    )
+  }, [matches, selectedMap])
+
+  const zones = useMemo(
+    () =>
+      selectedMap === 'overall'
+        ? resolveAdvancementZones(
+            activeStageName,
+            qualifyCount,
+            advancementZones,
+            displayedStandings.length
+          )
+        : [],
+    [selectedMap, activeStageName, qualifyCount, advancementZones, displayedStandings.length]
+  )
+
   return (
     <div className="space-y-6">
       <HowItWorks title="How Battle Royale scoring works">
@@ -103,8 +338,57 @@ export function BattleRoyaleEngine({
 
       {/* Standings table */}
       <section aria-label="Overall standings" className="space-y-3">
-        <h2 className="font-heading text-xl font-bold text-white">Standings</h2>
-        {standings.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-heading text-xl font-bold text-white">
+            Standings
+            {selectedMap !== 'overall' && (
+              <span className="ml-2 font-mono text-xs font-semibold text-[#C4A8FF]">
+                · {selectedMap}
+              </span>
+            )}
+          </h2>
+
+          {/* Map-wise filter pills */}
+          {availableMaps.length > 0 && (
+            <div
+              role="tablist"
+              aria-label="Filter standings by map"
+              className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedMap === 'overall'}
+                onClick={() => setSelectedMap('overall')}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+                  selectedMap === 'overall'
+                    ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
+                    : 'border-white/15 bg-[#0B0814]/70 text-white/75 hover:border-[#8E5CF6]/60 hover:text-white'
+                }`}
+              >
+                Overall
+              </button>
+              {availableMaps.map((map) => (
+                <button
+                  key={map}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedMap === map}
+                  onClick={() => setSelectedMap(map)}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+                    selectedMap === map
+                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
+                      : 'border-white/15 bg-[#0B0814]/70 text-white/75 hover:border-[#8E5CF6]/60 hover:text-white'
+                  }`}
+                >
+                  {map}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {displayedStandings.length === 0 ? (
           <EmptyState
             title="Standings not posted yet"
             description="Lobby results will update the overall table as matches finish."
@@ -112,73 +396,181 @@ export function BattleRoyaleEngine({
             actionHref={`/${gameSlug}/tournaments`}
           />
         ) : (
-          <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
-                <tr>
-                  <th className="px-4 py-3.5">#</th>
-                  <th className="px-4 py-3.5">Team</th>
-                  <th className="px-4 py-3.5 text-right">Matches</th>
-                  <th className="px-4 py-3.5 text-right">WWCD</th>
-                  <th className="px-4 py-3.5 text-right">Place Pts</th>
-                  <th className="px-4 py-3.5 text-right">Kills</th>
-                  <th className="px-4 py-3.5 text-right">Points</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                {standings.map((row) => (
-                  <tr key={row.teamId} className="transition hover:bg-white/[0.04]">
-                    <td className="px-4 py-3 font-mono font-bold tabular-nums text-white/55">
-                      {row.rank}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
-                          <Media
-                            src={row.teamLogoUrl}
-                            alt={row.teamName}
-                            fallbackText={row.teamTag || row.teamName}
-                            className="h-full w-full"
-                            imgClassName="h-full w-full object-contain"
-                            rounded="none"
-                          />
+          <>
+            {/* Mobile Compact Standings (always visible on phones, zero clipping) */}
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl sm:hidden">
+              <div className="grid grid-cols-[28px_minmax(0,1fr)_36px_42px_48px] items-center gap-1.5 border-b border-white/10 bg-white/[0.05] px-3 py-2 font-mono text-[9px] font-bold tracking-wider text-white/65 uppercase">
+                <span>#</span>
+                <span>Team</span>
+                <span className="text-center">W</span>
+                <span className="text-right">Kills</span>
+                <span className="text-right">Pts</span>
+              </div>
+              <div className="divide-y divide-white/10">
+                {displayedStandings.map((row) => {
+                  const zone = getZoneForRank(row.rank, zones)
+                  const zStyle = zone ? ZONE_STYLE[zone.color] : null
+                  return (
+                    <div
+                      key={`m-${row.teamId}`}
+                      className={`grid grid-cols-[28px_minmax(0,1fr)_36px_42px_48px] items-center gap-1.5 px-3 py-2.5 text-xs ${
+                        zStyle?.bar ?? ''
+                      }`}
+                    >
+                      <span className="font-mono font-bold tabular-nums text-white/65">
+                        {row.rank}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <div className="h-6 w-6 shrink-0 overflow-hidden rounded border border-white/15 bg-[#120926] p-0.5">
+                            <Media
+                              src={row.teamLogoUrl}
+                              alt={row.teamName}
+                              fallbackText={row.teamTag || row.teamName}
+                              className="h-full w-full"
+                              imgClassName="h-full w-full object-contain"
+                              rounded="none"
+                            />
+                          </div>
+                          <span className="truncate font-heading font-bold text-white">
+                            {row.teamName}
+                          </span>
                         </div>
-                        <span className="font-heading font-bold text-white">
-                          {row.teamName}
-                        </span>
+                        {zone && zStyle && (
+                          <span
+                            className={`mt-1 inline-block rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${zStyle.pill}`}
+                          >
+                            → {zone.label}
+                          </span>
+                        )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-white/75">
-                      {row.matchesPlayed}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-amber-300">
-                      {row.wwcd}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-white/75">
-                      {row.placementPoints}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-white/80">
-                      {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-extrabold tabular-nums text-[#C4A8FF]">
-                      {row.totalPoints}
-                    </td>
+                      <span className="text-center font-mono text-[11px] font-bold tabular-nums text-amber-300">
+                        {row.wwcd}
+                      </span>
+                      <span className="text-right font-mono text-[11px] tabular-nums text-white/75">
+                        {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
+                      </span>
+                      <span className="text-right font-mono text-sm font-extrabold tabular-nums text-[#C4A8FF]">
+                        {row.totalPoints}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Desktop Full Broadcast Table */}
+            <div className="hidden overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl sm:block">
+              <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+                <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
+                  <tr>
+                    <th className="px-4 py-3.5">#</th>
+                    <th className="px-4 py-3.5">Team</th>
+                    <th className="px-4 py-3.5 text-right">Matches</th>
+                    <th className="px-4 py-3.5 text-right">WWCD</th>
+                    <th className="px-4 py-3.5 text-right">Place Pts</th>
+                    <th className="px-4 py-3.5 text-right">Kills</th>
+                    <th className="px-4 py-3.5 text-right">Points</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-white/10">
+                  {displayedStandings.map((row) => {
+                    const zone = getZoneForRank(row.rank, zones)
+                    const zStyle = zone ? ZONE_STYLE[zone.color] : null
+                    return (
+                      <tr
+                        key={row.teamId}
+                        className={`transition hover:bg-white/[0.04] ${zStyle?.bar ?? ''}`}
+                      >
+                        <td className="px-4 py-3 font-mono font-bold tabular-nums text-white/55">
+                          {row.rank}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
+                              <Media
+                                src={row.teamLogoUrl}
+                                alt={row.teamName}
+                                fallbackText={row.teamTag || row.teamName}
+                                className="h-full w-full"
+                                imgClassName="h-full w-full object-contain"
+                                rounded="none"
+                              />
+                            </div>
+                            <span className="font-heading font-bold text-white">
+                              {row.teamName}
+                            </span>
+                            {zone && zStyle && (
+                              <span
+                                className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide uppercase ${zStyle.pill}`}
+                              >
+                                → {zone.label}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-white/75">
+                          {row.matchesPlayed}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-amber-300">
+                          {row.wwcd}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-white/75">
+                          {row.placementPoints}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-white/80">
+                          {row.rawElims !== undefined ? row.rawElims : row.elimPoints}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono font-extrabold tabular-nums text-[#C4A8FF]">
+                          {row.totalPoints}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Qualification Criteria Legend below standings */}
+            {zones.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/12 bg-[#0B0814]/65 px-4 py-3 text-xs text-white/80">
+                <span className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+                  Qualification Criteria:
+                </span>
+                {zones.map((z) => {
+                  const st = ZONE_STYLE[z.color]
+                  return (
+                    <span
+                      key={`${z.fromRank}-${z.toRank}-${z.label}`}
+                      className="inline-flex items-center gap-2"
+                    >
+                      <span className={`h-2.5 w-2.5 rounded-full ${st.dot}`} />
+                      <span className="font-mono font-bold text-white">
+                        #{z.fromRank}–#{z.toRank}
+                      </span>
+                      <span className="text-white/70">→ {z.label}</span>
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+          </>
         )}
       </section>
 
       {/* Match / Lobby list */}
-      {matches.length > 0 && (
+      {filteredMatches.length > 0 && (
         <section aria-label="Match lobbies" className="space-y-3">
           <h2 className="font-heading text-xl font-bold text-white">
             Match Lobbies
+            {selectedMap !== 'overall' && (
+              <span className="ml-2 font-mono text-xs font-semibold text-[#C4A8FF]">
+                · {selectedMap} ({filteredMatches.length})
+              </span>
+            )}
           </h2>
           <div className="space-y-3">
-            {matches.map((m) => (
+            {filteredMatches.map((m) => (
               <details
                 key={m.id}
                 className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl"

@@ -2521,6 +2521,7 @@ export async function getTournamentDeskById(tournamentId: string) {
     matchRows,
     openTenureRows,
     overrideRows,
+    codexHeroRows,
   ] = await Promise.all([
     db.select().from(games).where(eq(games.id, t.gameId)).limit(1),
     db
@@ -2566,6 +2567,23 @@ export async function getTournamentDeskById(tournamentId: string) {
       .from(tournamentStandingsOverrides)
       .where(eq(tournamentStandingsOverrides.tournamentId, t.id))
       .orderBy(asc(tournamentStandingsOverrides.rank)),
+    db
+      .select({
+        id: gameCodexEntries.id,
+        name: gameCodexEntries.name,
+        slug: gameCodexEntries.slug,
+        imageUrl: gameCodexEntries.imageUrl,
+        subCategory: gameCodexEntries.subCategory,
+      })
+      .from(gameCodexEntries)
+      .where(
+        and(
+          eq(gameCodexEntries.gameId, t.gameId),
+          isNull(gameCodexEntries.archivedAt),
+          eq(gameCodexEntries.isActive, true)
+        )
+      )
+      .orderBy(asc(gameCodexEntries.name)),
   ])
 
   const matchIds = matchRows.map((m) => m.id)
@@ -2655,6 +2673,7 @@ export async function getTournamentDeskById(tournamentId: string) {
     allGameTeams: teamRows,
     allOrgs: orgRows,
     allGamePlayers: playerRows,
+    codexHeroes: codexHeroRows,
   }
 }
 
@@ -3870,6 +3889,10 @@ export async function upsertTournamentStage(
     name: input.name,
     stageType: input.stageType,
     qualifyCount: input.qualifyCount ?? null,
+    advancementZones:
+      input.advancementZones && input.advancementZones.length > 0
+        ? input.advancementZones
+        : null,
     sortOrder: input.sortOrder,
     isActive: input.isActive,
   }

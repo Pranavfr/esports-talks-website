@@ -2048,6 +2048,8 @@ export async function getPublicTournamentDetail(
       id: s.id,
       name: s.name,
       stageType: s.stageType,
+      qualifyCount: s.qualifyCount ?? null,
+      advancementZones: s.advancementZones ?? null,
     })),
     matches: [...matchRows]
       .sort((a, b) => {
@@ -2088,6 +2090,8 @@ export async function getPublicTournamentDetail(
           teamAScore: m.teamAScore,
           teamBScore: m.teamBScore,
           seriesMaps: sd.maps ?? [],
+          bestOf: typeof sd.bestOf === 'number' ? sd.bestOf : null,
+          casters: Array.isArray(sd.casters) ? sd.casters : [],
           fixture: {
             round: sd.round ?? null,
             roundOrder: typeof sd.roundOrder === 'number' ? sd.roundOrder : null,

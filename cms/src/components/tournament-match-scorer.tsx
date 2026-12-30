@@ -33,11 +33,19 @@ interface ScoringRules {
   placementPoints: Record<string, number>
 }
 
+interface StageAdvancementZoneItem {
+  fromRank: number
+  toRank: number
+  label: string
+  color: 'emerald' | 'amber' | 'rose' | 'purple' | 'sky'
+}
+
 interface StageItem {
   id: string
   name: string
   stageType: string
   qualifyCount: number | null
+  advancementZones?: StageAdvancementZoneItem[] | null
   sortOrder: number
 }
 
@@ -75,6 +83,23 @@ interface PlayerMatchStatRow {
   isMvp: boolean
 }
 
+interface SeriesMapDraftInput {
+  teamAPicks?: string[]
+  teamABans?: string[]
+  teamBPicks?: string[]
+  teamBBans?: string[]
+}
+
+interface SeriesMapInput {
+  map: string
+  teamA: number
+  teamB: number
+  winner?: 'teamA' | 'teamB' | 'draw'
+  duration?: string
+  mvp?: string
+  draft?: SeriesMapDraftInput
+}
+
 interface MatchItem {
   id: string
   stageId: string | null
@@ -89,7 +114,9 @@ interface MatchItem {
   teamAScore: number
   teamBScore: number
   seriesDetails: {
-    maps?: { map: string; teamA: number; teamB: number }[]
+    maps?: SeriesMapInput[]
+    bestOf?: number
+    casters?: string[]
     round?: string
     roundOrder?: number
     bracketSide?: FixtureBracketSide
@@ -111,6 +138,172 @@ interface ParticipatingTeamSummary {
   players: { playerId: string; ign: string; role: string }[]
 }
 
+interface CodexHeroOption {
+  id: string
+  name: string
+  slug: string
+  imageUrl: string | null
+  subCategory: string | null
+}
+
+function CodexHeroPicker({
+  label,
+  tone,
+  selected,
+  heroes,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  tone: 'pick' | 'ban'
+  selected: string[]
+  heroes: CodexHeroOption[]
+  onChange: (next: string[]) => void
+  placeholder: string
+}) {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+
+  const byName = useMemo(() => {
+    const m = new Map<string, CodexHeroOption>()
+    for (const h of heroes) {
+      m.set(h.name.toLowerCase(), h)
+      m.set(h.slug.toLowerCase(), h)
+    }
+    return m
+  }, [heroes])
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const chosenSet = new Set(selected.map((s) => s.toLowerCase()))
+    return heroes
+      .filter((h) => !chosenSet.has(h.name.toLowerCase()))
+      .filter(
+        (h) =>
+          !q ||
+          h.name.toLowerCase().includes(q) ||
+          (h.subCategory ?? '').toLowerCase().includes(q)
+      )
+      .slice(0, 12)
+  }, [heroes, query, selected])
+
+  const addHero = (name: string) => {
+    const clean = name.trim()
+    if (!clean) return
+    if (selected.some((s) => s.toLowerCase() === clean.toLowerCase())) return
+    onChange([...selected, clean])
+    setQuery('')
+  }
+
+  const removeHero = (idx: number) => {
+    onChange(selected.filter((_, i) => i !== idx))
+  }
+
+  const chipStyle =
+    tone === 'pick'
+      ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+      : 'border-rose-400/35 bg-rose-500/15 text-rose-200'
+
+  return (
+    <div className="relative space-y-1.5 rounded-lg border border-[#3B305E] bg-[#130F21] p-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[10px] font-bold uppercase text-[#A79EC2]">
+          {label} ({selected.length})
+        </span>
+      </div>
+
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map((name, idx) => {
+            const meta = byName.get(name.toLowerCase())
+            return (
+              <span
+                key={`${name}-${idx}`}
+                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${chipStyle}`}
+              >
+                {meta?.imageUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={meta.imageUrl}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-4 w-4 rounded-sm object-cover"
+                  />
+                )}
+                <span>{name}</span>
+                <button
+                  type="button"
+                  onClick={() => removeHero(idx)}
+                  aria-label={`Remove ${name}`}
+                  className="ml-0.5 text-white/60 hover:text-white"
+                >
+                  ×
+                </button>
+              </span>
+            )
+          })}
+        </div>
+      )}
+
+      <input
+        type="text"
+        value={query}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setOpen(true)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            if (filtered[0]) addHero(filtered[0].name)
+            else if (query.trim()) addHero(query.trim())
+          }
+        }}
+        placeholder={placeholder}
+        className="h-8 w-full rounded border border-[#3B305E] bg-[#0D0A18] px-2.5 text-xs text-[#F4F1FA] placeholder:text-[#7E7699]"
+      />
+
+      {open && filtered.length > 0 && (
+        <div className="absolute right-2 left-2 z-40 mt-0.5 max-h-48 overflow-y-auto rounded-lg border border-[#4C4075] bg-[#130F21] p-1 shadow-2xl">
+          {filtered.map((h) => (
+            <button
+              key={h.id}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                addHero(h.name)
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-[#F4F1FA] hover:bg-[#5B2FA3]/40"
+            >
+              {h.imageUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={h.imageUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-6 w-6 shrink-0 rounded object-cover"
+                />
+              ) : (
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#231B3B] font-mono text-[9px] font-bold text-[#C4B5FD]">
+                  {h.name.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <span className="truncate font-semibold">{h.name}</span>
+              {h.subCategory && (
+                <span className="ml-auto shrink-0 text-[10px] text-[#A79EC2]">
+                  {h.subCategory}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function TournamentMatchScorer({
   tournamentId,
   gameEngineType,
@@ -121,6 +314,7 @@ export function TournamentMatchScorer({
   participatingTeams,
   onTeamStageUpdated,
   allGameTeams = [],
+  codexHeroes = [],
   tournamentStatus = 'live',
   tournamentSourceUrl = null,
   initialStandingsMode = 'auto',
@@ -138,6 +332,7 @@ export function TournamentMatchScorer({
   participatingTeams: ParticipatingTeamSummary[]
   onTeamStageUpdated?: (teamId: string, newStageId: string | null) => void
   allGameTeams?: { id: string; name: string; tag: string; orgId: string | null }[]
+  codexHeroes?: CodexHeroOption[]
   tournamentStatus?: string
   tournamentSourceUrl?: string | null
   initialStandingsMode?: string
@@ -166,6 +361,9 @@ export function TournamentMatchScorer({
   >('lobby_points')
   const [editStageTeamIds, setEditStageTeamIds] = useState<string[]>([])
   const [editStageTeamSearch, setEditStageTeamSearch] = useState('')
+  const [editAdvancementZones, setEditAdvancementZones] = useState<
+    StageAdvancementZoneItem[]
+  >([])
   const [savingStageEdit, setSavingStageEdit] = useState(false)
   const [stageMsg, setStageMsg] = useState<string | null>(null)
 
@@ -330,9 +528,11 @@ export function TournamentMatchScorer({
   )
   const [teamAScore, setTeamAScore] = useState(0)
   const [teamBScore, setTeamBScore] = useState(0)
-  const [seriesMaps, setSeriesMaps] = useState<
-    { map: string; teamA: number; teamB: number }[]
-  >([{ map: availableMaps[0] ?? 'Map 1', teamA: 0, teamB: 0 }])
+  const [seriesBestOf, setSeriesBestOf] = useState<string>('')
+  const [seriesCastersText, setSeriesCastersText] = useState('')
+  const [seriesMaps, setSeriesMaps] = useState<SeriesMapInput[]>([
+    { map: availableMaps[0] ?? 'Map 1', teamA: 0, teamB: 0 },
+  ])
 
   // Optional player kills/stats in match
   const [showPlayerStats, setShowPlayerStats] = useState(false)
@@ -396,6 +596,11 @@ export function TournamentMatchScorer({
     setEditStageTeamIds(
       participatingTeams.filter((pt) => pt.stageId === s.id).map((pt) => pt.teamId)
     )
+    setEditAdvancementZones(
+      Array.isArray(s.advancementZones)
+        ? s.advancementZones.map((z) => ({ ...z }))
+        : []
+    )
     setEditStageTeamSearch('')
     setStageMsg(null)
   }
@@ -407,6 +612,15 @@ export function TournamentMatchScorer({
     setStageMsg(null)
     try {
       const existing = stages.find((s) => s.id === editingStageId)
+      const cleanedZones = editAdvancementZones
+        .map((z) => ({
+          fromRank: Math.max(1, Number(z.fromRank) || 1),
+          toRank: Math.max(1, Number(z.toRank) || 1),
+          label: z.label.trim(),
+          color: z.color,
+        }))
+        .filter((z) => z.label.length > 0 && z.toRank >= z.fromRank)
+
       const res = await fetch('/api/tournaments/stages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -415,6 +629,7 @@ export function TournamentMatchScorer({
           tournamentId,
           name: editStageName.trim(),
           stageType: editStageType,
+          advancementZones: cleanedZones.length > 0 ? cleanedZones : null,
           sortOrder: existing?.sortOrder ?? 0,
           isActive: true,
         }),
@@ -579,6 +794,14 @@ export function TournamentMatchScorer({
       setTeamBId(m.teamBId ?? participatingTeams[1]?.teamId ?? '')
       setTeamAScore(m.teamAScore)
       setTeamBScore(m.teamBScore)
+      setSeriesBestOf(
+        m.seriesDetails?.bestOf ? String(m.seriesDetails.bestOf) : ''
+      )
+      setSeriesCastersText(
+        Array.isArray(m.seriesDetails?.casters)
+          ? m.seriesDetails.casters.join(', ')
+          : ''
+      )
       setSeriesMaps(
         m.seriesDetails?.maps && m.seriesDetails.maps.length > 0
           ? m.seriesDetails.maps
@@ -623,6 +846,8 @@ export function TournamentMatchScorer({
     setStatus('completed')
     setTeamAScore(0)
     setTeamBScore(0)
+    setSeriesBestOf('')
+    setSeriesCastersText('')
     setSeriesMaps([{ map: availableMaps[0] ?? 'Map 1', teamA: 0, teamB: 0 }])
     setBrRows(
       participatingTeams.map((pt, idx) => ({
@@ -659,7 +884,35 @@ export function TournamentMatchScorer({
             teamBId,
             teamAScore: Number(teamAScore),
             teamBScore: Number(teamBScore),
-            seriesDetails: { maps: seriesMaps },
+            seriesDetails: {
+              maps: seriesMaps.map((sm) => ({
+                map: sm.map.trim() || 'Map',
+                teamA: Number(sm.teamA) || 0,
+                teamB: Number(sm.teamB) || 0,
+                ...(sm.winner ? { winner: sm.winner } : {}),
+                ...(sm.duration?.trim() ? { duration: sm.duration.trim() } : {}),
+                ...(sm.mvp?.trim() ? { mvp: sm.mvp.trim() } : {}),
+                ...(sm.draft
+                  ? {
+                      draft: {
+                        teamAPicks: (sm.draft.teamAPicks ?? []).filter(Boolean),
+                        teamABans: (sm.draft.teamABans ?? []).filter(Boolean),
+                        teamBPicks: (sm.draft.teamBPicks ?? []).filter(Boolean),
+                        teamBBans: (sm.draft.teamBBans ?? []).filter(Boolean),
+                      },
+                    }
+                  : {}),
+              })),
+              ...(seriesBestOf ? { bestOf: Number(seriesBestOf) } : {}),
+              ...(seriesCastersText.trim()
+                ? {
+                    casters: seriesCastersText
+                      .split(',')
+                      .map((c) => c.trim())
+                      .filter(Boolean),
+                  }
+                : {}),
+            },
             playerStats: pStatsArray,
           }
         : {
@@ -1300,6 +1553,135 @@ export function TournamentMatchScorer({
                       Cancel
                     </button>
                   </div>
+                </div>
+
+                <div className="space-y-2 border-t border-[#3B315E] pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+                      Qualification / Advancement Rules ({editAdvancementZones.length})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditAdvancementZones((prev) => {
+                          const nextFrom =
+                            prev.length > 0
+                              ? Math.max(...prev.map((z) => z.toRank)) + 1
+                              : 1
+                          return [
+                            ...prev,
+                            {
+                              fromRank: nextFrom,
+                              toRank: nextFrom === 1 ? 12 : nextFrom + 3,
+                              label: nextFrom === 1 ? 'The Conquest' : 'The Vanguard',
+                              color: nextFrom === 1 ? 'sky' : 'amber',
+                            },
+                          ]
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:bg-white/15"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add Rule
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-[#A79EC2]">
+                    Shows badges next to teams in the public standings (e.g. #1–#12 → THE CONQUEST, #13–#16 → THE VANGUARD) plus the legend below the table.
+                  </p>
+                  {editAdvancementZones.length > 0 && (
+                    <div className="space-y-1.5">
+                      {editAdvancementZones.map((zone, zIdx) => (
+                        <div
+                          key={zIdx}
+                          className="grid grid-cols-1 gap-1.5 sm:grid-cols-[72px_72px_1fr_115px_36px]"
+                        >
+                          <input
+                            type="number"
+                            min={1}
+                            max={200}
+                            value={zone.fromRank}
+                            onChange={(e) =>
+                              setEditAdvancementZones((prev) =>
+                                prev.map((item, i) =>
+                                  i === zIdx
+                                    ? { ...item, fromRank: Number(e.target.value) || 1 }
+                                    : item
+                                )
+                              )
+                            }
+                            placeholder="From"
+                            aria-label="From rank"
+                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2 font-mono text-xs text-[#F4F1FA]"
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            max={200}
+                            value={zone.toRank}
+                            onChange={(e) =>
+                              setEditAdvancementZones((prev) =>
+                                prev.map((item, i) =>
+                                  i === zIdx
+                                    ? { ...item, toRank: Number(e.target.value) || 1 }
+                                    : item
+                                )
+                              )
+                            }
+                            placeholder="To"
+                            aria-label="To rank"
+                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2 font-mono text-xs text-[#F4F1FA]"
+                          />
+                          <input
+                            type="text"
+                            value={zone.label}
+                            onChange={(e) =>
+                              setEditAdvancementZones((prev) =>
+                                prev.map((item, i) =>
+                                  i === zIdx ? { ...item, label: e.target.value } : item
+                                )
+                              )
+                            }
+                            placeholder="Badge label (e.g. THE CONQUEST)"
+                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2.5 text-xs text-[#F4F1FA]"
+                          />
+                          <select
+                            value={zone.color}
+                            onChange={(e) =>
+                              setEditAdvancementZones((prev) =>
+                                prev.map((item, i) =>
+                                  i === zIdx
+                                    ? {
+                                        ...item,
+                                        color: e.target.value as StageAdvancementZoneItem['color'],
+                                      }
+                                    : item
+                                )
+                              )
+                            }
+                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2 text-xs text-[#F4F1FA]"
+                          >
+                            <option value="sky">Blue</option>
+                            <option value="emerald">Green</option>
+                            <option value="amber">Orange</option>
+                            <option value="rose">Red</option>
+                            <option value="purple">Purple</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditAdvancementZones((prev) =>
+                                prev.filter((_, i) => i !== zIdx)
+                              )
+                            }
+                            aria-label="Remove rule"
+                            className="inline-flex h-8 w-full items-center justify-center rounded border border-[#5C1D2B] bg-[#3A121B] text-[#FCA5A5]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2 border-t border-[#3B315E] pt-2.5">
@@ -2036,10 +2418,41 @@ export function TournamentMatchScorer({
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-[#3B315E] pt-3">
+              <div className="space-y-3 border-t border-[#3B315E] pt-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                      Series Format (Best Of)
+                    </label>
+                    <select
+                      value={seriesBestOf}
+                      onChange={(e) => setSeriesBestOf(e.target.value)}
+                      className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                    >
+                      <option value="">Auto</option>
+                      <option value="1">Bo1</option>
+                      <option value="3">Bo3</option>
+                      <option value="5">Bo5</option>
+                      <option value="7">Bo7</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                      Casters (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={seriesCastersText}
+                      onChange={(e) => setSeriesCastersText(e.target.value)}
+                      placeholder="e.g. Phoenix, KRONOS"
+                      className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                    />
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase text-[#C4B5FD]">
-                    Per-Map Score Breakdown
+                    Per-Map / Game Score &amp; Hero Draft (Picks / Bans)
                   </p>
                   <button
                     type="button"
@@ -2049,7 +2462,7 @@ export function TournamentMatchScorer({
                         {
                           map:
                             availableMaps[prev.length % availableMaps.length] ??
-                            'Map',
+                            `Game ${prev.length + 1}`,
                           teamA: 0,
                           teamB: 0,
                         },
@@ -2058,59 +2471,172 @@ export function TournamentMatchScorer({
                     className="inline-flex items-center gap-1 rounded border border-[#3B305E] bg-[#130F21] px-2.5 py-1 text-[11px] font-semibold text-[#F4F1FA]"
                   >
                     <Plus className="h-3 w-3" />
-                    Add Map
+                    Add Map / Game
                   </button>
                 </div>
                 {seriesMaps.map((sm, idx) => (
-                  <div key={idx} className="grid grid-cols-4 gap-2">
-                    <select
-                      value={sm.map}
-                      onChange={(e) => {
-                        const next = [...seriesMaps]
-                        next[idx] = { ...sm, map: e.target.value }
-                        setSeriesMaps(next)
-                      }}
-                      className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
-                    >
-                      {availableMaps.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="number"
-                      min={0}
-                      value={sm.teamA}
-                      onChange={(e) => {
-                        const next = [...seriesMaps]
-                        next[idx] = { ...sm, teamA: Number(e.target.value) }
-                        setSeriesMaps(next)
-                      }}
-                      placeholder="Team A"
-                      className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      value={sm.teamB}
-                      onChange={(e) => {
-                        const next = [...seriesMaps]
-                        next[idx] = { ...sm, teamB: Number(e.target.value) }
-                        setSeriesMaps(next)
-                      }}
-                      placeholder="Team B"
-                      className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSeriesMaps((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      className="rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-2 py-1 text-xs text-[#FCA5A5]"
-                    >
-                      Remove
-                    </button>
+                  <div
+                    key={idx}
+                    className="space-y-2 rounded-xl border border-[#3B315E] bg-[#0D0A18]/60 p-3"
+                  >
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                      <input
+                        type="text"
+                        list={`map-list-${idx}`}
+                        value={sm.map}
+                        onChange={(e) => {
+                          const next = [...seriesMaps]
+                          next[idx] = { ...sm, map: e.target.value }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Map (e.g. Golden Turret)"
+                        className="col-span-2 rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                      />
+                      <datalist id={`map-list-${idx}`}>
+                        {availableMaps.map((m) => (
+                          <option key={m} value={m} />
+                        ))}
+                      </datalist>
+                      <input
+                        type="number"
+                        min={0}
+                        value={sm.teamA}
+                        onChange={(e) => {
+                          const next = [...seriesMaps]
+                          next[idx] = { ...sm, teamA: Number(e.target.value) }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="A Score"
+                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={sm.teamB}
+                        onChange={(e) => {
+                          const next = [...seriesMaps]
+                          next[idx] = { ...sm, teamB: Number(e.target.value) }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="B Score"
+                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
+                      />
+                      <select
+                        value={sm.winner ?? ''}
+                        onChange={(e) => {
+                          const next = [...seriesMaps]
+                          next[idx] = {
+                            ...sm,
+                            winner: e.target.value
+                              ? (e.target.value as 'teamA' | 'teamB' | 'draw')
+                              : undefined,
+                          }
+                          setSeriesMaps(next)
+                        }}
+                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2 py-1.5 text-xs text-[#F4F1FA]"
+                      >
+                        <option value="">Winner (auto)</option>
+                        <option value="teamA">Team A Won</option>
+                        <option value="teamB">Team B Won</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSeriesMaps((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="rounded-lg border border-[#5C1D2B] bg-[#3A121B] px-2 py-1 text-xs text-[#FCA5A5]"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={sm.duration ?? ''}
+                        onChange={(e) => {
+                          const next = [...seriesMaps]
+                          next[idx] = { ...sm, duration: e.target.value }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Duration (e.g. 23:10)"
+                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
+                      />
+                      <input
+                        type="text"
+                        value={sm.mvp ?? ''}
+                        onChange={(e) => {
+                          const next = [...seriesMaps]
+                          next[idx] = { ...sm, mvp: e.target.value }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Game MVP (e.g. Kielvj)"
+                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <CodexHeroPicker
+                        label="Team A Picks"
+                        tone="pick"
+                        selected={(sm.draft?.teamAPicks ?? []).filter(Boolean)}
+                        heroes={codexHeroes}
+                        onChange={(vals) => {
+                          const next = [...seriesMaps]
+                          next[idx] = {
+                            ...sm,
+                            draft: { ...sm.draft, teamAPicks: vals },
+                          }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Search hero from Codex (e.g. Beatrix, Yu Zhong)..."
+                      />
+                      <CodexHeroPicker
+                        label="Team B Picks"
+                        tone="pick"
+                        selected={(sm.draft?.teamBPicks ?? []).filter(Boolean)}
+                        heroes={codexHeroes}
+                        onChange={(vals) => {
+                          const next = [...seriesMaps]
+                          next[idx] = {
+                            ...sm,
+                            draft: { ...sm.draft, teamBPicks: vals },
+                          }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Search hero from Codex..."
+                      />
+                      <CodexHeroPicker
+                        label="Team A Bans"
+                        tone="ban"
+                        selected={(sm.draft?.teamABans ?? []).filter(Boolean)}
+                        heroes={codexHeroes}
+                        onChange={(vals) => {
+                          const next = [...seriesMaps]
+                          next[idx] = {
+                            ...sm,
+                            draft: { ...sm.draft, teamABans: vals },
+                          }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Search banned hero from Codex..."
+                      />
+                      <CodexHeroPicker
+                        label="Team B Bans"
+                        tone="ban"
+                        selected={(sm.draft?.teamBBans ?? []).filter(Boolean)}
+                        heroes={codexHeroes}
+                        onChange={(vals) => {
+                          const next = [...seriesMaps]
+                          next[idx] = {
+                            ...sm,
+                            draft: { ...sm.draft, teamBBans: vals },
+                          }
+                          setSeriesMaps(next)
+                        }}
+                        placeholder="Search banned hero from Codex..."
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

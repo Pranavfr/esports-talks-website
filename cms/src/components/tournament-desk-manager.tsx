@@ -102,6 +102,12 @@ interface DeskData {
     name: string
     stageType: string
     qualifyCount: number | null
+    advancementZones?: {
+      fromRank: number
+      toRank: number
+      label: string
+      color: 'emerald' | 'amber' | 'rose' | 'purple' | 'sky'
+    }[] | null
     sortOrder: number
   }[]
   standingsOverrides?: StandingsOverrideItem[]
@@ -156,6 +162,13 @@ interface DeskData {
     players: PlayerRowState[]
   }[]
   allGameTeams: { id: string; name: string; tag: string; orgId: string | null }[]
+  codexHeroes?: {
+    id: string
+    name: string
+    slug: string
+    imageUrl: string | null
+    subCategory: string | null
+  }[]
   allOrgs: { id: string; name: string; shortCode: string }[]
   allGamePlayers: { id: string; ign: string; realName: string | null; role: string; status: string }[]
 }
@@ -1249,6 +1262,7 @@ export function TournamentDeskManager({
           initialStages={desk.stages}
           initialMatches={desk.matches}
           allGameTeams={desk.allGameTeams}
+          codexHeroes={desk.codexHeroes ?? []}
           tournamentStatus={desk.tournament.status}
           tournamentSourceUrl={desk.tournament.sourceUrl}
           initialStandingsMode={desk.tournament.standingsMode ?? 'auto'}

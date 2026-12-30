@@ -71,6 +71,13 @@ export const tournaments = sqliteTable('tournaments', {
   uniqueIndex('uq_tournaments_game_slug').on(t.gameId, t.slug),
 ])
 
+export interface StageAdvancementZone {
+  fromRank: number
+  toRank: number
+  label: string
+  color: 'emerald' | 'amber' | 'rose' | 'purple' | 'sky'
+}
+
 export const tournamentStages = sqliteTable('tournament_stages', {
   id: text('id').primaryKey().$defaultFn(defaultUuid),
   tournamentId: text('tournament_id')
@@ -79,6 +86,8 @@ export const tournamentStages = sqliteTable('tournament_stages', {
   name: text('name').notNull(),
   stageType: text('stage_type').notNull().default('lobby_points'),
   qualifyCount: integer('qualify_count'),
+  advancementZones: text('advancement_zones', { mode: 'json' })
+    .$type<StageAdvancementZone[]>(),
   sortOrder: integer('sort_order').notNull().default(0),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
 }, (t) => [
@@ -131,7 +140,17 @@ export interface MatchSeriesDetails {
     teamA: number
     teamB: number
     winner?: 'teamA' | 'teamB' | 'draw'
+    duration?: string
+    mvp?: string
+    draft?: {
+      teamAPicks?: string[]
+      teamABans?: string[]
+      teamBPicks?: string[]
+      teamBBans?: string[]
+    }
   }[]
+  bestOf?: number
+  casters?: string[]
   round?: string
   roundOrder?: number
   bracketSide?: BracketSection

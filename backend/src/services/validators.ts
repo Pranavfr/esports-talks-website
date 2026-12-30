@@ -545,6 +545,13 @@ export const upsertNavItemSchema = z.object({
   openInNewTab: z.boolean().default(false),
 })
 
+export const stageAdvancementZoneSchema = z.object({
+  fromRank: z.number().int().min(1).max(200),
+  toRank: z.number().int().min(1).max(200),
+  label: z.string().trim().min(1).max(60),
+  color: z.enum(['emerald', 'amber', 'rose', 'purple', 'sky']).default('emerald'),
+})
+
 export const tournamentStageUpsertSchema = z.object({
   id: z.string().uuid().optional(),
   tournamentId: z.string().uuid(),
@@ -553,6 +560,7 @@ export const tournamentStageUpsertSchema = z.object({
     .enum(['lobby_points', 'bracket', 'swiss', 'group_stage'])
     .default('lobby_points'),
   qualifyCount: z.number().int().min(1).max(128).nullable().optional(),
+  advancementZones: z.array(stageAdvancementZoneSchema).max(12).nullable().optional(),
   sortOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
 })
@@ -648,9 +656,21 @@ export const matchSeriesDetailsSchema = z
           teamA: z.number().int().min(0).max(99),
           teamB: z.number().int().min(0).max(99),
           winner: z.enum(['teamA', 'teamB', 'draw']).optional(),
+          duration: z.string().trim().max(20).optional(),
+          mvp: z.string().trim().max(80).optional(),
+          draft: z
+            .object({
+              teamAPicks: z.array(z.string().trim().max(60)).max(10).optional(),
+              teamABans: z.array(z.string().trim().max(60)).max(10).optional(),
+              teamBPicks: z.array(z.string().trim().max(60)).max(10).optional(),
+              teamBBans: z.array(z.string().trim().max(60)).max(10).optional(),
+            })
+            .optional(),
         })
       )
       .default([]),
+    bestOf: z.number().int().min(1).max(9).optional(),
+    casters: z.array(z.string().trim().max(60)).max(12).optional(),
     round: z.string().trim().max(80).optional(),
     roundOrder: z.number().int().min(0).max(50).optional(),
     bracketSide: z.enum(BRACKET_SECTION_VALUES).optional(),
