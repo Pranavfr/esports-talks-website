@@ -129,6 +129,8 @@ export const adminUsers = sqliteTable('admin_users', {
   displayName: text('display_name').notNull(),
   publicName: text('public_name'),
   passwordHash: text('password_hash'),
+  inviteToken: text('invite_token'),
+  inviteExpiresAt: isoTimestamp('invite_expires_at'),
   role: text('role').notNull().default('game_editor'), // super_admin | managing_editor | stats_lead | game_editor | contributor | writer
   avatarUrl: text('avatar_url'),
   bannerUrl: text('banner_url'),

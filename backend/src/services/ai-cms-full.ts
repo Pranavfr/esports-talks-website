@@ -410,19 +410,24 @@ export const AI_EXTRA_MCP_TOOLS = [
   },
   {
     name: 'upsert_admin_user',
-    description: 'Create or update a CMS team member / role / allowedGames (requires manage_users).',
+    description:
+      'Create or update a CMS team member / role / assigned games (requires manage_users). Omit password to auto-generate a secure 7-day magic setupUrl so the contributor creates their own password & profile on first login.',
     inputSchema: {
       type: 'object',
       required: ['email', 'role'],
       properties: {
         id: { type: 'string' },
         email: { type: 'string' },
-        displayName: { type: 'string' },
+        displayName: { type: 'string', description: 'Immutable username/handle (defaults to email prefix if omitted).' },
+        publicName: { type: 'string', description: 'Optional public display name.' },
         role: { type: 'string' },
-        allowedGames: { type: 'array', items: { type: 'string' } },
-        permissions: { type: 'array', items: { type: 'string' } },
+        assignedGameIds: { type: 'array', items: { type: 'string' }, description: 'Game UUIDs for game-scoped roles.' },
+        allowedGames: { type: 'array', items: { type: 'string' }, description: 'Alias for assignedGameIds.' },
+        allGamesAccess: { type: 'boolean' },
+        customPermissions: { type: 'array', items: { type: 'string' } },
+        permissions: { type: 'array', items: { type: 'string' }, description: 'Alias for customPermissions.' },
         isActive: { type: 'boolean' },
-        password: { type: 'string' },
+        password: { type: 'string', description: 'Optional. Omit to generate a secure first-time setupUrl link instead.' },
       },
     },
   },
@@ -846,9 +851,54 @@ export async function executeAiExtraMcpTool(
     case 'list_admin_users':
       assertPermission(actor, 'manage_users')
       return { handled: true, result: await listAdminUsers(actor) }
-    case 'upsert_admin_user':
+    case 'upsert_admin_user': {
       assertPermission(actor, 'manage_users')
-      return { handled: true, result: await upsertAdminUser(actor, args) }
+      const email = String(args.email ?? '').trim().toLowerCase()
+      const displayName =
+        typeof args.displayName === 'string' && args.displayName.trim().length >= 2
+          ? args.displayName.trim()
+          : (email.split('@')[0] || 'contributor').slice(0, 80)
+      const normalized = {
+        ...args,
+        email,
+        displayName,
+        assignedGameIds: Array.isArray(args.assignedGameIds)
+          ? args.assignedGameIds
+          : Array.isArray(args.allowedGames)
+            ? args.allowedGames
+            : [],
+        customPermissions: Array.isArray(args.customPermissions)
+          ? args.customPermissions
+          : Array.isArray(args.permissions)
+            ? args.permissions
+            : [],
+        revokedPermissions: Array.isArray(args.revokedPermissions) ? args.revokedPermissions : [],
+      }
+      const saved = await upsertAdminUser(actor, normalized)
+      let setupUrl: string | null = null
+      if (!args.password && saved && typeof saved === 'object' && 'id' in saved && saved.id) {
+        const { randomBytes } = await import('node:crypto')
+        const { getDb, isDatabaseConfigured } = await import('../db/client')
+        const { adminUsers } = await import('../db/schema/index')
+        const { eq } = await import('drizzle-orm')
+        if (isDatabaseConfigured()) {
+          const token = randomBytes(24).toString('hex')
+          const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+          await getDb()
+            .update(adminUsers)
+            .set({ inviteToken: token, inviteExpiresAt: expires })
+            .where(eq(adminUsers.id, String(saved.id)))
+          setupUrl = `https://cms.esportstalks.com/login?invite=${token}&email=${encodeURIComponent(email)}`
+        }
+      }
+      return {
+        handled: true,
+        result: {
+          ...saved,
+          ...(setupUrl ? { setupUrl, setupExpiresIn: '7 days' } : {}),
+        },
+      }
+    }
     case 'list_audit_logs':
       assertPermission(actor, 'view_audit')
       return {
