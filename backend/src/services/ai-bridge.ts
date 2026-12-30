@@ -48,6 +48,11 @@ import {
 } from './codex-ops'
 import { getPublicTournamentDetail } from './store'
 import {
+  advanceBracketMatch,
+  getTournamentH2hStandings,
+  validateTournamentData,
+} from './tournament-ops-extra'
+import {
   AI_EXTRA_MCP_TOOLS,
   AI_EXTRA_WRITE_TOOLS,
   executeAiExtraMcpTool,
@@ -1445,16 +1450,27 @@ export type MissingDataField =
 
 export async function bulkUpsertCreatorsForAi(
   actor: AdminActor,
-  items: Array<Record<string, unknown>>
+  items: Array<Record<string, unknown>>,
+  dryRun = false
 ) {
   const list = items.slice(0, 25)
-  const results: Array<{ index: number; name: string; ok: boolean; id?: string; error?: string }> = []
+  const results: Array<{ index: number; name: string; ok: boolean; dryRun?: boolean; id?: string; error?: string }> = []
   let succeeded = 0
   let failed = 0
 
   for (let i = 0; i < list.length; i += 1) {
     const raw = list[i] ?? {}
     const label = String(raw.name ?? raw.id ?? `Creator ${i + 1}`).trim()
+    if (dryRun) {
+      if (!raw.name && !raw.id) {
+        failed += 1
+        results.push({ index: i, name: label, ok: false, dryRun: true, error: 'Missing name or id' })
+      } else {
+        succeeded += 1
+        results.push({ index: i, name: label, ok: true, dryRun: true })
+      }
+      continue
+    }
     try {
       const res = (await upsertCreatorForAi(actor, raw)) as { id?: string; reviewQueueId?: string }
       succeeded += 1
@@ -1470,7 +1486,7 @@ export async function bulkUpsertCreatorsForAi(
     }
   }
 
-  return { succeeded, failed, total: list.length, results }
+  return { succeeded, failed, total: list.length, dryRun, results }
 }
 
 export async function listMediaAssetsForAi(params: {
@@ -1507,14 +1523,17 @@ export async function listMediaAssetsForAi(params: {
 
 export async function bulkUpsertPlayersForAi(
   actor: AdminActor,
-  rawPlayers: Array<Record<string, unknown>>
+  rawPlayers: Array<Record<string, unknown>>,
+  dryRun = false
 ): Promise<{
   succeeded: number
   failed: number
+  dryRun?: boolean
   results: Array<{
     index: number
     label: string
     ok: boolean
+    dryRun?: boolean
     queued?: boolean
     id?: string
     error?: string
@@ -1533,6 +1552,7 @@ export async function bulkUpsertPlayersForAi(
     index: number
     label: string
     ok: boolean
+    dryRun?: boolean
     queued?: boolean
     id?: string
     error?: string
@@ -1541,6 +1561,19 @@ export async function bulkUpsertPlayersForAi(
   for (let i = 0; i < rawPlayers.length; i += 1) {
     const raw = (rawPlayers[i] ?? {}) as Record<string, unknown>
     const label = String(raw.ign ?? raw.name ?? raw.id ?? `Row ${i + 1}`).trim()
+    if (dryRun) {
+      if (!raw.ign && !raw.name && !raw.id) {
+        failed += 1
+        results.push({ index: i, label, ok: false, dryRun: true, error: 'Missing ign or id' })
+      } else if (!raw.id && !raw.gameSlug && !raw.gameId) {
+        failed += 1
+        results.push({ index: i, label, ok: false, dryRun: true, error: 'New player requires gameSlug or gameId' })
+      } else {
+        succeeded += 1
+        results.push({ index: i, label, ok: true, dryRun: true })
+      }
+      continue
+    }
     try {
       const res = (await upsertPlayerForAi(actor, raw)) as {
         id?: string
@@ -2306,12 +2339,20 @@ export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<stri
       : typeof clean.playedAt === 'string' && clean.playedAt.trim()
         ? clean.playedAt.trim()
         : undefined
-  return recordOrUpdateSeriesMatch(actor, {
+  const saved = await recordOrUpdateSeriesMatch(actor, {
     ...clean,
     tournamentId,
     seriesDetails,
     ...(scheduledAt ? { scheduledAt } : {}),
   })
+  if (clean.autoAdvance && saved?.match?.id && saved.match.status === 'completed') {
+    const advancement = await advanceBracketMatch(actor, saved.match.id).catch((err) => ({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Auto-advance skipped',
+    }))
+    return { ...saved, advancement }
+  }
+  return saved
 }
 
 export async function recalculateStandingsForAi(actor: AdminActor, raw: Record<string, unknown>) {
@@ -2897,6 +2938,7 @@ const RAW_AI_MCP_TOOLS = [
       type: 'object',
       required: ['creators'],
       properties: {
+        dryRun: { type: 'boolean', description: 'Preview validation results without writing to DB.' },
         creators: {
           type: 'array',
           description: 'Array of creator objects (max 25). Supports id, name, realName, orgName, photoUrl, socials, linkedPlayerId, bio, etc.',
@@ -3024,6 +3066,7 @@ const RAW_AI_MCP_TOOLS = [
       type: 'object',
       required: ['players'],
       properties: {
+        dryRun: { type: 'boolean', description: 'Preview validation results without writing to DB.' },
         players: {
           type: 'array',
           description: 'Array of player objects (max 25). Same fields as upsert_player.',
@@ -3069,6 +3112,44 @@ const RAW_AI_MCP_TOOLS = [
         sortOrder: { type: 'number' },
         qualifyCount: { type: 'number' },
         isActive: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'get_h2h_standings',
+    description:
+      'Compute Head-to-Head / series standings (played, wins, losses, draws, mapsWon, mapsLost, mapDiff, points, winRate) for a tournament or stage/group.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
+        stageId: { type: 'string' },
+        groupName: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'advance_bracket_match',
+    description:
+      'Automatically advance the winner (nextMatchLabel) and loser (loserNextLabel) of a completed series match into downstream bracket slots.',
+    inputSchema: {
+      type: 'object',
+      required: ['matchId'],
+      properties: {
+        matchId: { type: 'string', description: 'Completed match UUID.' },
+      },
+    },
+  },
+  {
+    name: 'validate_tournament',
+    description:
+      'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tournamentId: { type: 'string' },
+        tournamentSlug: { type: 'string' },
       },
     },
   },
@@ -3266,6 +3347,7 @@ const RAW_AI_MCP_TOOLS = [
             },
           },
         },
+        autoAdvance: { type: 'boolean', description: 'If true and status is completed, automatically advance winner/loser into next bracket match.' },
         seriesDetails: { type: 'object' },
       },
     },
@@ -3683,13 +3765,15 @@ export async function executeAiMcpTool(
       case 'bulk_upsert_players':
         result = await bulkUpsertPlayersForAi(
           actor,
-          Array.isArray(args.players) ? (args.players as Array<Record<string, unknown>>) : []
+          Array.isArray(args.players) ? (args.players as Array<Record<string, unknown>>) : [],
+          Boolean(args.dryRun)
         )
         break
       case 'bulk_upsert_creators':
         result = await bulkUpsertCreatorsForAi(
           actor,
-          Array.isArray(args.creators) ? (args.creators as Array<Record<string, unknown>>) : []
+          Array.isArray(args.creators) ? (args.creators as Array<Record<string, unknown>>) : [],
+          Boolean(args.dryRun)
         )
         break
       case 'list_media_assets':
@@ -3710,6 +3794,23 @@ export async function executeAiMcpTool(
         break
       case 'upsert_tournament_stage':
         result = await upsertTournamentStageForAi(actor, args)
+        break
+      case 'get_h2h_standings':
+        result = await getTournamentH2hStandings({
+          tournamentId: args.tournamentId ? String(args.tournamentId) : undefined,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : undefined,
+          stageId: args.stageId ? String(args.stageId) : undefined,
+          groupName: args.groupName ? String(args.groupName) : undefined,
+        })
+        break
+      case 'advance_bracket_match':
+        result = await advanceBracketMatch(actor, String(args.matchId ?? ''))
+        break
+      case 'validate_tournament':
+        result = await validateTournamentData({
+          tournamentId: args.tournamentId ? String(args.tournamentId) : undefined,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : undefined,
+        })
         break
       case 'get_tournament_full': {
         const rawId = typeof args.tournamentId === 'string' ? args.tournamentId.trim() : ''
@@ -4129,7 +4230,8 @@ export function buildAiOpenApiSpec(baseUrl: string) {
                   type: 'object',
                   required: ['players'],
                   properties: {
-                    players: { type: 'array', items: { type: 'object' }, maxItems: 25 },
+                    dryRun: { type: 'boolean', description: 'Preview validation results without writing to DB.' },
+        players: { type: 'array', items: { type: 'object' }, maxItems: 25 },
                   },
                 },
               },
