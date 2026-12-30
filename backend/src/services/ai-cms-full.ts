@@ -877,18 +877,28 @@ export async function executeAiExtraMcpTool(
       const saved = await upsertAdminUser(actor, normalized)
       let setupUrl: string | null = null
       if (!args.password && saved && typeof saved === 'object' && 'id' in saved && saved.id) {
-        const { randomBytes } = await import('node:crypto')
+        const { createHash, randomBytes } = await import('node:crypto')
         const { getDb, isDatabaseConfigured } = await import('../db/client')
         const { adminUsers } = await import('../db/schema/index')
         const { eq } = await import('drizzle-orm')
         if (isDatabaseConfigured()) {
-          const token = randomBytes(24).toString('hex')
-          const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-          await getDb()
-            .update(adminUsers)
-            .set({ inviteToken: token, inviteExpiresAt: expires })
+          const db = getDb()
+          const [current] = await db
+            .select({ passwordHash: adminUsers.passwordHash })
+            .from(adminUsers)
             .where(eq(adminUsers.id, String(saved.id)))
-          setupUrl = `https://cms.esportstalks.com/login?invite=${token}&email=${encodeURIComponent(email)}`
+            .limit(1)
+          // #2: Only issue a setup invite link when the user has NO password yet
+          if (!current?.passwordHash) {
+            const rawToken = randomBytes(24).toString('hex')
+            const tokenHash = createHash('sha256').update(rawToken).digest('hex')
+            const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            await db
+              .update(adminUsers)
+              .set({ inviteToken: tokenHash, inviteExpiresAt: expires })
+              .where(eq(adminUsers.id, String(saved.id)))
+            setupUrl = `https://cms.esportstalks.com/login?invite=${rawToken}&email=${encodeURIComponent(email)}`
+          }
         }
       }
       return {

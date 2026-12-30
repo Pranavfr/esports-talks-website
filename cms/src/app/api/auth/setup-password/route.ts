@@ -1,7 +1,9 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import {
   adminUsers,
+  auditLogs,
   getDb,
   hashAdminPassword,
   isDatabaseConfigured,
@@ -43,7 +45,13 @@ export async function POST(req: NextRequest) {
     .where(eq(adminUsers.email, email))
     .limit(1)
 
-  if (!user || !user.inviteToken || user.inviteToken !== inviteToken) {
+  const incomingHash = createHash('sha256').update(inviteToken).digest('hex')
+  const storedHash = user?.inviteToken ?? ''
+  const hashesMatch =
+    storedHash.length === incomingHash.length &&
+    timingSafeEqual(Buffer.from(storedHash), Buffer.from(incomingHash))
+
+  if (!user || !user.inviteToken || !hashesMatch) {
     return NextResponse.json(
       { error: 'This setup link is invalid or has already been used.' },
       { status: 403 }
@@ -77,6 +85,18 @@ export async function POST(req: NextRequest) {
       lastLoginAt: new Date(),
     })
     .where(eq(adminUsers.id, user.id))
+
+  await db
+    .insert(auditLogs)
+    .values({
+      actorId: user.id,
+      actorEmail: user.email,
+      action: 'setup_password_completed',
+      entityType: 'admin_user',
+      entityId: user.id,
+      details: { via: 'invite_link', publicName: publicName ?? null },
+    })
+    .catch(() => {})
 
   const sessionToken = createSessionToken(user.email)
   const res = NextResponse.json({ ok: true, redirectTo: '/profile' })
