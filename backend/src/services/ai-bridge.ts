@@ -53,6 +53,11 @@ import {
   validateTournamentData,
 } from './tournament-ops-extra'
 import {
+  findOrphanMediaForAi,
+  getPlayerHistoryForAi,
+  mergeDuplicatePlayersForAi,
+} from './ai-p1-ops'
+import {
   AI_EXTRA_MCP_TOOLS,
   AI_EXTRA_WRITE_TOOLS,
   executeAiExtraMcpTool,
@@ -3142,6 +3147,76 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'bulk_upsert_orgs',
+    description: 'Create or update up to 25 organizations in one call (supports dryRun preview).',
+    inputSchema: {
+      type: 'object',
+      required: ['orgs'],
+      properties: {
+        dryRun: { type: 'boolean', description: 'Preview validation without writing to DB.' },
+        orgs: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'bulk_upsert_teams',
+    description: 'Create or update up to 25 teams in one call (supports dryRun preview).',
+    inputSchema: {
+      type: 'object',
+      required: ['teams'],
+      properties: {
+        dryRun: { type: 'boolean', description: 'Preview validation without writing to DB.' },
+        teams: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'bulk_record_series_matches',
+    description: 'Record or update up to 25 series/bracket matches in one call (supports dryRun and autoAdvance).',
+    inputSchema: {
+      type: 'object',
+      required: ['matches'],
+      properties: {
+        dryRun: { type: 'boolean', description: 'Preview validation without writing to DB.' },
+        autoAdvance: { type: 'boolean', description: 'Automatically advance completed winners/losers.' },
+        matches: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    name: 'get_player_history',
+    description: 'Read a player roster tenure history, transfers, tournament stats count, and achievements.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        playerId: { type: 'string' },
+        playerSlug: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'merge_duplicate_players',
+    description: 'Merge a duplicate player into a primary player (Super Admin only). Reassigns all history/stats/rankings and archives the duplicate.',
+    inputSchema: {
+      type: 'object',
+      required: ['primaryPlayerId', 'duplicatePlayerId'],
+      properties: {
+        primaryPlayerId: { type: 'string', description: 'UUID of the player to keep.' },
+        duplicatePlayerId: { type: 'string', description: 'UUID of the duplicate player to merge and archive.' },
+      },
+    },
+  },
+  {
+    name: 'find_orphan_media',
+    description: 'Find media_assets rows whose URLs are not referenced by any org, team, player, creator, tournament, article, codex entry, game, or contributor.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Max orphans to return (default 100, max 250).' },
+      },
+    },
+  },
+  {
     name: 'validate_tournament',
     description:
       'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
@@ -3805,6 +3880,116 @@ export async function executeAiMcpTool(
         break
       case 'advance_bracket_match':
         result = await advanceBracketMatch(actor, String(args.matchId ?? ''))
+        break
+      case 'bulk_upsert_orgs': {
+        const list = Array.isArray(args.orgs) ? (args.orgs as Array<Record<string, unknown>>).slice(0, 25) : []
+        const dryRun = Boolean(args.dryRun)
+        const results: Array<{ index: number; label: string; ok: boolean; dryRun?: boolean; error?: string }> = []
+        let succeeded = 0
+        let failed = 0
+        for (let i = 0; i < list.length; i += 1) {
+          const item = list[i] ?? {}
+          const label = String(item.name ?? item.id ?? `Org ${i + 1}`)
+          if (dryRun) {
+            if (!item.name && !item.id) {
+              failed += 1
+              results.push({ index: i, label, ok: false, dryRun: true, error: 'Missing name or id' })
+            } else {
+              succeeded += 1
+              results.push({ index: i, label, ok: true, dryRun: true })
+            }
+            continue
+          }
+          try {
+            await upsertOrgForAi(actor, item)
+            succeeded += 1
+            results.push({ index: i, label, ok: true })
+          } catch (err) {
+            failed += 1
+            results.push({ index: i, label, ok: false, error: err instanceof Error ? err.message : 'Failed' })
+          }
+        }
+        result = { succeeded, failed, total: list.length, dryRun, results }
+        break
+      }
+      case 'bulk_upsert_teams': {
+        const list = Array.isArray(args.teams) ? (args.teams as Array<Record<string, unknown>>).slice(0, 25) : []
+        const dryRun = Boolean(args.dryRun)
+        const results: Array<{ index: number; label: string; ok: boolean; dryRun?: boolean; error?: string }> = []
+        let succeeded = 0
+        let failed = 0
+        for (let i = 0; i < list.length; i += 1) {
+          const item = list[i] ?? {}
+          const label = String(item.name ?? item.id ?? `Team ${i + 1}`)
+          if (dryRun) {
+            if (!item.name && !item.id) {
+              failed += 1
+              results.push({ index: i, label, ok: false, dryRun: true, error: 'Missing name or id' })
+            } else {
+              succeeded += 1
+              results.push({ index: i, label, ok: true, dryRun: true })
+            }
+            continue
+          }
+          try {
+            await upsertTeamForAi(actor, item)
+            succeeded += 1
+            results.push({ index: i, label, ok: true })
+          } catch (err) {
+            failed += 1
+            results.push({ index: i, label, ok: false, error: err instanceof Error ? err.message : 'Failed' })
+          }
+        }
+        result = { succeeded, failed, total: list.length, dryRun, results }
+        break
+      }
+      case 'bulk_record_series_matches': {
+        const list = Array.isArray(args.matches) ? (args.matches as Array<Record<string, unknown>>).slice(0, 25) : []
+        const dryRun = Boolean(args.dryRun)
+        const autoAdvance = Boolean(args.autoAdvance)
+        const results: Array<{ index: number; title: string; ok: boolean; dryRun?: boolean; error?: string }> = []
+        let succeeded = 0
+        let failed = 0
+        for (let i = 0; i < list.length; i += 1) {
+          const item = list[i] ?? {}
+          const title = String(item.title ?? `Match ${i + 1}`)
+          if (dryRun) {
+            if (!item.title) {
+              failed += 1
+              results.push({ index: i, title, ok: false, dryRun: true, error: 'Missing title' })
+            } else {
+              succeeded += 1
+              results.push({ index: i, title, ok: true, dryRun: true })
+            }
+            continue
+          }
+          try {
+            await recordSeriesMatchForAi(actor, { ...item, autoAdvance })
+            succeeded += 1
+            results.push({ index: i, title, ok: true })
+          } catch (err) {
+            failed += 1
+            results.push({ index: i, title, ok: false, error: err instanceof Error ? err.message : 'Failed' })
+          }
+        }
+        result = { succeeded, failed, total: list.length, dryRun, results }
+        break
+      }
+      case 'get_player_history':
+        result = await getPlayerHistoryForAi({
+          playerId: args.playerId ? String(args.playerId) : undefined,
+          playerSlug: args.playerSlug ? String(args.playerSlug) : undefined,
+        })
+        break
+      case 'merge_duplicate_players':
+        result = await mergeDuplicatePlayersForAi(
+          actor,
+          String(args.primaryPlayerId ?? ''),
+          String(args.duplicatePlayerId ?? '')
+        )
+        break
+      case 'find_orphan_media':
+        result = await findOrphanMediaForAi(actor, args.limit ? Number(args.limit) : 100)
         break
       case 'validate_tournament':
         result = await validateTournamentData({
