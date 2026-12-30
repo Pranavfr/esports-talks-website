@@ -675,14 +675,8 @@ export function BattleRoyaleEngine({
                 )}
               </div>
             ) : (
-              /* SUMMARY VIEW: Single-Frame #1–#16 Leaderboard (left) + Tournament MVPs (right) */
-              <div
-                className={`hidden gap-4 sm:grid ${
-                  playerStats.length > 0
-                    ? 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] lg:items-start'
-                    : ''
-                }`}
-              >
+              /* SUMMARY VIEW: Always 2-col on desktop — #1–#16 Leaderboard (left) + Tournament MVPs (right) */
+              <div className="hidden gap-4 sm:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
                 <div className="w-full overflow-x-auto rounded-2xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
                   <table className="w-full min-w-[480px] border-collapse text-left">
                     <thead className="border-b border-white/10 bg-white/[0.05] font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
@@ -786,85 +780,160 @@ export function BattleRoyaleEngine({
                   </table>
                 </div>
 
-                {playerStats.length > 0 && (
-                  <div className="space-y-3">
-                    <BrPerformanceRadar
-                      gameSlug={gameSlug}
-                      playerStats={playerStats}
-                      stageLabel={activeStageName}
-                    />
-                    <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
-                      <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 py-2">
-                        <span className="font-mono text-[10px] font-bold tracking-wider text-amber-300 uppercase">
-                          Tournament MVPs
-                        </span>
-                        <span className="font-mono text-[9px] text-white/50 uppercase">
-                          K / DMG
-                        </span>
-                      </div>
-                      <div className="divide-y divide-white/[0.08]">
-                        {[...playerStats]
-                          .sort((a, b) => b.mvps - a.mvps || b.elims - a.elims || b.damage - a.damage)
-                          .slice(0, 5)
-                          .map((p, idx) => (
-                            <div
-                              key={`mvp-${p.playerId}`}
-                              className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
-                            >
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span
-                                  className={`w-4 font-mono text-[10px] font-extrabold tabular-nums ${
-                                    idx === 0 ? 'text-amber-300' : 'text-white/50'
-                                  }`}
-                                >
-                                  #{idx + 1}
-                                </span>
-                                <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
-                                  <Media
-                                    src={p.playerPhotoUrl}
-                                    alt={p.playerIgn}
-                                    fallbackText={p.playerIgn}
-                                    className="h-full w-full"
-                                    imgClassName="h-full w-full object-cover object-top"
-                                    rounded="none"
-                                  />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate font-heading text-xs font-bold text-white">
-                                    {p.playerSlug ? (
-                                      <Link
-                                        href={playerProfileHref(gameSlug, p.playerSlug)}
-                                        className="hover:text-[#C4A8FF] hover:underline"
-                                      >
-                                        {p.playerIgn}
-                                      </Link>
-                                    ) : (
-                                      p.playerIgn
-                                    )}
-                                  </p>
-                                  {p.teamTag && (
-                                    <p className="truncate font-mono text-[9px] text-white/50">
-                                      {p.teamTag}
+                <div className="space-y-3">
+                  {playerStats.length > 0 ? (
+                    <>
+                      <BrPerformanceRadar
+                        gameSlug={gameSlug}
+                        playerStats={playerStats}
+                        stageLabel={activeStageName}
+                      />
+                      <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
+                        <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 py-2">
+                          <span className="font-mono text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+                            Tournament MVPs
+                          </span>
+                          <span className="font-mono text-[9px] text-white/50 uppercase">
+                            K / DMG
+                          </span>
+                        </div>
+                        <div className="divide-y divide-white/[0.08]">
+                          {[...playerStats]
+                            .sort((a, b) => b.mvps - a.mvps || b.elims - a.elims || b.damage - a.damage)
+                            .slice(0, 5)
+                            .map((p, idx) => (
+                              <div
+                                key={`mvp-${p.playerId}`}
+                                className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span
+                                    className={`w-4 font-mono text-[10px] font-extrabold tabular-nums ${
+                                      idx === 0 ? 'text-amber-300' : 'text-white/50'
+                                    }`}
+                                  >
+                                    #{idx + 1}
+                                  </span>
+                                  <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                                    <Media
+                                      src={p.playerPhotoUrl}
+                                      alt={p.playerIgn}
+                                      fallbackText={p.playerIgn}
+                                      className="h-full w-full"
+                                      imgClassName="h-full w-full object-cover object-top"
+                                      rounded="none"
+                                    />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-heading text-xs font-bold text-white">
+                                      {p.playerSlug ? (
+                                        <Link
+                                          href={playerProfileHref(gameSlug, p.playerSlug)}
+                                          className="hover:text-[#C4A8FF] hover:underline"
+                                        >
+                                          {p.playerIgn}
+                                        </Link>
+                                      ) : (
+                                        p.playerIgn
+                                      )}
                                     </p>
+                                    {p.teamTag && (
+                                      <p className="truncate font-mono text-[9px] text-white/50">
+                                        {p.teamTag}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="shrink-0 text-right font-mono tabular-nums">
+                                  <span className="text-xs font-extrabold text-[#C4A8FF]">
+                                    {p.elims}
+                                  </span>
+                                  {p.damage > 0 && (
+                                    <span className="ml-1.5 text-[10px] text-white/55">
+                                      {Math.round(p.damage).toLocaleString()}
+                                    </span>
                                   )}
                                 </div>
                               </div>
-                              <div className="shrink-0 text-right font-mono tabular-nums">
-                                <span className="text-xs font-extrabold text-[#C4A8FF]">
-                                  {p.elims}
-                                </span>
-                                {p.damage > 0 && (
-                                  <span className="ml-1.5 text-[10px] text-white/55">
-                                    {Math.round(p.damage).toLocaleString()}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          ))}
+                            ))}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
+                        <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+                          <span className="font-mono text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+                            Tournament MVPs
+                          </span>
+                          <span className="font-mono text-[9px] text-white/45 uppercase">
+                            {activeStageName || 'Overall'}
+                          </span>
+                        </div>
+                        <p className="px-3.5 py-4 text-xs leading-relaxed text-white/55">
+                          Individual MVP &amp; player stats aren&apos;t logged for this stage yet.
+                        </p>
+                      </div>
+
+                      <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/85 text-white backdrop-blur-xl">
+                        <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 py-2">
+                          <span className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+                            Top Frag Teams
+                          </span>
+                          <span className="font-mono text-[9px] text-white/50 uppercase">
+                            Kills / WWCD
+                          </span>
+                        </div>
+                        <div className="divide-y divide-white/[0.08]">
+                          {[...displayedStandings]
+                            .sort(
+                              (a, b) =>
+                                (b.rawElims ?? b.elimPoints) - (a.rawElims ?? a.elimPoints) ||
+                                b.wwcd - a.wwcd
+                            )
+                            .slice(0, 6)
+                            .map((t, idx) => (
+                              <div
+                                key={`frag-${t.teamId}`}
+                                className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span
+                                    className={`w-4 font-mono text-[10px] font-extrabold tabular-nums ${
+                                      idx === 0 ? 'text-amber-300' : 'text-white/50'
+                                    }`}
+                                  >
+                                    #{idx + 1}
+                                  </span>
+                                  <div className="h-5 w-5 shrink-0 overflow-hidden rounded border border-white/15 bg-[#120926] p-px">
+                                    <Media
+                                      src={t.teamLogoUrl}
+                                      alt={t.teamName}
+                                      fallbackText={t.teamTag || t.teamName}
+                                      className="h-full w-full"
+                                      imgClassName="h-full w-full object-contain"
+                                      rounded="none"
+                                    />
+                                  </div>
+                                  <span className="truncate font-heading text-xs font-bold text-white">
+                                    {t.teamName}
+                                  </span>
+                                </div>
+                                <div className="shrink-0 font-mono tabular-nums">
+                                  <span className="text-xs font-extrabold text-[#C4A8FF]">
+                                    {t.rawElims ?? t.elimPoints}
+                                  </span>
+                                  <span className="ml-1.5 text-[10px] text-amber-300/85">
+                                    {t.wwcd}W
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 
