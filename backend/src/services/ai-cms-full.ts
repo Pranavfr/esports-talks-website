@@ -808,21 +808,58 @@ export async function executeAiExtraMcpTool(
     case 'list_contributor_applications':
       assertPermission(actor, 'manage_applications')
       return { handled: true, result: await listContributorApplications(actor) }
-    case 'process_contributor_application':
+    case 'process_contributor_application': {
       assertPermission(actor, 'manage_applications')
-      return {
-        handled: true,
-        result: await processContributorApplication(actor, {
-          ...args,
-          id: String(args.id ?? ''),
-          decision: String(args.decision ?? args.status ?? 'shortlisted'),
-          reviewNote: args.reviewNote ?? args.reviewerNote ?? undefined,
-          role: args.role ? String(args.role) : undefined,
-          email: args.email ? String(args.email) : undefined,
-          displayName: args.displayName ? String(args.displayName) : undefined,
-          password: args.password ? String(args.password) : undefined,
-        }),
+      const decision = String(args.decision ?? args.status ?? 'shortlisted')
+      const res = await processContributorApplication(actor, {
+        ...args,
+        id: String(args.id ?? ''),
+        decision,
+        reviewNote: args.reviewNote ?? args.reviewerNote ?? undefined,
+        role: args.role ? String(args.role) : undefined,
+        email: args.email ? String(args.email) : undefined,
+        displayName: args.displayName ? String(args.displayName) : undefined,
+        password: args.password ? String(args.password) : undefined,
+      })
+      if (decision === 'approved' && !args.password && res && typeof res === 'object') {
+        const { createHash, randomBytes } = await import('node:crypto')
+        const { getDb, isDatabaseConfigured } = await import('../db/client')
+        const { adminUsers } = await import('../db/schema/index')
+        const { eq } = await import('drizzle-orm')
+        const { buildContributorWelcomeMessage } = await import('./onboarding-template')
+        const { ROLE_DESCRIPTIONS } = await import('./rbac')
+        const provId =
+          'provisionedAdminId' in res && res.provisionedAdminId
+            ? String(res.provisionedAdminId)
+            : 'application' in res && res.application && typeof res.application === 'object' && 'provisionedAdminId' in res.application
+              ? String((res.application as Record<string, unknown>).provisionedAdminId ?? '')
+              : ''
+        if (provId && isDatabaseConfigured()) {
+          const db = getDb()
+          const [acct] = await db.select().from(adminUsers).where(eq(adminUsers.id, provId)).limit(1)
+          if (acct && !acct.passwordHash) {
+            const rawToken = randomBytes(24).toString('hex')
+            const tokenHash = createHash('sha256').update(rawToken).digest('hex')
+            const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            await db
+              .update(adminUsers)
+              .set({ inviteToken: tokenHash, inviteExpiresAt: expires })
+              .where(eq(adminUsers.id, acct.id))
+            const setupUrl = `https://admin.esportstalks.com/login?invite=${rawToken}&email=${encodeURIComponent(acct.email)}`
+            const roleLabel = ROLE_DESCRIPTIONS[acct.role as keyof typeof ROLE_DESCRIPTIONS]?.label ?? acct.role
+            const onboarding = buildContributorWelcomeMessage({
+              name: acct.publicName || acct.displayName,
+              username: acct.displayName,
+              cmsEmail: acct.email,
+              roleLabel,
+              setupUrl,
+            })
+            return { handled: true, result: { ...res, setupUrl, setupExpiresIn: '7 days', ...onboarding } }
+          }
+        }
       }
+      return { handled: true, result: res }
+    }
     case 'list_pages': {
       if (!isDatabaseConfigured()) return { handled: true, result: [] }
       const db = getDb()
@@ -881,19 +918,21 @@ export async function executeAiExtraMcpTool(
       }
       const saved = await upsertAdminUser(actor, normalized)
       let setupUrl: string | null = null
+      let onboarding: { publicProfileUrl: string; emailSubject: string; welcomeMessage: string } | null = null
       if (!args.password && saved && typeof saved === 'object' && 'id' in saved && saved.id) {
         const { createHash, randomBytes } = await import('node:crypto')
         const { getDb, isDatabaseConfigured } = await import('../db/client')
         const { adminUsers } = await import('../db/schema/index')
         const { eq } = await import('drizzle-orm')
+        const { buildContributorWelcomeMessage } = await import('./onboarding-template')
+        const { ROLE_DESCRIPTIONS } = await import('./rbac')
         if (isDatabaseConfigured()) {
           const db = getDb()
           const [current] = await db
-            .select({ passwordHash: adminUsers.passwordHash })
+            .select({ passwordHash: adminUsers.passwordHash, publicName: adminUsers.publicName })
             .from(adminUsers)
             .where(eq(adminUsers.id, String(saved.id)))
             .limit(1)
-          // #2: Only issue a setup invite link when the user has NO password yet
           if (!current?.passwordHash) {
             const rawToken = randomBytes(24).toString('hex')
             const tokenHash = createHash('sha256').update(rawToken).digest('hex')
@@ -903,6 +942,15 @@ export async function executeAiExtraMcpTool(
               .set({ inviteToken: tokenHash, inviteExpiresAt: expires })
               .where(eq(adminUsers.id, String(saved.id)))
             setupUrl = `https://admin.esportstalks.com/login?invite=${rawToken}&email=${encodeURIComponent(email)}`
+            const roleKey = String(args.role ?? 'contributor') as keyof typeof ROLE_DESCRIPTIONS
+            const roleLabel = ROLE_DESCRIPTIONS[roleKey]?.label ?? roleKey
+            onboarding = buildContributorWelcomeMessage({
+              name: current?.publicName || displayName,
+              username: displayName,
+              cmsEmail: email,
+              roleLabel,
+              setupUrl,
+            })
           }
         }
       }
@@ -911,6 +959,7 @@ export async function executeAiExtraMcpTool(
         result: {
           ...saved,
           ...(setupUrl ? { setupUrl, setupExpiresIn: '7 days' } : {}),
+          ...(onboarding ?? {}),
         },
       }
     }

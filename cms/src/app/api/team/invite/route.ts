@@ -4,10 +4,13 @@ import { eq } from 'drizzle-orm'
 import {
   adminUsers,
   auditLogs,
+  buildContributorWelcomeMessage,
   canManageRole,
   getDb,
   hasPermission,
   isDatabaseConfigured,
+  ROLE_DESCRIPTIONS,
+  type AdminRole,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 
@@ -71,5 +74,20 @@ export async function POST(req: NextRequest) {
 
   const origin = process.env.NEXT_PUBLIC_CMS_URL?.replace(/\/$/, '') || 'https://admin.esportstalks.com'
   const setupUrl = `${origin}/login?invite=${rawToken}&email=${encodeURIComponent(target.email)}`
-  return NextResponse.json({ ok: true, setupUrl, expiresAt: expires.toISOString() })
+  const roleLabel = ROLE_DESCRIPTIONS[target.role as AdminRole]?.label ?? target.role
+  const { publicProfileUrl, emailSubject, welcomeMessage } = buildContributorWelcomeMessage({
+    name: target.publicName || target.displayName,
+    username: target.displayName,
+    cmsEmail: target.email,
+    roleLabel,
+    setupUrl,
+  })
+  return NextResponse.json({
+    ok: true,
+    setupUrl,
+    publicProfileUrl,
+    emailSubject,
+    welcomeMessage,
+    expiresAt: expires.toISOString(),
+  })
 }

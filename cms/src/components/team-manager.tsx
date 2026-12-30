@@ -126,14 +126,18 @@ export function TeamManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: member.id }),
       })
-      const data = (await res.json().catch(() => ({}))) as { setupUrl?: string; error?: string }
+      const data = (await res.json().catch(() => ({}))) as {
+        setupUrl?: string
+        welcomeMessage?: string
+        error?: string
+      }
       if (!res.ok || !data.setupUrl) {
         setErrorMsg(data.error || 'Could not generate setup link.')
         return
       }
-      await navigator.clipboard.writeText(data.setupUrl)
+      await navigator.clipboard.writeText(data.welcomeMessage || data.setupUrl)
       setCopiedInviteId(member.id)
-      setMsg(`Copied 7-day setup link for ${member.email}.`)
+      setMsg(`Copied ready-to-send welcome message + setup link for ${member.email}.`)
       setTimeout(() => setCopiedInviteId((cur) => (cur === member.id ? null : cur)), 2500)
     } catch {
       setErrorMsg('Could not copy setup link.')
