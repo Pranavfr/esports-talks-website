@@ -117,7 +117,7 @@ export default async function GlobalCodexPage({
   // LANDING VIEW: No game selected yet -> Explain Codex + Game Picker
   if (!selectedGame) {
     return (
-      <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+      <div className="relative z-0 w-full space-y-4 px-3 pt-4 pb-10 sm:px-5 lg:px-6 xl:px-8">
         <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.png" />
 
         <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -239,7 +239,7 @@ export default async function GlobalCodexPage({
   }
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+    <div className="relative z-0 w-full space-y-4 px-3 pt-4 pb-10 sm:px-5 lg:px-6 xl:px-8">
       <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -252,7 +252,7 @@ export default async function GlobalCodexPage({
       </div>
 
       {/* HERO + GAME SWITCHER */}
-      <header className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="rounded-2xl border border-white/15 bg-[#0B0814]/80 p-4 text-white shadow-2xl backdrop-blur-xl sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 p-1.5 shadow-lg sm:h-16 sm:w-16">
@@ -310,9 +310,9 @@ export default async function GlobalCodexPage({
         )}
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[256px_minmax(0,1fr)] lg:items-start">
         {/* Left: search + category list */}
-        <aside className="space-y-4 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-4 text-white backdrop-blur-xl">
+        <aside className="space-y-3 rounded-2xl border border-white/15 bg-[#0B0814]/75 p-3.5 text-white backdrop-blur-xl lg:sticky lg:top-20">
           <form method="GET" action="/codex" className="relative">
             <input type="hidden" name="game" value={gameSlug} />
             {category && <input type="hidden" name="category" value={category} />}
@@ -616,7 +616,7 @@ export default async function GlobalCodexPage({
                   />
                 )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {filteredEntries.map((entry) => {
                   const isSelected = selectedEntry?.id === entry.id
                   const firstStat = entry.attributes
