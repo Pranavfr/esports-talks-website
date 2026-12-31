@@ -865,7 +865,10 @@ cmsApi.post('/players/switch-org', async (c) => {
         ok: true,
         queued: true,
         reviewItem: result.reviewItem,
-        message: 'Roster transfer submitted to Review Queue for Lead Approval.',
+        message:
+          'message' in result && typeof result.message === 'string'
+            ? result.message
+            : 'Roster transfer submitted to Review Queue for Lead Approval.',
       })
     }
     await triggerFrontendRevalidate(['/', '/players'])
@@ -945,7 +948,10 @@ cmsApi.post('/roster/transfer', async (c) => {
         ok: true,
         queued: true,
         reviewItem: result.reviewItem,
-        message: 'Roster transfer submitted to Review Queue for Lead Approval.',
+        message:
+          'message' in result && typeof result.message === 'string'
+            ? result.message
+            : 'Roster transfer submitted to Review Queue for Lead Approval.',
       })
     }
     const reval = await triggerFrontendRevalidate(['/'])

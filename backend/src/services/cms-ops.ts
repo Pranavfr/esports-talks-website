@@ -117,6 +117,7 @@ async function queueReviewSubmission(params: {
   action: 'create' | 'update'
   payload: Record<string, unknown>
   sourceUrl?: string | null
+  verifiedLockedReason?: boolean
 }) {
   const db = getDb()
   const [reviewItem] = await db
@@ -153,7 +154,16 @@ async function queueReviewSubmission(params: {
     actorEmail: params.actor.email,
   }).catch(() => {})
 
-  return { queued: true as const, reviewItem }
+  const message = params.verifiedLockedReason
+    ? `Verified ${params.entityType} — requires lock_verified permission, so it was sent to the Review Queue for Lead Approval.`
+    : `${params.entityType} submitted to Review Queue for Lead Approval.`
+
+  return {
+    queued: true as const,
+    reviewItem,
+    ...(params.verifiedLockedReason ? { reason: 'verified_requires_lock_permission' as const } : {}),
+    message,
+  }
 }
 
 const actorCache = new Map<string, { actor: AdminActor; expiresAt: number }>()
@@ -370,6 +380,7 @@ export async function upsertGame(actor: AdminActor, rawInput: unknown) {
       entityId: input.id ?? null,
       action: input.id ? 'update' : 'create',
       payload: rawInput as Record<string, unknown>,
+      verifiedLockedReason: !requiresApprovalQueue(actor) && existingVerified,
     })
   }
 
@@ -833,6 +844,7 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
       action: input.id ? 'update' : 'create',
       payload: rawInput as Record<string, unknown>,
       sourceUrl: input.websiteUrl ?? null,
+      verifiedLockedReason: !requiresApprovalQueue(actor) && existingVerified,
     })
   }
 
@@ -1306,6 +1318,7 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
       action: input.id ? 'update' : 'create',
       payload: rawInput as Record<string, unknown>,
       sourceUrl: input.statsSourceUrls[0] ?? null,
+      verifiedLockedReason: !requiresApprovalQueue(actor) && existingVerified,
     })
   }
 
@@ -1524,6 +1537,7 @@ export async function switchPlayerOrg(actor: AdminActor, rawInput: unknown) {
       action: 'update',
       payload: rawInput as Record<string, unknown>,
       sourceUrl: input.sourceUrl ?? null,
+      verifiedLockedReason: !requiresApprovalQueue(actor) && player.isVerified,
     })
   }
 
@@ -1946,6 +1960,7 @@ export async function addManualTenure(actor: AdminActor, rawInput: unknown) {
       action: 'update',
       payload: rawInput as Record<string, unknown>,
       sourceUrl: input.sourceUrl ?? null,
+      verifiedLockedReason: !requiresApprovalQueue(actor) && player.isVerified,
     })
   }
 
