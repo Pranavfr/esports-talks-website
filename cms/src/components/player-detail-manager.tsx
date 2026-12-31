@@ -198,6 +198,7 @@ export function PlayerDetailManager({
   const [pastSourceUrl, setPastSourceUrl] = useState('')
   const [pastMsg, setPastMsg] = useState<string | null>(null)
   const [endingTenureId, setEndingTenureId] = useState<string | null>(null)
+  const [deletingTenureId, setDeletingTenureId] = useState<string | null>(null)
 
   // 3. Add Tournament Stat state
   const [statTournamentId, setStatTournamentId] = useState(
@@ -405,6 +406,31 @@ export function PlayerDetailManager({
       if (res.ok) window.location.reload()
     } finally {
       setEndingTenureId(null)
+    }
+  }
+
+  async function onDeleteTenure(tenureId: string, orgName: string) {
+    if (
+      !confirm(
+        `Permanently delete "${orgName}" from ${player.ign}'s career history? Only do this for erroneous entries.`
+      )
+    ) {
+      return
+    }
+    setDeletingTenureId(tenureId)
+    try {
+      const res = await fetch(
+        `/api/players/tenure/${encodeURIComponent(tenureId)}?playerId=${encodeURIComponent(player.id)}`,
+        { method: 'DELETE' }
+      )
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        window.location.reload()
+      } else {
+        alert(data.error || 'Failed to delete career history entry.')
+      }
+    } finally {
+      setDeletingTenureId(null)
     }
   }
 
@@ -964,6 +990,16 @@ export function PlayerDetailManager({
                             Proof <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
+                        <button
+                          type="button"
+                          disabled={deletingTenureId === tn.id}
+                          onClick={() => onDeleteTenure(tn.id, tn.orgName)}
+                          title="Delete erroneous career history entry"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          {deletingTenureId === tn.id ? '...' : 'Delete'}
+                        </button>
                       </div>
                     </div>
                   )

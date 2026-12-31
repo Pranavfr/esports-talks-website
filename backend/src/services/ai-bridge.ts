@@ -46,6 +46,7 @@ import {
   upsertTournamentTier,
   recordCreatorViewership,
   recordEarningsEntry,
+  deletePlayerTenure,
 } from './cms-ops'
 import {
   upsertCodexCategory,
@@ -3519,6 +3520,19 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'delete_player_tenure',
+    description:
+      'Delete an erroneous roster tenure / career history entry for a player (e.g. player never played for that org). Use get_player_history first to get the exact tenureId.',
+    inputSchema: {
+      type: 'object',
+      required: ['tenureId'],
+      properties: {
+        tenureId: { type: 'string', description: 'Exact ID of the roster_tenures row from get_player_history.' },
+        playerId: { type: 'string', description: 'Optional player UUID for extra safety verification.' },
+      },
+    },
+  },
+  {
     name: 'get_player_history',
     description: 'Read a player roster tenure history, transfers, tournament stats count, and achievements.',
     inputSchema: {
@@ -4621,7 +4635,12 @@ export async function executeAiMcpTool(
         result = { succeeded, failed, total: list.length, dryRun, results }
         break
       }
-      case 'get_player_history':
+      case 'delete_player_tenure':
+      return deletePlayerTenure(actor, {
+        tenureId: String(args.tenureId ?? ''),
+        ...(args.playerId ? { playerId: String(args.playerId) } : {}),
+      })
+    case 'get_player_history':
         result = await getPlayerHistoryForAi({
           playerId: args.playerId ? String(args.playerId) : undefined,
           playerSlug: args.playerSlug ? String(args.playerSlug) : undefined,

@@ -37,6 +37,7 @@ import {
   deleteRankingSnapshot,
   deleteReviewQueueItem,
   deleteTeam,
+  deletePlayerTenure,
   deleteTournament,
   deleteTournamentMatch,
   deleteTournamentStage,
@@ -1021,6 +1022,25 @@ cmsApi.post('/players/tenure/end', async (c) => {
   } catch (err) {
     return c.json(
       { error: err instanceof Error ? err.message : 'Failed to end tenure' },
+      400
+    )
+  }
+})
+
+cmsApi.delete('/players/tenure/:id', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    const playerId = c.req.query('playerId')
+    const result = await deletePlayerTenure(actor, {
+      tenureId: c.req.param('id'),
+      ...(playerId ? { playerId } : {}),
+    })
+    await triggerFrontendRevalidate(['/', '/players', '/orgs'])
+    return c.json(result)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to delete career history entry' },
       400
     )
   }

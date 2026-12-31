@@ -1942,6 +1942,98 @@ export async function endPlayerTenure(actor: AdminActor, rawInput: unknown) {
   return { ok: true, returnedToOrgId: remaining[0]?.orgId ?? null }
 }
 
+export async function deletePlayerTenure(
+  actor: AdminActor,
+  params: { tenureId: string; playerId?: string }
+) {
+  const db = getDb()
+  const [target] = await db
+    .select()
+    .from(rosterTenures)
+    .where(eq(rosterTenures.id, params.tenureId))
+    .limit(1)
+  if (!target) throw new Error('Career history entry not found')
+  if (params.playerId && target.playerId !== params.playerId) {
+    throw new Error('Tenure entry does not belong to this player')
+  }
+
+  const [player] = await db
+    .select()
+    .from(players)
+    .where(eq(players.id, target.playerId))
+    .limit(1)
+  if (!player) throw new Error('Player not found')
+
+  assertPermission(actor, 'manage_players', player.gameId)
+
+  if (requiresApprovalQueue(actor)) {
+    throw new Error(
+      'Only Game Editors or Super Admins can delete erroneous career history entries. Ask a Game Editor or Super Admin to remove it.'
+    )
+  }
+
+  await db.delete(rosterTenures).where(eq(rosterTenures.id, target.id))
+
+  // If the deleted stint was current, re-point the player to the next open tenure (or free agent)
+  if (target.isCurrent) {
+    const remainingOpen = await db
+      .select()
+      .from(rosterTenures)
+      .where(
+        and(
+          eq(rosterTenures.playerId, player.id),
+          eq(rosterTenures.isCurrent, true),
+          isNull(rosterTenures.leftAt)
+        )
+      )
+    if (remainingOpen.length > 0) {
+      const primaryNext =
+        remainingOpen.find((t) => t.tenureType === 'permanent') ?? remainingOpen[0]
+      await db
+        .update(players)
+        .set({
+          currentOrgId: primaryNext.orgId,
+          currentTeamId: primaryNext.teamId,
+          role: primaryNext.role,
+          status: primaryNext.tenureType === 'loan' ? 'loaned' : 'active',
+        })
+        .where(eq(players.id, player.id))
+    } else if (
+      player.currentOrgId === target.orgId ||
+      player.currentTeamId === target.teamId
+    ) {
+      await db
+        .update(players)
+        .set({
+          currentOrgId: null,
+          currentTeamId: null,
+          status: 'free_agent',
+        })
+        .where(eq(players.id, player.id))
+    }
+  }
+
+  await writeAudit({
+    actor,
+    action: 'delete_roster_tenure',
+    entityType: 'roster_tenure',
+    entityId: target.id,
+    beforeData: {
+      playerId: player.id,
+      playerIgn: player.ign,
+      orgId: target.orgId,
+      teamId: target.teamId,
+      role: target.role,
+      joinedAt: target.joinedAt,
+      leftAt: target.leftAt,
+      isCurrent: target.isCurrent,
+    },
+    afterData: null,
+  })
+
+  return { ok: true, deletedId: target.id }
+}
+
 export async function addManualTenure(actor: AdminActor, rawInput: unknown) {
   const input = manualTenureSchema.parse(rawInput)
   const db = getDb()
