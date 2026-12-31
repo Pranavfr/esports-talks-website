@@ -172,7 +172,7 @@ export default async function TournamentProfileContent({
     if (gameObj?.bannerUrl) return gameObj.bannerUrl
     const gs = gameSlug.toLowerCase()
     if (gs.includes('bgmi') || gs.includes('pubg')) return '/home-bgmi-card-bg.webp'
-    if (gs.includes('valorant')) return '/home-valorant-card-bg.webp'
+    if (gs.includes('valorant')) return '/home-val-card-bg.webp'
     if (gs.includes('cs2') || gs.includes('counter')) return '/home-cs2-card-bg.webp'
     if (gs.includes('lol') || gs.includes('league')) return '/home-lol-card-bg.webp'
     return null

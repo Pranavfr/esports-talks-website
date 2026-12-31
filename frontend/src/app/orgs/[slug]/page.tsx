@@ -26,6 +26,7 @@ import { GalleryLightbox } from '@/components/ui/GalleryLightbox'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { teamProfileHref } from '@/lib/profile-hrefs'
 import { playerProfileHref } from '@/lib/player-profile'
+import { getGameCardTheme } from '@/lib/game-theme'
 
 export const revalidate = 300
 
@@ -516,89 +517,186 @@ export default async function OrgDetailPage({
         )}
 
         {/* 3. COLLECTIVE ORG ACHIEVEMENTS & EARNINGS */}
-        {org.collectiveAchievements && org.collectiveAchievements.length > 0 && (
-          <section id="achievements" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
-                  Trophy Shelf · All Rosters Combined
-                </p>
-                <h2 className="mt-1 flex items-center gap-2 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
-                  <Trophy className="h-5 w-5 text-amber-300" aria-hidden="true" />
-                  Achievements &amp; Honors
-                </h2>
-              </div>
-              <div className="flex items-center gap-2">
-                {org.earnings.estimatedTotalUsd > 0 && (
-                  <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-300 tabular-nums">
-                    ${org.earnings.estimatedTotalUsd >= 1_000_000
-                      ? `${(org.earnings.estimatedTotalUsd / 1_000_000).toFixed(2)}M`
-                      : org.earnings.estimatedTotalUsd.toLocaleString()}{' '}
-                    Est.
+        {org.collectiveAchievements && org.collectiveAchievements.length > 0 && (() => {
+          const golds = org.collectiveAchievements.filter(
+            (a) => a.category === 'champion' || a.placement === 1
+          ).length
+          const silvers = org.collectiveAchievements.filter(
+            (a) => a.category === 'runner_up' || a.placement === 2
+          ).length
+          const bronzes = org.collectiveAchievements.filter(
+            (a) => a.category === 'podium' || a.placement === 3
+          ).length
+          const totalAch = org.collectiveAchievements.length
+          const maxMedal = Math.max(1, golds, silvers, bronzes)
+          return (
+            <section id="achievements" className="scroll-mt-24 space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+                <div>
+                  <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                    Trophy Shelf · All Rosters Combined
+                  </p>
+                  <h2 className="mt-1 flex items-center gap-2 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+                    <Trophy className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                    Achievements &amp; Honors
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  {org.earnings.estimatedTotalUsd > 0 && (
+                    <span className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-1 font-mono text-[11px] font-black text-amber-300 tabular-nums">
+                      ${org.earnings.estimatedTotalUsd >= 1_000_000
+                        ? `${(org.earnings.estimatedTotalUsd / 1_000_000).toFixed(2)}M`
+                        : org.earnings.estimatedTotalUsd.toLocaleString()}{' '}
+                      Est. Earnings
+                    </span>
+                  )}
+                  <span className="rounded-lg border border-white/[0.09] bg-[#15151A] px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-zinc-300 uppercase">
+                    {totalAch} Honors
                   </span>
-                )}
-                <span className="rounded-md border border-white/[0.09] bg-[#15151A] px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-zinc-300 uppercase">
-                  {org.collectiveAchievements.length} Total
-                </span>
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {org.collectiveAchievements.map((ach) => {
-                const isChamp = ach.category === 'champion' || ach.placement === 1
-                const isRunner = ach.category === 'runner_up' || ach.placement === 2
-                const isPodium = ach.category === 'podium' || ach.placement === 3
-                const rail = isChamp
-                  ? 'border-l-amber-300 bg-amber-500/[0.06]'
-                  : isRunner
-                    ? 'border-l-slate-300 bg-slate-300/[0.04]'
-                    : isPodium
-                      ? 'border-l-orange-300 bg-orange-400/[0.04]'
-                      : 'border-l-[#8B5CF6] bg-[#111115]'
-                const badge = isChamp
-                  ? 'text-amber-300'
-                  : isRunner
-                    ? 'text-slate-200'
-                    : isPodium
-                      ? 'text-orange-200'
-                      : 'text-[#C4B5FD]'
-                const prizeStr =
-                  ach.prizeUsd >= 1_000_000
-                    ? `$${(ach.prizeUsd / 1_000_000).toFixed(2)}M`
-                    : ach.prizeUsd > 0
-                      ? `$${ach.prizeUsd.toLocaleString()}`
-                      : ach.prizeInr > 0
-                        ? `₹${Math.round(ach.prizeInr / 100_000)}L`
-                        : null
-                return (
-                  <div
-                    key={ach.id}
-                    className={`flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] border-l-2 p-3.5 ${rail}`}
-                  >
-                    <div className="min-w-0">
-                      <p className={`font-mono text-[9px] font-bold tracking-wider uppercase ${badge}`}>
-                        {ach.gameName}
-                        {ach.year ? ` · ${ach.year}` : ''}
-                        {ach.source === 'player' ? ' · Roster' : ''}
-                      </p>
-                      <p className="mt-1 line-clamp-2 font-heading text-xs font-black tracking-tight text-white uppercase sm:text-[13px]">
-                        {ach.title}
-                      </p>
-                      <p className="mt-1 truncate font-mono text-[10px] text-[#9CA3AF]">
-                        {ach.holderName}
-                      </p>
-                    </div>
-                    {prizeStr && (
-                      <span className="shrink-0 rounded-md border border-amber-400/25 bg-black/35 px-2 py-1 font-mono text-[10px] font-extrabold text-amber-300 tabular-nums">
-                        {prizeStr}
-                      </span>
-                    )}
+              {/* Matte Trophy & Medal Stats Strip */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-amber-400 bg-[#111115] p-3.5 sm:p-4">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-amber-300 uppercase">
+                    1st · Champions
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                    {golds}
+                  </p>
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-amber-400"
+                      style={{ width: `${Math.max(golds > 0 ? 10 : 0, Math.round((golds / maxMedal) * 100))}%` }}
+                    />
                   </div>
-                )
-              })}
-            </div>
-          </section>
-        )}
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-slate-300 bg-[#111115] p-3.5 sm:p-4">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-300 uppercase">
+                    2nd · Runner-Up
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                    {silvers}
+                  </p>
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-slate-300"
+                      style={{ width: `${Math.max(silvers > 0 ? 10 : 0, Math.round((silvers / maxMedal) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-orange-400 bg-[#111115] p-3.5 sm:p-4">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-orange-300 uppercase">
+                    3rd · Podium
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                    {bronzes}
+                  </p>
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-orange-400"
+                      style={{ width: `${Math.max(bronzes > 0 ? 10 : 0, Math.round((bronzes / maxMedal) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-emerald-400 bg-[#111115] p-3.5 sm:p-4">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-emerald-400 uppercase">
+                    Win Rate (Gold)
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                    {totalAch > 0 ? `${Math.round((golds / totalAch) * 100)}%` : '0%'}
+                  </p>
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-emerald-400"
+                      style={{ width: `${totalAch > 0 ? Math.round((golds / totalAch) * 100) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Matte Honor Cards */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {org.collectiveAchievements.map((ach) => {
+                  const isChamp = ach.category === 'champion' || ach.placement === 1
+                  const isRunner = ach.category === 'runner_up' || ach.placement === 2
+                  const isPodium = ach.category === 'podium' || ach.placement === 3
+                  const rail = isChamp
+                    ? 'border-l-amber-400 hover:border-amber-400/40'
+                    : isRunner
+                      ? 'border-l-slate-300 hover:border-slate-300/35'
+                      : isPodium
+                        ? 'border-l-orange-400 hover:border-orange-400/35'
+                        : 'border-l-[#C4B5FD] hover:border-[#C4B5FD]/35'
+                  const rankPill = isChamp
+                    ? 'border-amber-400/35 bg-amber-400/12 text-amber-300'
+                    : isRunner
+                      ? 'border-slate-300/30 bg-slate-300/10 text-slate-200'
+                      : isPodium
+                        ? 'border-orange-400/30 bg-orange-400/10 text-orange-300'
+                        : 'border-[#C4B5FD]/30 bg-[#C4B5FD]/10 text-[#C4B5FD]'
+                  const rankLabel = isChamp
+                    ? '1ST'
+                    : isRunner
+                      ? '2ND'
+                      : isPodium
+                        ? '3RD'
+                        : ach.placement
+                          ? `#${ach.placement}`
+                          : 'HONOR'
+                  const prizeStr =
+                    ach.prizeUsd >= 1_000_000
+                      ? `$${(ach.prizeUsd / 1_000_000).toFixed(2)}M`
+                      : ach.prizeUsd > 0
+                        ? `$${ach.prizeUsd.toLocaleString()}`
+                        : ach.prizeInr > 0
+                          ? `₹${Math.round(ach.prizeInr / 100_000)}L`
+                          : null
+                  const achTheme = getGameCardTheme(ach.gameName)
+                  return (
+                    <div
+                      key={ach.id}
+                      className={`group relative overflow-hidden rounded-xl border border-l-[3px] border-white/[0.08] bg-[#111115] p-4 transition duration-200 hover:-translate-y-0.5 hover:bg-[#15151A] ${rail}`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider ${rankPill}`}>
+                              {rankLabel}
+                            </span>
+                            <span className={`font-mono text-[9px] font-bold tracking-wider uppercase ${achTheme.textClass}`}>
+                              {ach.gameName}
+                            </span>
+                            {ach.year && (
+                              <span className="font-mono text-[9px] font-semibold text-[#9CA3AF] tabular-nums">
+                                · {ach.year}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2 line-clamp-2 font-heading text-[13px] font-black leading-snug tracking-tight text-white uppercase">
+                            {ach.title}
+                          </p>
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <p className="truncate font-mono text-[10px] font-medium text-[#9CA3AF]">
+                              {ach.holderName}
+                              {ach.source === 'player' ? ' · Roster' : ''}
+                            </p>
+                          </div>
+                        </div>
+                        {prizeStr && (
+                          <span className="shrink-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-black text-emerald-400 tabular-nums">
+                            {prizeStr}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })()}
 
         {/* 4. DIVISIONS & LINEUPS */}
         <section id="divisions" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
@@ -625,9 +723,11 @@ export default async function OrgDetailPage({
               actionHref="/players"
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {org.teams.map((tm) => {
                 const game = gameBySlug.get(tm.gameSlug)
+                const theme = getGameCardTheme(tm.gameSlug)
+                const headerBg = tm.gameBannerUrl || theme.backdrop
                 const hasTeamScopedPlayers = org.players.some((p) => p.currentTeamId === tm.id)
                 const divisionPlayers = hasTeamScopedPlayers
                   ? org.players.filter((p) => p.currentTeamId === tm.id)
@@ -636,103 +736,105 @@ export default async function OrgDetailPage({
                 return (
                   <article
                     key={tm.id}
-                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115] transition hover:border-white/[0.18]"
+                    className={`group flex flex-col justify-between overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] bg-[#111115] transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.2] ${theme.topRailClass}`}
                   >
                     <div>
-                      {/* Card Header Bar with Game-World Backdrop */}
-                      {(() => {
-                        const fallbackBg =
-                          tm.gameSlug === 'bgmi' || tm.gameSlug === 'pubgm' || tm.gameSlug === 'pubg'
-                            ? '/home-bgmi-card-bg.webp'
-                            : tm.gameSlug === 'valorant'
-                              ? '/home-val-card-bg.webp'
-                              : tm.gameSlug === 'cs2'
-                                ? '/home-cs2-card-bg.webp'
-                                : tm.gameSlug === 'lol'
-                                  ? '/home-lol-card-bg.webp'
-                                  : null
-                        const headerBg = tm.gameBannerUrl || fallbackBg
-                        return (
-                          <Link
-                            href={teamProfileHref(tm.gameSlug, tm.slug)}
-                            className="relative flex items-center gap-3.5 overflow-hidden border-b border-white/[0.08] bg-[#15151A] px-3.5 py-3.5 transition hover:brightness-110 sm:px-5 sm:py-4"
-                          >
-                            {headerBg && (
+                      {/* Game-Themed World Backdrop Header */}
+                      <Link
+                        href={teamProfileHref(tm.gameSlug, tm.slug)}
+                        className="relative flex h-28 items-end overflow-hidden border-b border-white/[0.08] bg-[#15151A] p-4 sm:h-32 sm:p-5"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={headerBg}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75 transition duration-500 group-hover:scale-105 group-hover:opacity-90"
+                        />
+                        {/* Subtle game-color matte gradient wash */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background: `linear-gradient(105deg, rgba(11,11,16,0.92) 0%, rgba(11,11,16,0.62) 55%, ${theme.washRgba} 100%)`,
+                          }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#111115] to-transparent"
+                        />
+
+                        <div className="relative z-10 flex w-full items-center gap-3.5">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14">
+                            {game?.logoUrl ? (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img
-                                src={headerBg}
-                                alt=""
-                                loading="lazy"
-                                decoding="async"
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-55 transition duration-500 group-hover:scale-105 group-hover:opacity-70"
+                                src={game.logoUrl}
+                                alt={tm.gameName}
+                                className="h-full w-full object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-105"
                               />
+                            ) : (
+                              <span className={`font-mono text-sm font-black ${theme.textClass}`}>
+                                {game?.shortName || tm.gameSlug.toUpperCase()}
+                              </span>
                             )}
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0B12]/92 via-[#0C0B12]/72 to-[#0C0B12]/35"
-                            />
-                            <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center sm:h-11 sm:w-11">
-                              {game?.logoUrl ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                  src={game.logoUrl}
-                                  alt={tm.gameName}
-                                  className="h-full w-full object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] transition-transform duration-200 group-hover:scale-105"
-                                />
-                              ) : (
-                                <span className="font-mono text-xs font-black text-[#C4B5FD]">
-                                  {game?.shortName || tm.gameSlug.toUpperCase()}
-                                </span>
-                              )}
-                            </div>
+                          </div>
 
-                            <div className="relative z-10 min-w-0 flex-1">
-                              <h3 className="truncate font-heading text-base font-black tracking-tight text-white uppercase group-hover:text-[#C4B5FD] sm:text-lg">
-                                {tm.gameFullName || tm.gameName}
-                              </h3>
-                              <div className="mt-1 flex flex-wrap items-center gap-2">
-                                <StatusPill status={tm.status} />
-                                <span className="font-mono text-[10px] font-semibold tabular-nums text-[#D4D4D8] uppercase">
-                                  {divisionPlayers.length}{' '}
-                                  {divisionPlayers.length === 1 ? 'Player' : 'Players'}
-                                </span>
-                              </div>
+                          <div className="min-w-0 flex-1">
+                            <p className={`font-mono text-[9px] font-bold tracking-[0.18em] uppercase ${theme.textClass}`}>
+                              {game?.shortName || tm.gameSlug} Division
+                            </p>
+                            <h3 className="mt-0.5 truncate font-heading text-lg font-black leading-tight tracking-tight text-white uppercase sm:text-xl">
+                              {tm.gameFullName || tm.gameName}
+                            </h3>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <StatusPill status={tm.status} />
+                              <span className="font-mono text-[10px] font-bold tabular-nums text-zinc-200 uppercase">
+                                {divisionPlayers.length}{' '}
+                                {divisionPlayers.length === 1 ? 'Player' : 'Players'}
+                              </span>
                             </div>
-                          </Link>
-                        )
-                      })()}
+                          </div>
+                        </div>
+                      </Link>
 
-                      {/* Active Roster Players */}
-                      <div className="p-3.5 sm:p-5">
+                      {/* Upgraded Active Roster Player Tiles */}
+                      <div className="p-3.5 sm:p-4">
                         {divisionPlayers.length > 0 ? (
-                          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             {divisionPlayers.map((p) => (
                               <Link
                                 key={p.id}
                                 href={playerProfileHref(p.gameSlug, p.slug)}
-                                className="flex min-w-0 items-center justify-between gap-1.5 rounded-lg border border-white/[0.08] bg-[#15151A]/70 px-2.5 py-2 text-xs transition hover:border-white/[0.2] hover:bg-[#15151A]"
+                                className={`flex min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#15151A]/85 p-2 transition duration-150 hover:bg-[#191922] ${theme.playerHoverBorder}`}
                               >
-                                <div className="min-w-0">
-                                  <p className="truncate font-heading font-bold text-white">
-                                    {p.ign}
-                                  </p>
-                                  {p.role && (
-                                    <p className="truncate font-mono text-[9px] font-semibold tracking-wider text-[#9CA3AF] uppercase">
-                                      {p.role}
-                                    </p>
-                                  )}
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/[0.1] bg-[#0B0B10]">
+                                  <span className={`font-mono text-[11px] font-black uppercase ${theme.textClass}`}>
+                                    {p.ign.slice(0, 2)}
+                                  </span>
                                 </div>
-                                {p.tenureType === 'loan' && (
-                                  <span className="shrink-0 rounded bg-amber-500/20 px-1 py-0.5 font-mono text-[8px] font-bold text-amber-300 uppercase">
-                                    Loan
-                                  </span>
-                                )}
-                                {p.rosterStatus === 'benched' && (
-                                  <span className="shrink-0 rounded bg-white/[0.08] px-1 py-0.5 font-mono text-[8px] font-bold text-zinc-400 uppercase">
-                                    Bench
-                                  </span>
-                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="truncate font-heading text-[13px] font-black tracking-tight text-white">
+                                      {p.ign}
+                                    </p>
+                                    {p.tenureType === 'loan' && (
+                                      <span className="shrink-0 rounded bg-amber-500/20 px-1 py-0.5 font-mono text-[8px] font-bold text-amber-300 uppercase">
+                                        Loan
+                                      </span>
+                                    )}
+                                    {p.rosterStatus === 'benched' && (
+                                      <span className="shrink-0 rounded bg-white/[0.08] px-1 py-0.5 font-mono text-[8px] font-bold text-zinc-400 uppercase">
+                                        Bench
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="truncate font-mono text-[9px] font-semibold tracking-wider text-[#9CA3AF] uppercase">
+                                    {p.role || 'Active Player'}
+                                  </p>
+                                </div>
                               </Link>
                             ))}
                           </div>
@@ -744,13 +846,21 @@ export default async function OrgDetailPage({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-white/[0.07] px-3.5 py-2.5 sm:px-5 sm:py-3">
-                      <span className="font-mono text-[10px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                    <div className="flex items-center justify-between border-t border-white/[0.07] bg-[#0E0E13] px-4 py-2.5 sm:px-5 sm:py-3">
+                      <span
+                        className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase"
+                        style={{ color: theme.accentHex }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: theme.accentHex }}
+                        />
                         {game?.shortName || tm.gameSlug}
                       </span>
                       <Link
                         href={teamProfileHref(tm.gameSlug, tm.slug)}
-                        className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#C4B5FD] uppercase transition hover:text-white"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-zinc-200 uppercase transition hover:text-white"
                       >
                         View Roster
                         <ArrowRight
@@ -766,7 +876,7 @@ export default async function OrgDetailPage({
           )}
         </section>
 
-        {/* 4. CREATORS & TALENT */}
+        {/* 5. CREATORS & TALENT */}
         {org.creators.length > 0 && (
           <section id="creators" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
@@ -786,15 +896,7 @@ export default async function OrgDetailPage({
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {org.creators.map((c) => {
-                const plat = c.primaryPlatform?.toLowerCase() ?? null
-                const platStyle =
-                  plat === 'youtube'
-                    ? 'border-[#FF0033]/35 bg-[#FF0033]/15 text-[#FF8FA3]'
-                    : plat === 'twitch'
-                      ? 'border-[#9146FF]/35 bg-[#9146FF]/15 text-[#C4A8FF]'
-                      : plat === 'kick'
-                        ? 'border-[#53FC18]/35 bg-[#53FC18]/15 text-[#8BFF66]'
-                        : null
+                const creatorTheme = getGameCardTheme(c.gameSlug || c.gameName)
                 return (
                   <Link
                     key={c.id}
@@ -810,12 +912,7 @@ export default async function OrgDetailPage({
                         imgClassName="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
                         rounded="none"
                       />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/25 to-transparent" />
-                      {platStyle && plat && (
-                        <span className={`absolute top-2.5 left-2.5 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${platStyle}`}>
-                          {plat}
-                        </span>
-                      )}
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/20 to-transparent" />
                       <ArrowUpRight
                         className="absolute top-2.5 right-2.5 h-4 w-4 text-white/60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
                         aria-hidden="true"
@@ -837,7 +934,7 @@ export default async function OrgDetailPage({
                           {c.category}
                         </span>
                         {c.gameName && (
-                          <span className="rounded border border-[#C4B5FD]/25 bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
+                          <span className={`rounded border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${creatorTheme.textClass}`}>
                             {c.gameName}
                           </span>
                         )}
