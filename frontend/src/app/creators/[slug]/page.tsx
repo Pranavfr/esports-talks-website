@@ -11,9 +11,10 @@ import {
   Trophy,
   UserCheck,
 } from 'lucide-react'
-import { cachedCreatorBySlug } from '@/lib/cache'
+import { cachedCreatorBySlug, cachedEntityCredits } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort } from '@/lib/format'
@@ -51,6 +52,8 @@ export default async function CreatorDetailPage({
   const { slug } = await params
   const creator = await cachedCreatorBySlug(slug)
   if (!creator) notFound()
+
+  const credits = await cachedEntityCredits('org_creator', creator.id)
 
   const socialEntries = creator.socials
     ? Object.entries(creator.socials).filter(([, url]) => Boolean(url))
@@ -347,6 +350,12 @@ export default async function CreatorDetailPage({
           </div>
         </aside>
       </div>
+
+      {credits.length > 0 && (
+        <div className="mt-6">
+          <CreditsBar credits={credits} />
+        </div>
+      )}
     </div>
   )
 }

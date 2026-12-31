@@ -16,9 +16,11 @@ import {
   cachedTransfersList,
   cachedShellData,
   cachedOrgsList,
+  cachedEntityCredits,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort } from '@/lib/format'
@@ -44,6 +46,8 @@ export default async function TeamProfileContent({
   const team = teams.find((t) => t.slug === slug)
   if (!team) notFound()
 
+  const credits = await cachedEntityCredits('team', team.id)
+
   const { org: parentOrg, logoUrl } = resolveTeamOrg(team, orgs)
 
   const gameObj = shell.games.find((g) => g.slug === gameSlug)
@@ -67,6 +71,12 @@ export default async function TeamProfileContent({
           ]}
         />
       </div>
+
+      {credits.length > 0 && (
+        <div className="mb-4">
+          <CreditsBar credits={credits} />
+        </div>
+      )}
 
       {/* HERO DOSSIER */}
       <section

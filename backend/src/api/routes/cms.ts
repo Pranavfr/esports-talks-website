@@ -141,6 +141,36 @@ function errStatus(msg: string): 400 | 403 {
     : 400
 }
 
+function formatFriendlyError(err: unknown, fallback = 'Operation failed'): string {
+  const e = err as { message?: string; cause?: { message?: string } } | null
+  const rawMessage = e?.message || fallback
+  const causeMessage = e?.cause?.message || ''
+  const combined = `${causeMessage} ${rawMessage}`.trim()
+
+  if (/UNIQUE constraint failed/i.test(combined)) {
+    const colMatch = combined.match(/UNIQUE constraint failed:\s*([^\n\r]+)/i)
+    const cols = colMatch?.[1]?.trim() || 'unique field'
+    if (cols.includes('tournaments.game_id') || cols.includes('tournaments.slug')) {
+      return 'Duplicate tournament: a tournament with this slug already exists for this game (check drafts too). Delete this duplicate review card or edit the existing tournament instead.'
+    }
+    if (cols.includes('slug')) {
+      return `Duplicate record: an entry with this same slug already exists (${cols}).`
+    }
+    return `Duplicate record: ${cols} must be unique.`
+  }
+  if (/FOREIGN KEY constraint failed/i.test(combined)) {
+    return 'Invalid reference: one of the linked IDs (game, org, team, player, or tournament) does not exist.'
+  }
+  if (/NOT NULL constraint failed/i.test(combined)) {
+    const colMatch = combined.match(/NOT NULL constraint failed:\s*([^\n\r]+)/i)
+    return `Missing required field: ${colMatch?.[1]?.trim() || 'required column'}.`
+  }
+  if (rawMessage.startsWith('Failed query:')) {
+    return causeMessage || 'Database save failed due to a duplicate or invalid field.'
+  }
+  return rawMessage
+}
+
 function isQueuedResult(res: unknown): res is { queued: true; reviewItem: unknown } {
   return Boolean(
     res &&
@@ -1151,7 +1181,7 @@ cmsApi.post('/reviews', async (c) => {
     ])
     return c.json({ ok: true, item: updated })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Failed to review item'
+    const msg = formatFriendlyError(err, 'Failed to review item')
     return c.json({ error: msg }, errStatus(msg))
   }
 })

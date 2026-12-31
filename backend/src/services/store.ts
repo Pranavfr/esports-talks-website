@@ -2485,11 +2485,12 @@ export async function getPublicContributorByHandle(handle: string) {
 }
 
 export async function getPublicEntityCredits(
-  entityType: 'org' | 'player' | 'tournament' | 'codex_entry',
+  entityType: 'org' | 'player' | 'tournament' | 'codex_entry' | 'team' | 'org_creator' | 'creator',
   entityId: string
 ): Promise<PublicEntityCredit[]> {
   if (!isDatabaseConfigured() || !entityId) return []
   const db = getDb()
+  const resolvedType = entityType === 'creator' ? 'org_creator' : entityType
   const [logs, contributors] = await Promise.all([
     db
       .select({
@@ -2497,7 +2498,7 @@ export async function getPublicEntityCredits(
         createdAt: auditLogs.createdAt,
       })
       .from(auditLogs)
-      .where(and(eq(auditLogs.entityType, entityType), eq(auditLogs.entityId, entityId)))
+      .where(and(eq(auditLogs.entityType, resolvedType), eq(auditLogs.entityId, entityId)))
       .orderBy(desc(auditLogs.createdAt))
       .limit(50),
     db

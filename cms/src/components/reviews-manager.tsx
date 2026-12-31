@@ -310,7 +310,19 @@ export function ReviewsManager({
         item?: ReviewItem
       }
       if (!res.ok || !data.item) {
-        setStatusMsg(data.error ?? 'Failed to process review')
+        const rawErr = data.error ?? 'Failed to process review'
+        const friendlyErr = /UNIQUE constraint failed.*tournaments/i.test(rawErr) || /insert into "tournaments"/i.test(rawErr)
+          ? 'Duplicate tournament: a tournament with this slug already exists for this game (check drafts too). Delete this duplicate review card or edit the existing draft instead.'
+          : /UNIQUE constraint failed/i.test(rawErr)
+            ? 'Duplicate record: an item with this same slug/identifier already exists.'
+            : /FOREIGN KEY constraint failed/i.test(rawErr)
+              ? 'Invalid reference: a linked game, org, team, or player was not found.'
+              : /NOT NULL constraint failed/i.test(rawErr)
+                ? 'Missing required field in this submission.'
+                : rawErr.startsWith('Failed query:')
+                  ? 'Save failed because a duplicate or invalid record already exists in the database.'
+                  : rawErr
+        setStatusMsg(friendlyErr)
         return
       }
       setItems((prev) =>
