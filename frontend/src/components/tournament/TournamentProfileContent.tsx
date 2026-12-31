@@ -442,6 +442,49 @@ export default async function TournamentProfileContent({
                 </dd>
               </div>
             </dl>
+            {(tournament.peakViewers > 0 || tournament.avgViewers > 0 || tournament.hoursWatched > 0) && (
+              <div className="grid grid-cols-2 gap-3 border-t border-white/[0.08] bg-[#0B0B10] px-3.5 py-3 sm:grid-cols-4 sm:gap-4 sm:px-5">
+                <div>
+                  <p className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                    Peak Viewers
+                  </p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-white tabular-nums sm:text-base">
+                    {tournament.peakViewers > 0 ? tournament.peakViewers.toLocaleString('en-US') : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                    Avg Viewers
+                  </p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-[#D4D4D8] tabular-nums sm:text-base">
+                    {tournament.avgViewers > 0 ? tournament.avgViewers.toLocaleString('en-US') : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                    Hours Watched
+                  </p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-[#C4B5FD] tabular-nums sm:text-base">
+                    {tournament.hoursWatched > 0 ? `${tournament.hoursWatched.toLocaleString('en-US')}h` : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                    Airtime
+                  </p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-[#D4D4D8] tabular-nums sm:text-base">
+                    {tournament.airtimeMinutes > 0
+                      ? `${Math.floor(tournament.airtimeMinutes / 60)}h ${tournament.airtimeMinutes % 60}m`
+                      : '—'}
+                    {tournament.viewershipSource ? (
+                      <span className="ml-2 text-[9px] font-semibold text-[#9CA3AF] uppercase">
+                        · {tournament.viewershipSource}
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+              </div>
+            )}
             {tournament.formatSummary && (
               <div className="border-t border-white/[0.08] bg-[#15151A]/50 px-3.5 py-3 text-xs leading-relaxed text-[#D4D4D8] sm:px-5 sm:py-3.5 sm:text-sm">
                 <span className="mr-2 font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
