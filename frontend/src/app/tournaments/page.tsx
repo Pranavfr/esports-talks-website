@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { cachedTournamentDirectoryList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import {
   TournamentsDirectoryClient,
   type TournamentDirectoryCardItem,
@@ -55,18 +54,19 @@ export default async function AllTournamentsPage() {
   })
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-      <PageBackdrop src="/Tournament Brackets Stage.jpg" />
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs items={[{ label: 'Tournaments' }]} />
-      </div>
+    <div className="min-h-screen bg-[#07060B] text-white">
+      <div className="mx-auto w-full max-w-[1600px] px-3.5 pt-5 pb-14 sm:px-6 sm:pt-7 lg:px-8">
+        <div className="[&_a]:text-[#C4B5FD] [&_span]:text-zinc-400">
+          <Breadcrumbs items={[{ label: 'Tournaments' }]} />
+        </div>
 
-      <TournamentsDirectoryClient
-        gameName="All Games"
-        subtitle="Every live, upcoming, and completed esports tournament across all titles."
-        items={items}
-        showGameFilter
-      />
+        <TournamentsDirectoryClient
+          gameName="All Games"
+          subtitle="Every live, upcoming, and completed esports tournament across all titles."
+          items={items}
+          showGameFilter
+        />
+      </div>
     </div>
   )
 }
