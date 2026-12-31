@@ -153,6 +153,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         anyOf: ['manage_applications'],
       },
       {
+        href: '/ops',
+        label: 'Ops Center',
+        icon: Activity,
+        anyOf: ['manage_users', 'view_team_analytics'],
+      },
+      {
         href: '/team',
         label: 'Team & Roles',
         icon: ShieldCheck,

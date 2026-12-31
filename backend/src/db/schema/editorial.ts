@@ -143,6 +143,7 @@ export const adminUsers = sqliteTable('admin_users', {
   canPublishDirectly: integer('can_publish_directly', { mode: 'boolean' }).notNull().default(true),
   requireApproval: integer('require_approval', { mode: 'boolean' }).notNull().default(false),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  sessionVersion: integer('session_version').notNull().default(1),
   lastLoginAt: isoTimestamp('last_login_at'),
   createdAt: isoTimestamp('created_at')
     .notNull()
