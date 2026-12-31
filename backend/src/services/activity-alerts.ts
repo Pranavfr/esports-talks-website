@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray, or, sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
+import { cmsAiKeys } from '../db/schema/cms'
 import {
   adminUsers,
   articles,
@@ -78,6 +79,15 @@ export const DEFAULT_ALERT_RULES: DefaultAlertRuleSpec[] = [
     category: 'onboarding',
     isEnabled: true,
     config: { severity: 'info' },
+  },
+  {
+    ruleKey: 'mcp_connection_reminder',
+    title: 'MCP Connection Reminder (Every 12 Hours)',
+    description:
+      'Automatically remind active CMS team members every 12 hours until they connect their AI tool to EsportsTalks MCP and send at least one command.',
+    category: 'automation',
+    isEnabled: true,
+    config: { cooldownHours: 12, severity: 'warning' },
   },
 ]
 
@@ -711,6 +721,104 @@ async function maybeTriggerUserAutomations(actor: AdminActor) {
   }
 
   await runPendingTaskReminderSweep(actor)
+  await runMcpConnectionReminderSweep(actor)
+}
+
+export async function runMcpConnectionReminderSweep(
+  targetActor?: AdminActor,
+  options?: { ignoreCooldown?: boolean; senderEmail?: string }
+) {
+  if (!isDatabaseConfigured()) return { sent: 0 }
+  const db = getDb()
+  const rule = await getAlertRule('mcp_connection_reminder')
+  if (!options?.ignoreCooldown && !rule?.isEnabled) return { sent: 0 }
+
+  const cfg = (rule?.config ?? {}) as Record<string, unknown>
+  const cooldownHours =
+    typeof cfg.cooldownHours === 'number' && cfg.cooldownHours >= 1
+      ? cfg.cooldownHours
+      : 12
+  const severity =
+    cfg.severity === 'info' || cfg.severity === 'critical'
+      ? cfg.severity
+      : 'warning'
+
+  const cooldownDate = new Date(Date.now() - cooldownHours * 60 * 60 * 1000)
+  const sender = options?.senderEmail ?? 'system-automation'
+
+  const [activeUsers, keyRows] = await Promise.all([
+    db.select().from(adminUsers).where(eq(adminUsers.isActive, true)),
+    db.select().from(cmsAiKeys),
+  ])
+
+  const hasKeyByEmail = new Set<string>()
+  const connectedByEmail = new Set<string>()
+  for (const k of keyRows) {
+    const email = (k.ownerEmail || '').toLowerCase()
+    if (!email) continue
+    if (Boolean(k.isActive) && !k.revokedAt) hasKeyByEmail.add(email)
+    if ((k.usageCount ?? 0) > 0 || Boolean(k.lastUsedAt)) {
+      connectedByEmail.add(email)
+    }
+  }
+
+  const recentlyReminded = new Set<string>()
+  if (!options?.ignoreCooldown) {
+    const recentRows = await db
+      .select({ recipientEmail: cmsNotifications.recipientEmail })
+      .from(cmsNotifications)
+      .where(
+        and(
+          eq(cmsNotifications.ruleKey, 'mcp_connection_reminder'),
+          gte(cmsNotifications.createdAt, cooldownDate)
+        )
+      )
+    for (const r of recentRows) {
+      recentlyReminded.add(r.recipientEmail.toLowerCase())
+    }
+  }
+
+  const toInsert: Array<typeof cmsNotifications.$inferInsert> = []
+  for (const u of activeUsers) {
+    const email = u.email.toLowerCase()
+    if (targetActor && email !== targetActor.email.toLowerCase()) continue
+    if (connectedByEmail.has(email)) continue
+    if (recentlyReminded.has(email)) continue
+
+    recentlyReminded.add(email)
+    const hasUnusedKey = hasKeyByEmail.has(email)
+    toInsert.push({
+      recipientUserId: u.id,
+      recipientEmail: email,
+      senderEmail: sender,
+      sourceType: 'automation',
+      ruleKey: 'mcp_connection_reminder',
+      category: 'reminder',
+      severity,
+      title: hasUnusedKey
+        ? 'Finish Connecting to EsportsTalks MCP'
+        : 'Connect Your Account to EsportsTalks MCP',
+      message: hasUnusedKey
+        ? 'You generated an MCP API key, but have not sent any command yet. Connect it in your AI app and run a command (like "whoami") so Ops Center marks you as connected.'
+        : 'Please connect your CMS account to the EsportsTalks MCP connector and run at least one command. Open AI Connect to generate your personal key and copy the setup link.',
+      actionUrl: '/ai-connect',
+      actionLabel: 'Connect MCP',
+      metadata: {
+        hasUnusedKey,
+        cooldownHours,
+      },
+    })
+  }
+
+  if (toInsert.length > 0) {
+    await db.insert(cmsNotifications).values(toInsert)
+    await db
+      .update(cmsAlertRules)
+      .set({ lastTriggeredAt: new Date() })
+      .where(eq(cmsAlertRules.ruleKey, 'mcp_connection_reminder'))
+  }
+
+  return { sent: toInsert.length }
 }
 
 export async function listUserNotifications(actor: AdminActor, limit = 30) {
@@ -991,6 +1099,19 @@ export async function updateCmsAlertRule(actor: AdminActor, rawInput: unknown) {
 
 export async function triggerAlertRuleNow(actor: AdminActor, ruleKey: string) {
   assertSuperAdmin(actor)
+  if (ruleKey === 'mcp_connection_reminder') {
+    const db = getDb()
+    await db
+      .update(cmsAlertRules)
+      .set({ isEnabled: true, updatedByEmail: actor.email, updatedAt: new Date() })
+      .where(eq(cmsAlertRules.ruleKey, 'mcp_connection_reminder'))
+
+    const res = await runMcpConnectionReminderSweep(undefined, {
+      ignoreCooldown: true,
+      senderEmail: actor.email,
+    })
+    return { ok: true, sent: res.sent }
+  }
   if (ruleKey !== 'pending_task_reminder') {
     throw new Error(
       'This event-driven rule fires automatically whenever matching CMS events occur.'

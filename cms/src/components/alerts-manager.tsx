@@ -810,7 +810,9 @@ export function AlertsManager({
 
           <div className="space-y-3">
             {rules.map((rule) => {
-              const isReminderRule = rule.ruleKey === 'pending_task_reminder'
+              const isPendingReminderRule = rule.ruleKey === 'pending_task_reminder'
+              const isMcpReminderRule = rule.ruleKey === 'mcp_connection_reminder'
+              const isReminderRule = isPendingReminderRule || isMcpReminderRule
               return (
                 <div
                   key={rule.ruleKey}
@@ -849,7 +851,7 @@ export function AlertsManager({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {isReminderRule && (
+                      {isPendingReminderRule && (
                         <button
                           type="button"
                           disabled={busyRuleKey === rule.ruleKey}
@@ -875,7 +877,7 @@ export function AlertsManager({
                     </div>
                   </div>
 
-                  {isReminderRule && (
+                  {isPendingReminderRule && (
                     <div className="flex flex-wrap items-end gap-4 rounded-xl border border-[#251E3F] bg-[#0B0816] p-3.5 text-xs">
                       <div>
                         <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">

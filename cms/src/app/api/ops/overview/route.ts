@@ -233,6 +233,9 @@ export async function GET() {
   let twoFactorEnabled = 0
   let twoFactorMissingAdmins = 0
   let lockedAccounts = 0
+  let mcpConnectedCount = 0
+  let mcpKeyUnusedCount = 0
+  let mcpNotConnectedCount = 0
   const alerts: { id: string; severity: 'critical' | 'warning' | 'info'; title: string; detail: string; email?: string }[] = []
 
   if (oldestPendingMs > 0 && now - oldestPendingMs > DAY) {
@@ -262,6 +265,29 @@ export async function GET() {
       const mcpCalls = keys.reduce((s, k) => s + k.usageCount, 0)
       const mcpActive = keys.some((k) => k.isActive)
       const mcpKeyId = keys[0]?.id ?? null
+      const mcpKeyCount = keys.length
+      let mcpLastUsedAt: string | null = null
+      let mcpLastUsedMs = 0
+      for (const k of keys) {
+        if (k.lastUsedAt) {
+          const ms = toMs(k.lastUsedAt)
+          if (ms > mcpLastUsedMs) {
+            mcpLastUsedMs = ms
+            mcpLastUsedAt = k.lastUsedAt
+          }
+        }
+      }
+      const mcpConnected = mcpCalls > 0 || Boolean(mcpLastUsedAt)
+      const mcpStatus: 'connected' | 'key_unused' | 'not_connected' = mcpConnected
+        ? 'connected'
+        : mcpKeyCount > 0
+          ? 'key_unused'
+          : 'not_connected'
+      if (u.isActive) {
+        if (mcpStatus === 'connected') mcpConnectedCount += 1
+        else if (mcpStatus === 'key_unused') mcpKeyUnusedCount += 1
+        else mcpNotConnectedCount += 1
+      }
 
       const reviewedCount = q.approved + q.rejected + q.returned
       const approvalRate = reviewedCount > 0 ? Math.round((q.approved / reviewedCount) * 100) : null
@@ -359,6 +385,10 @@ export async function GET() {
         mcpCalls,
         mcpActive,
         mcpKeyId,
+        mcpKeyCount,
+        mcpLastUsedAt,
+        mcpConnected,
+        mcpStatus,
         flags: {
           promoteReady,
           inactive7d,
@@ -418,6 +448,15 @@ export async function GET() {
     (g) => g.entityTotal > 0 && g.health === 'neglected'
   ).length
 
+  if (mcpKeyUnusedCount + mcpNotConnectedCount > 0) {
+    alerts.push({
+      id: 'mcp-not-connected',
+      severity: 'warning',
+      title: `${mcpKeyUnusedCount + mcpNotConnectedCount} active user(s) have not used MCP yet`,
+      detail: `${mcpConnectedCount} connected (≥1 command), ${mcpKeyUnusedCount} key unused, ${mcpNotConnectedCount} no key. Auto-reminder fires every 12 hours.`,
+    })
+  }
+
   if (neglectedGamesCount > 0) {
     alerts.push({
       id: 'neglected-games',
@@ -441,6 +480,9 @@ export async function GET() {
       twoFactorEnabled,
       twoFactorMissingAdmins,
       lockedAccounts,
+      mcpConnectedCount,
+      mcpKeyUnusedCount,
+      mcpNotConnectedCount,
       alertsCount: alerts.length,
     },
     alerts,

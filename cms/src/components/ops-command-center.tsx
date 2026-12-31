@@ -37,6 +37,9 @@ interface OpsOverview {
     twoFactorEnabled: number
     twoFactorMissingAdmins: number
     lockedAccounts: number
+    mcpConnectedCount: number
+    mcpKeyUnusedCount: number
+    mcpNotConnectedCount: number
     alertsCount: number
   }
   alerts: {
@@ -84,6 +87,10 @@ interface OpsOverview {
     mcpCalls: number
     mcpActive: boolean
     mcpKeyId: string | null
+    mcpKeyCount: number
+    mcpLastUsedAt: string | null
+    mcpConnected: boolean
+    mcpStatus: 'connected' | 'key_unused' | 'not_connected'
     flags: {
       promoteReady: boolean
       inactive7d: boolean
@@ -130,7 +137,14 @@ interface OpsOverview {
 }
 
 type TabKey = 'overview' | 'contributors' | 'requests' | 'games' | 'audit'
-type ContributorFilter = 'all' | 'promote_ready' | 'inactive' | 'invite_pending' | 'low_approval'
+type ContributorFilter =
+  | 'all'
+  | 'mcp_connected'
+  | 'mcp_not_connected'
+  | 'promote_ready'
+  | 'inactive'
+  | 'invite_pending'
+  | 'low_approval'
 
 function timeAgo(iso: string | null): string {
   if (!iso) return 'Never'
@@ -214,6 +228,8 @@ export function OpsCommandCenter() {
     if (!data) return []
     const q = search.trim().toLowerCase()
     return data.contributors.filter((c) => {
+      if (filter === 'mcp_connected' && !c.mcpConnected) return false
+      if (filter === 'mcp_not_connected' && (!c.isActive || c.mcpConnected)) return false
       if (filter === 'promote_ready' && !c.flags.promoteReady) return false
       if (filter === 'inactive' && !c.flags.inactive7d) return false
       if (filter === 'invite_pending' && c.inviteStatus !== 'invite_pending' && c.inviteStatus !== 'expired')
@@ -319,11 +335,24 @@ export function OpsCommandCenter() {
           </div>
         </div>
 
-        {/* 6-Card KPI Pulse Strip */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {/* 7-Card KPI Pulse Strip */}
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {[
             { label: 'Active (7d)', value: `${data.kpis.active7d}/${data.kpis.totalContributors}`, tone: 'text-emerald-300', icon: Users },
             { label: 'Edits (24h)', value: String(data.kpis.editsToday), tone: 'text-[#C4A8FF]', icon: Activity },
+            {
+              label: 'MCP Connected',
+              value: `${data.kpis.mcpConnectedCount}/${data.kpis.mcpConnectedCount + data.kpis.mcpKeyUnusedCount + data.kpis.mcpNotConnectedCount}`,
+              sub:
+                data.kpis.mcpKeyUnusedCount > 0
+                  ? `${data.kpis.mcpKeyUnusedCount} unused · ${data.kpis.mcpNotConnectedCount} none`
+                  : `${data.kpis.mcpNotConnectedCount} not connected`,
+              tone:
+                data.kpis.mcpKeyUnusedCount + data.kpis.mcpNotConnectedCount > 0
+                  ? 'text-amber-300'
+                  : 'text-emerald-300',
+              icon: Sparkles,
+            },
             {
               label: 'Pending Queue',
               value: String(data.kpis.pendingReviews),
@@ -518,6 +547,11 @@ export function OpsCommandCenter() {
             <div className="flex flex-wrap gap-1.5">
               {[
                 { id: 'all' as ContributorFilter, label: 'All' },
+                { id: 'mcp_connected' as ContributorFilter, label: `MCP Connected (${data.kpis.mcpConnectedCount})` },
+                {
+                  id: 'mcp_not_connected' as ContributorFilter,
+                  label: `MCP Not Connected (${data.kpis.mcpKeyUnusedCount + data.kpis.mcpNotConnectedCount})`,
+                },
                 { id: 'promote_ready' as ContributorFilter, label: 'Promote Ready' },
                 { id: 'inactive' as ContributorFilter, label: 'Inactive 7d+' },
                 { id: 'invite_pending' as ContributorFilter, label: 'Invite Pending' },
@@ -648,8 +682,28 @@ export function OpsCommandCenter() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-2 text-center font-mono text-[11px] text-[#C4A8FF] tabular-nums">
-                      {c.mcpCalls > 0 ? c.mcpCalls : '—'}
+                    <td className="py-3 px-2 text-center">
+                      {c.mcpStatus === 'connected' ? (
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                            Connected · {c.mcpCalls}
+                          </span>
+                          <span className="text-[10px] text-[#7D7499]">
+                            {timeAgo(c.mcpLastUsedAt)}
+                          </span>
+                        </div>
+                      ) : c.mcpStatus === 'key_unused' ? (
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                            Key Unused
+                          </span>
+                          <span className="text-[10px] text-[#7D7499]">0 cmds</span>
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300/90">
+                          Not Connected
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-2 text-[11px] text-[#A79EC2]">{timeAgo(c.lastLoginAt)}</td>
                     <td className="py-3 pl-2">
