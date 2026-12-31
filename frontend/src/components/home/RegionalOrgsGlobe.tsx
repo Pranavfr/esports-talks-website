@@ -366,11 +366,11 @@ export function RegionalOrgsGlobe({
   const [isDragging, setIsDragging] = useState(false)
   const [hoveredCountry, setHoveredCountry] = useState<string | null>(null)
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null)
-  const [isMobileViewport, setIsMobileViewport] = useState(false)
+  const [viewportMode, setViewportMode] = useState<'unknown' | 'mobile' | 'desktop'>('unknown')
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)')
-    const sync = () => setIsMobileViewport(mq.matches)
+    const sync = () => setViewportMode(mq.matches ? 'mobile' : 'desktop')
     sync()
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
@@ -630,7 +630,7 @@ export function RegionalOrgsGlobe({
 
   // Continuous d3-geo orthographic rendering + zoom + projected pins (desktop only!)
   useEffect(() => {
-    if (isMobileViewport) return
+    if (viewportMode !== 'desktop') return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -881,7 +881,7 @@ export function RegionalOrgsGlobe({
       spinTweenRef.current?.kill()
       zoomTweenRef.current?.kill()
     }
-  }, [hubArcs])
+  }, [hubArcs, viewportMode])
 
   // Helper to resolve Natural Earth country under pointer coordinate using current zoom scale
   const hitTestCountry = useCallback((clientX: number, clientY: number): CountryFeature | null => {
@@ -1019,8 +1019,8 @@ export function RegionalOrgsGlobe({
     return null
   }
 
-  // On mobile phones (< 768px), render the zero-GPU interactive SVG world map instead of the 3D canvas globe
-  if (isMobileViewport) {
+  // On mobile phones (< 768px) AND during SSR, render MobileWorldMap immediately so the 3D globe NEVER flashes on mobile refresh!
+  if (viewportMode === 'mobile') {
     return (
       <MobileWorldMap
         regions={sortedRegions}
@@ -1028,6 +1028,22 @@ export function RegionalOrgsGlobe({
         totalOrgs={totalOrgs}
         totalTeams={totalTeams}
       />
+    )
+  }
+
+  if (viewportMode === 'unknown') {
+    return (
+      <>
+        <div className="block md:hidden">
+          <MobileWorldMap
+            regions={sortedRegions}
+            allEntities={entityPool}
+            totalOrgs={totalOrgs}
+            totalTeams={totalTeams}
+          />
+        </div>
+        <div className="hidden aspect-square w-full md:block" aria-hidden="true" />
+      </>
     )
   }
 
