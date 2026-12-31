@@ -1477,6 +1477,10 @@ export type MissingDataField =
   | 'logoUrl'
   | 'bannerUrl'
   | 'statsSourceUrls'
+  | 'prizePool'
+  | 'viewership'
+  | 'primaryPlatform'
+  | 'peakViewersWeek'
   | 'any'
 
 export async function bulkUpsertCreatorsForAi(
@@ -1772,6 +1776,10 @@ export async function listMissingDataForAi(params: {
       conds.push(or(isNull(orgCreators.bio), eq(orgCreators.bio, ''))!)
     } else if (missingField === 'photoUrl') {
       conds.push(or(isNull(orgCreators.photoUrl), eq(orgCreators.photoUrl, ''))!)
+    } else if (missingField === 'primaryPlatform') {
+      conds.push(or(isNull(orgCreators.primaryPlatform), eq(orgCreators.primaryPlatform, ''))!)
+    } else if (missingField === 'peakViewersWeek') {
+      conds.push(sql`COALESCE(${orgCreators.peakViewersWeek}, 0) = 0`)
     } else if (missingField === 'any') {
       conds.push(
         or(
@@ -1780,7 +1788,10 @@ export async function listMissingDataForAi(params: {
           isNull(orgCreators.bio),
           eq(orgCreators.bio, ''),
           isNull(orgCreators.photoUrl),
-          eq(orgCreators.photoUrl, '')
+          eq(orgCreators.photoUrl, ''),
+          isNull(orgCreators.primaryPlatform),
+          eq(orgCreators.primaryPlatform, ''),
+          sql`COALESCE(${orgCreators.peakViewersWeek}, 0) = 0`
         )!
       )
     }
@@ -1795,6 +1806,10 @@ export async function listMissingDataForAi(params: {
         realName: orgCreators.realName,
         bio: orgCreators.bio,
         photoUrl: orgCreators.photoUrl,
+        primaryPlatform: orgCreators.primaryPlatform,
+        peakViewersWeek: orgCreators.peakViewersWeek,
+        peakViewersMonth: orgCreators.peakViewersMonth,
+        socials: orgCreators.socials,
       })
       .from(orgCreators)
       .where(and(...conds))
@@ -1806,6 +1821,8 @@ export async function listMissingDataForAi(params: {
       if (isBlankString(r.realName)) missing.push('realName')
       if (isBlankString(r.bio)) missing.push('bio')
       if (isBlankString(r.photoUrl)) missing.push('photoUrl')
+      if (isBlankString(r.primaryPlatform)) missing.push('primaryPlatform')
+      if ((r.peakViewersWeek ?? 0) === 0) missing.push('peakViewersWeek')
       return { ...r, missingFields: missing }
     })
 
@@ -1819,13 +1836,19 @@ export async function listMissingDataForAi(params: {
     conds.push(or(isNull(tournaments.logoUrl), eq(tournaments.logoUrl, ''))!)
   } else if (missingField === 'bannerUrl') {
     conds.push(or(isNull(tournaments.bannerUrl), eq(tournaments.bannerUrl, ''))!)
+  } else if (missingField === 'prizePool') {
+    conds.push(sql`COALESCE(${tournaments.prizePoolUsd}, 0) = 0 AND COALESCE(${tournaments.prizePoolInr}, 0) = 0`)
+  } else if (missingField === 'viewership') {
+    conds.push(sql`COALESCE(${tournaments.peakViewers}, 0) = 0`)
   } else if (missingField === 'any') {
     conds.push(
       or(
         isNull(tournaments.logoUrl),
         eq(tournaments.logoUrl, ''),
         isNull(tournaments.bannerUrl),
-        eq(tournaments.bannerUrl, '')
+        eq(tournaments.bannerUrl, ''),
+        sql`(COALESCE(${tournaments.prizePoolUsd}, 0) = 0 AND COALESCE(${tournaments.prizePoolInr}, 0) = 0)`,
+        sql`COALESCE(${tournaments.peakViewers}, 0) = 0`
       )!
     )
   }
@@ -1836,9 +1859,15 @@ export async function listMissingDataForAi(params: {
       name: tournaments.name,
       slug: tournaments.slug,
       gameId: tournaments.gameId,
+      tier: tournaments.tier,
       status: tournaments.status,
       logoUrl: tournaments.logoUrl,
       bannerUrl: tournaments.bannerUrl,
+      prizePoolUsd: tournaments.prizePoolUsd,
+      prizePoolInr: tournaments.prizePoolInr,
+      peakViewers: tournaments.peakViewers,
+      avgViewers: tournaments.avgViewers,
+      hoursWatched: tournaments.hoursWatched,
     })
     .from(tournaments)
     .where(and(...conds))
@@ -1849,6 +1878,8 @@ export async function listMissingDataForAi(params: {
     const missing: string[] = []
     if (isBlankString(r.logoUrl)) missing.push('logoUrl')
     if (isBlankString(r.bannerUrl)) missing.push('bannerUrl')
+    if ((r.prizePoolUsd ?? 0) === 0 && (r.prizePoolInr ?? 0) === 0) missing.push('prizePool')
+    if ((r.peakViewers ?? 0) === 0) missing.push('viewership')
     return { ...r, missingFields: missing }
   })
 
@@ -3216,7 +3247,7 @@ const RAW_AI_MCP_TOOLS = [
   {
     name: 'list_missing_data',
     description:
-      'Find players, orgs, creators, or tournaments that are missing key fields (realName, bio, photoUrl, logoUrl, bannerUrl, statsSourceUrls) so you can batch-fill real data fast.',
+      'Find players, orgs, creators, or tournaments that are missing key fields (realName, bio, photoUrl, logoUrl, bannerUrl, statsSourceUrls, prizePool, viewership, primaryPlatform, peakViewersWeek) so you can batch-fill real data fast.',
     inputSchema: {
       type: 'object',
       required: ['entityType'],
@@ -3228,7 +3259,7 @@ const RAW_AI_MCP_TOOLS = [
         gameSlug: { type: 'string', description: 'Optional filter for player/tournament (e.g. "bgmi", "valorant")' },
         missingField: {
           type: 'string',
-          enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'any'],
+          enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'prizePool', 'viewership', 'primaryPlatform', 'peakViewersWeek', 'any'],
         },
         limit: { type: 'number', description: 'Max rows to return (1-100, default 30)' },
       },
