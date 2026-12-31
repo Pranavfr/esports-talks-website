@@ -4,9 +4,14 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   CheckCircle2,
+  Crown,
   ExternalLink,
+  Flame,
   GitBranch,
+  Layers,
   Play,
+  ShieldCheck,
+  Swords,
   Trophy,
   X,
 } from 'lucide-react'
@@ -30,7 +35,9 @@ interface SeriesBracketEngineProps {
 
 type FilterKey = 'all' | 'groups' | 'playoffs' | 'swiss' | 'play_in'
 
-function inferSide(m: TournamentMatchItem): NonNullable<NonNullable<TournamentMatchItem['fixture']>['bracketSide']> {
+function inferSide(
+  m: TournamentMatchItem
+): NonNullable<NonNullable<TournamentMatchItem['fixture']>['bracketSide']> {
   if (m.fixture?.bracketSide) return m.fixture.bracketSide
   const txt = `${m.stageName || ''} ${m.fixture?.round || ''} ${m.title || ''}`.toLowerCase()
   if (/grand final/.test(txt)) return 'grand_final'
@@ -44,6 +51,7 @@ function inferSide(m: TournamentMatchItem): NonNullable<NonNullable<TournamentMa
 }
 
 function getBestOfLabel(m: TournamentMatchItem): string {
+  if (m.bestOf && m.bestOf > 0) return `BO${m.bestOf}`
   const sA = m.teamAScore ?? 0
   const sB = m.teamBScore ?? 0
   const maxS = Math.max(sA, sB)
@@ -57,23 +65,26 @@ function TeamBadge({
   logoUrl,
   tag,
   name,
+  size = 'sm',
 }: {
   logoUrl?: string | null
   tag?: string | null
   name?: string | null
+  size?: 'sm' | 'md'
 }) {
   const label = (tag || name || 'TBD').slice(0, 3).toUpperCase()
+  const dim = size === 'md' ? 'h-10 w-10' : 'h-6 w-6'
   return (
-    <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/15 bg-[#120926] p-0.5">
+    <div className={`flex ${dim} shrink-0 items-center justify-center`}>
       {logoUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={logoUrl}
           alt={name || label}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
         />
       ) : (
-        <span className="font-mono text-[9px] font-bold text-[#C4A8FF]">
+        <span className="flex h-full w-full items-center justify-center rounded-md border border-white/[0.1] bg-[#15151A] font-mono text-[9px] font-bold text-[#C4B5FD]">
           {label}
         </span>
       )}
@@ -113,13 +124,9 @@ function FixtureMatchCard({
     null
 
   const aQual =
-    qualifiedTeamIds &&
-    match.teamAId &&
-    qualifiedTeamIds.has(match.teamAId)
+    qualifiedTeamIds && match.teamAId && qualifiedTeamIds.has(match.teamAId)
   const bQual =
-    qualifiedTeamIds &&
-    match.teamBId &&
-    qualifiedTeamIds.has(match.teamBId)
+    qualifiedTeamIds && match.teamBId && qualifiedTeamIds.has(match.teamBId)
 
   const roundLabel =
     match.fixture?.round || match.title || `Match ${match.matchNumber}`
@@ -130,29 +137,42 @@ function FixtureMatchCard({
       onClick={() => onSelect(match)}
       className={`group relative w-full cursor-pointer overflow-hidden rounded-xl border text-left transition duration-150 hover:-translate-y-0.5 ${
         isGrandFinal
-          ? 'border-amber-400/50 bg-gradient-to-br from-[#23153F] via-[#120B24] to-[#231926] shadow-[0_0_24px_rgba(251,191,36,0.12)] hover:border-amber-300/80'
+          ? 'border-t-2 border-white/[0.12] border-t-amber-400 bg-[#141319] hover:border-amber-400/55'
           : isLive
-            ? 'border-rose-400/50 bg-[#170D24] shadow-[0_0_16px_rgba(244,63,94,0.15)] hover:border-rose-300'
-            : 'border-white/15 bg-[#0D0919]/90 hover:border-[#8E5CF6]/70 hover:bg-[#140E26]'
+            ? 'border-t-2 border-emerald-500/40 border-t-emerald-400 bg-[#111514] hover:border-emerald-400/70'
+            : 'border-white/[0.09] bg-[#111115] hover:border-white/[0.22] hover:bg-[#15151C]'
       }`}
     >
       {/* Top micro header */}
       <div
-        className={`flex items-center justify-between gap-2 border-b px-2.5 py-1.5 font-mono text-[10px] tracking-wide uppercase ${
+        className={`flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-[9px] font-bold tracking-wider uppercase ${
           isGrandFinal
-            ? 'border-amber-400/25 bg-amber-400/10 text-amber-200'
-            : 'border-white/10 bg-white/[0.03] text-white/55'
+            ? 'border-amber-400/20 bg-amber-400/[0.07] text-amber-300'
+            : isLive
+              ? 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300'
+              : 'border-white/[0.07] bg-[#15151A] text-[#9CA3AF]'
         }`}
       >
-        <span className="flex min-w-0 items-center gap-1 truncate font-bold">
-          {isGrandFinal && <Trophy className="h-3 w-3 shrink-0 text-amber-300" />}
+        <span className="flex min-w-0 items-center gap-1.5 truncate">
+          {isGrandFinal && (
+            <Crown className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
+          )}
+          {isLive && (
+            <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+          )}
           <span className="truncate">{roundLabel}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {match.streamUrl && (
             <Play className="h-2.5 w-2.5 text-rose-400" aria-label="VOD" />
           )}
-          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-white/80">
+          <span
+            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+              isGrandFinal
+                ? 'bg-amber-400/15 text-amber-200'
+                : 'bg-white/[0.06] text-zinc-300'
+            }`}
+          >
             {getBestOfLabel(match)}
           </span>
         </span>
@@ -160,31 +180,27 @@ function FixtureMatchCard({
 
       {/* Team A Row */}
       <div
-        className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-2.5 py-2 ${
+        className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2.5 ${
           aWon
             ? isGrandFinal
-              ? 'bg-amber-400/15'
-              : 'bg-emerald-500/12'
+              ? 'border-l-2 border-l-amber-400 bg-amber-400/[0.07]'
+              : 'border-l-2 border-l-emerald-400 bg-emerald-500/[0.07]'
             : isCompleted && bWon
-              ? 'opacity-65'
+              ? 'opacity-55'
               : ''
         }`}
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <TeamBadge
-            logoUrl={logoA}
-            tag={match.teamATag}
-            name={match.teamAName}
-          />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <TeamBadge logoUrl={logoA} tag={match.teamATag} name={match.teamAName} />
           <span
-            className={`truncate text-xs ${
-              aWon ? 'font-extrabold text-white' : 'font-semibold text-white/85'
+            className={`truncate font-heading text-xs tracking-tight ${
+              aWon ? 'font-black text-white' : 'font-bold text-zinc-200'
             }`}
           >
-            {match.teamAName ?? 'TBD'}
+            {match.teamAName ?? match.fixture?.teamATbdLabel ?? 'TBD'}
           </span>
           {aQual && (
-            <span className="rounded bg-emerald-500/25 px-1 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+            <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
               Q
             </span>
           )}
@@ -192,16 +208,19 @@ function FixtureMatchCard({
         <div className="flex shrink-0 items-center gap-1.5">
           {aWon && (
             <CheckCircle2
-              className={`h-3 w-3 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
+              className={`h-3.5 w-3.5 ${
+                isGrandFinal ? 'text-amber-300' : 'text-emerald-400'
+              }`}
+              aria-hidden="true"
             />
           )}
           <span
-            className={`min-w-[18px] text-right font-mono text-xs font-black tabular-nums ${
+            className={`min-w-[20px] text-right font-mono text-sm font-black tabular-nums ${
               aWon
                 ? isGrandFinal
                   ? 'text-amber-300'
-                  : 'text-emerald-300'
-                : 'text-white/75'
+                  : 'text-emerald-400'
+                : 'text-[#9CA3AF]'
             }`}
           >
             {isCompleted || isLive ? sA : '–'}
@@ -211,31 +230,27 @@ function FixtureMatchCard({
 
       {/* Team B Row */}
       <div
-        className={`flex items-center justify-between gap-2 px-2.5 py-2 ${
+        className={`flex items-center justify-between gap-2 px-3 py-2.5 ${
           bWon
             ? isGrandFinal
-              ? 'bg-amber-400/15'
-              : 'bg-emerald-500/12'
+              ? 'border-l-2 border-l-amber-400 bg-amber-400/[0.07]'
+              : 'border-l-2 border-l-emerald-400 bg-emerald-500/[0.07]'
             : isCompleted && aWon
-              ? 'opacity-65'
+              ? 'opacity-55'
               : ''
         }`}
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <TeamBadge
-            logoUrl={logoB}
-            tag={match.teamBTag}
-            name={match.teamBName}
-          />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <TeamBadge logoUrl={logoB} tag={match.teamBTag} name={match.teamBName} />
           <span
-            className={`truncate text-xs ${
-              bWon ? 'font-extrabold text-white' : 'font-semibold text-white/85'
+            className={`truncate font-heading text-xs tracking-tight ${
+              bWon ? 'font-black text-white' : 'font-bold text-zinc-200'
             }`}
           >
-            {match.teamBName ?? 'TBD'}
+            {match.teamBName ?? match.fixture?.teamBTbdLabel ?? 'TBD'}
           </span>
           {bQual && (
-            <span className="rounded bg-emerald-500/25 px-1 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+            <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
               Q
             </span>
           )}
@@ -243,16 +258,19 @@ function FixtureMatchCard({
         <div className="flex shrink-0 items-center gap-1.5">
           {bWon && (
             <CheckCircle2
-              className={`h-3 w-3 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
+              className={`h-3.5 w-3.5 ${
+                isGrandFinal ? 'text-amber-300' : 'text-emerald-400'
+              }`}
+              aria-hidden="true"
             />
           )}
           <span
-            className={`min-w-[18px] text-right font-mono text-xs font-black tabular-nums ${
+            className={`min-w-[20px] text-right font-mono text-sm font-black tabular-nums ${
               bWon
                 ? isGrandFinal
                   ? 'text-amber-300'
-                  : 'text-emerald-300'
-                : 'text-white/75'
+                  : 'text-emerald-400'
+                : 'text-[#9CA3AF]'
             }`}
           >
             {isCompleted || isLive ? sB : '–'}
@@ -260,18 +278,20 @@ function FixtureMatchCard({
         </div>
       </div>
 
-      {/* Subtle hint for per-map scores */}
+      {/* Per-map score strip */}
       {match.seriesMaps.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.06] bg-white/[0.02] px-2.5 py-1 font-mono text-[9px] text-white/55">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-white/[0.06] bg-[#0B0B10] px-3 py-1.5 font-mono text-[9px] text-[#9CA3AF]">
           {match.seriesMaps.slice(0, 5).map((mp, idx) => (
             <span key={idx} className="shrink-0 whitespace-nowrap">
-              {mp.map} <strong className="text-white/80">{mp.teamA}-{mp.teamB}</strong>
+              {mp.map}{' '}
+              <strong className="text-zinc-200 tabular-nums">
+                {mp.teamA}-{mp.teamB}
+              </strong>
             </span>
           ))}
         </div>
       )}
 
-      {/* Keep Link import accessible cleanly via modal */}
       <span className="sr-only">{gameSlug}</span>
     </button>
   )
@@ -280,6 +300,7 @@ function FixtureMatchCard({
 function BracketColumns({
   title,
   accent,
+  icon = 'branch',
   roundColumns,
   gameSlug,
   teamLogos,
@@ -287,6 +308,7 @@ function BracketColumns({
 }: {
   title: string
   accent: 'purple' | 'amber' | 'rose' | 'emerald'
+  icon?: 'branch' | 'flame' | 'shield' | 'layers'
   roundColumns: { key: string; label: string; matches: TournamentMatchItem[] }[]
   gameSlug: string
   teamLogos: Record<string, string | null>
@@ -296,33 +318,44 @@ function BracketColumns({
 
   const badgeCls =
     accent === 'amber'
-      ? 'border-amber-400/35 bg-amber-400/10 text-amber-200'
+      ? 'border-amber-400/35 bg-amber-400/10 text-amber-300'
       : accent === 'rose'
-        ? 'border-rose-400/35 bg-rose-500/10 text-rose-200'
+        ? 'border-rose-400/35 bg-rose-500/10 text-rose-300'
         : accent === 'emerald'
-          ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
-          : 'border-[#8E5CF6]/40 bg-[#5B2FA3]/25 text-[#C4A8FF]'
+          ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400'
+          : 'border-[#C4B5FD]/35 bg-[#C4B5FD]/10 text-[#C4B5FD]'
 
   const lineColor =
     accent === 'amber'
-      ? 'bg-amber-400/35'
+      ? 'bg-amber-400/40'
       : accent === 'rose'
         ? 'bg-rose-400/35'
-        : 'bg-[#8E5CF6]/40'
+        : accent === 'emerald'
+          ? 'bg-emerald-400/35'
+          : 'bg-white/[0.16]'
+
+  const IconEl =
+    icon === 'flame'
+      ? Flame
+      : icon === 'shield'
+        ? ShieldCheck
+        : icon === 'layers'
+          ? Layers
+          : GitBranch
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
+    <div className="space-y-3.5">
+      <div className="flex items-center gap-3">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold tracking-wider uppercase ${badgeCls}`}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-[10px] font-bold tracking-[0.14em] uppercase ${badgeCls}`}
         >
-          <GitBranch className="h-3 w-3" />
+          <IconEl className="h-3.5 w-3.5" aria-hidden="true" />
           {title}
         </span>
-        <div className="h-px flex-1 bg-white/10" />
+        <div className="h-px flex-1 bg-white/[0.08]" />
       </div>
 
-      {/* Horizontal scrollable bracket tree with skeleton connector rails */}
+      {/* Horizontal scrollable bracket tree with crisp connector rails */}
       <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-2">
         <div className="flex min-w-max items-stretch gap-0">
           {roundColumns.map((col, colIdx) => {
@@ -330,16 +363,30 @@ function BracketColumns({
             const hasPairMerge =
               !isLast &&
               col.matches.length >= 2 &&
-              roundColumns[colIdx + 1]!.matches.length === Math.ceil(col.matches.length / 2)
+              roundColumns[colIdx + 1]!.matches.length ===
+                Math.ceil(col.matches.length / 2)
+            const isFinalCol = col.matches.some((m) => inferSide(m) === 'grand_final')
 
             return (
               <div key={col.key} className="flex items-stretch">
                 {/* Round column */}
-                <div className="flex w-[240px] flex-col sm:w-[258px]">
-                  <div className="mb-3 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-center font-mono text-[10px] font-bold tracking-wider text-white/75 uppercase">
+                <div className="flex w-[252px] flex-col sm:w-[272px]">
+                  <div
+                    className={`mb-3 rounded-lg border px-3 py-2 text-center font-mono text-[10px] font-bold tracking-[0.14em] uppercase ${
+                      isFinalCol
+                        ? 'border-amber-400/30 bg-amber-400/[0.08] text-amber-300'
+                        : 'border-white/[0.08] bg-[#15151A] text-zinc-300'
+                    }`}
+                  >
+                    {isFinalCol && (
+                      <Trophy
+                        className="mr-1.5 inline h-3 w-3 -translate-y-px text-amber-300"
+                        aria-hidden="true"
+                      />
+                    )}
                     {col.label}
                   </div>
-                  <div className="flex flex-1 flex-col justify-around gap-3 py-1">
+                  <div className="flex flex-1 flex-col justify-around gap-3.5 py-1">
                     {col.matches.map((m) => (
                       <div key={m.id} className="relative flex items-center">
                         <div className="w-full">
@@ -356,47 +403,42 @@ function BracketColumns({
                   </div>
                 </div>
 
-                {/* Skeleton connector rails between adjacent rounds */}
+                {/* Crisp connector rails between adjacent rounds */}
                 {!isLast && (
                   <div
                     aria-hidden="true"
-                    className="flex w-8 shrink-0 flex-col pt-9 sm:w-10"
+                    className="flex w-8 shrink-0 flex-col pt-10 sm:w-10"
                   >
-                    {hasPairMerge ? (
-                      Array.from({
-                        length: roundColumns[colIdx + 1]!.matches.length,
-                      }).map((_, pairIdx) => (
-                        <div
-                          key={pairIdx}
-                          className="relative flex flex-1 items-center"
-                        >
-                          {/* Top & bottom prongs feeding into vertical spine */}
+                    {hasPairMerge
+                      ? Array.from({
+                          length: roundColumns[colIdx + 1]!.matches.length,
+                        }).map((_, pairIdx) => (
                           <div
-                            className={`absolute left-0 top-1/4 h-px w-1/2 ${lineColor}`}
-                          />
+                            key={pairIdx}
+                            className="relative flex flex-1 items-center"
+                          >
+                            <div
+                              className={`absolute left-0 top-1/4 h-[1.5px] w-1/2 ${lineColor}`}
+                            />
+                            <div
+                              className={`absolute bottom-1/4 left-0 h-[1.5px] w-1/2 ${lineColor}`}
+                            />
+                            <div
+                              className={`absolute left-1/2 top-1/4 bottom-1/4 w-[1.5px] ${lineColor}`}
+                            />
+                            <div
+                              className={`absolute right-0 top-1/2 h-[1.5px] w-1/2 ${lineColor}`}
+                            />
+                          </div>
+                        ))
+                      : col.matches.map((_, mIdx) => (
                           <div
-                            className={`absolute bottom-1/4 left-0 h-px w-1/2 ${lineColor}`}
-                          />
-                          {/* Vertical spine connecting pair */}
-                          <div
-                            className={`absolute left-1/2 top-1/4 bottom-1/4 w-px ${lineColor}`}
-                          />
-                          {/* Outgoing stem into next round match */}
-                          <div
-                            className={`absolute right-0 top-1/2 h-px w-1/2 ${lineColor}`}
-                          />
-                        </div>
-                      ))
-                    ) : (
-                      col.matches.map((_, mIdx) => (
-                        <div
-                          key={mIdx}
-                          className="relative flex flex-1 items-center"
-                        >
-                          <div className={`h-px w-full ${lineColor}`} />
-                        </div>
-                      ))
-                    )}
+                            key={mIdx}
+                            className="relative flex flex-1 items-center"
+                          >
+                            <div className={`h-[1.5px] w-full ${lineColor}`} />
+                          </div>
+                        ))}
                   </div>
                 )}
               </div>
@@ -467,7 +509,6 @@ export function SeriesBracketEngine({
       else groups.push(m)
     }
 
-    // Group stage GSL sub-groups (Group A, B, C, D...)
     const gslGroups = new Map<string, TournamentMatchItem[]>()
     for (const m of groups) {
       const g =
@@ -480,7 +521,6 @@ export function SeriesBracketEngine({
       gslGroups.get(key)!.push(m)
     }
 
-    // Identify teams advancing out of each GSL group (won Winner's or Decider!)
     const qualifiedByGroup = new Map<string, Set<string>>()
     for (const [gKey, gMatches] of gslGroups.entries()) {
       const qSet = new Set<string>()
@@ -558,13 +598,17 @@ export function SeriesBracketEngine({
   const playInCols = groupByRounds(classified.playIn)
   const isDoubleElim = classified.upper.length > 0 || classified.lower.length > 0
 
-  // Append Grand Final column smoothly to Upper Bracket (or Single Elim) for unified tree flow!
   const upperPlusGf = isDoubleElim ? [...upperCols, ...gfCols] : []
   const singlePlusGf = !isDoubleElim ? [...singleCols, ...gfCols] : []
 
   const completedCount = matches.filter(
     (m) => m.status.toLowerCase() === 'completed'
   ).length
+  const liveCount = matches.filter(
+    (m) => m.status.toLowerCase() === 'live'
+  ).length
+
+  const maxKills = Math.max(1, ...playerStats.map((p) => p.elims))
 
   const tabs: { key: FilterKey; label: string; count: number; show: boolean }[] = (
     [
@@ -603,31 +647,32 @@ export function SeriesBracketEngine({
 
   return (
     <div className="space-y-6">
-      {/* Champion Banner */}
+      {/* Matte Champion Showcase Banner */}
       {classified.champion?.name && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 via-[#1C1233] to-[#120926] p-4 sm:p-5">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15">
+        <div className="flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] border-t-amber-400 bg-[#111115] p-4 sm:p-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 p-2">
               {classified.champion.logo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={classified.champion.logo}
                   alt={classified.champion.name}
-                  className="h-9 w-9 object-contain"
+                  className="h-full w-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
                 />
               ) : (
-                <Trophy className="h-6 w-6 text-amber-300" />
+                <Trophy className="h-7 w-7 text-amber-300" aria-hidden="true" />
               )}
             </div>
             <div>
-              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+              <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                <Crown className="h-3.5 w-3.5" aria-hidden="true" />
                 Tournament Champion
               </p>
-              <p className="font-heading text-lg font-extrabold text-white sm:text-xl">
+              <p className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
                 {classified.champion.slug ? (
                   <Link
                     href={teamProfileHref(gameSlug, classified.champion.slug)}
-                    className="hover:text-amber-200 hover:underline"
+                    className="transition hover:text-amber-200 hover:underline"
                   >
                     {classified.champion.name}
                   </Link>
@@ -636,9 +681,9 @@ export function SeriesBracketEngine({
                 )}
               </p>
               {classified.champion.opponent && (
-                <p className="text-xs text-white/65">
-                  Defeated {classified.champion.opponent}{' '}
-                  <span className="font-mono font-bold text-amber-300">
+                <p className="mt-0.5 text-xs text-[#9CA3AF]">
+                  Defeated <span className="font-semibold text-zinc-200">{classified.champion.opponent}</span>{' '}
+                  <span className="font-mono font-bold text-amber-300 tabular-nums">
                     {classified.champion.score}
                   </span>{' '}
                   in the Grand Final
@@ -647,16 +692,20 @@ export function SeriesBracketEngine({
             </div>
           </div>
 
-          <div className="flex gap-3 font-mono text-xs">
-            <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center">
-              <p className="text-[10px] text-white/50 uppercase">Series</p>
-              <p className="font-bold text-white">
+          <div className="flex gap-2.5 font-mono text-xs">
+            <div className="rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-center">
+              <p className="text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                Series
+              </p>
+              <p className="mt-0.5 font-black text-white tabular-nums">
                 {completedCount}/{matches.length}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center">
-              <p className="text-[10px] text-white/50 uppercase">Format</p>
-              <p className="font-bold text-[#C4A8FF]">
+            <div className="rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-center">
+              <p className="text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                Format
+              </p>
+              <p className="mt-0.5 font-black text-[#C4B5FD]">
                 {isDoubleElim ? 'Double Elim' : 'Bracket'}
               </p>
             </div>
@@ -666,27 +715,37 @@ export function SeriesBracketEngine({
 
       {/* Header + Section Switcher */}
       <section aria-label="Tournament fixture bracket" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-heading text-xl font-bold text-white">
-              Tournament Fixture
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+              <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+              Fixtures &amp; Brackets
+            </p>
+            <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+              Tournament Bracket
             </h2>
-            <p className="text-xs text-white/60">
-              Click any match to inspect scores, maps, and VODs. Series format:{' '}
+            <p className="mt-0.5 text-xs text-[#9CA3AF]">
+              Click any series to view scores, maps, and VODs · Format:{' '}
               <Term term="BO1 / BO3 / BO5 / BO7">BO1–BO5</Term>
+              {liveCount > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1 font-mono font-bold text-emerald-400">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                  {liveCount} Live
+                </span>
+              )}
             </p>
           </div>
           {tabs.length > 2 && (
-            <div className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-white/[0.08] bg-[#111115] p-1">
               {tabs.map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setFilter(tab.key)}
-                  className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider uppercase transition ${
                     filter === tab.key
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
-                      : 'border-white/12 bg-white/[0.04] text-white/70 hover:border-white/30 hover:text-white'
+                      ? 'bg-white text-[#07060B]'
+                      : 'text-[#9CA3AF] hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
                   {tab.label} ({tab.count})
@@ -697,132 +756,137 @@ export function SeriesBracketEngine({
         </div>
 
         {/* PLAY-IN */}
-        {(filter === 'all' || filter === 'play_in') &&
-          playInCols.length > 0 && (
-            <div className="rounded-3xl border border-white/12 bg-[#0B0814]/75 p-4 backdrop-blur-xl sm:p-5">
-              <BracketColumns
-                title="Play-In Stage"
-                accent="emerald"
-                roundColumns={playInCols}
-                gameSlug={gameSlug}
-                teamLogos={teamLogos}
-                onSelect={setSelectedMatch}
-              />
-            </div>
-          )}
+        {(filter === 'all' || filter === 'play_in') && playInCols.length > 0 && (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-4 sm:p-5">
+            <BracketColumns
+              title="Play-In Stage"
+              accent="emerald"
+              icon="layers"
+              roundColumns={playInCols}
+              gameSlug={gameSlug}
+              teamLogos={teamLogos}
+              onSelect={setSelectedMatch}
+            />
+          </div>
+        )}
 
         {/* PLAYOFFS BRACKET TREE */}
-        {(filter === 'all' || filter === 'playoffs') &&
-          classified.hasPlayoffs && (
-            <div className="space-y-6 rounded-3xl border border-white/12 bg-[#0B0814]/80 p-4 backdrop-blur-xl sm:p-6">
-              {isDoubleElim ? (
-                <>
-                  <BracketColumns
-                    title="Upper Bracket & Grand Final"
-                    accent="purple"
-                    roundColumns={upperPlusGf}
-                    gameSlug={gameSlug}
-                    teamLogos={teamLogos}
-                    onSelect={setSelectedMatch}
-                  />
-                  {lowerCols.length > 0 && (
+        {(filter === 'all' || filter === 'playoffs') && classified.hasPlayoffs && (
+          <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-4 sm:p-6">
+            {isDoubleElim ? (
+              <>
+                <BracketColumns
+                  title="Upper Bracket & Grand Final"
+                  accent="purple"
+                  icon="branch"
+                  roundColumns={upperPlusGf}
+                  gameSlug={gameSlug}
+                  teamLogos={teamLogos}
+                  onSelect={setSelectedMatch}
+                />
+                {lowerCols.length > 0 && (
+                  <div className="border-t border-white/[0.07] pt-6">
                     <BracketColumns
                       title="Lower Bracket"
                       accent="rose"
+                      icon="flame"
                       roundColumns={lowerCols}
                       gameSlug={gameSlug}
                       teamLogos={teamLogos}
                       onSelect={setSelectedMatch}
                     />
-                  )}
-                </>
-              ) : (
-                <BracketColumns
-                  title="Playoffs Knockout Bracket"
-                  accent="purple"
-                  roundColumns={singlePlusGf}
-                  gameSlug={gameSlug}
-                  teamLogos={teamLogos}
-                  onSelect={setSelectedMatch}
-                />
-              )}
-              {classified.thirdPlace.length > 0 && (
-                <div className="max-w-[280px] space-y-2 border-t border-white/10 pt-4">
-                  <p className="font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
-                    3rd Place Decider
-                  </p>
-                  {classified.thirdPlace.map((m) => (
-                    <FixtureMatchCard
-                      key={m.id}
-                      match={m}
-                      gameSlug={gameSlug}
-                      teamLogos={teamLogos}
-                      onSelect={setSelectedMatch}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-        {/* SWISS STAGE */}
-        {(filter === 'all' || filter === 'swiss') &&
-          swissCols.length > 0 && (
-            <div className="rounded-3xl border border-white/12 bg-[#0B0814]/75 p-4 backdrop-blur-xl sm:p-5">
+                  </div>
+                )}
+              </>
+            ) : (
               <BracketColumns
-                title="Swiss Stage"
-                accent="emerald"
-                roundColumns={swissCols}
+                title="Playoffs Knockout Bracket"
+                accent="purple"
+                icon="branch"
+                roundColumns={singlePlusGf}
                 gameSlug={gameSlug}
                 teamLogos={teamLogos}
                 onSelect={setSelectedMatch}
               />
-            </div>
-          )}
+            )}
+            {classified.thirdPlace.length > 0 && (
+              <div className="max-w-[280px] space-y-2.5 border-t border-white/[0.07] pt-5">
+                <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
+                  3rd Place Decider
+                </p>
+                {classified.thirdPlace.map((m) => (
+                  <FixtureMatchCard
+                    key={m.id}
+                    match={m}
+                    gameSlug={gameSlug}
+                    teamLogos={teamLogos}
+                    onSelect={setSelectedMatch}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SWISS STAGE */}
+        {(filter === 'all' || filter === 'swiss') && swissCols.length > 0 && (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-4 sm:p-5">
+            <BracketColumns
+              title="Swiss Stage"
+              accent="emerald"
+              icon="layers"
+              roundColumns={swissCols}
+              gameSlug={gameSlug}
+              teamLogos={teamLogos}
+              onSelect={setSelectedMatch}
+            />
+          </div>
+        )}
 
         {/* GROUP STAGE / GSL MINI-TREES */}
-        {(filter === 'all' || filter === 'groups') &&
-          classified.hasGroups && (
-            <div className="space-y-4 rounded-3xl border border-white/12 bg-[#0B0814]/75 p-4 backdrop-blur-xl sm:p-5">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-emerald-200 uppercase">
-                  Group Stage / League Matches
-                </span>
-                <div className="h-px flex-1 bg-white/10" />
-              </div>
+        {(filter === 'all' || filter === 'groups') && classified.hasGroups && (
+          <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-4 sm:p-5">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-[10px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Group Stage
+              </span>
+              <div className="h-px flex-1 bg-white/[0.08]" />
+            </div>
 
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {Array.from(classified.gslGroups.entries())
-                  .sort((a, b) => a[0].localeCompare(b[0]))
-                  .map(([gKey, gMatches]) => {
-                    const gRounds = groupByRounds(gMatches)
-                    const qSet = classified.qualifiedByGroup.get(gKey)
-                    const isGsl =
-                      gMatches.length <= 6 &&
-                      gMatches.some((m) =>
-                        /opening|elimination|decider/i.test(
-                          m.fixture?.round || m.title
-                        )
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {Array.from(classified.gslGroups.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([gKey, gMatches]) => {
+                  const gRounds = groupByRounds(gMatches)
+                  const qSet = classified.qualifiedByGroup.get(gKey)
+                  const isGsl =
+                    gMatches.length <= 6 &&
+                    gMatches.some((m) =>
+                      /opening|elimination|decider/i.test(
+                        m.fixture?.round || m.title
                       )
+                    )
 
-                    return (
-                      <div
-                        key={gKey}
-                        className="rounded-2xl border border-white/10 bg-white/[0.025] p-3.5 sm:p-4"
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <h3 className="font-mono text-xs font-extrabold tracking-wider text-[#C4A8FF] uppercase">
-                            {gKey === 'ALL' ? 'Group Matches' : `Group ${gKey}`}
-                          </h3>
-                          <span className="font-mono text-[10px] text-white/50">
-                            {gMatches.length} series
-                          </span>
-                        </div>
+                  return (
+                    <div
+                      key={gKey}
+                      className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115]"
+                    >
+                      <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#15151A] px-4 py-2.5">
+                        <h3 className="font-heading text-xs font-black tracking-wider text-white uppercase">
+                          {gKey === 'ALL' ? 'Group Matches' : `Group ${gKey}`}
+                        </h3>
+                        <span className="font-mono text-[10px] font-bold text-[#9CA3AF] tabular-nums uppercase">
+                          {gMatches.length} {gMatches.length === 1 ? 'Series' : 'Series'}
+                        </span>
+                      </div>
+                      <div className="p-3.5 sm:p-4">
                         {isGsl ? (
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             {gRounds.map((col) => (
                               <div key={col.key} className="space-y-2">
-                                <p className="rounded bg-white/[0.05] px-2 py-1 text-center font-mono text-[9px] font-bold tracking-wider text-white/65 uppercase">
+                                <p className="rounded-md border border-white/[0.07] bg-[#15151A] px-2 py-1 text-center font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                                   {col.label}
                                 </p>
                                 <div className="space-y-2">
@@ -854,26 +918,32 @@ export function SeriesBracketEngine({
                           </div>
                         )}
                       </div>
-                    )
-                  })}
-              </div>
+                    </div>
+                  )
+                })}
             </div>
-          )}
+          </div>
+        )}
       </section>
 
-      {/* TOP PERFORMERS TABLE (player_tournament_stats) */}
+      {/* TOP PERFORMERS TABLE */}
       {playerStats.length > 0 && (
         <section aria-label="Tournament top performers" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading text-xl font-bold text-white">
-              Top Performers ({playerStats.length})
-            </h2>
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+                Individual Leaderboard
+              </p>
+              <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase">
+                Top Performers ({playerStats.length})
+              </h2>
+            </div>
           </div>
-          <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white backdrop-blur-xl">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
+          <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#111115] text-white">
+            <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+              <thead className="border-b border-white/[0.08] bg-[#15151A] font-mono text-[10px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                 <tr>
-                  <th className="px-4 py-3">#</th>
+                  <th className="w-12 px-4 py-3">#</th>
                   <th className="px-4 py-3">Player</th>
                   <th className="px-4 py-3">Team</th>
                   <th className="px-4 py-3 text-right">Maps</th>
@@ -883,74 +953,90 @@ export function SeriesBracketEngine({
                   <th className="px-4 py-3 text-right">MVP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.07]">
-                {playerStats.slice(0, 20).map((p, idx) => (
-                  <tr key={p.playerId} className="transition hover:bg-white/[0.04]">
-                    <td className="px-4 py-2.5 font-mono text-xs text-white/55">
-                      {idx + 1}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Link
-                        href={playerProfileHref(gameSlug, p.playerSlug)}
-                        className="flex items-center gap-2.5 font-heading font-bold text-white hover:text-[#C4A8FF]"
-                      >
-                        <Media
-                          src={p.playerPhotoUrl}
-                          alt={p.playerIgn}
-                          fallbackText={p.playerIgn}
-                          className="h-7 w-7 shrink-0 border border-white/15 bg-[#120926]"
-                          rounded="full"
-                        />
-                        <span className="truncate">{p.playerIgn}</span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-white/70">
-                      {p.teamTag || '—'}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-white/75">
-                      {p.matchesPlayed}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#C4A8FF]">
-                      {p.elims}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-white/75">
-                      {p.assists}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-white/65">
-                      {p.damage > 0 ? p.damage.toLocaleString() : '—'}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono">
-                      {p.mvps > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                          <Trophy className="h-3 w-3" /> MVP
-                        </span>
-                      ) : (
-                        <span className="text-white/30">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-white/[0.06]">
+                {playerStats.slice(0, 20).map((p, idx) => {
+                  const pct = Math.max(4, Math.round((p.elims / maxKills) * 100))
+                  return (
+                    <tr key={p.playerId} className="transition hover:bg-white/[0.03]">
+                      <td className="px-4 py-2.5 font-mono text-xs font-bold tabular-nums text-[#9CA3AF]">
+                        #{idx + 1}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <Link
+                          href={playerProfileHref(gameSlug, p.playerSlug)}
+                          className="flex items-center gap-3 font-heading font-bold text-white transition hover:text-[#C4B5FD]"
+                        >
+                          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-[#15151A]">
+                            <Media
+                              src={p.playerPhotoUrl}
+                              alt={p.playerIgn}
+                              fallbackText={p.playerIgn}
+                              className="h-full w-full"
+                              imgClassName="h-full w-full object-cover object-top"
+                              rounded="none"
+                            />
+                          </div>
+                          <span className="truncate">{p.playerIgn}</span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs text-[#9CA3AF] uppercase">
+                        {p.teamTag || '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#9CA3AF]">
+                        {p.matchesPlayed}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="ml-auto flex max-w-[100px] items-center justify-end gap-2">
+                          <div className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-white/[0.06] sm:block">
+                            <div
+                              className="h-full rounded-full bg-[#C4B5FD]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="font-mono text-sm font-bold tabular-nums text-white">
+                            {p.elims}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#D4D4D8]">
+                        {p.assists}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#9CA3AF]">
+                        {p.damage > 0 ? Math.round(p.damage).toLocaleString() : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">
+                        {p.mvps > 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                            <Trophy className="h-3 w-3" aria-hidden="true" /> MVP
+                          </span>
+                        ) : (
+                          <span className="text-white/25">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
         </section>
       )}
 
-      {/* MATCH DETAILS MODAL */}
+      {/* MATTE MATCH DETAILS MODAL */}
       {selectedMatch && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           onClick={() => setSelectedMatch(null)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/20 bg-[#120A24] text-white shadow-2xl"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/[0.12] bg-[#111115] text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#15151A] px-5 py-3.5">
               <div>
-                <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+                <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#C4B5FD] uppercase">
                   {[
                     selectedMatch.stageName,
                     selectedMatch.fixture?.round || selectedMatch.title,
@@ -960,7 +1046,7 @@ export function SeriesBracketEngine({
                 </p>
                 <div className="mt-1 flex items-center gap-2">
                   <StatusPill status={selectedMatch.status} />
-                  <span className="font-mono text-[10px] text-white/55">
+                  <span className="font-mono text-[10px] font-bold text-[#9CA3AF]">
                     {getBestOfLabel(selectedMatch)}
                   </span>
                 </div>
@@ -968,10 +1054,10 @@ export function SeriesBracketEngine({
               <button
                 type="button"
                 onClick={() => setSelectedMatch(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white/70 hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.1] bg-[#0B0B10] text-[#9CA3AF] transition hover:border-white/[0.2] hover:text-white"
                 aria-label="Close match details"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -980,6 +1066,7 @@ export function SeriesBracketEngine({
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
                   <TeamBadge
+                    size="md"
                     logoUrl={
                       selectedMatch.teamALogoUrl ??
                       (selectedMatch.teamAName
@@ -992,25 +1079,26 @@ export function SeriesBracketEngine({
                   {selectedMatch.teamASlug ? (
                     <Link
                       href={teamProfileHref(gameSlug, selectedMatch.teamASlug)}
-                      className="font-heading text-sm font-extrabold text-white hover:text-[#C4A8FF] hover:underline"
+                      className="font-heading text-sm font-black text-white uppercase hover:text-[#C4B5FD] hover:underline"
                     >
                       {selectedMatch.teamAName}
                     </Link>
                   ) : (
-                    <span className="font-heading text-sm font-extrabold text-white">
+                    <span className="font-heading text-sm font-black text-white uppercase">
                       {selectedMatch.teamAName ?? 'TBD'}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 rounded-2xl border border-[#8E5CF6]/40 bg-[#1B1035] px-4 py-2 font-mono text-2xl font-black tabular-nums">
+                <div className="flex items-center gap-3 rounded-xl border border-white/[0.1] bg-[#0B0B10] px-4 py-2 font-mono text-2xl font-black tabular-nums">
                   <span>{selectedMatch.teamAScore ?? 0}</span>
-                  <span className="text-xs text-[#C4A8FF]">:</span>
+                  <span className="text-xs text-[#9CA3AF]">:</span>
                   <span>{selectedMatch.teamBScore ?? 0}</span>
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
                   <TeamBadge
+                    size="md"
                     logoUrl={
                       selectedMatch.teamBLogoUrl ??
                       (selectedMatch.teamBName
@@ -1023,12 +1111,12 @@ export function SeriesBracketEngine({
                   {selectedMatch.teamBSlug ? (
                     <Link
                       href={teamProfileHref(gameSlug, selectedMatch.teamBSlug)}
-                      className="font-heading text-sm font-extrabold text-white hover:text-[#C4A8FF] hover:underline"
+                      className="font-heading text-sm font-black text-white uppercase hover:text-[#C4B5FD] hover:underline"
                     >
                       {selectedMatch.teamBName}
                     </Link>
                   ) : (
-                    <span className="font-heading text-sm font-extrabold text-white">
+                    <span className="font-heading text-sm font-black text-white uppercase">
                       {selectedMatch.teamBName ?? 'TBD'}
                     </span>
                   )}
@@ -1038,22 +1126,22 @@ export function SeriesBracketEngine({
               {/* Per-map breakdown */}
               {selectedMatch.seriesMaps.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="font-mono text-[10px] font-bold tracking-wider text-white/55 uppercase">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
                     Map Breakdown
                   </p>
-                  <div className="divide-y divide-white/10 overflow-hidden rounded-xl border border-white/12 bg-white/[0.03]">
+                  <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0B10]">
                     {selectedMatch.seriesMaps.map((sm, idx) => (
                       <div
                         key={idx}
                         className="flex items-center justify-between px-4 py-2.5 text-sm"
                       >
-                        <span className="font-mono text-xs text-white/60">
+                        <span className="font-mono text-xs text-[#9CA3AF]">
                           Map {idx + 1} ·{' '}
                           <strong className="font-sans text-white">
                             {sm.map}
                           </strong>
                         </span>
-                        <span className="font-mono text-xs font-extrabold tabular-nums text-[#C4A8FF]">
+                        <span className="font-mono text-xs font-black tabular-nums text-[#C4B5FD]">
                           {sm.teamA} – {sm.teamB}
                         </span>
                       </div>
@@ -1061,7 +1149,7 @@ export function SeriesBracketEngine({
                   </div>
                 </div>
               ) : (
-                <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-xs text-white/60">
+                <p className="rounded-xl border border-white/[0.08] bg-[#0B0B10] px-4 py-3 text-center text-xs text-[#9CA3AF]">
                   Per-map scores have not been logged for this series yet.
                 </p>
               )}
@@ -1075,7 +1163,7 @@ export function SeriesBracketEngine({
                     rel="noreferrer"
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-500"
                   >
-                    <Play className="h-3.5 w-3.5" />
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     Watch VOD
                   </a>
                 )}
@@ -1084,9 +1172,9 @@ export function SeriesBracketEngine({
                     href={selectedMatch.fixture.matchUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/10"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#15151A] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/[0.22]"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     Match Stats Source
                   </a>
                 )}

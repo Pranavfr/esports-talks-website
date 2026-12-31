@@ -1,4 +1,4 @@
-import { CheckCircle2, Radio, Clock } from 'lucide-react'
+import { CheckCircle2, Clock, Radio } from 'lucide-react'
 
 export interface StageItem {
   id: string
@@ -28,7 +28,7 @@ export function StageTracker({
   return (
     <section
       aria-label="Tournament stages"
-      className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-4 text-white backdrop-blur-xl sm:p-5"
+      className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white sm:px-5 sm:py-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {stages.map((stage, idx) => {
@@ -39,16 +39,19 @@ export function StageTracker({
             if (idx < activeIndex) state = 'done'
             else if (idx === activeIndex) state = 'live'
           }
+          const isActive = stage.name === activeStageName
 
           return (
             <div key={stage.id} className="flex flex-1 items-center gap-3">
               <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
                   state === 'done'
-                    ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
+                    ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-400'
                     : state === 'live'
-                      ? 'border-rose-400/45 bg-rose-500/20 text-rose-300'
-                      : 'border-white/15 bg-white/[0.05] text-white/55'
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
+                      : isActive
+                        ? 'border-[#C4B5FD]/40 bg-[#C4B5FD]/15 text-[#C4B5FD]'
+                        : 'border-white/[0.08] bg-[#15151A] text-[#9CA3AF]'
                 }`}
               >
                 {state === 'done' ? (
@@ -59,22 +62,40 @@ export function StageTracker({
                   <Clock className="h-4 w-4" aria-hidden="true" />
                 )}
               </div>
+
               <div className="min-w-0">
-                <p className="truncate font-heading text-sm font-bold text-white">
+                <p
+                  className={`truncate font-heading text-sm font-black tracking-tight uppercase ${
+                    isActive || state === 'live' ? 'text-white' : 'text-zinc-200'
+                  }`}
+                >
                   {stage.name}
                 </p>
-                <p className="font-mono text-[11px] font-medium text-white/55">
+                <p
+                  className={`font-mono text-[10px] font-bold tracking-wider uppercase ${
+                    state === 'done'
+                      ? 'text-emerald-400/90'
+                      : state === 'live'
+                        ? 'text-emerald-300'
+                        : 'text-[#9CA3AF]'
+                  }`}
+                >
                   {state === 'done'
-                    ? 'Done'
+                    ? 'Completed'
                     : state === 'live'
-                      ? 'Live now'
+                      ? 'Live Now'
                       : 'Upcoming'}
                 </p>
               </div>
+
               {idx < stages.length - 1 && (
                 <div
                   aria-hidden="true"
-                  className="hidden h-px flex-1 bg-white/15 sm:block"
+                  className={`hidden h-[2px] flex-1 rounded-full sm:block ${
+                    state === 'done'
+                      ? 'bg-emerald-500/35'
+                      : 'bg-white/[0.08]'
+                  }`}
                 />
               )}
             </div>

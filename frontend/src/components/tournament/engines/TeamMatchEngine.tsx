@@ -131,9 +131,14 @@ export function TeamMatchEngine({
       )}
 
       <section aria-label="Series & Draft Results" className="space-y-3">
-        <h2 className="font-heading text-xl font-bold text-white">
-          Matches &amp; Drafts
-        </h2>
+        <div>
+          <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+            Series Log
+          </p>
+          <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase">
+            Matches &amp; Drafts
+          </h2>
+        </div>
         <div className="space-y-4">
           {matches.map((m) => {
             const scoreA = m.teamAScore ?? 0
@@ -171,10 +176,10 @@ export function TeamMatchEngine({
             return (
               <div
                 key={m.id}
-                className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 text-white shadow-lg backdrop-blur-xl"
+                className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white"
               >
                 {/* Top Schedule / Status Ribbon */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-4 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-4 py-2.5 text-[11px]">
                   <div className="flex flex-wrap items-center gap-2">
                     {m.stageName && (
                       <span className="font-mono font-bold tracking-wider text-[#C4A8FF] uppercase">
@@ -198,13 +203,13 @@ export function TeamMatchEngine({
                     >
                       {m.teamAName ?? m.fixture?.teamATbdLabel ?? 'TBD'}
                     </span>
-                    <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#120926] p-1">
+                    <div className="h-9 w-9 shrink-0">
                       <Media
                         src={logoA}
                         alt={m.teamAName ?? 'TBD'}
                         fallbackText={m.teamATag ?? m.teamAName ?? 'TBD'}
                         className="h-full w-full"
-                        imgClassName="h-full w-full object-contain"
+                        imgClassName="h-full w-full object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
                         rounded="none"
                       />
                     </div>
@@ -228,13 +233,13 @@ export function TeamMatchEngine({
                   </div>
 
                   <div className="flex min-w-0 items-center justify-start gap-2.5 text-left">
-                    <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#120926] p-1">
+                    <div className="h-9 w-9 shrink-0">
                       <Media
                         src={logoB}
                         alt={m.teamBName ?? 'TBD'}
                         fallbackText={m.teamBTag ?? m.teamBName ?? 'TBD'}
                         className="h-full w-full"
-                        imgClassName="h-full w-full object-contain"
+                        imgClassName="h-full w-full object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
                         rounded="none"
                       />
                     </div>
@@ -459,12 +464,17 @@ export function TeamMatchEngine({
 
       {playerStats.length > 0 && (
         <section aria-label="Player stats" className="space-y-3">
-          <h2 className="font-heading text-xl font-bold text-white">
-            Top Performers
-          </h2>
-          <div className="overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 text-white backdrop-blur-xl">
+          <div>
+            <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+              Individual Leaderboard
+            </p>
+            <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase">
+              Top Performers
+            </h2>
+          </div>
+          <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#111115] text-white">
             <table className="w-full min-w-[420px] border-collapse text-left text-sm">
-              <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
+              <thead className="border-b border-white/[0.08] bg-[#15151A] font-mono text-[10px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                 <tr>
                   <th className="px-4 py-3.5">Player</th>
                   <th className="px-4 py-3.5 text-right">Elims</th>
