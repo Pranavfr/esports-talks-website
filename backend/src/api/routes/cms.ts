@@ -12,6 +12,7 @@ import {
   siteSettings,
   type SocialLinkConfig,
 } from '../../db/schema/cms'
+import { adminUsers, auditLogs } from '../../db/schema/editorial'
 import {
   addManualTenure,
   addPlayerTournamentStat,
@@ -154,12 +155,34 @@ cmsApi.post('/auth/login', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     email?: string
     password?: string
+    totpCode?: string
   }
   const email = (body.email ?? 'admin@esportstalks.in').trim().toLowerCase()
   const password = body.password ?? ''
+  const totpCode = (body.totpCode ?? '').trim()
 
   if (!email || !password) {
     return c.json({ error: 'Email and password are required' }, 400)
+  }
+
+  const db = isDatabaseConfigured() ? getDb() : null
+  const [userRow] = db
+    ? await db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.email, email))
+        .limit(1)
+    : []
+
+  if (userRow?.lockedUntil) {
+    const lockMs = new Date(userRow.lockedUntil).getTime()
+    if (!Number.isNaN(lockMs) && lockMs > Date.now()) {
+      const minsLeft = Math.max(1, Math.ceil((lockMs - Date.now()) / 60_000))
+      return c.json(
+        { error: `Account temporarily locked due to too many failed attempts. Try again in ${minsLeft} min.` },
+        429
+      )
+    }
   }
 
   try {
@@ -168,6 +191,46 @@ cmsApi.post('/auth/login', async (c) => {
       password,
       verifyAdminPassword
     )
+
+    if (userRow?.totpEnabled && userRow.totpSecret) {
+      if (!totpCode) {
+        return c.json({ requiresTotp: true, error: 'Enter your 6-digit authenticator code (or backup code).' }, 401)
+      }
+      const { verifyTotpCode, hashBackupCode } = await import('../../services/totp')
+      const totpOk = verifyTotpCode(userRow.totpSecret, totpCode)
+      let backupMatchedIndex = -1
+      if (!totpOk && Array.isArray(userRow.totpBackupCodes)) {
+        const hashed = hashBackupCode(totpCode)
+        backupMatchedIndex = userRow.totpBackupCodes.indexOf(hashed)
+      }
+      if (!totpOk && backupMatchedIndex === -1) {
+        return c.json({ requiresTotp: true, error: 'Invalid authenticator or backup code.' }, 401)
+      }
+      if (backupMatchedIndex !== -1 && db) {
+        const nextCodes = [...(userRow.totpBackupCodes ?? [])]
+        nextCodes.splice(backupMatchedIndex, 1)
+        await db.update(adminUsers).set({ totpBackupCodes: nextCodes }).where(eq(adminUsers.id, userRow.id))
+      }
+    }
+
+    if (db && userRow) {
+      await db
+        .update(adminUsers)
+        .set({ failedLoginAttempts: 0, lockedUntil: null })
+        .where(eq(adminUsers.id, userRow.id))
+      await db
+        .insert(auditLogs)
+        .values({
+          actorId: userRow.id,
+          actorEmail: email,
+          action: 'login_success',
+          entityType: 'auth',
+          entityId: userRow.id,
+          details: { used2fa: Boolean(userRow.totpEnabled) },
+        })
+        .catch(() => {})
+    }
+
     const token = createSessionToken(actor.email)
     const isHttps =
       c.req.header('x-forwarded-proto') === 'https' ||
@@ -187,6 +250,26 @@ cmsApi.post('/auth/login', async (c) => {
       role: actor.role,
     })
   } catch (error) {
+    if (db && userRow) {
+      const nextAttempts = (userRow.failedLoginAttempts ?? 0) + 1
+      const lockedUntil = nextAttempts >= 5 ? new Date(Date.now() + 15 * 60_000) : null
+      await db
+        .update(adminUsers)
+        .set({ failedLoginAttempts: lockedUntil ? 0 : nextAttempts, lockedUntil })
+        .where(eq(adminUsers.id, userRow.id))
+        .catch(() => {})
+      await db
+        .insert(auditLogs)
+        .values({
+          actorId: userRow.id,
+          actorEmail: email,
+          action: lockedUntil ? 'login_locked' : 'login_failed',
+          entityType: 'auth',
+          entityId: userRow.id,
+          details: { attempts: nextAttempts },
+        })
+        .catch(() => {})
+    }
     const message =
       error instanceof Error ? error.message : 'Account not authorized'
     const isInvalidCreds = message.toLowerCase().includes('password')

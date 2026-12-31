@@ -15,6 +15,8 @@ function LoginCard() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [publicName, setPublicName] = useState('')
+  const [totpCode, setTotpCode] = useState('')
+  const [needsTotp, setNeedsTotp] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -63,13 +65,14 @@ function LoginCard() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(needsTotp || totpCode ? { totpCode } : {}) }),
       })
       if (!res.ok) {
         const text = await res.text()
         let errorMsg = `Login failed (${res.status})`
         try {
-          const data = JSON.parse(text) as { error?: string }
+          const data = JSON.parse(text) as { error?: string; requiresTotp?: boolean }
+          if (data?.requiresTotp) setNeedsTotp(true)
           if (data?.error) errorMsg = data.error
         } catch {
           // non-JSON response body
@@ -152,6 +155,33 @@ function LoginCard() {
           </div>
         </div>
 
+        {!isInviteSetup && needsTotp && (
+          <div>
+            <label
+              htmlFor="cms-login-totp"
+              className="mb-1.5 block text-[11px] font-bold tracking-wider text-emerald-300 uppercase"
+            >
+              Authenticator Code (or Backup Code)
+            </label>
+            <div className="relative">
+              <ShieldCheck
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-emerald-400"
+                aria-hidden="true"
+              />
+              <input
+                id="cms-login-totp"
+                type="text"
+                autoComplete="one-time-code"
+                required
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value)}
+                placeholder="6-digit code or XXXX-XXXX"
+                className="w-full rounded-xl border border-emerald-400/45 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 font-mono text-sm tracking-widest text-white placeholder-[#71717A] focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
         {isInviteSetup && (
           <div>
             <label
@@ -202,6 +232,33 @@ function LoginCard() {
             />
           </div>
         </div>
+
+        {!isInviteSetup && needsTotp && (
+          <div>
+            <label
+              htmlFor="cms-login-totp"
+              className="mb-1.5 block text-[11px] font-bold tracking-wider text-emerald-300 uppercase"
+            >
+              Authenticator Code (or Backup Code)
+            </label>
+            <div className="relative">
+              <ShieldCheck
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-emerald-400"
+                aria-hidden="true"
+              />
+              <input
+                id="cms-login-totp"
+                type="text"
+                autoComplete="one-time-code"
+                required
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value)}
+                placeholder="6-digit code or XXXX-XXXX"
+                className="w-full rounded-xl border border-emerald-400/45 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 font-mono text-sm tracking-widest text-white placeholder-[#71717A] focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
 
         {isInviteSetup && (
           <div>

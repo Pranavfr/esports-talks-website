@@ -15,6 +15,7 @@ import {
 import { getCmsActor } from '@/lib/auth'
 import { ContributorProfileEditor } from '@/components/contributor-profile-editor'
 import { MyPermissionsPanel } from '@/components/my-permissions-panel'
+import { TwoFactorPanel } from '@/components/two-factor-panel'
 
 export const dynamic = 'force-dynamic'
 
@@ -155,6 +156,8 @@ export default async function CmsMyProfilePage() {
         allGames={allGames}
         initialPendingRequests={pendingRequests}
       />
+
+      <TwoFactorPanel />
 
       <ContributorProfileEditor
         displayName={actor.displayName}

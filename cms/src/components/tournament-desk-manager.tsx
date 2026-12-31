@@ -80,6 +80,7 @@ interface DeskData {
     startsAt?: Date | string | null
     endsAt?: Date | string | null
     sourceUrl: string | null
+    liveStreamUrl?: string | null
     verifiedLocked: boolean
     standingsMode?: string
     pointsTableLayout?: string
@@ -202,6 +203,7 @@ export function TournamentDeskManager({
 
   // Mass save state
   const [proofUrl, setProofUrl] = useState(desk.tournament.sourceUrl ?? '')
+  const [liveStreamUrlVal, setLiveStreamUrlVal] = useState(desk.tournament.liveStreamUrl ?? '')
   const [savingAll, setSavingAll] = useState(false)
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
 
@@ -643,6 +645,7 @@ export function TournamentDeskManager({
         pointsTableLastMatchLabel:
           pointsTableLastMatchLabelVal.trim() || null,
         sourceUrl: proofUrl.trim() || desk.tournament.sourceUrl,
+        liveStreamUrl: liveStreamUrlVal.trim() || null,
       }
 
       if (returnedTask) {
@@ -1048,6 +1051,18 @@ export function TournamentDeskManager({
                 value={proofUrl}
                 onChange={(e) => setProofUrl(e.target.value)}
                 placeholder="https://liquipedia.net/..."
+                className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+                YouTube Live Stream Link (auto-shows on /live when status is Live)
+              </label>
+              <input
+                type="url"
+                value={liveStreamUrlVal}
+                onChange={(e) => setLiveStreamUrlVal(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/live/..."
                 className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
               />
             </div>

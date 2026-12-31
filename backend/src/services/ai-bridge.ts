@@ -2856,6 +2856,12 @@ export async function upsertTierForAi(actor: AdminActor, raw: Record<string, unk
 
 const RAW_AI_MCP_TOOLS = [
   {
+    name: 'whoami',
+    description:
+      'Return the authenticated CMS user profile, role, assigned games, publishing mode (direct vs review queue), and exact effective permissions. Call this first when verifying permissions instead of probing admin tools.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'list_games',
     description:
       'List all active EsportsTalks games (id, slug, name, shortName, engineType). Always call this first when adding players or teams.',
@@ -3931,6 +3937,32 @@ export async function executeAiMcpTool(
   try {
     let result: unknown
     switch (name) {
+      case 'whoami': {
+        const { getEffectivePermissions, ROLE_DESCRIPTIONS } = await import('./rbac')
+        const assignedNames: { id: string; slug: string; name: string }[] = []
+        if (isDatabaseConfigured() && actor.assignedGameIds.length > 0) {
+          const db = getDb()
+          const rows = await db
+            .select({ id: games.id, slug: games.slug, name: games.name })
+            .from(games)
+            .where(inArray(games.id, actor.assignedGameIds))
+          assignedNames.push(...rows)
+        }
+        result = {
+          id: actor.id,
+          email: actor.email,
+          displayName: actor.displayName,
+          role: actor.role,
+          roleLabel: ROLE_DESCRIPTIONS[actor.role]?.label ?? actor.role,
+          allGamesAccess: Boolean(actor.allGamesAccess),
+          assignedGameIds: actor.assignedGameIds,
+          assignedGames: assignedNames,
+          requireApproval: Boolean(actor.requireApproval),
+          canPublishDirectly: actor.canPublishDirectly,
+          effectivePermissions: getEffectivePermissions(actor),
+        }
+        break
+      }
       case 'list_games':
         result = await listGamesForAi()
         break

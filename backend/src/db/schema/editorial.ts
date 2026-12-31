@@ -144,6 +144,11 @@ export const adminUsers = sqliteTable('admin_users', {
   requireApproval: integer('require_approval', { mode: 'boolean' }).notNull().default(false),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   sessionVersion: integer('session_version').notNull().default(1),
+  totpSecret: text('totp_secret'),
+  totpEnabled: integer('totp_enabled', { mode: 'boolean' }).notNull().default(false),
+  totpBackupCodes: text('totp_backup_codes', { mode: 'json' }).$type<string[]>(),
+  failedLoginAttempts: integer('failed_login_attempts').notNull().default(0),
+  lockedUntil: isoTimestamp('locked_until'),
   lastLoginAt: isoTimestamp('last_login_at'),
   createdAt: isoTimestamp('created_at')
     .notNull()
