@@ -20,7 +20,7 @@ export function CreditsBar({ credits }: CreditsBarProps) {
             prefetch={false}
             className="font-semibold text-[#C4A8FF] transition hover:text-white hover:underline"
           >
-            @{credit.handle}
+            {credit.displayName ? `${credit.displayName}` : `@${credit.handle}`}
           </Link>
           {credit.roleLabel && (
             <span className="text-xs text-white/55">({credit.roleLabel})</span>

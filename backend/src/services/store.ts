@@ -2534,6 +2534,62 @@ export async function getPublicEntityCredits(
     }
   }
 
+  // Fallback to created_by_email / updated_by_email when audit_logs has no rows for this org/player
+  if (grouped.size === 0 && (resolvedType === 'org' || resolvedType === 'player')) {
+    const fallbackEmails: string[] = []
+    if (resolvedType === 'org') {
+      const [oRow] = await db
+        .select({
+          createdByEmail: orgs.createdByEmail,
+          updatedByEmail: orgs.updatedByEmail,
+          createdAt: orgs.createdAt,
+        })
+        .from(orgs)
+        .where(eq(orgs.id, entityId))
+        .limit(1)
+      if (oRow?.createdByEmail) fallbackEmails.push(oRow.createdByEmail)
+      if (oRow?.updatedByEmail && oRow.updatedByEmail !== oRow.createdByEmail) {
+        fallbackEmails.push(oRow.updatedByEmail)
+      }
+      for (const email of fallbackEmails) {
+        const admin = adminByEmail.get(email.toLowerCase())
+        if (!admin || grouped.has(admin.id)) continue
+        grouped.set(admin.id, {
+          handle: toContributorHandle(admin.displayName, admin.id),
+          displayName: admin.displayName,
+          roleLabel: ROLE_DESCRIPTIONS[admin.role as AdminRole]?.label ?? admin.role,
+          editsCount: 1,
+          lastEditedAt: oRow?.createdAt ? new Date(oRow.createdAt).toISOString() : new Date().toISOString(),
+        })
+      }
+    } else if (resolvedType === 'player') {
+      const [pRow] = await db
+        .select({
+          createdByEmail: players.createdByEmail,
+          updatedByEmail: players.updatedByEmail,
+          createdAt: players.createdAt,
+        })
+        .from(players)
+        .where(eq(players.id, entityId))
+        .limit(1)
+      if (pRow?.createdByEmail) fallbackEmails.push(pRow.createdByEmail)
+      if (pRow?.updatedByEmail && pRow.updatedByEmail !== pRow.createdByEmail) {
+        fallbackEmails.push(pRow.updatedByEmail)
+      }
+      for (const email of fallbackEmails) {
+        const admin = adminByEmail.get(email.toLowerCase())
+        if (!admin || grouped.has(admin.id)) continue
+        grouped.set(admin.id, {
+          handle: toContributorHandle(admin.displayName, admin.id),
+          displayName: admin.displayName,
+          roleLabel: ROLE_DESCRIPTIONS[admin.role as AdminRole]?.label ?? admin.role,
+          editsCount: 1,
+          lastEditedAt: pRow?.createdAt ? new Date(pRow.createdAt).toISOString() : new Date().toISOString(),
+        })
+      }
+    }
+  }
+
   return Array.from(grouped.values()).slice(0, 5)
 }
 
