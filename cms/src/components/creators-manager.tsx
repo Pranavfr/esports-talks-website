@@ -56,7 +56,7 @@ interface CreatorItem {
   socials: SocialProfiles
   status: string
   sourceUrl: string | null
-  primaryPlatform?: 'youtube' | 'twitch' | 'kick' | null
+  primaryPlatform?: string | null
   peakViewersWeek?: number
   peakViewersMonth?: number
   avgViewersWeek?: number
@@ -206,7 +206,11 @@ export function CreatorsManager({
     setSocials(c.socials ?? {})
     setStatus((c.status as 'active' | 'former' | 'hiatus') ?? 'active')
     setSourceUrl(c.sourceUrl ?? '')
-    setPrimaryPlatform(c.primaryPlatform ?? '')
+    setPrimaryPlatform(
+      c.primaryPlatform === 'youtube' || c.primaryPlatform === 'twitch' || c.primaryPlatform === 'kick'
+        ? c.primaryPlatform
+        : ''
+    )
     setIsFeaturedTrending(Boolean(c.isFeaturedTrending))
     setPeakViewersWeek(c.peakViewersWeek ?? 0)
     setPeakViewersMonth(c.peakViewersMonth ?? 0)
