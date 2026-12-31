@@ -2257,11 +2257,23 @@ export async function recordBrMatchForAi(actor: AdminActor, raw: Record<string, 
         `Could not resolve team in match entry (${String(r.teamName ?? r.teamSlug ?? r.teamTag ?? r.teamId ?? 'unknown')}). Pass valid teamId, teamSlug, or teamName.`
       )
     }
+    const breakdown =
+      r.scoreBreakdown && typeof r.scoreBreakdown === 'object' && !Array.isArray(r.scoreBreakdown)
+        ? (r.scoreBreakdown as Record<string, number | string | boolean>)
+        : undefined
+    const totalOverride =
+      typeof r.totalPointsOverride === 'number' && Number.isFinite(r.totalPointsOverride)
+        ? Math.round(r.totalPointsOverride)
+        : typeof r.totalPoints === 'number' && Number.isFinite(r.totalPoints) && breakdown
+          ? Math.round(r.totalPoints)
+          : undefined
     return {
       teamId: resolvedTeamId,
       placement: Number(r.placement ?? r.rank ?? 1),
       elims: Number(r.elims ?? r.kills ?? 0),
       bonusPoints: Number(r.bonusPoints ?? 0),
+      ...(totalOverride !== undefined ? { totalPointsOverride: totalOverride } : {}),
+      ...(breakdown ? { scoreBreakdown: breakdown } : {}),
     }
   })
 
@@ -3049,6 +3061,7 @@ const RAW_AI_MCP_TOOLS = [
         bannerUrl: { type: 'string' },
         formatSummary: { type: 'string' },
         sourceUrl: { type: 'string' },
+        liveStreamUrl: { type: 'string', description: 'Optional YouTube/Twitch/Kick live stream URL surfaced automatically on /live when tournament status is live.' },
       },
     },
   },
@@ -3385,7 +3398,7 @@ const RAW_AI_MCP_TOOLS = [
         streamUrl: { type: 'string' },
         results: {
           type: 'array',
-          description: 'Lobby team placements: [{ teamId (or teamName/teamSlug), placement, elims, bonusPoints? }].',
+          description: 'Lobby team placements: [{ teamId (or teamName/teamSlug), placement, elims, bonusPoints?, totalPointsOverride?, scoreBreakdown? }]. For extraction shooters like Delta Force Operations, pass scoreBreakdown (e.g. { extractionValue, operatorKills, bossKills, contractPoints, extracted }) and totalPointsOverride.',
           items: {
             type: 'object',
             properties: {
@@ -3395,6 +3408,8 @@ const RAW_AI_MCP_TOOLS = [
               placement: { type: 'number' },
               elims: { type: 'number' },
               bonusPoints: { type: 'number' },
+              totalPointsOverride: { type: 'number' },
+              scoreBreakdown: { type: 'object', description: 'Flexible custom scoring components for extraction/custom-scored modes (e.g. Delta Force Operations).' },
             },
           },
         },

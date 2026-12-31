@@ -68,18 +68,24 @@ export function toEmbedUrl(rawUrl?: string | null, platform?: string | null): st
   try {
     const url = new URL(rawUrl)
     const host = url.hostname.toLowerCase()
-    if (host.includes('youtube.com')) {
+    if (host.includes('youtube.com') || host.includes('youtube-nocookie.com')) {
       if (url.pathname.startsWith('/embed/')) return rawUrl
       const v = url.searchParams.get('v')
-      if (v) return `https://www.youtube.com/embed/${v}`
+      if (v) return `https://www.youtube-nocookie.com/embed/${v}?rel=0&modestbranding=1`
       if (url.pathname.startsWith('/live/')) {
         const id = url.pathname.split('/live/')[1]?.split('/')[0]
-        if (id) return `https://www.youtube.com/embed/${id}`
+        if (id) return `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`
       }
+      if (url.pathname.startsWith('/shorts/')) {
+        const id = url.pathname.split('/shorts/')[1]?.split('/')[0]
+        if (id) return `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`
+      }
+      return null
     }
     if (host === 'youtu.be') {
       const id = url.pathname.slice(1).split('/')[0]
-      if (id) return `https://www.youtube.com/embed/${id}`
+      if (id) return `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`
+      return null
     }
     if (host.includes('twitch.tv')) {
       if (host === 'player.twitch.tv') return rawUrl

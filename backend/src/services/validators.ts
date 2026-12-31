@@ -343,10 +343,23 @@ export const createTournamentSchema = z
     galleryUrls: galleryUrlsSchema,
     formatSummary: z.string().trim().max(1000).optional().nullable(),
     sourceUrl: optionalUrlSchema,
+    liveStreamUrl: optionalUrlSchema,
     scoringRules: z
       .object({
         elimPoints: z.number().int().min(0).max(50),
         placementPoints: z.record(z.string(), z.number().int().min(0)),
+        mode: z.enum(['br', 'extraction', 'custom']).optional(),
+        customFields: z
+          .array(
+            z.object({
+              key: z.string().trim().min(1).max(60),
+              label: z.string().trim().min(1).max(80),
+              pointsPerUnit: z.number().optional(),
+              type: z.enum(['number', 'boolean', 'text']).optional(),
+            })
+          )
+          .max(24)
+          .optional(),
       })
       .optional(),
     startsAt: z.string().trim().optional().nullable(),
@@ -598,6 +611,11 @@ export const brMatchSaveSchema = z.object({
         placement: z.number().int().min(1).max(64),
         elims: z.number().int().min(0).max(100),
         bonusPoints: z.number().int().min(-50).max(200).default(0),
+        totalPointsOverride: z.number().int().min(-100).max(100000).optional(),
+        scoreBreakdown: z
+          .record(z.string(), z.union([z.number(), z.string(), z.boolean()]))
+          .nullable()
+          .optional(),
       })
     )
     .min(1, 'Add at least 1 team entry'),

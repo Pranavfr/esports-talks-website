@@ -130,6 +130,7 @@ export function TournamentsManager({
   const [bannerUrl, setBannerUrl] = useState('')
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [sourceUrl, setSourceUrl] = useState('')
+  const [liveStreamUrl, setLiveStreamUrl] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
   const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
   const [resubmitNote, setResubmitNote] = useState('')
@@ -295,6 +296,7 @@ export function TournamentsManager({
         bannerUrl: bannerUrl || null,
         galleryUrls,
         sourceUrl,
+        liveStreamUrl: liveStreamUrl.trim() || null,
       }
 
       if (returnedTask) {
@@ -1186,6 +1188,19 @@ export function TournamentsManager({
             onChange={setGalleryUrls}
             folder="tournaments"
           />
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              YouTube Live Stream Link (Optional — auto-shows on /live when status is Live)
+            </label>
+            <input
+              type="url"
+              value={liveStreamUrl}
+              onChange={(e) => setLiveStreamUrl(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/live/..."
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+            />
+          </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">

@@ -8,9 +8,18 @@ import {
 import { games, orgs, teams, players, type GalleryImageItem } from './esports'
 import { defaultNow, defaultUuid, isoTimestamp } from './helpers'
 
+export interface ScoringCustomField {
+  key: string
+  label: string
+  pointsPerUnit?: number
+  type?: 'number' | 'boolean' | 'text'
+}
+
 export interface BrScoringRules {
   elimPoints: number
   placementPoints: Record<string, number>
+  mode?: 'br' | 'extraction' | 'custom'
+  customFields?: ScoringCustomField[]
 }
 
 export const tournaments = sqliteTable('tournaments', {
@@ -38,6 +47,7 @@ export const tournaments = sqliteTable('tournaments', {
   galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   formatSummary: text('format_summary'),
   sourceUrl: text('source_url'),
+  liveStreamUrl: text('live_stream_url'),
   verifiedLocked: integer('verified_locked', { mode: 'boolean' }).notNull().default(false),
   scoringRules: text('scoring_rules', { mode: 'json' })
     .$type<BrScoringRules>()
@@ -210,6 +220,7 @@ export const matchResultsBr = sqliteTable('match_results_br', {
   bonusPoints: integer('bonus_points').notNull().default(0),
   totalPoints: integer('total_points').notNull().default(0),
   isWwcd: integer('is_wwcd', { mode: 'boolean' }).notNull().default(false),
+  scoreBreakdown: text('score_breakdown', { mode: 'json' }).$type<Record<string, number | string | boolean> | null>(),
 }, (t) => [
   index('match_results_br_match_id_idx').on(t.matchId),
 ])

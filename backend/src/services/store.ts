@@ -976,9 +976,8 @@ export async function getLiveStreamsList(): Promise<LiveStreamData[]> {
     db.select().from(liveStreams).orderBy(desc(liveStreams.currentViewers)),
     db.select().from(tournaments),
   ])
-  if (rows.length === 0) return []
   const tMap = new Map(tRows.map((t) => [t.id, t.shortName]))
-  return rows.map((s) => ({
+  const results: LiveStreamData[] = rows.map((s) => ({
     id: s.id,
     title: s.title,
     tournamentName: s.tournamentId ? (tMap.get(s.tournamentId) ?? 'Event') : 'Event',
@@ -990,6 +989,35 @@ export async function getLiveStreamsList(): Promise<LiveStreamData[]> {
     currentViewers: s.currentViewers,
     peakViewers: s.peakViewers,
   }))
+
+  const existingUrls = new Set(results.map((r) => r.streamUrl.trim().toLowerCase()))
+  for (const t of tRows) {
+    if (t.status !== 'live' || !t.liveStreamUrl?.trim()) continue
+    const cleanUrl = t.liveStreamUrl.trim()
+    if (existingUrls.has(cleanUrl.toLowerCase())) continue
+    const lower = cleanUrl.toLowerCase()
+    const platform = lower.includes('twitch.tv')
+      ? 'twitch'
+      : lower.includes('kick.com')
+        ? 'kick'
+        : lower.includes('loco.gg')
+          ? 'loco'
+          : 'youtube'
+    results.push({
+      id: `tournament-live-${t.id}`,
+      title: `${t.name} — Live Broadcast`,
+      tournamentName: t.shortName || t.name,
+      platform,
+      channelName: t.organizer || t.shortName || 'Official Broadcast',
+      streamUrl: cleanUrl,
+      isOfficial: true,
+      isLive: true,
+      currentViewers: 0,
+      peakViewers: 0,
+    })
+    existingUrls.add(cleanUrl.toLowerCase())
+  }
+  return results
 }
 
 export async function listMediaAssets(limitCount = 200) {

@@ -9,8 +9,29 @@ interface SearchHit {
   title: string
   subtitle?: string
   href: string
-  group: 'Games' | 'Players' | 'Teams' | 'Orgs' | 'Tournaments' | 'Articles'
+  group: 'Pages' | 'Games' | 'Players' | 'Teams' | 'Orgs' | 'Tournaments' | 'Articles'
 }
+
+const QUICK_ROUTES: Array<SearchHit & { keywords: string[] }> = [
+  { id: 'rt-live', title: 'Live Streams', subtitle: '/live · Watch live broadcasts', href: '/live', group: 'Pages', keywords: ['live', 'stream', 'youtube', 'watch', 'broadcast', 'matchday'] },
+  { id: 'rt-tournaments', title: 'Tournaments', subtitle: '/tournaments · Brackets & standings', href: '/tournaments', group: 'Pages', keywords: ['tournaments', 'events', 'standings', 'brackets', 'results'] },
+  { id: 'rt-games', title: 'All Games', subtitle: '/games · Full esports directory', href: '/games', group: 'Pages', keywords: ['games', 'directory', 'titles', 'all games'] },
+  { id: 'rt-bgmi-maps', title: 'BGMI Map Studio', subtitle: '/bgmi/maps · 8K drop & rotation analyst', href: '/bgmi/maps', group: 'Pages', keywords: ['bgmi', 'maps', 'studio', 'erangel', 'miramar', 'rondo', 'taego', 'vikendi', 'sanhok', 'drop', 'route', 'rotation'] },
+  { id: 'rt-pubg-maps', title: 'PUBG PC Map Studio', subtitle: '/pubg/maps · 8K drop & rotation analyst', href: '/pubg/maps', group: 'Pages', keywords: ['pubg', 'pc', 'maps', 'studio', 'erangel', 'miramar', 'rondo', 'taego', 'vikendi', 'sanhok', 'drop', 'route'] },
+  { id: 'rt-pubgm-maps', title: 'PUBGM Map Studio', subtitle: '/pubgm/maps · 8K drop & rotation analyst', href: '/pubgm/maps', group: 'Pages', keywords: ['pubgm', 'pubg mobile', 'maps', 'studio', 'drop', 'route'] },
+  { id: 'rt-codex', title: 'Codex', subtitle: '/codex · Maps, agents, weapons & lore', href: '/codex', group: 'Pages', keywords: ['codex', 'wiki', 'maps', 'agents', 'weapons', 'heroes'] },
+  { id: 'rt-ewc', title: 'Esports World Cup (EWC)', subtitle: '/ewc · Club Championship & per-game hubs', href: '/ewc', group: 'Pages', keywords: ['ewc', 'esports world cup', 'riyadh', 'club championship'] },
+  { id: 'rt-rankings', title: 'Rankings', subtitle: '/rankings · Global & regional power rankings', href: '/rankings', group: 'Pages', keywords: ['rankings', 'leaderboard', 'power rankings', 'top teams'] },
+  { id: 'rt-transfers', title: 'Rostermania / Transfers', subtitle: '/transfers · Signings, releases & moves', href: '/transfers', group: 'Pages', keywords: ['rostermania', 'transfers', 'signings', 'roster', 'moves'] },
+  { id: 'rt-orgs', title: 'Organizations', subtitle: '/orgs · Esports org directory', href: '/orgs', group: 'Pages', keywords: ['orgs', 'organizations', 'clubs', 'teams'] },
+  { id: 'rt-players', title: 'Players', subtitle: '/players · Pro player profiles & stats', href: '/players', group: 'Pages', keywords: ['players', 'pro', 'roster', 'stats', 'mvp'] },
+  { id: 'rt-creators', title: 'Creators & Talent', subtitle: '/creators · Streamers, casters & analysts', href: '/creators', group: 'Pages', keywords: ['creators', 'streamers', 'casters', 'youtubers', 'talent'] },
+  { id: 'rt-news', title: 'News', subtitle: '/news · Esports news & patch breakdowns', href: '/news', group: 'Pages', keywords: ['news', 'articles', 'editorial', 'recap', 'patch'] },
+  { id: 'rt-predictions', title: 'Predictions / Pick’Em', subtitle: '/predictions · Match predictions & leaderboard', href: '/predictions', group: 'Pages', keywords: ['predictions', 'pickem', 'picks', 'fantasy'] },
+  { id: 'rt-contribute', title: 'Contribute', subtitle: '/contribute · Join EsportsTalks editors', href: '/contribute', group: 'Pages', keywords: ['contribute', 'apply', 'editor', 'volunteer', 'join'] },
+  { id: 'rt-contributors', title: 'Contributors', subtitle: '/contributors · Community leaderboard', href: '/contributors', group: 'Pages', keywords: ['contributors', 'editors', 'community', 'badges'] },
+  { id: 'rt-submit', title: 'Submit Missing Data', subtitle: '/submit · Suggest an edit or entity', href: '/submit', group: 'Pages', keywords: ['submit', 'suggest', 'edit', 'report', 'missing'] },
+]
 
 export function openCommandPalette() {
   if (typeof window !== 'undefined') {
@@ -82,14 +103,29 @@ export function CommandPalette() {
     }
   }, [query, open])
 
+  const matchingRoutes = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return QUICK_ROUTES.slice(0, 6)
+    return QUICK_ROUTES.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.href.toLowerCase().includes(q) ||
+        (r.subtitle ?? '').toLowerCase().includes(q) ||
+        r.keywords.some((k) => k.includes(q))
+    ).slice(0, 6)
+  }, [query])
+
   const grouped = useMemo(() => {
     const groups: Record<string, SearchHit[]> = {}
+    if (matchingRoutes.length > 0) {
+      groups['Pages'] = matchingRoutes
+    }
     for (const item of results) {
       if (!groups[item.group]) groups[item.group] = []
       groups[item.group].push(item)
     }
     return Object.entries(groups)
-  }, [results])
+  }, [results, matchingRoutes])
 
   const flatList = useMemo(() => grouped.flatMap(([, items]) => items), [grouped])
 

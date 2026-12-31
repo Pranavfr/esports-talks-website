@@ -2316,6 +2316,7 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
     galleryUrls: input.galleryUrls,
     formatSummary: input.formatSummary ?? null,
     sourceUrl: input.sourceUrl ?? null,
+    liveStreamUrl: input.liveStreamUrl ?? null,
     ...(resolvedScoringRules ? { scoringRules: resolvedScoringRules } : {}),
     startsAt: input.startsAt ? new Date(input.startsAt) : null,
     endsAt: input.endsAt ? new Date(input.endsAt) : null,
@@ -4041,8 +4042,9 @@ export async function recordOrUpdateBrMatch(
       placementPoints: scored.placementPoints,
       elims: e.elims,
       bonusPoints: scored.bonusPoints,
-      totalPoints: scored.totalPoints,
+      totalPoints: e.totalPointsOverride ?? scored.totalPoints,
       isWwcd: scored.isWwcd,
+      scoreBreakdown: e.scoreBreakdown ?? null,
     }
   })
 

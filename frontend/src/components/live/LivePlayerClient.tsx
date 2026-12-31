@@ -25,6 +25,8 @@ export function LivePlayerClient({ streams }: LivePlayerClientProps) {
               src={embedUrl}
               title={active.title}
               loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
               className="h-full w-full border-0"
             />
@@ -41,22 +43,32 @@ export function LivePlayerClient({ streams }: LivePlayerClientProps) {
             </div>
           )}
         </div>
-        <div className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-rose-300 uppercase">
-              <Radio className="h-3 w-3 animate-pulse" aria-hidden="true" />
-              LIVE
-            </span>
-            <span className="rounded-full border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C4A8FF] uppercase">
-              {active.platform}
-            </span>
+        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-rose-300 uppercase">
+                <Radio className="h-3 w-3 animate-pulse" aria-hidden="true" />
+                LIVE
+              </span>
+              <span className="rounded-full border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C4A8FF] uppercase">
+                {active.platform}
+              </span>
+            </div>
+            <h2 className="mt-2.5 font-heading text-lg font-extrabold text-white sm:text-xl">
+              {active.title}
+            </h2>
+            <p className="mt-1 text-xs text-white/65">
+              {active.tournamentName} · {active.channelName}
+            </p>
           </div>
-          <h2 className="mt-2.5 font-heading text-lg font-extrabold text-white sm:text-xl">
-            {active.title}
-          </h2>
-          <p className="mt-1 text-xs text-white/65">
-            {active.tournamentName} · {active.channelName}
-          </p>
+          <a
+            href={active.streamUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-bold text-white transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/40"
+          >
+            Open on {active.platform} ↗
+          </a>
         </div>
       </div>
 

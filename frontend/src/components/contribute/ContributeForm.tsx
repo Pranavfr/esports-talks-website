@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Loader2,
   MessageCircle,
   Search,
@@ -139,6 +140,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
   const [allGamesRequested, setAllGamesRequested] = useState(false)
   const [targetGameIds, setTargetGameIds] = useState<string[]>([])
   const [gameQuery, setGameQuery] = useState('')
+  const [showAllGamesMenu, setShowAllGamesMenu] = useState(false)
   const [targetOrgsNote, setTargetOrgsNote] = useState('')
 
   const [requestedRole, setRequestedRole] =
@@ -185,6 +187,22 @@ export function ContributeForm({ games }: { games: GameData[] }) {
     }
     return list
   }, [games, gameQuery, targetGameIds])
+
+  const sortedAllGames = useMemo(
+    () => [...games].sort((a, b) => a.name.localeCompare(b.name)),
+    [games]
+  )
+
+  const dropdownGames = useMemo(() => {
+    const q = gameQuery.trim().toLowerCase()
+    if (!q) return sortedAllGames
+    return sortedAllGames.filter(
+      (g) =>
+        g.name.toLowerCase().includes(q) ||
+        (g.shortName ?? '').toLowerCase().includes(q) ||
+        g.slug.toLowerCase().includes(q)
+    )
+  }, [sortedAllGames, gameQuery])
 
   const selectedGames = useMemo(
     () => games.filter((g) => targetGameIds.includes(g.id)),
@@ -454,20 +472,38 @@ export function ContributeForm({ games }: { games: GameData[] }) {
               <label className="text-xs font-semibold text-white/85">
                 Which games do you follow? <span className="text-rose-400">*</span>
               </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setAllGamesRequested((v) => !v)
-                  setTargetGameIds([])
-                }}
-                className={`rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                  allGamesRequested
-                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                    : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
-                }`}
-              >
-                {allGamesRequested ? '✓ All Games Selected' : 'Apply for All Games'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAllGamesMenu((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
+                    showAllGamesMenu
+                      ? 'border-[#8E5CF6] bg-[#5B2FA3]/40 text-white'
+                      : 'border-white/15 bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
+                  }`}
+                >
+                  <span>
+                    {showAllGamesMenu ? 'Hide All Games' : `See All Games (${games.length})`}
+                  </span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${showAllGamesMenu ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAllGamesRequested((v) => !v)
+                    setTargetGameIds([])
+                  }}
+                  className={`rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
+                    allGamesRequested
+                      ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                      : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
+                  }`}
+                >
+                  {allGamesRequested ? '✓ All Games Selected' : 'Apply for All Games'}
+                </button>
+              </div>
             </div>
 
             <div className="relative mt-2">
@@ -476,7 +512,8 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                 type="search"
                 value={gameQuery}
                 onChange={(e) => setGameQuery(e.target.value)}
-                placeholder="Search any game (BGMI, Valorant, CS2, MLBB, Free Fire…)"
+                onFocus={() => setShowAllGamesMenu(true)}
+                placeholder="Search any game (BGMI, Valorant, CS2, Delta Force, MLBB, Free Fire…)"
                 className="h-10 w-full rounded-xl border border-white/15 bg-[#120926] pr-9 pl-10 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
               />
               {gameQuery && (
@@ -489,6 +526,80 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                 </button>
               )}
             </div>
+
+            {/* Full Expandable All-Games Dropdown Menu */}
+            {showAllGamesMenu && (
+              <div className="mt-2 overflow-hidden rounded-2xl border border-[#8E5CF6]/40 bg-[#120926] shadow-2xl">
+                <div className="flex items-center justify-between border-b border-white/10 px-3 py-2 text-[11px] text-white/65">
+                  <span>
+                    Showing <strong className="text-white">{dropdownGames.length}</strong> of{' '}
+                    {games.length} games
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGamesMenu(false)}
+                    className="rounded px-1.5 py-0.5 font-semibold text-[#C4A8FF] hover:bg-white/10 hover:text-white"
+                  >
+                    Done
+                  </button>
+                </div>
+                <div className="max-h-72 overflow-y-auto p-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAllGamesRequested((v) => !v)
+                      setTargetGameIds([])
+                    }}
+                    className={`mb-1.5 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
+                      allGamesRequested
+                        ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                        : 'border-white/10 bg-white/[0.04] text-white hover:border-[#8E5CF6]/60'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
+                      All Games (Apply for full catalog access)
+                    </span>
+                    {allGamesRequested && <Check className="h-3.5 w-3.5" />}
+                  </button>
+                  <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 md:grid-cols-3">
+                    {dropdownGames.map((g) => {
+                      const active = !allGamesRequested && targetGameIds.includes(g.id)
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => toggleGame(g.id)}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
+                            active
+                              ? 'border-[#8E5CF6] bg-[#5B2FA3]/55 text-white'
+                              : 'border-transparent bg-white/[0.03] text-white/80 hover:border-white/20 hover:bg-white/[0.07] hover:text-white'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            {g.logoUrl && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={g.logoUrl}
+                                alt=""
+                                className="h-4 w-4 shrink-0 rounded-xs object-contain"
+                              />
+                            )}
+                            <span className="truncate">{g.name}</span>
+                          </span>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#C4A8FF]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {dropdownGames.length === 0 && (
+                    <p className="py-6 text-center text-xs text-white/50">
+                      No games match &ldquo;{gameQuery}&rdquo;.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="mt-2.5 flex flex-wrap gap-2">
               {displayedGames.map((g) => {
