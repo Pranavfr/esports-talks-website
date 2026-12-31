@@ -118,7 +118,7 @@ async function queueReviewSubmission(params: {
   actor: AdminActor
   entityType: string
   entityId?: string | null
-  action: 'create' | 'update'
+  action: 'create' | 'update' | 'delete'
   payload: Record<string, unknown>
   sourceUrl?: string | null
   verifiedLockedReason?: boolean
@@ -1966,10 +1966,30 @@ export async function deletePlayerTenure(
 
   assertPermission(actor, 'manage_players', player.gameId)
 
-  if (requiresApprovalQueue(actor)) {
-    throw new Error(
-      'Only Game Editors or Super Admins can delete erroneous career history entries. Ask a Game Editor or Super Admin to remove it.'
-    )
+  // Only users with hard_delete (Super Admin) delete immediately.
+  // Game Editors & Contributors submit a Delete Request into the dedicated Delete Requests queue.
+  if (!hasPermission(actor, 'hard_delete')) {
+    return queueReviewSubmission({
+      actor,
+      entityType: 'roster_tenure',
+      entityId: target.id,
+      action: 'delete',
+      payload: {
+        title: `Delete ${player.ign}'s stint at ${target.orgNameSnapshot || 'Org'}`,
+        tenureId: target.id,
+        playerId: player.id,
+        playerIgn: player.ign,
+        gameId: player.gameId,
+        orgId: target.orgId,
+        orgName: target.orgNameSnapshot ?? null,
+        teamId: target.teamId,
+        role: target.role,
+        joinedAt: target.joinedAt,
+        leftAt: target.leftAt,
+        isCurrent: target.isCurrent,
+      },
+      sourceUrl: target.sourceUrl ?? null,
+    })
   }
 
   await db.delete(rosterTenures).where(eq(rosterTenures.id, target.id))
@@ -5636,7 +5656,22 @@ export async function processReviewQueueItem(
 
   let executionResult: unknown = null
   if (input.decision === 'approved') {
-    if (item.entityType === 'article' && item.entityId) {
+    if (item.action === 'delete') {
+      assertPermission(actor, 'hard_delete')
+      if (item.entityType === 'roster_tenure' && item.entityId) {
+        executionResult = await deletePlayerTenure(reviewerActor, {
+          tenureId: item.entityId,
+          playerId:
+            typeof item.payload?.playerId === 'string'
+              ? item.payload.playerId
+              : undefined,
+        })
+      } else {
+        throw new Error(
+          `Unsupported delete request entity type: ${item.entityType}. Delete manually as Super Admin.`
+        )
+      }
+    } else if (item.entityType === 'article' && item.entityId) {
       // Preserve the original creator's attribution on approval (never attribute to the reviewer).
       const [artRow] = await db
         .select({ authorName: articles.authorName })

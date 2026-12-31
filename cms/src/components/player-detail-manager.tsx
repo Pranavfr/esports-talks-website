@@ -412,7 +412,7 @@ export function PlayerDetailManager({
   async function onDeleteTenure(tenureId: string, orgName: string) {
     if (
       !confirm(
-        `Permanently delete "${orgName}" from ${player.ign}'s career history? Only do this for erroneous entries.`
+        `Request deletion of "${orgName}" from ${player.ign}'s career history? Super Admins delete immediately; Game Editors & Contributors send it to the Delete Requests queue.`
       )
     ) {
       return
@@ -425,7 +425,13 @@ export function PlayerDetailManager({
       )
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
-        window.location.reload()
+        if (data.queued) {
+          alert(
+            'Delete request submitted to the Delete Requests queue for Super Admin approval.'
+          )
+        } else {
+          window.location.reload()
+        }
       } else {
         alert(data.error || 'Failed to delete career history entry.')
       }

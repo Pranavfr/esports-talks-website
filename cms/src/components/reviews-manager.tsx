@@ -20,7 +20,7 @@ interface ReviewItem {
   createdAt: Date | string
 }
 
-type FilterTab = 'all' | 'pending' | 'approved' | 'rejected'
+type FilterTab = 'all' | 'pending' | 'delete_requests' | 'approved' | 'rejected'
 
 const IMAGE_KEYS = new Set([
   'photoUrl',
@@ -135,8 +135,14 @@ function ReviewPreviewContent({
           <span className="rounded-md bg-[#1A142D] px-2 py-0.5 text-[11px] font-bold uppercase text-[#C4B5FD]">
             {item.entityType}
           </span>
-          <span className="rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
-            {item.action}
+          <span
+            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
+              item.action === 'delete'
+                ? 'border border-rose-500/40 bg-rose-500/20 text-rose-200'
+                : 'border border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
+            }`}
+          >
+            {item.action === 'delete' ? 'DELETE REQUEST' : item.action}
           </span>
           <span className="text-[11px] text-[#A79EC2]">
             {formatIstDateTime(item.createdAt)}
@@ -340,12 +346,18 @@ export function ReviewsManager({
     }
   }
 
-  const tabs: { key: FilterTab; label: string; count: number }[] = [
+  const tabs: { key: FilterTab; label: string; count: number; danger?: boolean }[] = [
     { key: 'all', label: 'All', count: items.length },
     {
       key: 'pending',
-      label: 'Pending',
-      count: items.filter((i) => i.status === 'pending').length,
+      label: 'Pending Edits',
+      count: items.filter((i) => i.status === 'pending' && i.action !== 'delete').length,
+    },
+    {
+      key: 'delete_requests',
+      label: 'Delete Requests',
+      count: items.filter((i) => i.status === 'pending' && i.action === 'delete').length,
+      danger: true,
     },
     {
       key: 'approved',
@@ -369,7 +381,11 @@ export function ReviewsManager({
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return items.filter((i) => {
-      if (activeTab === 'rejected') {
+      if (activeTab === 'delete_requests') {
+        if (i.action !== 'delete' || i.status !== 'pending') return false
+      } else if (activeTab === 'pending') {
+        if (i.status !== 'pending' || i.action === 'delete') return false
+      } else if (activeTab === 'rejected') {
         if (i.status !== 'returned' && i.status !== 'rejected') return false
       } else if (activeTab !== 'all' && i.status !== activeTab) {
         return false
@@ -415,8 +431,12 @@ export function ReviewsManager({
                 <span
                   className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                     active
-                      ? 'bg-[#6B2CD9] text-white'
-                      : 'bg-[#1A142D] text-[#A79EC2]'
+                      ? tab.danger
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-[#6B2CD9] text-white'
+                      : tab.danger && tab.count > 0
+                        ? 'bg-rose-500/25 text-rose-200'
+                        : 'bg-[#1A142D] text-[#A79EC2]'
                   }`}
                 >
                   {tab.count}
