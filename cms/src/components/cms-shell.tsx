@@ -9,6 +9,7 @@ import {
   Bell,
   CheckCheck,
   CheckCircle2,
+  Crown,
   Info,
   LayoutDashboard,
   Gamepad2,
@@ -77,6 +78,12 @@ const navGroups: { label: string; items: NavItemConfig[] }[] = [
         label: 'Tournaments',
         icon: Trophy,
         anyOf: ['manage_tournaments', 'manage_player_stats'],
+      },
+      {
+        href: '/ewc',
+        label: 'EWC Hub',
+        icon: Crown,
+        anyOf: ['manage_tournaments'],
       },
       {
         href: '/players',

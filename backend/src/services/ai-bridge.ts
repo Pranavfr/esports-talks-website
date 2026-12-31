@@ -17,6 +17,7 @@ import {
   players,
   teams,
   tournaments,
+  tournamentParticipants,
   tournamentStages,
   tournamentTiers,
 } from '../db/schema/index'
@@ -3501,6 +3502,46 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'untag_ewc_tournament',
+    description: 'Remove the Esports World Cup (EWC) tag from a tournament (clears seriesSlug and seasonYear).',
+    inputSchema: {
+      type: 'object',
+      required: ['tournamentId'],
+      properties: {
+        tournamentId: { type: 'string', description: 'Tournament UUID or slug.' },
+      },
+    },
+  },
+  {
+    name: 'list_ewc_candidates',
+    description: 'List tournaments matching "EWC" or "Esports World Cup" (plus optional search query) so you can see which events are already tagged vs missing seriesSlug="ewc" or seasonYear.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        q: { type: 'string', description: 'Optional name/slug search filter.' },
+        onlyUntagged: { type: 'boolean', description: 'If true, only return tournaments not yet tagged seriesSlug="ewc".' },
+        limit: { type: 'number', description: 'Max rows (default 50, max 100).' },
+      },
+    },
+  },
+  {
+    name: 'set_ewc_club_points',
+    description: 'Set or clear EWC Club Championship points override, final placement, and prize payout on a tournament participant (resolves tournament/org/team by UUID, slug, or name).',
+    inputSchema: {
+      type: 'object',
+      required: ['tournamentId'],
+      properties: {
+        tournamentId: { type: 'string', description: 'Tournament UUID or slug.' },
+        orgId: { type: 'string', description: 'Org UUID, slug, or name (recommended).' },
+        teamId: { type: 'string', description: 'Optional team UUID if updating a specific roster.' },
+        clubPointsOverride: { type: ['number', 'null'], description: 'Manual EWC Club Championship points override, or null to revert to auto placement formula.' },
+        finalPlacement: { type: 'number', description: 'Optional final placement rank (e.g. 1, 2, 3).' },
+        prizeWonUsd: { type: 'number', description: 'Optional prize won in USD.' },
+        prizeWonInr: { type: 'number', description: 'Optional prize won in INR.' },
+      },
+    },
+  },
+  {
     name: 'validate_tournament',
     description:
       'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
@@ -4402,6 +4443,147 @@ export async function executeAiMcpTool(
           entityId: tRow.id,
           afterData: { seriesSlug, seasonYear },
           details: { source: 'mcp', name: tRow.name },
+        })
+        result = updated
+        break
+      }
+      case 'untag_ewc_tournament': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const raw = String(args.tournamentId ?? '').trim()
+        if (!raw) throw new Error('tournamentId (UUID or slug) is required')
+        const db = getDb()
+        const isUuid = UUID_REGEX.test(raw)
+        const [tRow] = await db
+          .select()
+          .from(tournaments)
+          .where(isUuid ? eq(tournaments.id, raw) : eq(tournaments.slug, raw))
+          .limit(1)
+        if (!tRow) throw new Error('Tournament not found')
+        assertPermission(actor, 'manage_tournaments', tRow.gameId)
+        const [updated] = await db
+          .update(tournaments)
+          .set({ seriesSlug: null, seasonYear: null })
+          .where(eq(tournaments.id, tRow.id))
+          .returning({ id: tournaments.id, name: tournaments.name, seriesSlug: tournaments.seriesSlug, seasonYear: tournaments.seasonYear })
+        await db.insert(auditLogs).values({
+          actorEmail: actor.email.toLowerCase(),
+          action: 'untag_ewc_tournament',
+          entityType: 'tournament',
+          entityId: tRow.id,
+          afterData: { seriesSlug: null, seasonYear: null },
+          details: { source: 'mcp', name: tRow.name },
+        })
+        result = updated
+        break
+      }
+      case 'list_ewc_candidates': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const qStr = typeof args.q === 'string' ? args.q.trim().toLowerCase() : ''
+        const onlyUntagged = Boolean(args.onlyUntagged)
+        const safeLimit = Math.min(Math.max(1, Number(args.limit) || 50), 100)
+        const allRows = await db
+          .select({
+            id: tournaments.id,
+            name: tournaments.name,
+            slug: tournaments.slug,
+            gameId: tournaments.gameId,
+            seriesSlug: tournaments.seriesSlug,
+            seasonYear: tournaments.seasonYear,
+            status: tournaments.status,
+            tier: tournaments.tier,
+            prizePoolUsd: tournaments.prizePoolUsd,
+          })
+          .from(tournaments)
+          .where(isNull(tournaments.archivedAt))
+          .orderBy(desc(tournaments.startsAt))
+        const filtered = allRows.filter((t) => {
+          const isEwcNamed = /\besports world cup\b|\bewc\b/i.test(t.name) || (t.seriesSlug ?? '').toLowerCase() === 'ewc'
+          const matchesQ = qStr
+            ? t.name.toLowerCase().includes(qStr) || t.slug.toLowerCase().includes(qStr)
+            : isEwcNamed
+          if (!matchesQ) return false
+          if (onlyUntagged && (t.seriesSlug ?? '').toLowerCase() === 'ewc') return false
+          return true
+        })
+        result = {
+          count: Math.min(filtered.length, safeLimit),
+          totalMatched: filtered.length,
+          items: filtered.slice(0, safeLimit),
+        }
+        break
+      }
+      case 'set_ewc_club_points': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const tournamentId = await resolveTournamentId({
+          tournamentId: args.tournamentId as string | undefined,
+          tournamentSlug: args.tournamentId as string | undefined,
+        })
+        if (!tournamentId) throw new Error('Tournament not found. Pass a valid tournament UUID or slug.')
+        const [tRow] = await db
+          .select({ id: tournaments.id, gameId: tournaments.gameId, name: tournaments.name })
+          .from(tournaments)
+          .where(eq(tournaments.id, tournamentId))
+          .limit(1)
+        if (!tRow) throw new Error('Tournament not found')
+        assertPermission(actor, 'manage_tournaments', tRow.gameId)
+
+        let orgId: string | null = null
+        if (args.orgId) {
+          orgId = await resolveOrgId({
+            orgId: String(args.orgId),
+            orgSlug: String(args.orgId),
+            orgName: String(args.orgId),
+          })
+        }
+        const teamId =
+          typeof args.teamId === 'string' && UUID_REGEX.test(args.teamId.trim())
+            ? args.teamId.trim()
+            : null
+        if (!orgId && !teamId) {
+          throw new Error('Provide orgId (UUID/slug/name) or teamId (UUID) to update club points.')
+        }
+
+        const pRows = await db
+          .select()
+          .from(tournamentParticipants)
+          .where(eq(tournamentParticipants.tournamentId, tournamentId))
+
+        const target = pRows.find(
+          (p) => (teamId && p.teamId === teamId) || (orgId && p.orgId === orgId)
+        )
+        if (!target) {
+          throw new Error('No matching participant found in that tournament for the given org/team. Add the team via add_tournament_teams first.')
+        }
+
+        const patch: Record<string, unknown> = {}
+        if (args.clubPointsOverride !== undefined) {
+          patch.clubPointsOverride =
+            args.clubPointsOverride === null ? null : Math.max(0, Math.round(Number(args.clubPointsOverride) || 0))
+        }
+        if (args.finalPlacement !== undefined && args.finalPlacement !== null) {
+          patch.finalPlacement = Math.max(1, Math.round(Number(args.finalPlacement)))
+        }
+        if (args.prizeWonUsd !== undefined && args.prizeWonUsd !== null) {
+          patch.prizeWonUsd = Math.max(0, Math.round(Number(args.prizeWonUsd)))
+        }
+        if (args.prizeWonInr !== undefined && args.prizeWonInr !== null) {
+          patch.prizeWonInr = Math.max(0, Math.round(Number(args.prizeWonInr)))
+        }
+        const [updated] = await db
+          .update(tournamentParticipants)
+          .set(patch)
+          .where(eq(tournamentParticipants.id, target.id))
+          .returning()
+
+        await db.insert(auditLogs).values({
+          actorEmail: actor.email.toLowerCase(),
+          action: 'set_ewc_club_points',
+          entityType: 'tournament',
+          entityId: tournamentId,
+          afterData: { participantId: target.id, ...patch },
+          details: { source: 'mcp', tournamentName: tRow.name },
         })
         result = updated
         break
