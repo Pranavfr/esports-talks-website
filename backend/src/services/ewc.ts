@@ -129,11 +129,12 @@ export async function getEwcHubData(requestedYear?: number | null) {
     .orderBy(asc(tournaments.startsAt))
 
   // Match tournaments explicitly tagged seriesSlug='ewc' OR named Esports World Cup / EWC
-  const ewcTourneys = allTourneys.filter(
-    (t) =>
-      (t.seriesSlug ?? '').toLowerCase() === 'ewc' ||
-      /\besports world cup\b|\bewc\b/i.test(t.name)
-  )
+  // (excluding any tournament explicitly untagged via seriesSlug='ewc-excluded').
+  const ewcTourneys = allTourneys.filter((t) => {
+    const slug = (t.seriesSlug ?? '').toLowerCase()
+    if (slug === 'ewc-excluded') return false
+    return slug === 'ewc' || /\besports world cup\b|\bewc\b/i.test(t.name)
+  })
 
   const yearSet = new Set<number>()
   for (const t of ewcTourneys) yearSet.add(inferSeasonYear(t))
@@ -366,11 +367,11 @@ export async function getEwcGameData(gameSlug: string, requestedYear?: number | 
     .from(tournaments)
     .where(and(eq(tournaments.gameId, game.id), isNull(tournaments.archivedAt)))
 
-  const ewcTourneys = gameTourneys.filter(
-    (t) =>
-      (t.seriesSlug ?? '').toLowerCase() === 'ewc' ||
-      /\besports world cup\b|\bewc\b/i.test(t.name)
-  )
+  const ewcTourneys = gameTourneys.filter((t) => {
+    const slug = (t.seriesSlug ?? '').toLowerCase()
+    if (slug === 'ewc-excluded') return false
+    return slug === 'ewc' || /\besports world cup\b|\bewc\b/i.test(t.name)
+  })
   if (ewcTourneys.length === 0) return null
 
   ewcTourneys.sort((a, b) => inferSeasonYear(b) - inferSeasonYear(a))

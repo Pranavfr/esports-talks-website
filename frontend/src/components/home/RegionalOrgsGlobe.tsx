@@ -179,7 +179,7 @@ const COUNTRY_TO_REGION_KEY: Record<string, string> = {
   Finland: 'EU',
   Ireland: 'EU',
   Ukraine: 'EU',
-  Russia: 'EU',
+  Russia: 'CIS',
   Turkey: 'EU',
   Greece: 'EU',
   Czechia: 'EU',
@@ -188,7 +188,7 @@ const COUNTRY_TO_REGION_KEY: Record<string, string> = {
   Serbia: 'EU',
   Croatia: 'EU',
   Bulgaria: 'EU',
-  Belarus: 'EU',
+  Belarus: 'CIS',
   Estonia: 'EU',
   Latvia: 'EU',
   Lithuania: 'EU',
@@ -207,7 +207,7 @@ const COUNTRY_TO_REGION_KEY: Record<string, string> = {
   Georgia: 'EU',
   Armenia: 'EU',
   Azerbaijan: 'EU',
-  Kazakhstan: 'EU',
+  Kazakhstan: 'CIS',
   Uzbekistan: 'EU',
   Kyrgyzstan: 'EU',
   Tajikistan: 'EU',
@@ -423,25 +423,17 @@ export function RegionalOrgsGlobe({
   const spinTweenRef = useRef<gsap.core.Tween | null>(null)
   const zoomTweenRef = useRef<gsap.core.Tween | null>(null)
 
-  // Compute matched DB entities for clicked country (exact country matches first, then circuit fallback)
+  // Compute matched DB entities for clicked country (strict exact country match —
+  // never dump unrelated EU/regional orgs into countries like Russia or Kazakhstan).
   const countryMatchResult = useMemo(() => {
     if (!selectedCountry) return null
     const countryNameLower = selectedCountry.name.toLowerCase()
     const exactMatches = entityPool.filter(
       (item) => (item.countryName ?? '').toLowerCase() === countryNameLower
     )
-    if (exactMatches.length > 0) {
-      return {
-        isExactCountry: true,
-        items: exactMatches,
-      }
-    }
-    const regionalMatches = entityPool.filter(
-      (item) => item.regionKey === selectedCountry.regionKey
-    )
     return {
-      isExactCountry: false,
-      items: regionalMatches,
+      isExactCountry: exactMatches.length > 0,
+      items: exactMatches,
     }
   }, [entityPool, selectedCountry])
 

@@ -4726,7 +4726,7 @@ export async function executeAiMcpTool(
         assertPermission(actor, 'manage_tournaments', tRow.gameId)
         const [updated] = await db
           .update(tournaments)
-          .set({ seriesSlug: null, seasonYear: null })
+          .set({ seriesSlug: 'ewc-excluded', seasonYear: null })
           .where(eq(tournaments.id, tRow.id))
           .returning({ id: tournaments.id, name: tournaments.name, seriesSlug: tournaments.seriesSlug, seasonYear: tournaments.seasonYear })
         await db.insert(auditLogs).values({
@@ -4734,7 +4734,7 @@ export async function executeAiMcpTool(
           action: 'untag_ewc_tournament',
           entityType: 'tournament',
           entityId: tRow.id,
-          afterData: { seriesSlug: null, seasonYear: null },
+          afterData: { seriesSlug: 'ewc-excluded', seasonYear: null },
           details: { source: 'mcp', name: tRow.name },
         })
         result = updated

@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
     if (body.action === 'untag' && body.tournamentId) {
       const [updated] = await db
         .update(tournaments)
-        .set({ seriesSlug: null, seasonYear: null })
+        .set({ seriesSlug: 'ewc-excluded', seasonYear: null })
         .where(eq(tournaments.id, body.tournamentId))
         .returning({ id: tournaments.id, name: tournaments.name })
       if (!updated) return NextResponse.json({ error: 'Tournament not found' }, { status: 404 })
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
         action: 'untag_ewc_tournament',
         entityType: 'tournament',
         entityId: updated.id,
-        afterData: { seriesSlug: null, seasonYear: null },
+        afterData: { seriesSlug: 'ewc-excluded', seasonYear: null },
         details: { source: 'cms', name: updated.name },
       })
       revalidatePath('/ewc')
