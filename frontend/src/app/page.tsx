@@ -742,10 +742,10 @@ export default async function HomePage() {
         />
 
         <div className="relative z-10 mx-auto max-w-[1600px] px-3.5 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+          <div className="grid grid-cols-1 items-center gap-y-5 sm:gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-x-12 lg:gap-y-0">
             {/* LEFT: Clean Editorial Statement (zero pill spam) */}
             {/* LEFT: Clean Editorial Headline (zero repetitive eyebrow) */}
-            <div>
+            <div className="lg:col-start-1 lg:row-start-1">
               <h1 className="font-heading text-3xl leading-[1.05] font-black tracking-tight text-white uppercase sm:text-5xl xl:text-[58px]">
                 Every stat. Every roster.{' '}
                 <span className="text-[#C4B5FD]">
@@ -761,37 +761,10 @@ export default async function HomePage() {
               <div className="mt-4 max-w-xl sm:mt-6 [&_button]:w-full [&_button]:justify-start">
                 <HeroSearchButton />
               </div>
-
-              {/* Clean Divided Stat Strip (exact minimalist telemetry style) */}
-              <div className="mt-6 grid grid-cols-2 gap-y-4 border-t border-white/[0.08] pt-5 sm:mt-7 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/[0.12]">
-                {[
-                  { label: 'Tournaments', value: tournaments.length, href: '/tournaments' },
-                  { label: 'Players', value: homeSummary.counts.players, href: '/players' },
-                  { label: 'Orgs', value: homeSummary.counts.orgs, href: '/orgs' },
-                  { label: 'Games', value: shell.games.length, href: '/games' },
-                ].map((s, idx) => (
-                  <Link
-                    key={s.label}
-                    href={s.href}
-                    className={`group block transition-opacity hover:opacity-85 ${
-                      idx === 0 ? 'sm:pr-6' : 'sm:px-6'
-                    }`}
-                  >
-                    <p className="font-heading text-2xl font-extrabold tracking-tight text-white tabular-nums sm:text-[26px]">
-                      {s.value.toLocaleString()}
-                    </p>
-                    <p className="mt-0.5 text-xs font-medium text-zinc-400">
-                      {s.label}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-
-              <HeroPredictionCard openCount={openContestsCount} />
             </div>
 
             {/* RIGHT: Interactive 3D Regional & Country Esports Globe */}
-            <div className="relative">
+            <div className="relative lg:col-start-2 lg:row-span-3">
               <RegionalOrgsGlobe
                 regions={globeRegions}
                 allEntities={allGlobeEntities}
@@ -799,6 +772,43 @@ export default async function HomePage() {
                 totalTeams={teamsList.length}
                 variant="hero"
               />
+            </div>
+
+            {/* Clean Divided Stat Strip (exact minimalist telemetry style) */}
+            <div className="mt-0 grid grid-cols-2 border-y border-white/[0.12] px-3 py-3 sm:mt-0 sm:grid-cols-4 sm:px-0 sm:py-5 lg:mt-7">
+              {[
+                { label: 'Tournaments', value: tournaments.length, href: '/tournaments' },
+                { label: 'Players', value: homeSummary.counts.players, href: '/players' },
+                { label: 'Orgs', value: homeSummary.counts.orgs, href: '/orgs' },
+                { label: 'Games', value: shell.games.length, href: '/games' },
+              ].map((s, idx) => (
+                <Link
+                  key={s.label}
+                  href={s.href}
+                  className={`group block transition-opacity hover:opacity-85 ${
+                    idx % 2 === 0
+                      ? 'border-r border-white/[0.12] pr-3 sm:pr-6'
+                      : 'pl-3'
+                  } ${
+                    idx < 2
+                      ? 'border-b border-white/[0.12] pb-3 sm:border-b-0 sm:pb-0'
+                      : 'pt-3 sm:pt-0'
+                  } ${idx > 0 ? 'sm:pl-6' : 'sm:pl-0'} ${
+                    idx < 3 ? 'sm:border-r sm:border-white/[0.12]' : ''
+                  }`}
+                >
+                  <p className="font-heading text-xl font-extrabold tracking-tight text-white tabular-nums sm:text-[26px]">
+                    {s.value.toLocaleString()}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-zinc-400 sm:text-xs">
+                    {s.label}
+                  </p>
+                </Link>
+              ))}
+            </div>
+
+            <div className="-mt-5 sm:-mt-6 lg:col-start-1 lg:row-start-3 lg:mt-0">
+              <HeroPredictionCard openCount={openContestsCount} />
             </div>
           </div>
 
