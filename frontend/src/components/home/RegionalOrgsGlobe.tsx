@@ -367,6 +367,9 @@ export function RegionalOrgsGlobe({
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const isVisibleRef = useRef(true)
+  const isPageVisibleRef = useRef(true)
+  const needsRenderRef = useRef(true)
   const pinRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
 
   const rotationRef = useRef<{ lambda: number; phi: number }>({
@@ -622,7 +625,8 @@ export function RegionalOrgsGlobe({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75)
     canvas.width = LOGICAL_SIZE * dpr
     canvas.height = LOGICAL_SIZE * dpr
 
@@ -630,13 +634,35 @@ export function RegionalOrgsGlobe({
       .scale(BASE_GLOBE_RADIUS)
       .translate([LOGICAL_SIZE / 2, LOGICAL_SIZE / 2])
       .clipAngle(90)
-      .precision(0.35)
+      .precision(isMobile ? 1.2 : 0.45)
 
     const path = geoPath(projection, ctx)
 
     let rafId = 0
+    let lastLambda = Number.NaN
+    let lastPhi = Number.NaN
+    let lastZoom = Number.NaN
+
+    // Pause globe rendering completely when scrolled off-screen or tab is hidden
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = Boolean(entry?.isIntersecting)
+        if (isVisibleRef.current) needsRenderRef.current = true
+      },
+      { rootMargin: '120px 0px' }
+    )
+    io.observe(canvas)
+
+    const onVisibilityChange = () => {
+      isPageVisibleRef.current = !document.hidden
+      if (isPageVisibleRef.current) needsRenderRef.current = true
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
 
     const renderFrame = () => {
+      rafId = window.requestAnimationFrame(renderFrame)
+      if (!isVisibleRef.current || !isPageVisibleRef.current) return
+
       const drag = dragStateRef.current
 
       if (!drag.active) {
@@ -655,6 +681,20 @@ export function RegionalOrgsGlobe({
 
       const { lambda, phi } = rotationRef.current
       const activeScale = BASE_GLOBE_RADIUS * zoomRef.current.scale
+
+      // Skip redrawing identical idle frames (huge Android battery & scroll win)
+      if (
+        !needsRenderRef.current &&
+        Math.abs(lambda - lastLambda) < 0.001 &&
+        Math.abs(phi - lastPhi) < 0.001 &&
+        Math.abs(activeScale - lastZoom) < 0.01
+      ) {
+        return
+      }
+      needsRenderRef.current = false
+      lastLambda = lambda
+      lastPhi = phi
+      lastZoom = activeScale
 
       projection.scale(activeScale).rotate([lambda, phi, 0])
 
@@ -820,13 +860,13 @@ export function RegionalOrgsGlobe({
         el.style.zIndex = isRegionMatch ? String(Math.round(10 + limbFactor * 20)) : '5'
         el.style.transform = `translate3d(-50%, -50%, 0) scale(${targetScale.toFixed(3)})`
       }
-
-      rafId = window.requestAnimationFrame(renderFrame)
     }
 
     rafId = window.requestAnimationFrame(renderFrame)
     return () => {
       window.cancelAnimationFrame(rafId)
+      io.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       spinTweenRef.current?.kill()
       zoomTweenRef.current?.kill()
     }
@@ -861,9 +901,15 @@ export function RegionalOrgsGlobe({
     return null
   }, [])
 
+  const touchAxisRef = useRef<'none' | 'x' | 'y'>('none')
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     spinTweenRef.current?.kill()
-    setIsDragging(true)
+    touchAxisRef.current = e.pointerType === 'touch' ? 'none' : 'x'
+    if (e.pointerType !== 'touch') {
+      setIsDragging(true)
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
     dragStateRef.current = {
       active: true,
       startX: e.clientX,
@@ -874,12 +920,34 @@ export function RegionalOrgsGlobe({
       vx: 0,
       vy: 0,
     }
-    e.currentTarget.setPointerCapture(e.pointerId)
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragStateRef.current
     if (drag.active) {
+      // On touch devices, let vertical swipes scroll the page naturally!
+      if (e.pointerType === 'touch' && touchAxisRef.current === 'none') {
+        const totalDx = Math.abs(e.clientX - drag.startX)
+        const totalDy = Math.abs(e.clientY - drag.startY)
+        if (totalDx < 6 && totalDy < 6) return
+        if (totalDy > totalDx) {
+          // Vertical scroll intent -> release immediately so page scrolls smoothly
+          touchAxisRef.current = 'y'
+          drag.active = false
+          setIsDragging(false)
+          return
+        }
+        // Horizontal drag intent -> engage globe spin
+        touchAxisRef.current = 'x'
+        setIsDragging(true)
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // ignore if capture unavailable
+        }
+      }
+      if (touchAxisRef.current === 'y') return
+
       const dx = e.clientX - drag.lastX
       const dy = e.clientY - drag.lastY
       drag.movedPx += Math.hypot(dx, dy)
@@ -898,9 +966,11 @@ export function RegionalOrgsGlobe({
       )
       drag.vx = dx * sensitivity * 0.6
       drag.vy = -dy * sensitivity * 0.6
+      needsRenderRef.current = true
       return
     }
 
+    if (e.pointerType === 'touch') return
     const hit = hitTestCountry(e.clientX, e.clientY)
     const foundName = hit?.properties?.name ?? null
     if (foundName !== hoveredCountry) {
@@ -910,8 +980,9 @@ export function RegionalOrgsGlobe({
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragStateRef.current
-    const wasClick = drag.active && drag.movedPx <= 6
+    const wasClick = drag.active && drag.movedPx <= 6 && touchAxisRef.current !== 'y'
     drag.active = false
+    touchAxisRef.current = 'none'
     setIsDragging(false)
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
@@ -925,8 +996,10 @@ export function RegionalOrgsGlobe({
         } else {
           selectCountry(clickedCountry)
         }
+        needsRenderRef.current = true
       } else if (selectedCountry) {
         resetGlobe()
+        needsRenderRef.current = true
       }
     }
   }
@@ -946,7 +1019,7 @@ export function RegionalOrgsGlobe({
         onPointerLeave={() => {
           if (!dragStateRef.current.active) setHoveredCountry(null)
         }}
-        className={`h-full w-full touch-none ${
+        className={`h-full w-full touch-pan-y ${
           isDragging
             ? 'cursor-grabbing'
             : hoveredCountry
@@ -1010,7 +1083,7 @@ export function RegionalOrgsGlobe({
                 )}
 
                 {isHovered && (
-                  <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#8B5CF6]/50 bg-[#0B0814]/95 px-2.5 py-1.5 text-left shadow-xl backdrop-blur-md">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#8B5CF6]/50 bg-[#0B0814]/95 px-2.5 py-1.5 text-left shadow-xl sm:backdrop-blur-md">
                     <p className="text-[11px] font-semibold text-white">
                       {pin.name}
                     </p>
@@ -1044,7 +1117,7 @@ export function RegionalOrgsGlobe({
                   <Link
                     key={item.id}
                     href={item.href}
-                    className="group flex shrink-0 items-center gap-2 rounded-full border border-[#8B5CF6]/35 bg-[#120C22]/90 px-2.5 py-1 backdrop-blur-md transition hover:border-[#C4B5FD]"
+                    className="group flex shrink-0 items-center gap-2 rounded-full border border-[#8B5CF6]/35 bg-[#120C22]/90 px-2.5 py-1 sm:backdrop-blur-md transition hover:border-[#C4B5FD]"
                   >
                     <EntityLogoAvatar item={item} sizeClass="h-5 w-5" />
                     <span className="max-w-[96px] truncate text-[10px] font-semibold text-white group-hover:text-[#C4B5FD]">
@@ -1281,7 +1354,7 @@ export function RegionalOrgsGlobe({
           <div className="relative flex flex-col items-center justify-center lg:col-span-7">
             {/* Top HUD bar over the globe */}
             <div className="z-20 mb-2 flex w-full max-w-[540px] flex-wrap items-center justify-between gap-2 px-2">
-              <div className="inline-flex min-h-[30px] items-center gap-2 rounded-full border border-white/12 bg-black/60 px-3 py-1 text-xs text-zinc-300 backdrop-blur-md">
+              <div className="inline-flex min-h-[30px] items-center gap-2 rounded-full border border-white/12 bg-black/60 px-3 py-1 text-xs text-zinc-300 sm:backdrop-blur-md">
                 <span className="h-2 w-2 rounded-full bg-amber-400" />
                 <span>
                   {hoveredCountry
@@ -1306,7 +1379,7 @@ export function RegionalOrgsGlobe({
                   onClick={() => adjustZoom(0.45)}
                   title="Zoom in"
                   aria-label="Zoom in"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 sm:backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -1315,7 +1388,7 @@ export function RegionalOrgsGlobe({
                   onClick={() => adjustZoom(-0.45)}
                   title="Zoom out"
                   aria-label="Zoom out"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 sm:backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -1324,7 +1397,7 @@ export function RegionalOrgsGlobe({
                   onClick={() => setIsAutoRotating((prev) => !prev)}
                   title={isAutoRotating ? 'Pause rotation' : 'Resume rotation'}
                   aria-label={isAutoRotating ? 'Pause rotation' : 'Resume rotation'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 sm:backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
                 >
                   {isAutoRotating ? (
                     <Pause className="h-3.5 w-3.5" />
@@ -1337,7 +1410,7 @@ export function RegionalOrgsGlobe({
                   onClick={resetGlobe}
                   title="Reset view"
                   aria-label="Reset view"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 sm:backdrop-blur-md transition-colors hover:border-amber-400/60 hover:text-amber-300"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>

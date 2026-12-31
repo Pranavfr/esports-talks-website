@@ -1154,9 +1154,9 @@ export default async function HomePage() {
                     <span className="mt-3 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-300 group-hover:text-white">
                     </span>
                     <div className="mt-3 grid grid-cols-3 gap-1.5 font-mono text-[9px] font-bold text-[#D4D4D8] uppercase">
-                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center backdrop-blur-sm">1. Pick Map</span>
-                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center backdrop-blur-sm">2. Pin &amp; Draw</span>
-                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center backdrop-blur-sm">3. Export 2K</span>
+                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center sm:backdrop-blur-sm">1. Pick Map</span>
+                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center sm:backdrop-blur-sm">2. Pin &amp; Draw</span>
+                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center sm:backdrop-blur-sm">3. Export 2K</span>
                     </div>
                     <span className="mt-3 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-300 group-hover:text-white">Launch Map Studio <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
                     </span>

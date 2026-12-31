@@ -31,8 +31,28 @@ export function HeroGamesCarousel({ games }: HeroGamesCarouselProps) {
     let rafId = 0
     let lastTime = performance.now()
     let exactScroll = el.scrollLeft
+    let isVisible = true
+    let isPageVisible = !document.hidden
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = Boolean(entry?.isIntersecting)
+        if (isVisible) lastTime = performance.now()
+      },
+      { rootMargin: '80px 0px' }
+    )
+    io.observe(el)
+
+    const onVisibilityChange = () => {
+      isPageVisible = !document.hidden
+      if (isPageVisible) lastTime = performance.now()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
 
     const step = (now: number) => {
+      rafId = window.requestAnimationFrame(step)
+      if (!isVisible || !isPageVisible) return
+
       const dt = Math.min(0.05, (now - lastTime) / 1000)
       lastTime = now
 
@@ -51,12 +71,14 @@ export function HeroGamesCarousel({ games }: HeroGamesCarouselProps) {
       } else {
         exactScroll = el.scrollLeft
       }
-
-      rafId = window.requestAnimationFrame(step)
     }
 
     rafId = window.requestAnimationFrame(step)
-    return () => window.cancelAnimationFrame(rafId)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      io.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [games.length])
 
   if (games.length === 0) return null
