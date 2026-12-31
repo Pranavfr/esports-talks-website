@@ -492,51 +492,42 @@ export default async function TeamProfileContent({
               )}
             </section>
 
-            {/* Per-Lineup Trophy Cabinet (Recent -> Old) */}
+            {/* Per-Lineup Achievements & Honors (Minimalist Matte Obsidian) */}
             {lineupAchievements.length > 0 && (
               <section
                 id="achievements"
-                className="scroll-mt-24 overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] border-t-amber-400/75 bg-[#0B0B10]"
+                className="scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-gradient-to-r from-[#1A150D] via-[#121116] to-[#111115] px-4 py-4 sm:px-5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-400/15">
-                      <Trophy className="h-5 w-5 text-amber-300" aria-hidden="true" />
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-4 py-3.5 sm:px-5">
+                  <div className="flex items-center gap-2.5">
+                    <Trophy className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                     <div>
-                      <p className="font-mono text-[9px] font-bold tracking-[0.18em] text-amber-300 uppercase">
-                        Lineup Hall of Fame
+                      <p className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        Lineup Honors
                       </p>
-                      <h2 className="font-heading text-lg font-black tracking-tight text-white uppercase sm:text-xl">
+                      <h2 className="font-heading text-base font-black tracking-tight text-white uppercase sm:text-lg">
                         Achievements &amp; Honors
                       </h2>
                     </div>
                   </div>
-                  <span className="rounded-lg border border-white/[0.1] bg-[#15151A] px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-200 tabular-nums uppercase">
+                  <span className="font-mono text-[10px] font-bold text-[#9CA3AF] tabular-nums uppercase">
                     {lineupAchievements.length} Honors
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5">
+                <div className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 sm:p-5">
                   {lineupAchievements.map((ach) => {
                     const isChamp = ach.category === 'champion' || ach.placement === 1
                     const isRunner = ach.category === 'runner_up' || ach.placement === 2
                     const isPodium = ach.category === 'podium' || ach.placement === 3
-                    const cardSurface = isChamp
-                      ? 'border-amber-400/30 bg-gradient-to-br from-[#211A0E] via-[#141317] to-[#111115] hover:border-amber-300/60'
+                    const posColor = isChamp
+                      ? 'text-amber-300'
                       : isRunner
-                        ? 'border-slate-300/25 bg-gradient-to-br from-[#1B1D22] via-[#141418] to-[#111115] hover:border-slate-200/50'
+                        ? 'text-zinc-200'
                         : isPodium
-                          ? 'border-orange-400/25 bg-gradient-to-br from-[#21150F] via-[#141317] to-[#111115] hover:border-orange-300/55'
-                          : 'border-white/[0.09] bg-gradient-to-br from-[#17161F] via-[#121217] to-[#111115] hover:border-[#C4B5FD]/40'
-                    const medallionCls = isChamp
-                      ? 'border-amber-300/50 bg-amber-400/15 text-amber-200'
-                      : isRunner
-                        ? 'border-slate-200/40 bg-slate-300/15 text-slate-100'
-                        : isPodium
-                          ? 'border-orange-300/45 bg-orange-400/15 text-orange-200'
-                          : 'border-[#C4B5FD]/35 bg-[#C4B5FD]/15 text-[#C4B5FD]'
-                    const rankLabel = isChamp
+                          ? 'text-orange-300'
+                          : 'text-[#9CA3AF]'
+                    const posLabel = isChamp
                       ? '1ST'
                       : isRunner
                         ? '2ND'
@@ -544,63 +535,64 @@ export default async function TeamProfileContent({
                           ? '3RD'
                           : ach.placement
                             ? `#${ach.placement}`
-                            : 'MVP'
-                    const MedalIcon = isChamp
-                      ? Crown
-                      : isRunner
-                        ? Medal
-                        : isPodium
-                          ? Award
-                          : Trophy
+                            : 'HONOR'
                     const prizeStr = formatPrizePool(ach.prizeInr, ach.prizeUsd)
 
-                    return (
-                      <article
-                        key={ach.id}
-                        className={`group relative flex flex-col justify-between overflow-hidden rounded-xl border p-3.5 transition duration-200 hover:-translate-y-0.5 ${cardSurface}`}
-                      >
-                        <MedalIcon
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -right-2.5 -bottom-2.5 h-20 w-20 text-white/[0.04]"
-                        />
-                        <div className="relative z-10 flex items-start gap-3">
-                          <div className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border ${medallionCls}`}>
-                            <MedalIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span className="mt-0.5 font-mono text-[8px] font-black leading-none">
-                              {rankLabel}
-                            </span>
+                    const inner = (
+                      <>
+                        <div className="flex items-start gap-3">
+                          {/* Frameless Tournament Logo */}
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+                            {ach.tournamentLogoUrl ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={ach.tournamentLogoUrl}
+                                alt={ach.tournamentName || ach.title}
+                                className="h-full w-full object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]"
+                              />
+                            ) : (
+                              <Trophy className="h-5 w-5 text-[#52525B]" aria-hidden="true" />
+                            )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            {ach.year && (
-                              <p className="font-mono text-[9px] font-bold text-[#9CA3AF] tabular-nums uppercase">
-                                {ach.year}
-                                {ach.source === 'player' ? ' · Roster Award' : ''}
-                              </p>
-                            )}
-                            <h3 className="mt-1 line-clamp-2 font-heading text-xs font-black leading-snug tracking-tight text-white uppercase sm:text-[13px]">
-                              {ach.tournamentSlug ? (
-                                <Link
-                                  href={tournamentProfileHref(gameSlug, ach.tournamentSlug)}
-                                  className="hover:text-amber-200 hover:underline"
-                                >
-                                  {ach.title}
-                                </Link>
-                              ) : (
-                                ach.title
+                            <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                              <span className={`font-bold tracking-wider uppercase ${posColor}`}>
+                                {posLabel}
+                              </span>
+                              {ach.year && (
+                                <span className="text-[#9CA3AF] tabular-nums">{ach.year}</span>
                               )}
+                            </div>
+                            <h3 className="mt-1 line-clamp-2 font-heading text-[13px] font-bold leading-snug tracking-tight text-white uppercase group-hover:text-[#C4B5FD]">
+                              {ach.tournamentName || ach.title}
                             </h3>
                           </div>
                         </div>
-                        <div className="relative z-10 mt-3 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
-                          <span className="truncate font-mono text-[10px] text-zinc-300">
-                            {ach.holderName}
-                          </span>
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5 font-mono text-[10px]">
+                          <span className="truncate text-[#9CA3AF]">{ach.holderName}</span>
                           {prizeStr && (
-                            <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-400 tabular-nums">
+                            <span className="shrink-0 font-bold text-emerald-400 tabular-nums">
                               {prizeStr}
                             </span>
                           )}
                         </div>
+                      </>
+                    )
+
+                    return ach.tournamentSlug ? (
+                      <Link
+                        key={ach.id}
+                        href={tournamentProfileHref(gameSlug, ach.tournamentSlug)}
+                        className="group flex flex-col justify-between rounded-xl border border-white/[0.07] bg-[#111115] p-3.5 transition hover:border-white/[0.18] hover:bg-[#16161C]"
+                      >
+                        {inner}
+                      </Link>
+                    ) : (
+                      <article
+                        key={ach.id}
+                        className="group flex flex-col justify-between rounded-xl border border-white/[0.07] bg-[#111115] p-3.5 transition hover:border-white/[0.16] hover:bg-[#16161C]"
+                      >
+                        {inner}
                       </article>
                     )
                   })}

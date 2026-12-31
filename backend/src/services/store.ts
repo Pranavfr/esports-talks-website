@@ -1324,6 +1324,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
           id: tournaments.id,
           name: tournaments.name,
           slug: tournaments.slug,
+          logoUrl: tournaments.logoUrl,
           gameId: tournaments.gameId,
           tier: tournaments.tier,
           startsAt: tournaments.startsAt,
@@ -1400,6 +1401,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
     gameName: string
     tournamentName: string
     tournamentSlug: string | null
+    tournamentLogoUrl: string | null
     year: string | null
     holderName: string
     source: 'tournament' | 'player'
@@ -1439,6 +1441,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         gameName: gMeta?.shortName ?? gMeta?.name ?? 'Esports',
         tournamentName: tMeta.name,
         tournamentSlug: tMeta.slug,
+        tournamentLogoUrl: tMeta.logoUrl ?? null,
         year: tMeta.startsAt ? String(new Date(tMeta.startsAt).getUTCFullYear()) : null,
         holderName: teamNameById.get(p.teamId) ?? org.name,
         source: 'tournament',
@@ -1482,6 +1485,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         gameName: gMeta?.shortName ?? gMeta?.name ?? (a.gameSlug?.toUpperCase() || 'Esports'),
         tournamentName: a.tournamentName ?? a.title,
         tournamentSlug: null,
+        tournamentLogoUrl: null,
         year: a.year ?? null,
         holderName: p.ign,
         source: 'player',
