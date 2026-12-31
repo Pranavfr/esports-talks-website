@@ -317,12 +317,25 @@ function EntityLogoAvatar({
     )
   }
 
+  const pxSize = sizeClass.includes('h-10')
+    ? 40
+    : sizeClass.includes('h-8')
+      ? 32
+      : sizeClass.includes('h-7')
+        ? 28
+        : sizeClass.includes('h-6')
+          ? 24
+          : 36
+
   return (
     <img
       src={item.logoUrl}
       alt={item.name}
+      width={pxSize}
+      height={pxSize}
       loading="lazy"
       onError={() => setFailed(true)}
+      style={{ width: pxSize, height: pxSize, objectFit: 'contain' }}
       className={`${sizeClass} shrink-0 rounded-full border border-white/20 bg-zinc-950/90 object-contain p-1`}
     />
   )

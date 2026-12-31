@@ -58,16 +58,26 @@ export default async function RootLayout({
     <html
       lang="en"
       className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      style={{ backgroundColor: '#07060B', color: '#FFFFFF' }}
       suppressHydrationWarning
     >
       <head>
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `html,body{background:#07060B;color:#fff;margin:0;padding:0;}img{max-width:100%;height:auto;}`,
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(sessionStorage.getItem('et_splash_seen_v3')==='1'){document.documentElement.dataset.etSplash='done';}}catch(e){}`,
           }}
         />
       </head>
-      <body className="flex min-h-screen flex-col text-white" suppressHydrationWarning>
+      <body
+        className="flex min-h-screen flex-col text-white"
+        style={{ backgroundColor: '#07060B', color: '#FFFFFF' }}
+        suppressHydrationWarning
+      >
         <SplashLoader />
         <a
           href="#main-content"

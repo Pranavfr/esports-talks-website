@@ -66,7 +66,7 @@ export function Media({
         fetchPriority={priority ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
         onError={() => setFailedSrc(src)}
-        className={imgClassName}
+        className={`max-h-full max-w-full ${imgClassName}`}
       />
     </div>
   )
