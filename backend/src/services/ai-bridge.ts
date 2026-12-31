@@ -1647,18 +1647,35 @@ export async function listMissingDataForAi(params: {
   gameSlug?: string
   missingField?: MissingDataField
   limit?: number
+  offset?: number
 }): Promise<{
   entityType: MissingDataEntityType
   missingField: MissingDataField
   count: number
+  totalCount: number
+  offset: number
+  limit: number
+  hasMore: boolean
+  nextOffset: number | null
   items: Array<Record<string, unknown>>
 }> {
   const missingField: MissingDataField = params.missingField ?? 'any'
+  const safeLimit = Math.min(Math.max(1, Number(params.limit) || 30), 100)
+  const safeOffset = Math.max(0, Math.floor(Number(params.offset) || 0))
   if (!isDatabaseConfigured()) {
-    return { entityType: params.entityType, missingField, count: 0, items: [] }
+    return {
+      entityType: params.entityType,
+      missingField,
+      count: 0,
+      totalCount: 0,
+      offset: safeOffset,
+      limit: safeLimit,
+      hasMore: false,
+      nextOffset: null,
+      items: [],
+    }
   }
   const db = getDb()
-  const safeLimit = Math.min(Math.max(1, Number(params.limit) || 30), 100)
   const gameId = params.gameSlug
     ? await resolveGameId({ gameSlug: params.gameSlug })
     : null
@@ -1688,6 +1705,12 @@ export async function listMissingDataForAi(params: {
       )
     }
 
+    const [{ total }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(players)
+      .where(and(...conds))
+    const totalCount = Number(total ?? 0)
+
     const rows = await db
       .select({
         id: players.id,
@@ -1705,6 +1728,7 @@ export async function listMissingDataForAi(params: {
       .where(and(...conds))
       .orderBy(players.ign)
       .limit(safeLimit)
+      .offset(safeOffset)
 
     const items = rows.map((r) => {
       const missing: string[] = []
@@ -1717,7 +1741,18 @@ export async function listMissingDataForAi(params: {
       return { ...r, missingFields: missing }
     })
 
-    return { entityType: 'player', missingField, count: items.length, items }
+    const hasMore = safeOffset + items.length < totalCount
+    return {
+      entityType: 'player',
+      missingField,
+      count: items.length,
+      totalCount,
+      offset: safeOffset,
+      limit: safeLimit,
+      hasMore,
+      nextOffset: hasMore ? safeOffset + items.length : null,
+      items,
+    }
   }
 
   if (params.entityType === 'org') {
@@ -1741,6 +1776,12 @@ export async function listMissingDataForAi(params: {
       )
     }
 
+    const [{ total }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(orgs)
+      .where(and(...conds))
+    const totalCount = Number(total ?? 0)
+
     const rows = await db
       .select({
         id: orgs.id,
@@ -1756,6 +1797,7 @@ export async function listMissingDataForAi(params: {
       .where(and(...conds))
       .orderBy(orgs.name)
       .limit(safeLimit)
+      .offset(safeOffset)
 
     const items = rows.map((r) => {
       const missing: string[] = []
@@ -1765,7 +1807,18 @@ export async function listMissingDataForAi(params: {
       return { ...r, missingFields: missing }
     })
 
-    return { entityType: 'org', missingField, count: items.length, items }
+    const hasMore = safeOffset + items.length < totalCount
+    return {
+      entityType: 'org',
+      missingField,
+      count: items.length,
+      totalCount,
+      offset: safeOffset,
+      limit: safeLimit,
+      hasMore,
+      nextOffset: hasMore ? safeOffset + items.length : null,
+      items,
+    }
   }
 
   if (params.entityType === 'creator') {
@@ -1796,6 +1849,12 @@ export async function listMissingDataForAi(params: {
       )
     }
 
+    const [{ total }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(orgCreators)
+      .where(and(...conds))
+    const totalCount = Number(total ?? 0)
+
     const rows = await db
       .select({
         id: orgCreators.id,
@@ -1815,6 +1874,7 @@ export async function listMissingDataForAi(params: {
       .where(and(...conds))
       .orderBy(orgCreators.name)
       .limit(safeLimit)
+      .offset(safeOffset)
 
     const items = rows.map((r) => {
       const missing: string[] = []
@@ -1826,7 +1886,18 @@ export async function listMissingDataForAi(params: {
       return { ...r, missingFields: missing }
     })
 
-    return { entityType: 'creator', missingField, count: items.length, items }
+    const hasMore = safeOffset + items.length < totalCount
+    return {
+      entityType: 'creator',
+      missingField,
+      count: items.length,
+      totalCount,
+      offset: safeOffset,
+      limit: safeLimit,
+      hasMore,
+      nextOffset: hasMore ? safeOffset + items.length : null,
+      items,
+    }
   }
 
   // tournament
@@ -1853,6 +1924,12 @@ export async function listMissingDataForAi(params: {
     )
   }
 
+  const [{ total }] = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(tournaments)
+    .where(and(...conds))
+  const totalCount = Number(total ?? 0)
+
   const rows = await db
     .select({
       id: tournaments.id,
@@ -1873,6 +1950,7 @@ export async function listMissingDataForAi(params: {
     .where(and(...conds))
     .orderBy(tournaments.name)
     .limit(safeLimit)
+    .offset(safeOffset)
 
   const items = rows.map((r) => {
     const missing: string[] = []
@@ -1883,7 +1961,18 @@ export async function listMissingDataForAi(params: {
     return { ...r, missingFields: missing }
   })
 
-  return { entityType: 'tournament', missingField, count: items.length, items }
+  const hasMore = safeOffset + items.length < totalCount
+  return {
+    entityType: 'tournament',
+    missingField,
+    count: items.length,
+    totalCount,
+    offset: safeOffset,
+    limit: safeLimit,
+    hasMore,
+    nextOffset: hasMore ? safeOffset + items.length : null,
+    items,
+  }
 }
 
 export async function upsertTournamentStageForAi(
@@ -3262,6 +3351,7 @@ const RAW_AI_MCP_TOOLS = [
           enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'prizePool', 'viewership', 'primaryPlatform', 'peakViewersWeek', 'any'],
         },
         limit: { type: 'number', description: 'Max rows to return (1-100, default 30)' },
+        offset: { type: 'number', description: 'Number of matching rows to skip for pagination (default 0). Use nextOffset from the previous response to exhaustively scan all records.' },
       },
     },
   },
@@ -4112,6 +4202,7 @@ export async function executeAiMcpTool(
           gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,
           missingField: args.missingField ? (String(args.missingField) as MissingDataField) : 'any',
           limit: args.limit !== undefined ? Number(args.limit) : undefined,
+          offset: args.offset !== undefined ? Number(args.offset) : undefined,
         })
         break
       case 'upsert_org':
