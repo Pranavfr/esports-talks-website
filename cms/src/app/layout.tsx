@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { Outfit, Inter, JetBrains_Mono } from 'next/font/google'
+import { eq } from 'drizzle-orm'
+import { adminUsers, getDb, isDatabaseConfigured } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import {
   getEffectivePermissions,
@@ -38,6 +40,20 @@ export default async function CmsRootLayout({
   children: React.ReactNode
 }) {
   const actor = await getCmsActor()
+  let mustSetup2fa = false
+  if (actor && actor.role === 'super_admin' && isDatabaseConfigured()) {
+    try {
+      const db = getDb()
+      const [row] = await db
+        .select({ totpEnabled: adminUsers.totpEnabled })
+        .from(adminUsers)
+        .where(eq(adminUsers.email, actor.email.toLowerCase()))
+        .limit(1)
+      mustSetup2fa = !Boolean(row?.totpEnabled)
+    } catch {
+      mustSetup2fa = false
+    }
+  }
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.FRONTEND_URL ||
@@ -61,6 +77,7 @@ export default async function CmsRootLayout({
                   role: actor.role,
                   permissions: getEffectivePermissions(actor),
                   requireApproval: requiresApprovalQueue(actor),
+                  mustSetup2fa,
                 }
               : null
           }

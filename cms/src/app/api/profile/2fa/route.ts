@@ -89,7 +89,13 @@ export async function DELETE(req: NextRequest) {
   if (!row?.totpEnabled) {
     return NextResponse.json({ ok: true, enabled: false })
   }
-  if (actor.role !== 'super_admin' && (!body.code || !row.totpSecret || !verifyTotpCode(row.totpSecret, body.code))) {
+  if (actor.role === 'super_admin') {
+    return NextResponse.json(
+      { error: '2FA is mandatory for Super Admin accounts and cannot be disabled.' },
+      { status: 400 }
+    )
+  }
+  if (!body.code || !row.totpSecret || !verifyTotpCode(row.totpSecret, body.code)) {
     return NextResponse.json({ error: 'Enter your current 6-digit authenticator code to disable 2FA.' }, { status: 400 })
   }
 
