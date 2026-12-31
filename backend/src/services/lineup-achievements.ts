@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
-import { games, players, teams } from '../db/schema/esports'
+import { games, players, rosterTenures, teams } from '../db/schema/esports'
 import { earningsLedger, tournamentParticipants, tournaments } from '../db/schema/tournaments'
 import { auditLogs } from '../db/schema/editorial'
 import { assertPermission, type AdminActor } from './rbac'
@@ -146,31 +146,76 @@ export async function addLineupAchievement(
       ? Math.round(input.prizeWonInr)
       : null
 
-  // 3. Resolve target roster players (explicit list OR every active player on this lineup)
+  // 3. Resolve target roster players with TENURE-ACCURATE filtering:
+  //    - If explicit playerIds are passed, use exactly those.
+  //    - Otherwise, check player_tenures so newly joined players NEVER receive
+  //      historical achievements won before they joined the lineup.
+  //    - For current/new achievements (no historical date or same year),
+  //      cascade only to players currently active on this lineup.
   const explicitIds = Array.isArray(input.playerIds)
     ? input.playerIds.map((v) => String(v).trim()).filter(Boolean)
     : []
 
-  const rosterPlayers =
-    explicitIds.length > 0
-      ? await db
-          .select()
-          .from(players)
-          .where(
-            and(
-              inArray(
-                UUID_RE.test(explicitIds[0]!) ? players.id : players.slug,
-                explicitIds
-              ),
-              isNull(players.archivedAt)
-            )
-          )
-      : await db
-          .select()
-          .from(players)
-          .where(
-            and(eq(players.currentTeamId, teamRow.id), isNull(players.archivedAt))
-          )
+  const currentUtcYear = new Date().getUTCFullYear()
+  const achievementTimestamp: Date | null = tournamentRow?.endsAt
+    ? new Date(tournamentRow.endsAt)
+    : tournamentRow?.startsAt
+      ? new Date(tournamentRow.startsAt)
+      : /^\d{4}$/.test(year) && Number(year) < currentUtcYear
+        ? new Date(Date.UTC(Number(year), 11, 31))
+        : null
+  const isHistorical =
+    achievementTimestamp !== null &&
+    achievementTimestamp.getUTCFullYear() < currentUtcYear
+
+  let rosterPlayers: Array<typeof players.$inferSelect> = []
+  let tenureFiltered = false
+
+  if (explicitIds.length > 0) {
+    rosterPlayers = await db
+      .select()
+      .from(players)
+      .where(
+        and(
+          inArray(
+            UUID_RE.test(explicitIds[0]!) ? players.id : players.slug,
+            explicitIds
+          ),
+          isNull(players.archivedAt)
+        )
+      )
+  } else if (isHistorical && achievementTimestamp) {
+    tenureFiltered = true
+    const tenures = await db
+      .select()
+      .from(rosterTenures)
+      .where(eq(rosterTenures.teamId, teamRow.id))
+    const ts = achievementTimestamp.getTime()
+    const eligibleIds = Array.from(
+      new Set(
+        tenures
+          .filter((tn) => {
+            const joined = tn.joinedAt ? new Date(tn.joinedAt).getTime() : 0
+            const left = tn.leftAt ? new Date(tn.leftAt).getTime() : null
+            return joined <= ts && (left === null || left >= ts)
+          })
+          .map((tn) => tn.playerId)
+      )
+    )
+    if (eligibleIds.length > 0) {
+      rosterPlayers = await db
+        .select()
+        .from(players)
+        .where(and(inArray(players.id, eligibleIds), isNull(players.archivedAt)))
+    }
+  } else {
+    rosterPlayers = await db
+      .select()
+      .from(players)
+      .where(
+        and(eq(players.currentTeamId, teamRow.id), isNull(players.archivedAt))
+      )
+  }
 
   // 4. Cascade achievement into every lineup player (deduplicated)
   const newAchEntry = {
@@ -295,7 +340,10 @@ export async function addLineupAchievement(
     earningsRecorded,
     playersUpdated: updatedPlayerIds.length,
     playersSkipped: skippedPlayerIds.length,
-    note:
-      'Achievement automatically cascades to the lineup Trophy Cabinet, the parent organization god-level Trophy Cabinet, and every listed roster player profile. Winning prize amount remains optional and editable by admins/contributors.',
+    tenureFiltered,
+    isHistorical,
+    note: isHistorical
+      ? 'Historical achievement: cascaded ONLY to players whose tenure overlapped the event date (newly added players were NOT retroactively credited).'
+      : 'Current lineup achievement: cascaded to players currently active on this lineup and surfaced in both the lineup and parent organization Trophy Cabinets. Winning prize amount remains optional.',
   }
 }
