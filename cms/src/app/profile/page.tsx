@@ -1,14 +1,20 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { eq } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import {
   adminUsers,
+  games,
   getDb,
+  getEffectivePermissions,
   isDatabaseConfigured,
+  isGameScopedRole,
+  reviewQueue,
+  ROLE_DESCRIPTIONS,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { ContributorProfileEditor } from '@/components/contributor-profile-editor'
+import { MyPermissionsPanel } from '@/components/my-permissions-panel'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,26 +27,79 @@ export default async function CmsMyProfilePage() {
   let bannerUrl: string | null = null
   let bio: string | null = null
   let socials: Record<string, string> = {}
+  let allGames: { id: string; name: string; shortName: string }[] = []
+  let pendingRequests: {
+    id: string
+    createdAt: string
+    requestedPermissions: string[]
+    requestedGameIds: string[]
+    allGamesRequested: boolean
+    reason: string | null
+  }[] = []
 
   if (isDatabaseConfigured()) {
     const db = getDb()
-    const [row] = await db
-      .select({
-        publicName: adminUsers.publicName,
-        avatarUrl: adminUsers.avatarUrl,
-        bannerUrl: adminUsers.bannerUrl,
-        bio: adminUsers.bio,
-        socials: adminUsers.socials,
-      })
-      .from(adminUsers)
-      .where(eq(adminUsers.email, actor.email.toLowerCase()))
-      .limit(1)
+    const [[row], gameRows, reqRows] = await Promise.all([
+      db
+        .select({
+          publicName: adminUsers.publicName,
+          avatarUrl: adminUsers.avatarUrl,
+          bannerUrl: adminUsers.bannerUrl,
+          bio: adminUsers.bio,
+          socials: adminUsers.socials,
+        })
+        .from(adminUsers)
+        .where(eq(adminUsers.email, actor.email.toLowerCase()))
+        .limit(1),
+      db
+        .select({ id: games.id, name: games.name, shortName: games.shortName })
+        .from(games)
+        .orderBy(asc(games.name)),
+      db
+        .select({
+          id: reviewQueue.id,
+          createdAt: reviewQueue.createdAt,
+          payload: reviewQueue.payload,
+        })
+        .from(reviewQueue)
+        .where(
+          and(
+            eq(reviewQueue.submittedByEmail, actor.email.toLowerCase()),
+            eq(reviewQueue.entityType, 'permission_request'),
+            eq(reviewQueue.status, 'pending')
+          )
+        )
+        .orderBy(desc(reviewQueue.createdAt)),
+    ])
     publicName = row?.publicName ?? null
     avatarUrl = row?.avatarUrl ?? null
     bannerUrl = row?.bannerUrl ?? null
     bio = row?.bio ?? null
     socials = row?.socials ?? {}
+    allGames = gameRows
+    pendingRequests = reqRows.map((r) => {
+      const p = (r.payload ?? {}) as Record<string, unknown>
+      return {
+        id: r.id,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+        requestedPermissions: Array.isArray(p.requestedPermissions)
+          ? (p.requestedPermissions as string[])
+          : [],
+        requestedGameIds: Array.isArray(p.requestedGameIds)
+          ? (p.requestedGameIds as string[])
+          : [],
+        allGamesRequested: Boolean(p.allGamesRequested),
+        reason: typeof p.reason === 'string' ? p.reason : null,
+      }
+    })
   }
+
+  const effectivePermissions = getEffectivePermissions(actor)
+  const roleMeta = ROLE_DESCRIPTIONS[actor.role] ?? {
+    label: actor.role.replace(/_/g, ' '),
+    summary: '',
+  }
+  const assignedGames = allGames.filter((g) => actor.assignedGameIds.includes(g.id))
 
   const handle = actor.displayName
     .toLowerCase()
@@ -83,6 +142,19 @@ export default async function CmsMyProfilePage() {
           </a>
         </div>
       </div>
+
+      <MyPermissionsPanel
+        roleLabel={roleMeta.label}
+        roleSummary={roleMeta.summary}
+        effectivePermissions={effectivePermissions}
+        assignedGames={assignedGames}
+        allGamesAccess={Boolean(actor.allGamesAccess)}
+        isGameScoped={isGameScopedRole(actor.role)}
+        requireApproval={Boolean(actor.requireApproval)}
+        canPublishDirectly={actor.canPublishDirectly}
+        allGames={allGames}
+        initialPendingRequests={pendingRequests}
+      />
 
       <ContributorProfileEditor
         displayName={actor.displayName}
