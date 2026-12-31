@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import {
   ArrowRight,
   ArrowUpRight,
+  Award,
+  Crown,
+  Medal,
   Building2,
   Calendar,
   ExternalLink,
@@ -768,135 +771,194 @@ export default async function OrgDetailPage({
           </section>
         )}
 
-        {/* 3. COLLECTIVE ORG ACHIEVEMENTS & EARNINGS */}
+        {/* 3. COLLECTIVE ORG ACHIEVEMENTS & TROPHY CABINET */}
         {org.collectiveAchievements && org.collectiveAchievements.length > 0 && (() => {
-          const golds = org.collectiveAchievements.filter(
-            (a) => a.category === 'champion' || a.placement === 1
-          ).length
-          const silvers = org.collectiveAchievements.filter(
-            (a) => a.category === 'runner_up' || a.placement === 2
-          ).length
-          const bronzes = org.collectiveAchievements.filter(
-            (a) => a.category === 'podium' || a.placement === 3
-          ).length
-          const totalAch = org.collectiveAchievements.length
-          const maxMedal = Math.max(1, golds, silvers, bronzes)
+          const sortedAch = [...org.collectiveAchievements].sort((a, b) => {
+            const yDiff = (Number(b.year) || 0) - (Number(a.year) || 0)
+            if (yDiff !== 0) return yDiff
+            const pA = a.placement && a.placement > 0 ? a.placement : 999
+            const pB = b.placement && b.placement > 0 ? b.placement : 999
+            if (pA !== pB) return pA - pB
+            return (b.prizeUsd || 0) - (a.prizeUsd || 0)
+          })
+          const golds = sortedAch.filter((a) => a.category === 'champion' || a.placement === 1).length
+          const silvers = sortedAch.filter((a) => a.category === 'runner_up' || a.placement === 2).length
+          const bronzes = sortedAch.filter((a) => a.category === 'podium' || a.placement === 3).length
+          const others = Math.max(0, sortedAch.length - golds - silvers - bronzes)
+          const totalAch = sortedAch.length
+          const goldPct = totalAch > 0 ? Math.round((golds / totalAch) * 100) : 0
+          const silverPct = totalAch > 0 ? Math.round((silvers / totalAch) * 100) : 0
+          const bronzePct = totalAch > 0 ? Math.round((bronzes / totalAch) * 100) : 0
+          const otherPct = Math.max(0, 100 - goldPct - silverPct - bronzePct)
+          const earningsLabel =
+            org.earnings.estimatedTotalUsd >= 1_000_000
+              ? `$${(org.earnings.estimatedTotalUsd / 1_000_000).toFixed(2)}M`
+              : org.earnings.estimatedTotalUsd >= 1_000
+                ? `$${(org.earnings.estimatedTotalUsd / 1_000).toFixed(1)}K`
+                : org.earnings.estimatedTotalUsd > 0
+                  ? `$${org.earnings.estimatedTotalUsd.toLocaleString()}`
+                  : null
+
           return (
-            <section id="achievements" className="scroll-mt-24 space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <div>
-                  <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
-                    Trophy Shelf · All Rosters Combined
-                  </p>
-                  <h2 className="mt-1 flex items-center gap-2 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
-                    <Trophy className="h-5 w-5 text-amber-300" aria-hidden="true" />
-                    Achievements &amp; Honors
-                  </h2>
+            <section
+              id="achievements"
+              className="scroll-mt-24 overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] border-t-amber-400/75 bg-[#0B0B10]"
+            >
+              {/* Cabinet Header */}
+              <div className="relative overflow-hidden border-b border-white/[0.08] bg-gradient-to-r from-[#1A150D] via-[#121116] to-[#111115] px-4 py-5 sm:px-6 sm:py-6">
+                <Trophy
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-4 -bottom-6 h-36 w-36 text-amber-400/[0.06] sm:right-6 sm:h-44 sm:w-44"
+                />
+                <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-400/20 via-amber-500/10 to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
+                      <Trophy className="h-7 w-7 text-amber-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-amber-300/90 uppercase">
+                        Hall of Fame · All Rosters Combined
+                      </p>
+                      <h2 className="mt-0.5 font-heading text-2xl font-black tracking-tight text-white uppercase sm:text-3xl">
+                        Trophy Cabinet
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {earningsLabel && (
+                      <div className="rounded-xl border border-amber-400/30 bg-[#15120C] px-4 py-2 text-right">
+                        <p className="font-mono text-[9px] font-bold tracking-[0.16em] text-amber-300/80 uppercase">
+                          Est. Prize Earnings
+                        </p>
+                        <p className="font-mono text-lg font-black text-amber-300 tabular-nums leading-tight">
+                          {earningsLabel}
+                        </p>
+                      </div>
+                    )}
+                    <div className="rounded-xl border border-white/[0.1] bg-[#15151A] px-4 py-2 text-right">
+                      <p className="font-mono text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
+                        Total Honors
+                      </p>
+                      <p className="font-mono text-lg font-black text-white tabular-nums leading-tight">
+                        {totalAch}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {org.earnings.estimatedTotalUsd > 0 && (
-                    <span className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-1 font-mono text-[11px] font-black text-amber-300 tabular-nums">
-                      ${org.earnings.estimatedTotalUsd >= 1_000_000
-                        ? `${(org.earnings.estimatedTotalUsd / 1_000_000).toFixed(2)}M`
-                        : org.earnings.estimatedTotalUsd.toLocaleString()}{' '}
-                      Est. Earnings
-                    </span>
+
+                {/* Sculpted Medal Tally Row */}
+                <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                  <div className="rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-400/[0.12] via-[#141210] to-[#0E0D0C] p-3.5 shadow-[inset_0_1px_0_rgba(251,191,36,0.18)]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-amber-300 uppercase">
+                        Gold · 1st
+                      </span>
+                      <Crown className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between">
+                      <span className="font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                        {golds}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-amber-300/80 tabular-nums">
+                        {goldPct}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-300/20 bg-gradient-to-br from-slate-300/[0.10] via-[#131417] to-[#0D0E11] p-3.5 shadow-[inset_0_1px_0_rgba(226,232,240,0.16)]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-slate-200 uppercase">
+                        Silver · 2nd
+                      </span>
+                      <Medal className="h-4 w-4 text-slate-200" aria-hidden="true" />
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between">
+                      <span className="font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                        {silvers}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-slate-300/80 tabular-nums">
+                        {silverPct}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-orange-400/25 bg-gradient-to-br from-orange-400/[0.11] via-[#15110E] to-[#0E0C0B] p-3.5 shadow-[inset_0_1px_0_rgba(251,146,60,0.16)]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-orange-300 uppercase">
+                        Bronze · 3rd
+                      </span>
+                      <Award className="h-4 w-4 text-orange-300" aria-hidden="true" />
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between">
+                      <span className="font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                        {bronzes}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-orange-300/80 tabular-nums">
+                        {bronzePct}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-[#C4B5FD]/25 bg-gradient-to-br from-[#C4B5FD]/[0.10] via-[#131218] to-[#0D0C12] p-3.5 shadow-[inset_0_1px_0_rgba(196,181,253,0.16)]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-[#C4B5FD] uppercase">
+                        Other Honors
+                      </span>
+                      <Shield className="h-4 w-4 text-[#C4B5FD]" aria-hidden="true" />
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between">
+                      <span className="font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
+                        {others}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-[#C4B5FD]/80 tabular-nums">
+                        {otherPct}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Combined Segmented Medal Distribution Bar */}
+                <div className="relative z-10 mt-3 flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                  {goldPct > 0 && (
+                    <div className="h-full bg-gradient-to-r from-amber-500 to-amber-300" style={{ width: `${goldPct}%` }} />
                   )}
-                  <span className="rounded-lg border border-white/[0.09] bg-[#15151A] px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-zinc-300 uppercase">
-                    {totalAch} Honors
-                  </span>
+                  {silverPct > 0 && (
+                    <div className="h-full bg-gradient-to-r from-slate-400 to-slate-200" style={{ width: `${silverPct}%` }} />
+                  )}
+                  {bronzePct > 0 && (
+                    <div className="h-full bg-gradient-to-r from-orange-500 to-orange-300" style={{ width: `${bronzePct}%` }} />
+                  )}
+                  {otherPct > 0 && (
+                    <div className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#C4B5FD]" style={{ width: `${otherPct}%` }} />
+                  )}
                 </div>
               </div>
 
-              {/* Matte Trophy & Medal Stats Strip */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-amber-400 bg-[#111115] p-3.5 sm:p-4">
-                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-amber-300 uppercase">
-                    1st · Champions
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
-                    {golds}
-                  </p>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                    <div
-                      className="h-full rounded-full bg-amber-400"
-                      style={{ width: `${Math.max(golds > 0 ? 10 : 0, Math.round((golds / maxMedal) * 100))}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-slate-300 bg-[#111115] p-3.5 sm:p-4">
-                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-300 uppercase">
-                    2nd · Runner-Up
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
-                    {silvers}
-                  </p>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                    <div
-                      className="h-full rounded-full bg-slate-300"
-                      style={{ width: `${Math.max(silvers > 0 ? 10 : 0, Math.round((silvers / maxMedal) * 100))}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-orange-400 bg-[#111115] p-3.5 sm:p-4">
-                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-orange-300 uppercase">
-                    3rd · Podium
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
-                    {bronzes}
-                  </p>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                    <div
-                      className="h-full rounded-full bg-orange-400"
-                      style={{ width: `${Math.max(bronzes > 0 ? 10 : 0, Math.round((bronzes / maxMedal) * 100))}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-emerald-400 bg-[#111115] p-3.5 sm:p-4">
-                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-emerald-400 uppercase">
-                    Win Rate (Gold)
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
-                    {totalAch > 0 ? `${Math.round((golds / totalAch) * 100)}%` : '0%'}
-                  </p>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                    <div
-                      className="h-full rounded-full bg-emerald-400"
-                      style={{ width: `${totalAch > 0 ? Math.round((golds / totalAch) * 100) : 0}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Matte Honor Cards */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {[...org.collectiveAchievements]
-                  .sort((a, b) => {
-                    const yDiff = (Number(b.year) || 0) - (Number(a.year) || 0)
-                    if (yDiff !== 0) return yDiff
-                    const pA = a.placement && a.placement > 0 ? a.placement : 999
-                    const pB = b.placement && b.placement > 0 ? b.placement : 999
-                    if (pA !== pB) return pA - pB
-                    return (b.prizeUsd || 0) - (a.prizeUsd || 0)
-                  })
-                  .map((ach) => {
+              {/* Collector Plaque Grid (Recent -> Old) */}
+              <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
+                {sortedAch.map((ach) => {
                   const isChamp = ach.category === 'champion' || ach.placement === 1
                   const isRunner = ach.category === 'runner_up' || ach.placement === 2
                   const isPodium = ach.category === 'podium' || ach.placement === 3
-                  const rail = isChamp
-                    ? 'border-l-amber-400 hover:border-amber-400/40'
+                  const achTheme = getGameCardTheme(ach.gameName)
+
+                  const cardSurface = isChamp
+                    ? 'border-amber-400/30 bg-gradient-to-br from-[#211A0E] via-[#141317] to-[#111115] hover:border-amber-300/60 shadow-[inset_0_1px_0_rgba(251,191,36,0.2)]'
                     : isRunner
-                      ? 'border-l-slate-300 hover:border-slate-300/35'
+                      ? 'border-slate-300/25 bg-gradient-to-br from-[#1B1D22] via-[#141418] to-[#111115] hover:border-slate-200/50 shadow-[inset_0_1px_0_rgba(226,232,240,0.16)]'
                       : isPodium
-                        ? 'border-l-orange-400 hover:border-orange-400/35'
-                        : 'border-l-[#C4B5FD] hover:border-[#C4B5FD]/35'
-                  const rankPill = isChamp
-                    ? 'border-amber-400/35 bg-amber-400/12 text-amber-300'
+                        ? 'border-orange-400/25 bg-gradient-to-br from-[#21150F] via-[#141317] to-[#111115] hover:border-orange-300/55 shadow-[inset_0_1px_0_rgba(251,146,60,0.16)]'
+                        : 'border-white/[0.09] bg-gradient-to-br from-[#17161F] via-[#121217] to-[#111115] hover:border-[#C4B5FD]/40'
+
+                  const medallionCls = isChamp
+                    ? 'border-amber-300/50 bg-gradient-to-br from-amber-300/30 to-amber-500/10 text-amber-200'
                     : isRunner
-                      ? 'border-slate-300/30 bg-slate-300/10 text-slate-200'
+                      ? 'border-slate-200/40 bg-gradient-to-br from-slate-200/25 to-slate-400/10 text-slate-100'
                       : isPodium
-                        ? 'border-orange-400/30 bg-orange-400/10 text-orange-300'
-                        : 'border-[#C4B5FD]/30 bg-[#C4B5FD]/10 text-[#C4B5FD]'
+                        ? 'border-orange-300/45 bg-gradient-to-br from-orange-300/25 to-orange-500/10 text-orange-200'
+                        : 'border-[#C4B5FD]/35 bg-gradient-to-br from-[#C4B5FD]/20 to-transparent text-[#C4B5FD]'
+
                   const rankLabel = isChamp
                     ? '1ST'
                     : isRunner
@@ -905,7 +967,16 @@ export default async function OrgDetailPage({
                         ? '3RD'
                         : ach.placement
                           ? `#${ach.placement}`
-                          : 'HONOR'
+                          : 'MVP'
+
+                  const MedalIcon = isChamp
+                    ? Crown
+                    : isRunner
+                      ? Medal
+                      : isPodium
+                        ? Award
+                        : Trophy
+
                   const prizeStr =
                     ach.prizeUsd >= 1_000_000
                       ? `$${(ach.prizeUsd / 1_000_000).toFixed(2)}M`
@@ -914,44 +985,78 @@ export default async function OrgDetailPage({
                         : ach.prizeInr > 0
                           ? `₹${Math.round(ach.prizeInr / 100_000)}L`
                           : null
-                  const achTheme = getGameCardTheme(ach.gameName)
+
                   return (
-                    <div
+                    <article
                       key={ach.id}
-                      className={`group relative overflow-hidden rounded-xl border border-l-[3px] border-white/[0.08] bg-[#111115] p-4 transition duration-200 hover:-translate-y-0.5 hover:bg-[#15151A] ${rail}`}
+                      className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 ${cardSurface}`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      {/* Metallic hover sheen sweep */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 -left-full w-2/3 skew-x-[-22deg] bg-gradient-to-r from-transparent via-white/[0.06] to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[320%]"
+                      />
+                      {/* Oversized Trophy/Medal Watermark */}
+                      <MedalIcon
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute -right-3 -bottom-3 h-24 w-24 transition duration-300 group-hover:scale-105 ${
+                          isChamp
+                            ? 'text-amber-400/[0.08] group-hover:text-amber-300/[0.14]'
+                            : isRunner
+                              ? 'text-slate-200/[0.06] group-hover:text-slate-200/[0.11]'
+                              : isPodium
+                                ? 'text-orange-400/[0.07] group-hover:text-orange-300/[0.12]'
+                                : 'text-[#C4B5FD]/[0.06] group-hover:text-[#C4B5FD]/[0.11]'
+                        }`}
+                      />
+
+                      <div className="relative z-10 flex items-start gap-3.5">
+                        {/* Brushed Metallic Rank Medallion */}
+                        <div
+                          className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border ${medallionCls}`}
+                        >
+                          <MedalIcon className="h-4 w-4" aria-hidden="true" />
+                          <span className="mt-0.5 font-mono text-[9px] font-black leading-none tracking-wider">
+                            {rankLabel}
+                          </span>
+                        </div>
+
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider ${rankPill}`}>
-                              {rankLabel}
-                            </span>
-                            <span className={`font-mono text-[9px] font-bold tracking-wider uppercase ${achTheme.textClass}`}>
-                              {ach.gameName}
-                            </span>
+                          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.14em] uppercase">
+                            <span className={achTheme.textClass}>{ach.gameName}</span>
                             {ach.year && (
-                              <span className="font-mono text-[9px] font-semibold text-[#9CA3AF] tabular-nums">
-                                · {ach.year}
-                              </span>
+                              <>
+                                <span className="text-white/20">·</span>
+                                <span className="text-[#9CA3AF] tabular-nums">{ach.year}</span>
+                              </>
                             )}
                           </div>
-                          <p className="mt-2 line-clamp-2 font-heading text-[13px] font-black leading-snug tracking-tight text-white uppercase">
+                          <h3 className="mt-1.5 line-clamp-2 font-heading text-sm font-black leading-snug tracking-tight text-white uppercase">
                             {ach.title}
-                          </p>
-                          <div className="mt-2 flex items-center justify-between gap-2">
-                            <p className="truncate font-mono text-[10px] font-medium text-[#9CA3AF]">
-                              {ach.holderName}
-                              {ach.source === 'player' ? ' · Roster' : ''}
-                            </p>
-                          </div>
+                          </h3>
                         </div>
+                      </div>
+
+                      <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
+                        <span className="truncate font-mono text-[10px] font-semibold text-zinc-300">
+                          {ach.holderName}
+                          {ach.source === 'player' ? (
+                            <span className="ml-1 text-[#9CA3AF]">· Roster</span>
+                          ) : null}
+                        </span>
                         {prizeStr && (
-                          <span className="shrink-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-black text-emerald-400 tabular-nums">
+                          <span
+                            className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-black tabular-nums ${
+                              isChamp
+                                ? 'border-amber-400/35 bg-amber-400/12 text-amber-300'
+                                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                            }`}
+                          >
                             {prizeStr}
                           </span>
                         )}
                       </div>
-                    </div>
+                    </article>
                   )
                 })}
               </div>
