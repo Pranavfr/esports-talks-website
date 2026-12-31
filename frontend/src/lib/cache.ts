@@ -59,25 +59,29 @@ export const CACHE_TAGS = {
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS]
 
-const DEFAULT_REVALIDATE = 300
+// Longer default TTLs cut D1/Worker read calls dramatically while CMS/MCP
+// edits still trigger instant on-demand revalidateTag() updates.
+const DEFAULT_REVALIDATE = 1800 // 30 min (was 5 min)
+const STATIC_REVALIDATE = 3600 // 1 hr for shell, contributors, credits, pages
+const EDITORIAL_REVALIDATE = 900 // 15 min for home sections & articles
 
 export const cachedShellData = unstable_cache(
   () => getPublicShellData(),
   ['public-shell-data'],
-  { tags: [CACHE_TAGS.shell], revalidate: DEFAULT_REVALIDATE }
+  { tags: [CACHE_TAGS.shell], revalidate: STATIC_REVALIDATE }
 )
 
 export const cachedHomeSections = unstable_cache(
   () => getHomeSectionsData(),
   ['home-sections-data'],
-  { tags: [CACHE_TAGS.home], revalidate: DEFAULT_REVALIDATE }
+  { tags: [CACHE_TAGS.home], revalidate: EDITORIAL_REVALIDATE }
 )
 
 export const cachedTopOrgsByEarnings = (limit = 6) =>
   unstable_cache(
     () => getTopOrgsByEarnings(limit),
     ['top-orgs-by-earnings', String(limit)],
-    { tags: [CACHE_TAGS.orgs, CACHE_TAGS.tournaments], revalidate: 300 }
+    { tags: [CACHE_TAGS.orgs, CACHE_TAGS.tournaments], revalidate: DEFAULT_REVALIDATE }
   )()
 
 export const cachedLiveMatchesGlobal = (limit = 6) =>
@@ -91,14 +95,14 @@ export const cachedPublishedArticles = (gameSlug?: string) =>
   unstable_cache(
     () => getPublishedArticles(gameSlug),
     ['published-articles', gameSlug ?? 'all'],
-    { tags: [CACHE_TAGS.articles], revalidate: DEFAULT_REVALIDATE }
+    { tags: [CACHE_TAGS.articles], revalidate: EDITORIAL_REVALIDATE }
   )()
 
 export const cachedArticleBySlug = (slug: string) =>
   unstable_cache(
     () => getArticleBySlug(slug),
     ['article-by-slug', slug],
-    { tags: [CACHE_TAGS.articles, `article:${slug}`], revalidate: DEFAULT_REVALIDATE }
+    { tags: [CACHE_TAGS.articles, `article:${slug}`], revalidate: EDITORIAL_REVALIDATE }
   )()
 
 export const cachedTournamentsList = (gameSlug?: string) =>
@@ -262,14 +266,14 @@ export const cachedCreatorBySlug = (slug: string) =>
 export const cachedContributorsList = unstable_cache(
   () => getPublicContributorsList(),
   ['contributors-list'],
-  { tags: [CACHE_TAGS.contributors], revalidate: DEFAULT_REVALIDATE }
+  { tags: [CACHE_TAGS.contributors], revalidate: STATIC_REVALIDATE }
 )
 
 export const cachedContributorByHandle = (handle: string) =>
   unstable_cache(
     () => getPublicContributorByHandle(handle),
     ['contributor-by-handle', handle],
-    { tags: [CACHE_TAGS.contributors, `contributor:${handle}`], revalidate: DEFAULT_REVALIDATE }
+    { tags: [CACHE_TAGS.contributors, `contributor:${handle}`], revalidate: STATIC_REVALIDATE }
   )()
 
 export const cachedEntityCredits = (
@@ -279,14 +283,14 @@ export const cachedEntityCredits = (
   unstable_cache(
     () => getPublicEntityCredits(entityType, entityId),
     ['entity-credits', entityType, entityId],
-    { tags: [CACHE_TAGS.credits], revalidate: DEFAULT_REVALIDATE }
+    { tags: [CACHE_TAGS.credits], revalidate: STATIC_REVALIDATE }
   )()
 
 export const cachedPageBySlug = (slug: string) =>
   unstable_cache(
     () => getPageBySlug(slug),
     ['page-by-slug', slug],
-    { tags: [CACHE_TAGS.pages, `page:${slug}`], revalidate: DEFAULT_REVALIDATE }
+    { tags: [CACHE_TAGS.pages, `page:${slug}`], revalidate: STATIC_REVALIDATE }
   )()
 
 // Wrapped with React cache() instead of unstable_cache because full game codex

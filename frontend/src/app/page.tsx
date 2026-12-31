@@ -46,7 +46,7 @@ import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { resolveOrgCountry, tournamentProfileHref } from '@/lib/profile-hrefs'
 
-export const revalidate = 300
+export const revalidate = 900
 
 function LogoMark({
   name,
