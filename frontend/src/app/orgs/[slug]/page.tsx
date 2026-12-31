@@ -632,16 +632,21 @@ export default async function OrgDetailPage({
                               <Link
                                 key={p.id}
                                 href={playerProfileHref(p.gameSlug, p.slug)}
-                                className={`flex min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#15151A]/85 p-2 transition duration-150 hover:bg-[#191922] ${theme.playerHoverBorder}`}
+                                className={`group/player flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#15151A]/85 p-2.5 transition duration-150 hover:bg-[#191922] ${theme.playerHoverBorder}`}
                               >
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/[0.1] bg-[#0B0B10]">
-                                  <span className={`font-mono text-[11px] font-black uppercase ${theme.textClass}`}>
-                                    {p.ign.slice(0, 2)}
-                                  </span>
+                                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/[0.12] bg-[#0B0B10]">
+                                  <Media
+                                    src={p.photoUrl}
+                                    alt={p.ign}
+                                    fallbackText={p.ign}
+                                    className="h-full w-full"
+                                    imgClassName="h-full w-full object-cover object-top transition duration-300 group-hover/player:scale-105"
+                                    rounded="none"
+                                  />
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <p className="truncate font-heading text-[13px] font-black tracking-tight text-white">
+                                    <p className="truncate font-heading text-sm font-black tracking-tight text-white">
                                       {p.ign}
                                     </p>
                                     {p.tenureType === 'loan' && (
