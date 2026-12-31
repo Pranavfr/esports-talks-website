@@ -207,12 +207,12 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
 
   const visibleItems = selected
     ? expanded
-      ? selected.items.slice(0, 20)
-      : selected.items.slice(0, 8)
+      ? selected.items.slice(0, 10)
+      : selected.items.slice(0, 3)
     : []
 
   const popupLeftPct = selected ? Math.max(26, Math.min(74, selected.xPct)) : 50
-  const showBelow = selected ? selected.yPct < 48 : false
+  const showBelow = selected ? selected.yPct < 52 : false
 
   const getCountryFill = (count: number, isSelected: boolean) => {
     if (isSelected) return '#8B5CF6'
@@ -223,7 +223,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
   }
 
   return (
-    <div className="relative -mx-3.5 my-2 w-[calc(100%+1.75rem)] overflow-hidden bg-transparent sm:mx-0 sm:my-0 sm:w-full">
+    <div className="relative -mx-3.5 my-2 w-[calc(100%+1.75rem)] overflow-visible bg-transparent sm:mx-0 sm:my-0 sm:w-full">
       {/* Subtle radial glow vignette blending directly into the page background */}
       <div
         aria-hidden="true"
@@ -348,7 +348,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
               No orgs mapped yet.
             </p>
           ) : (
-            <div className="grid max-h-[176px] grid-cols-1 gap-1 overflow-y-auto">
+            <div className="grid max-h-[150px] grid-cols-1 gap-1 overflow-y-auto">
               {visibleItems.map((org) => (
                 <Link
                   key={org.id}
@@ -389,7 +389,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
               >
                 +{selected.items.length - visibleItems.length} more
               </button>
-            ) : expanded && selected.items.length > 8 ? (
+            ) : expanded && selected.items.length > 3 ? (
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
