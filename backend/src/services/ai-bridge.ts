@@ -63,7 +63,7 @@ import {
   getPlayerHistoryForAi,
   mergeDuplicatePlayersForAi,
 } from './ai-p1-ops'
-import { getEwcHubData } from './ewc'
+import { defaultEwcClubPoints, EWC_CLUB_POINTS_BY_PLACEMENT, getEwcHubData } from './ewc'
 import {
   AI_EXTRA_MCP_TOOLS,
   AI_EXTRA_WRITE_TOOLS,
@@ -3542,6 +3542,34 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'bulk_tag_ewc_tournaments',
+    description: 'Tag up to 30 tournaments into an Esports World Cup (EWC) season in a single call.',
+    inputSchema: {
+      type: 'object',
+      required: ['tournamentIds', 'seasonYear'],
+      properties: {
+        tournamentIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Array of tournament UUIDs or slugs (max 30).',
+        },
+        seriesSlug: { type: 'string', description: 'Default: "ewc".' },
+        seasonYear: { type: 'number', description: 'e.g. 2025 or 2026.' },
+      },
+    },
+  },
+  {
+    name: 'list_ewc_participants',
+    description: 'List every participant/org inside an EWC tournament with finalPlacement, clubPointsOverride, auto-computed clubPoints, prizeWonUsd, and prizeWonInr, plus the official EWC points formula.',
+    inputSchema: {
+      type: 'object',
+      required: ['tournamentId'],
+      properties: {
+        tournamentId: { type: 'string', description: 'Tournament UUID or slug.' },
+      },
+    },
+  },
+  {
     name: 'validate_tournament',
     description:
       'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
@@ -4586,6 +4614,103 @@ export async function executeAiMcpTool(
           details: { source: 'mcp', tournamentName: tRow.name },
         })
         result = updated
+        break
+      }
+      case 'bulk_tag_ewc_tournaments': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const rawIds = Array.isArray(args.tournamentIds) ? args.tournamentIds.slice(0, 30) : []
+        if (rawIds.length === 0) throw new Error('tournamentIds array is required')
+        const seriesSlug = args.seriesSlug ? String(args.seriesSlug).trim().toLowerCase() : 'ewc'
+        const seasonYear = Number(args.seasonYear)
+        const db = getDb()
+        const results: Array<{ input: string; ok: boolean; id?: string; name?: string; error?: string }> = []
+        for (const item of rawIds) {
+          const raw = String(item ?? '').trim()
+          if (!raw) continue
+          try {
+            const isUuid = UUID_REGEX.test(raw)
+            const [tRow] = await db
+              .select({ id: tournaments.id, name: tournaments.name, gameId: tournaments.gameId })
+              .from(tournaments)
+              .where(isUuid ? eq(tournaments.id, raw) : eq(tournaments.slug, raw))
+              .limit(1)
+            if (!tRow) {
+              results.push({ input: raw, ok: false, error: 'Tournament not found' })
+              continue
+            }
+            assertPermission(actor, 'manage_tournaments', tRow.gameId)
+            await db
+              .update(tournaments)
+              .set({ seriesSlug, seasonYear: Number.isFinite(seasonYear) ? seasonYear : null })
+              .where(eq(tournaments.id, tRow.id))
+            await db.insert(auditLogs).values({
+              actorEmail: actor.email.toLowerCase(),
+              action: 'tag_ewc_tournament',
+              entityType: 'tournament',
+              entityId: tRow.id,
+              afterData: { seriesSlug, seasonYear },
+              details: { source: 'mcp_bulk', name: tRow.name },
+            })
+            results.push({ input: raw, ok: true, id: tRow.id, name: tRow.name })
+          } catch (err) {
+            results.push({ input: raw, ok: false, error: err instanceof Error ? err.message : 'Failed' })
+          }
+        }
+        result = {
+          tagged: results.filter((r) => r.ok).length,
+          failed: results.filter((r) => !r.ok).length,
+          results,
+        }
+        break
+      }
+      case 'list_ewc_participants': {
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const tournamentId = await resolveTournamentId({
+          tournamentId: args.tournamentId as string | undefined,
+          tournamentSlug: args.tournamentId as string | undefined,
+        })
+        if (!tournamentId) throw new Error('Tournament not found')
+        const [tRow] = await db
+          .select({ id: tournaments.id, name: tournaments.name, slug: tournaments.slug, seriesSlug: tournaments.seriesSlug, seasonYear: tournaments.seasonYear })
+          .from(tournaments)
+          .where(eq(tournaments.id, tournamentId))
+          .limit(1)
+        const [pRows, orgRows, teamRows] = await Promise.all([
+          db.select().from(tournamentParticipants).where(eq(tournamentParticipants.tournamentId, tournamentId)),
+          db.select({ id: orgs.id, name: orgs.name, slug: orgs.slug, shortCode: orgs.shortCode }).from(orgs),
+          db.select({ id: teams.id, name: teams.name, tag: teams.tag, orgId: teams.orgId }).from(teams),
+        ])
+        const orgMap = new Map(orgRows.map((o) => [o.id, o]))
+        const teamMap = new Map(teamRows.map((t) => [t.id, t]))
+        const participants = pRows
+          .map((p) => {
+            const tm = teamMap.get(p.teamId)
+            const orgId = p.orgId || tm?.orgId || null
+            const org = orgId ? orgMap.get(orgId) : null
+            const autoPoints = defaultEwcClubPoints(p.finalPlacement)
+            return {
+              participantId: p.id,
+              teamId: p.teamId,
+              teamName: tm?.name ?? null,
+              orgId,
+              orgName: org?.name ?? null,
+              orgSlug: org?.slug ?? null,
+              finalPlacement: p.finalPlacement,
+              clubPointsOverride: p.clubPointsOverride,
+              autoClubPoints: autoPoints,
+              effectiveClubPoints: p.clubPointsOverride ?? autoPoints,
+              prizeWonUsd: p.prizeWonUsd,
+              prizeWonInr: p.prizeWonInr,
+            }
+          })
+          .sort((a, b) => (a.finalPlacement ?? 999) - (b.finalPlacement ?? 999))
+        result = {
+          tournament: tRow,
+          pointsFormula: EWC_CLUB_POINTS_BY_PLACEMENT,
+          count: participants.length,
+          participants,
+        }
         break
       }
       case 'validate_tournament':
