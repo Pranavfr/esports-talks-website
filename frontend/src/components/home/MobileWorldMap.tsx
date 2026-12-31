@@ -15,7 +15,7 @@ import type { GlobeEntityItem, GlobeRegionBucket } from './RegionalOrgsGlobe'
 
 // Taller vertical aspect ratio + Mercator projection naturally stretches countries tall & bold for mobile
 const MAP_WIDTH = 720
-const MAP_HEIGHT = 490
+const MAP_HEIGHT = 660
 
 type AtlasTopology = Parameters<typeof feature>[0]
 
@@ -28,9 +28,9 @@ interface AtlasCountryFeature {
 
 // Centered to frame NA, LATAM, EU, MENA, India, SEA, East Asia, and AU generously edge-to-edge
 const PROJECTION = geoMercator()
-  .scale(132)
-  .center([14, 24])
-  .translate([MAP_WIDTH / 2, MAP_HEIGHT / 2 + 18])
+  .scale(158)
+  .center([16, 18])
+  .translate([MAP_WIDTH / 2, MAP_HEIGHT / 2 + 24])
 const PATH_GEN = geoPath(PROJECTION)
 
 const COUNTRY_PATHS: { name: string; d: string; key: string; cx: number; cy: number }[] = (() => {
@@ -223,7 +223,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
   }
 
   return (
-    <div className="relative -mx-3.5 my-2 w-[calc(100%+1.75rem)] overflow-visible bg-transparent sm:mx-0 sm:my-0 sm:w-full">
+    <div className="relative -mx-3.5 mt-4 mb-4 w-[calc(100%+1.75rem)] overflow-visible bg-transparent sm:mx-0 sm:my-0 sm:w-full">
       {/* Subtle radial glow vignette blending directly into the page background */}
       <div
         aria-hidden="true"
@@ -233,7 +233,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
       {/* Tall Mercator SVG World Map — pure clean countries, zero square gridlines */}
       <svg
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-        className="relative z-0 h-auto w-full touch-pan-y select-none bg-transparent"
+        className="relative z-0 h-auto w-full touch-pan-y overflow-hidden select-none bg-transparent"
         role="img"
         aria-label="World esports map"
       >
