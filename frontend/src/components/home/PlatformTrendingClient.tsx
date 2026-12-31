@@ -148,7 +148,7 @@ export function PlatformTrendingClient({
   }
 
   return (
-    <section>
+    <section className="et-below-fold">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold tracking-[0.2em] text-amber-300/90 uppercase">

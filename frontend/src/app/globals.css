@@ -169,6 +169,31 @@
   animation: et-bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes et-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.et-marquee-track {
+  animation: et-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.et-below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .et-marquee-track {
+    animation: none;
+  }
+}
+
 @keyframes et-splash-logo {
   0% {
     opacity: 0;

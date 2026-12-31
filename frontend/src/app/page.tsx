@@ -993,8 +993,7 @@ export default async function HomePage() {
                     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014]">
                       <div className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden border-b border-white/[0.08] bg-[#15151A] px-5 py-4">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/home-bgmi-card-bg.jpg"
+                        <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.jpg"
                           alt=""
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-40"
@@ -1135,8 +1134,7 @@ export default async function HomePage() {
                   className="group relative flex min-h-[210px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111116] p-5 transition duration-200 hover:border-white/[0.2]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/home-map-studio-bg.jpg"
+                  <img loading="lazy" decoding="async" src="/home-map-studio-bg.jpg"
                     alt="Erangel 8K tactical map"
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
                   />
@@ -1221,8 +1219,7 @@ export default async function HomePage() {
                     className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-amber-300/45 sm:min-h-[150px] sm:p-4"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/home-predictions-art.jpg"
+                    <img loading="lazy" decoding="async" src="/home-predictions-art.jpg"
                       alt=""
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
@@ -1240,8 +1237,7 @@ export default async function HomePage() {
                     className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-[#C4B5FD]/45 sm:min-h-[150px] sm:p-4"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/home-contributor-art.jpg"
+                    <img loading="lazy" decoding="async" src="/home-contributor-art.jpg"
                       alt=""
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
@@ -1639,8 +1635,7 @@ export default async function HomePage() {
               {/* MVP / Player Points — Matte BGMI Tactical Backdrop */}
               <div className="group/bgmi relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101013]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/home-bgmi-card-bg.jpg"
+                <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.jpg"
                   alt=""
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition duration-500 group-hover/bgmi:scale-105 group-hover/bgmi:opacity-90"
@@ -1876,7 +1871,7 @@ export default async function HomePage() {
 
             {/* 4. EDITORIAL NEWSROOM (Upgraded Magazine Layout with Thumbnails) */}
             {activeArticles.length > 0 && (
-              <section className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111116]">
+              <section className="et-below-fold overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111116]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.02] px-5 py-3.5">
                   <div>
                     <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
@@ -1956,7 +1951,7 @@ export default async function HomePage() {
               </section>
             )}
             {/* 5. BRAND SIGNATURE STRIP */}
-            <section className="rounded-2xl border border-white/[0.08] bg-gradient-to-r from-[#120E1E] via-[#0F0D16] to-[#0D1318] px-4 py-5 sm:px-6 sm:py-6">
+            <section className="et-below-fold rounded-2xl border border-white/[0.08] bg-gradient-to-r from-[#120E1E] via-[#0F0D16] to-[#0D1318] px-4 py-5 sm:px-6 sm:py-6">
               <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
                 <div className="flex items-center gap-3.5">
                   {shell.settings.logoUrl ? (

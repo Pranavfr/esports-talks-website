@@ -26,6 +26,7 @@ import {
   RotateCcw,
   ZoomIn,
 } from 'lucide-react'
+import { MobileWorldMap } from './MobileWorldMap'
 
 export interface GlobeEntityItem {
   id: string
@@ -365,6 +366,15 @@ export function RegionalOrgsGlobe({
   const [isDragging, setIsDragging] = useState(false)
   const [hoveredCountry, setHoveredCountry] = useState<string | null>(null)
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null)
+  const [isMobileViewport, setIsMobileViewport] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const sync = () => setIsMobileViewport(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const isVisibleRef = useRef(true)
@@ -618,8 +628,9 @@ export function RegionalOrgsGlobe({
     animateCamera(targetLng, targetLat, 1.0, 0.9)
   }, [animateCamera, defaultRegion])
 
-  // Continuous d3-geo orthographic rendering + zoom + projected pins
+  // Continuous d3-geo orthographic rendering + zoom + projected pins (desktop only!)
   useEffect(() => {
+    if (isMobileViewport) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -1006,6 +1017,18 @@ export function RegionalOrgsGlobe({
 
   if (sortedRegions.length === 0) {
     return null
+  }
+
+  // On mobile phones (< 768px), render the zero-GPU interactive SVG world map instead of the 3D canvas globe
+  if (isMobileViewport) {
+    return (
+      <MobileWorldMap
+        regions={sortedRegions}
+        allEntities={entityPool}
+        totalOrgs={totalOrgs}
+        totalTeams={totalTeams}
+      />
+    )
   }
 
   const renderGlobeStage = (maxWidthClass: string) => (

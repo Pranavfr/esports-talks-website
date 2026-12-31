@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 
 export interface HeroGameCarouselItem {
@@ -16,89 +15,16 @@ interface HeroGamesCarouselProps {
 }
 
 export function HeroGamesCarousel({ games }: HeroGamesCarouselProps) {
-  const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const isHoveredRef = useRef(false)
-
-  useEffect(() => {
-    const el = scrollerRef.current
-    if (!el || games.length === 0) return
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReduced) return
-
-    let rafId = 0
-    let lastTime = performance.now()
-    let exactScroll = el.scrollLeft
-    let isVisible = true
-    let isPageVisible = !document.hidden
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = Boolean(entry?.isIntersecting)
-        if (isVisible) lastTime = performance.now()
-      },
-      { rootMargin: '80px 0px' }
-    )
-    io.observe(el)
-
-    const onVisibilityChange = () => {
-      isPageVisible = !document.hidden
-      if (isPageVisible) lastTime = performance.now()
-    }
-    document.addEventListener('visibilitychange', onVisibilityChange)
-
-    const step = (now: number) => {
-      rafId = window.requestAnimationFrame(step)
-      if (!isVisible || !isPageVisible) return
-
-      const dt = Math.min(0.05, (now - lastTime) / 1000)
-      lastTime = now
-
-      if (!isHoveredRef.current) {
-        const half = el.scrollWidth / 2
-        if (half > 0) {
-          if (Math.abs(exactScroll - el.scrollLeft) > 2) {
-            exactScroll = el.scrollLeft
-          }
-          exactScroll += dt * 42
-          if (exactScroll >= half) {
-            exactScroll -= half
-          }
-          el.scrollLeft = exactScroll
-        }
-      } else {
-        exactScroll = el.scrollLeft
-      }
-    }
-
-    rafId = window.requestAnimationFrame(step)
-    return () => {
-      window.cancelAnimationFrame(rafId)
-      io.disconnect()
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-  }, [games.length])
-
   if (games.length === 0) return null
 
   return (
-    <div
-      className="mt-6 flex items-center gap-4 border-t border-white/[0.06] pt-4 sm:mt-8 sm:pt-5"
-      onMouseEnter={() => {
-        isHoveredRef.current = true
-      }}
-      onMouseLeave={() => {
-        isHoveredRef.current = false
-      }}
-    >
-      {/* Continuously Scrolling Flat Logo + Name Marquee (no boxes, no rounded borders) */}
-      <div
-        ref={scrollerRef}
-        className="no-scrollbar relative flex min-w-0 flex-1 items-center overflow-x-auto py-1 [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]"
-      >
-        <div className="flex w-max items-center">
+    <div className="mt-6 flex items-center gap-4 border-t border-white/[0.06] pt-4 sm:mt-8 sm:pt-5">
+      {/* Pure GPU CSS transform marquee — 0 JS requestAnimationFrame / 0 scrollLeft thrashing */}
+      <div className="group/marquee relative flex min-w-0 flex-1 items-center overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
+        <div
+          className="et-marquee-track flex w-max items-center group-hover/marquee:[animation-play-state:paused]"
+          style={{ animationDuration: `${Math.max(24, games.length * 3.2)}s` }}
+        >
           {[0, 1].map((dupIdx) => (
             <div
               key={dupIdx}
@@ -118,6 +44,7 @@ export function HeroGamesCarousel({ games }: HeroGamesCarouselProps) {
                       src={g.logoUrl}
                       alt=""
                       loading="lazy"
+                      decoding="async"
                       className="h-5 w-5 shrink-0 object-contain grayscale-[25%] transition duration-200 group-hover:grayscale-0"
                     />
                   )}
@@ -131,7 +58,6 @@ export function HeroGamesCarousel({ games }: HeroGamesCarouselProps) {
         </div>
       </div>
 
-      {/* Live Hub–style All Games link */}
       <Link
         href="/games"
         className="shrink-0 font-mono text-[11px] font-semibold text-[#9CA3AF] transition hover:text-white"
