@@ -53,6 +53,7 @@ import {
 } from './codex-ops'
 import { getPublicTournamentDetail, getTopOrgsByEarnings, getLiveMatchesGlobal } from './store'
 import { syncCreatorStreamTelemetry } from './stream-telemetry'
+import { addLineupAchievement } from './lineup-achievements'
 import {
   advanceBracketMatch,
   getTournamentH2hStandings,
@@ -3924,6 +3925,38 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'add_lineup_achievement',
+    description:
+      'Record an achievement on a team/lineup and automatically cascade it to the lineup Trophy Cabinet, the parent organization god-level Trophy Cabinet, AND every player on that lineup (deduplicated). Winning amount (prizeWonUsd / prizeWonInr) is optional and decided by the admin/contributor.',
+    inputSchema: {
+      type: 'object',
+      required: ['teamId', 'title'],
+      properties: {
+        teamId: { type: 'string', description: 'Team/lineup UUID, slug, or exact name.' },
+        gameSlug: { type: 'string', description: 'Optional game slug to disambiguate team name/slug.' },
+        title: { type: 'string', description: 'e.g. Champion · Skyesports Championship 2026' },
+        category: {
+          type: 'string',
+          enum: ['champion', 'runner_up', 'podium', 'mvp', 'fmvp', 'award'],
+          description: 'Achievement category (default: award).',
+        },
+        placement: { type: 'number', description: 'Optional final placement (e.g. 1, 2, 3, 4).' },
+        year: { type: 'string', description: 'Optional 4-digit year (e.g. "2026").' },
+        tournamentId: { type: 'string', description: 'Optional tournament UUID to link placement & prize.' },
+        tournamentSlug: { type: 'string', description: 'Optional tournament slug to link placement & prize.' },
+        tournamentName: { type: 'string', description: 'Optional tournament display name.' },
+        prizeWonUsd: { type: 'number', description: 'Optional winning amount in USD (admin/contributor fills).' },
+        prizeWonInr: { type: 'number', description: 'Optional winning amount in INR (admin/contributor fills).' },
+        sourceUrl: { type: 'string', description: 'Optional source URL (Liquipedia, announcement, etc.).' },
+        playerIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional list of player UUIDs/slugs who were on this lineup. If omitted, cascades to all active players currently on this lineup.',
+        },
+      },
+    },
+  },
+  {
     name: 'list_matches',
     description:
       'List existing match IDs and metadata across one or multiple tournaments (including draft presence, map count, status, scores, and team IDs).',
@@ -4505,6 +4538,27 @@ export async function executeAiMcpTool(
         result = updated
         break
       }
+
+      case 'add_lineup_achievement': {
+        result = await addLineupAchievement(actor, {
+          teamId: String(args.teamId ?? ''),
+          gameSlug: args.gameSlug ? String(args.gameSlug) : null,
+          title: String(args.title ?? ''),
+          category: args.category ? String(args.category) : null,
+          placement: typeof args.placement === 'number' ? args.placement : null,
+          year: args.year ? String(args.year) : null,
+          tournamentId: args.tournamentId ? String(args.tournamentId) : null,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : null,
+          tournamentName: args.tournamentName ? String(args.tournamentName) : null,
+          prizeWonUsd: typeof args.prizeWonUsd === 'number' ? args.prizeWonUsd : null,
+          prizeWonInr: typeof args.prizeWonInr === 'number' ? args.prizeWonInr : null,
+          sourceUrl: args.sourceUrl ? String(args.sourceUrl) : null,
+          playerIds: Array.isArray(args.playerIds)
+            ? args.playerIds.map((v) => String(v))
+            : null,
+        })
+        break
+      }
       case 'untag_ewc_tournament': {
         if (!isDatabaseConfigured()) throw new Error('Database not configured')
         const raw = String(args.tournamentId ?? '').trim()
@@ -4532,6 +4586,27 @@ export async function executeAiMcpTool(
           details: { source: 'mcp', name: tRow.name },
         })
         result = updated
+        break
+      }
+
+      case 'add_lineup_achievement': {
+        result = await addLineupAchievement(actor, {
+          teamId: String(args.teamId ?? ''),
+          gameSlug: args.gameSlug ? String(args.gameSlug) : null,
+          title: String(args.title ?? ''),
+          category: args.category ? String(args.category) : null,
+          placement: typeof args.placement === 'number' ? args.placement : null,
+          year: args.year ? String(args.year) : null,
+          tournamentId: args.tournamentId ? String(args.tournamentId) : null,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : null,
+          tournamentName: args.tournamentName ? String(args.tournamentName) : null,
+          prizeWonUsd: typeof args.prizeWonUsd === 'number' ? args.prizeWonUsd : null,
+          prizeWonInr: typeof args.prizeWonInr === 'number' ? args.prizeWonInr : null,
+          sourceUrl: args.sourceUrl ? String(args.sourceUrl) : null,
+          playerIds: Array.isArray(args.playerIds)
+            ? args.playerIds.map((v) => String(v))
+            : null,
+        })
         break
       }
       case 'list_ewc_candidates': {
@@ -4644,6 +4719,27 @@ export async function executeAiMcpTool(
           details: { source: 'mcp', tournamentName: tRow.name },
         })
         result = updated
+        break
+      }
+
+      case 'add_lineup_achievement': {
+        result = await addLineupAchievement(actor, {
+          teamId: String(args.teamId ?? ''),
+          gameSlug: args.gameSlug ? String(args.gameSlug) : null,
+          title: String(args.title ?? ''),
+          category: args.category ? String(args.category) : null,
+          placement: typeof args.placement === 'number' ? args.placement : null,
+          year: args.year ? String(args.year) : null,
+          tournamentId: args.tournamentId ? String(args.tournamentId) : null,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : null,
+          tournamentName: args.tournamentName ? String(args.tournamentName) : null,
+          prizeWonUsd: typeof args.prizeWonUsd === 'number' ? args.prizeWonUsd : null,
+          prizeWonInr: typeof args.prizeWonInr === 'number' ? args.prizeWonInr : null,
+          sourceUrl: args.sourceUrl ? String(args.sourceUrl) : null,
+          playerIds: Array.isArray(args.playerIds)
+            ? args.playerIds.map((v) => String(v))
+            : null,
+        })
         break
       }
       case 'bulk_tag_ewc_tournaments': {
@@ -4772,6 +4868,27 @@ export async function executeAiMcpTool(
           details: { source: 'mcp', name: updated?.name },
         })
         result = updated
+        break
+      }
+
+      case 'add_lineup_achievement': {
+        result = await addLineupAchievement(actor, {
+          teamId: String(args.teamId ?? ''),
+          gameSlug: args.gameSlug ? String(args.gameSlug) : null,
+          title: String(args.title ?? ''),
+          category: args.category ? String(args.category) : null,
+          placement: typeof args.placement === 'number' ? args.placement : null,
+          year: args.year ? String(args.year) : null,
+          tournamentId: args.tournamentId ? String(args.tournamentId) : null,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : null,
+          tournamentName: args.tournamentName ? String(args.tournamentName) : null,
+          prizeWonUsd: typeof args.prizeWonUsd === 'number' ? args.prizeWonUsd : null,
+          prizeWonInr: typeof args.prizeWonInr === 'number' ? args.prizeWonInr : null,
+          sourceUrl: args.sourceUrl ? String(args.sourceUrl) : null,
+          playerIds: Array.isArray(args.playerIds)
+            ? args.playerIds.map((v) => String(v))
+            : null,
+        })
         break
       }
       case 'bulk_set_ewc_partner_clubs': {
@@ -4933,6 +5050,26 @@ export async function executeAiMcpTool(
           details: { source: 'mcp', ign: playerRow.ign },
         })
         result = updated
+        break
+      }
+      case 'add_lineup_achievement': {
+        result = await addLineupAchievement(actor, {
+          teamId: String(args.teamId ?? ''),
+          gameSlug: args.gameSlug ? String(args.gameSlug) : null,
+          title: String(args.title ?? ''),
+          category: args.category ? String(args.category) : null,
+          placement: typeof args.placement === 'number' ? args.placement : null,
+          year: args.year ? String(args.year) : null,
+          tournamentId: args.tournamentId ? String(args.tournamentId) : null,
+          tournamentSlug: args.tournamentSlug ? String(args.tournamentSlug) : null,
+          tournamentName: args.tournamentName ? String(args.tournamentName) : null,
+          prizeWonUsd: typeof args.prizeWonUsd === 'number' ? args.prizeWonUsd : null,
+          prizeWonInr: typeof args.prizeWonInr === 'number' ? args.prizeWonInr : null,
+          sourceUrl: args.sourceUrl ? String(args.sourceUrl) : null,
+          playerIds: Array.isArray(args.playerIds)
+            ? args.playerIds.map((v) => String(v))
+            : null,
+        })
         break
       }
       case 'list_matches': {

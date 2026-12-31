@@ -13,6 +13,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Trophy,
   UserMinus,
   UserPlus,
 } from 'lucide-react'
@@ -228,6 +229,80 @@ export function OrgDetailManager({
   const [assignSummary, setAssignSummary] = useState('')
   const [assignMsg, setAssignMsg] = useState<string | null>(null)
   const [assigning, setAssigning] = useState(false)
+
+  // Per-Lineup "Add Achievement" Modal (cascades to Org Trophy Cabinet + every roster player)
+  const [achTeam, setAchTeam] = useState<OrgTeam | null>(null)
+  const [achTitle, setAchTitle] = useState('')
+  const [achCategory, setAchCategory] = useState<'champion' | 'runner_up' | 'podium' | 'mvp' | 'fmvp' | 'award'>('champion')
+  const [achPlacement, setAchPlacement] = useState('1')
+  const [achYear, setAchYear] = useState(String(new Date().getUTCFullYear()))
+  const [achTournamentSlug, setAchTournamentSlug] = useState('')
+  const [achTournamentName, setAchTournamentName] = useState('')
+  const [achPrizeUsd, setAchPrizeUsd] = useState('')
+  const [achPrizeInr, setAchPrizeInr] = useState('')
+  const [achSourceUrl, setAchSourceUrl] = useState('')
+  const [achSaving, setAchSaving] = useState(false)
+  const [achMsg, setAchMsg] = useState<string | null>(null)
+
+  function openAchModal(t: OrgTeam) {
+    setAchTeam(t)
+    setAchTitle('')
+    setAchCategory('champion')
+    setAchPlacement('1')
+    setAchYear(String(new Date().getUTCFullYear()))
+    setAchTournamentSlug('')
+    setAchTournamentName('')
+    setAchPrizeUsd('')
+    setAchPrizeInr('')
+    setAchSourceUrl('')
+    setAchMsg(null)
+  }
+
+  async function onSubmitLineupAchievement(e: React.FormEvent) {
+    e.preventDefault()
+    if (!achTeam) return
+    setAchSaving(true)
+    setAchMsg(null)
+    try {
+      const res = await fetch(`/api/teams/${encodeURIComponent(achTeam.id)}/achievements`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: achTitle.trim(),
+          category: achCategory,
+          placement: achPlacement.trim() ? Number(achPlacement) : null,
+          year: achYear.trim() || null,
+          tournamentSlug: achTournamentSlug.trim() || null,
+          tournamentName: achTournamentName.trim() || null,
+          prizeWonUsd: achPrizeUsd.trim() ? Number(achPrizeUsd) : null,
+          prizeWonInr: achPrizeInr.trim() ? Number(achPrizeInr) : null,
+          sourceUrl: achSourceUrl.trim() || null,
+        }),
+      })
+      const data = await readApiJson<{
+        ok?: boolean
+        error?: string
+        playersUpdated?: number
+        earningsRecorded?: boolean
+      }>(res)
+      if (!res.ok) {
+        setAchMsg(data.error ?? 'Failed to add lineup achievement')
+        return
+      }
+      const payload = data.data
+      setAchMsg(
+        `Saved! Cascaded to ${payload?.playersUpdated ?? 0} player(s), lineup & org Trophy Cabinet${payload?.earningsRecorded ? ' + prize earnings recorded' : ''}.`
+      )
+      setAchTitle('')
+      setAchPrizeUsd('')
+      setAchPrizeInr('')
+      router.refresh()
+    } catch {
+      setAchMsg('Network error while saving achievement')
+    } finally {
+      setAchSaving(false)
+    }
+  }
 
   // Direct Create Player under Org state
   const [newPlayerIgn, setNewPlayerIgn] = useState('')
@@ -1526,7 +1601,15 @@ export function OrgDetailManager({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openAchModal(t)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 hover:text-white"
+                      >
+                        <Trophy className="h-3.5 w-3.5" />
+                        <span>Achievement</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => openAddPlayerModal(t, 'create')}
@@ -2626,6 +2709,179 @@ export function OrgDetailManager({
           {removeError && (
             <p className="rounded-lg bg-[#3A121B] px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
               {removeError}
+            </p>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* Add Lineup Achievement Modal (Cascades to Org & Roster Players) */}
+      <ModalDialog
+        open={Boolean(achTeam)}
+        onClose={() => setAchTeam(null)}
+        title={achTeam ? `Add Achievement — ${achTeam.name} (${achTeam.gameName})` : 'Add Lineup Achievement'}
+        subtitle="Automatically cascades to this lineup Trophy Cabinet, the parent Org god-level Trophy Cabinet, and every active player on the roster."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setAchTeam(null)}
+              className="h-10 rounded-lg border border-[#3B305E] bg-[#130F21] px-4 text-xs font-semibold text-[#C4B5FD] hover:text-white"
+            >
+              Close
+            </button>
+            <button
+              type="submit"
+              form="lineup-achievement-form"
+              disabled={achSaving}
+              className="h-10 rounded-lg bg-amber-500 px-5 text-xs font-bold text-[#111] transition hover:bg-amber-400 disabled:opacity-50"
+            >
+              {achSaving ? 'Saving…' : 'Save & Cascade Achievement'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="lineup-achievement-form"
+          onSubmit={onSubmitLineupAchievement}
+          className="space-y-4"
+        >
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Achievement Title *
+            </label>
+            <input
+              required
+              value={achTitle}
+              onChange={(e) => setAchTitle(e.target.value)}
+              placeholder="e.g. Champion · Skyesports Championship 2026"
+              className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Category
+              </label>
+              <select
+                value={achCategory}
+                onChange={(e) => setAchCategory(e.target.value as typeof achCategory)}
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+              >
+                <option value="champion">Champion (1st)</option>
+                <option value="runner_up">Runner-Up (2nd)</option>
+                <option value="podium">Podium (3rd)</option>
+                <option value="mvp">MVP</option>
+                <option value="fmvp">Finals MVP</option>
+                <option value="award">Award / Honor</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Placement (#)
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={achPlacement}
+                onChange={(e) => setAchPlacement(e.target.value)}
+                placeholder="1"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Year
+              </label>
+              <input
+                value={achYear}
+                onChange={(e) => setAchYear(e.target.value)}
+                placeholder="2026"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tournament Name (Optional)
+              </label>
+              <input
+                value={achTournamentName}
+                onChange={(e) => setAchTournamentName(e.target.value)}
+                placeholder="Skyesports Championship 2026"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                Tournament Slug (Optional link)
+              </label>
+              <input
+                value={achTournamentSlug}
+                onChange={(e) => setAchTournamentSlug(e.target.value)}
+                placeholder="skyesports-championship-2026"
+                className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-3.5">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-200">
+              Winning Amount (Optional — Admin / Contributor decides)
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#A79EC2]">
+                  Prize Won (USD $)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={achPrizeUsd}
+                  onChange={(e) => setAchPrizeUsd(e.target.value)}
+                  placeholder="Leave blank if undecided"
+                  className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#A79EC2]">
+                  Prize Won (INR ₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={achPrizeInr}
+                  onChange={(e) => setAchPrizeInr(e.target.value)}
+                  placeholder="Leave blank if undecided"
+                  className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Source / Proof URL (Optional)
+            </label>
+            <input
+              value={achSourceUrl}
+              onChange={(e) => setAchSourceUrl(e.target.value)}
+              placeholder="https://liquipedia.net/..."
+              className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
+          {achMsg && (
+            <p
+              className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                achMsg.startsWith('Saved!')
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-[#3A121B] text-[#FCA5A5]'
+              }`}
+            >
+              {achMsg}
             </p>
           )}
         </form>

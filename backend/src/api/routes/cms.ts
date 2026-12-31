@@ -2027,3 +2027,41 @@ cmsApi.post('/sync-stream-telemetry', async (c) => {
     return c.json({ error: msg }, errStatus(msg))
   }
 })
+
+cmsApi.post('/teams/:id/achievements', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const teamId = c.req.param('id')
+  try {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const { addLineupAchievement } = await import('../../services/lineup-achievements')
+    const result = await addLineupAchievement(actor, {
+      teamId,
+      gameSlug: typeof body.gameSlug === 'string' ? body.gameSlug : null,
+      title: String(body.title ?? ''),
+      category: typeof body.category === 'string' ? body.category : null,
+      placement:
+        body.placement !== '' && body.placement !== null && body.placement !== undefined
+          ? Number(body.placement)
+          : null,
+      year: typeof body.year === 'string' ? body.year : null,
+      tournamentId: typeof body.tournamentId === 'string' ? body.tournamentId : null,
+      tournamentSlug: typeof body.tournamentSlug === 'string' ? body.tournamentSlug : null,
+      tournamentName: typeof body.tournamentName === 'string' ? body.tournamentName : null,
+      prizeWonUsd:
+        body.prizeWonUsd !== '' && body.prizeWonUsd !== null && body.prizeWonUsd !== undefined
+          ? Number(body.prizeWonUsd)
+          : null,
+      prizeWonInr:
+        body.prizeWonInr !== '' && body.prizeWonInr !== null && body.prizeWonInr !== undefined
+          ? Number(body.prizeWonInr)
+          : null,
+      sourceUrl: typeof body.sourceUrl === 'string' ? body.sourceUrl : null,
+      playerIds: Array.isArray(body.playerIds) ? body.playerIds.map(String) : null,
+    })
+    return c.json(result)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to add lineup achievement'
+    return c.json({ error: formatFriendlyError(msg) }, errStatus(msg))
+  }
+})
