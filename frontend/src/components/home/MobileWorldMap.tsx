@@ -284,8 +284,8 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
             onClick={() => openCountryPopup(pin.countryName, pin.xPct, pin.yPct, pin.items)}
             aria-label={`${pin.org.name} — ${pin.countryName}`}
             style={{
-              left: `${pin.xPct}%`,
-              top: `${pin.yPct}%`,
+              left: `${pin.xPct.toFixed(3)}%`,
+              top: `${pin.yPct.toFixed(3)}%`,
               transform: 'translate(-50%, -50%)',
             }}
             className={`absolute flex items-center justify-center overflow-hidden rounded-full border bg-[#100D1B]/95 p-0.5 shadow-md transition active:scale-95 ${
@@ -318,8 +318,8 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
       {selected && (
         <div
           style={{
-            left: `${popupLeftPct}%`,
-            top: `${selected.yPct}%`,
+            left: `${popupLeftPct.toFixed(3)}%`,
+            top: `${selected.yPct.toFixed(3)}%`,
             transform: showBelow ? 'translate(-50%, 14px)' : 'translate(-50%, calc(-100% - 14px))',
           }}
           className="absolute z-30 w-[252px] max-w-[92%] rounded-xl border border-white/20 bg-[#0E0C16]/96 p-2.5 shadow-2xl"

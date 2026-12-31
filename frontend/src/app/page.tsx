@@ -1841,24 +1841,36 @@ export default async function HomePage() {
 
 
             {(() => {
-          const mapC = (c: (typeof creatorsList)[number]) => ({
-            id: c.id,
-            slug: c.slug,
-            name: c.name,
-            photoUrl: c.photoUrl ?? null,
-            gameName: c.gameName || 'Creator',
-            gameLogoUrl: c.gameSlug ? (shell.games.find((g) => g.slug === c.gameSlug)?.logoUrl ?? null) : null,
-            orgName: c.orgName ?? null,
-            peakViewersWeek: c.peakViewersWeek ?? 0,
-            peakViewersMonth: c.peakViewersMonth ?? 0,
-            isFeaturedTrending: Boolean(c.isFeaturedTrending),
-          })
+          const mapC = (
+            c: (typeof creatorsList)[number],
+            platform: 'youtube' | 'twitch' | 'kick'
+          ) => {
+            const pPeaks = c.platformPeaks?.[platform]
+            const weekPeak = pPeaks?.week ?? (c.primaryPlatform === platform ? (c.peakViewersWeek ?? 0) : 0)
+            const monthPeak = pPeaks?.month ?? (c.primaryPlatform === platform ? (c.peakViewersMonth ?? 0) : 0)
+            return {
+              id: c.id,
+              slug: c.slug,
+              name: c.name,
+              photoUrl: c.photoUrl ?? null,
+              gameName: c.gameName || 'Creator',
+              gameLogoUrl: c.gameSlug ? (shell.games.find((g) => g.slug === c.gameSlug)?.logoUrl ?? null) : null,
+              orgName: c.orgName ?? null,
+              peakViewersWeek: weekPeak,
+              peakViewersMonth: monthPeak,
+              audienceCount: c.audienceMetrics?.[platform]?.count ?? null,
+              audienceMetric: c.audienceMetrics?.[platform]?.metricType ?? null,
+              isFeaturedTrending: Boolean(c.isFeaturedTrending),
+            }
+          }
           const byPlatform = (plat: 'youtube' | 'twitch' | 'kick') => {
             const explicit = creatorsList.filter((c) => c.primaryPlatform === plat)
-            if (explicit.length > 0) return explicit.map(mapC)
-            const socialMatch = creatorsList.filter((c) => Boolean(c.socials?.[plat]))
-            if (socialMatch.length > 0) return socialMatch.map(mapC)
-            return []
+            if (explicit.length >= 4) return explicit.map((c) => mapC(c, plat))
+            const seen = new Set(explicit.map((c) => c.id))
+            const socialMatch = creatorsList.filter(
+              (c) => !seen.has(c.id) && Boolean(c.socials?.[plat])
+            )
+            return [...explicit, ...socialMatch].map((c) => mapC(c, plat))
           }
           return (
             <PlatformTrendingClient

@@ -10,9 +10,18 @@ import { CreatorsManager } from '@/components/creators-manager'
 
 export const dynamic = 'force-dynamic'
 
-export default async function CmsCreatorsPage() {
+export default async function CmsCreatorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ audienceConnection?: string }>
+}) {
   const actor = await getCmsActor()
   if (!actor) redirect('/login')
+  const { audienceConnection } = await searchParams
+  const audienceConnectionStatus =
+    audienceConnection === 'connected' || audienceConnection === 'denied'
+      ? audienceConnection
+      : null
 
   if (!hasPermission(actor, 'manage_creators')) {
     return (
@@ -50,6 +59,7 @@ export default async function CmsCreatorsPage() {
         games={games}
         canArchive={hasPermission(actor, 'archive_entity')}
         canDelete={hasPermission(actor, 'hard_delete')}
+        audienceConnectionStatus={audienceConnectionStatus}
       />
     </div>
   )

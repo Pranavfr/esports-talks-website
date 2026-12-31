@@ -20,6 +20,8 @@ import {
   rosterTenures,
   transfers,
   orgCreators,
+  creatorViewershipSnapshots,
+  creatorAudienceMetrics,
 } from '../db/schema/esports'
 import {
   tournaments,
@@ -1568,7 +1570,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
 export async function getPublicCreatorsList(orgSlug?: string) {
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const [creatorRows, orgRows, gameRows] = await Promise.all([
+  const [creatorRows, orgRows, gameRows, snapshotRows] = await Promise.all([
     db
       .select()
       .from(orgCreators)
@@ -1576,7 +1578,29 @@ export async function getPublicCreatorsList(orgSlug?: string) {
       .orderBy(asc(orgCreators.name)),
     db.select().from(orgs).where(isNull(orgs.archivedAt)),
     db.select().from(games),
+    db
+      .select({
+        creatorId: creatorViewershipSnapshots.creatorId,
+        platform: creatorViewershipSnapshots.platform,
+        periodType: creatorViewershipSnapshots.periodType,
+        peakViewers: creatorViewershipSnapshots.peakViewers,
+      })
+      .from(creatorViewershipSnapshots),
   ])
+  let audienceRows: (typeof creatorAudienceMetrics.$inferSelect)[] = []
+  try {
+    audienceRows = await db.select().from(creatorAudienceMetrics)
+  } catch (error) {
+    const causeMessage =
+      typeof error === 'object' && error !== null && 'cause' in error
+        ? String((error as { cause?: { message?: string } }).cause?.message ?? '')
+        : ''
+    const message = `${error instanceof Error ? error.message : ''} ${causeMessage}`
+    if (!message.includes('no such table: creator_audience_metrics')) throw error
+    console.error(
+      'Creator audience counts are unavailable until backend/drizzle-d1/0003_creator_audience.sql is applied.'
+    )
+  }
 
   const missingPhotoPlayerIds = Array.from(
     new Set(
@@ -1598,10 +1622,55 @@ export async function getPublicCreatorsList(orgSlug?: string) {
 
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+  const audienceByCreator = new Map<
+    string,
+    Partial<
+      Record<
+        'youtube' | 'twitch' | 'kick',
+        Pick<(typeof audienceRows)[number], 'count' | 'metricType'>
+      >
+    >
+  >()
+  for (const row of audienceRows) {
+    const metrics = audienceByCreator.get(row.creatorId) ?? {}
+    metrics[row.platform] = { count: row.count, metricType: row.metricType }
+    audienceByCreator.set(row.creatorId, metrics)
+  }
+
+  const peaksByCreator = new Map<
+    string,
+    Partial<Record<'youtube' | 'twitch' | 'kick', { week: number; month: number }>>
+  >()
+  for (const snap of snapshotRows) {
+    if (snap.platform !== 'youtube' && snap.platform !== 'twitch' && snap.platform !== 'kick') {
+      continue
+    }
+    const entry = peaksByCreator.get(snap.creatorId) ?? {}
+    const current = entry[snap.platform] ?? { week: 0, month: 0 }
+    if (snap.periodType === 'weekly') {
+      current.week = Math.max(current.week, snap.peakViewers ?? 0)
+    } else if (snap.periodType === 'monthly') {
+      current.month = Math.max(current.month, snap.peakViewers ?? 0)
+    }
+    entry[snap.platform] = current
+    peaksByCreator.set(snap.creatorId, entry)
+  }
 
   const mapped = creatorRows.map((c) => {
     const org = c.orgId ? orgMap.get(c.orgId) : null
     const game = c.primaryGameId ? gameMap.get(c.primaryGameId) : null
+    const platformPeaks = peaksByCreator.get(c.id) ?? {}
+    if (
+      c.primaryPlatform === 'youtube' ||
+      c.primaryPlatform === 'twitch' ||
+      c.primaryPlatform === 'kick'
+    ) {
+      const existing = platformPeaks[c.primaryPlatform] ?? { week: 0, month: 0 }
+      platformPeaks[c.primaryPlatform] = {
+        week: Math.max(existing.week, c.peakViewersWeek ?? 0),
+        month: Math.max(existing.month, c.peakViewersMonth ?? 0),
+      }
+    }
     return {
       ...c,
       photoUrl:
@@ -1612,6 +1681,8 @@ export async function getPublicCreatorsList(orgSlug?: string) {
       orgShortCode: org?.shortCode ?? null,
       gameName: game?.shortName ?? 'All / Variety',
       gameSlug: game?.slug ?? null,
+      audienceMetrics: audienceByCreator.get(c.id) ?? {},
+      platformPeaks,
     }
   })
 

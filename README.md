@@ -60,6 +60,15 @@ The CMS enforces 11 fine-grained roles ([`backend/src/services/rbac.ts`](./backe
 2. Submissions are stored in `contributor_applications` via `POST /api/v1/contribute` (proxied by `POST /api/contribute`).
 3. Admins triage pitches in CMS **Editorial Pitch Inbox (`/applications`)**, assign exact RBAC role + game scope + password in one click, and copy the WhatsApp credential card.
 
+### 5. Creator Audience Counts
+- The homepage can show public YouTube subscriber totals, Twitch follower totals, and Kick active paid-subscriber totals in **Trending Across Platforms**.
+- Configure `YOUTUBE_API_KEY`, Twitch/Kick app credentials, the exact OAuth callback URLs, and `CREATOR_AUDIENCE_ENCRYPTION_KEY` on the backend. Keep these values in local environment configuration or Cloudflare Worker secrets; never expose them in frontend variables.
+- In the CMS **Creators** page, use **Connect Twitch** or **Connect Kick** for each creator, then choose **Sync Audience Counts**. Twitch authorization must be from the broadcaster or a channel moderator; Kick authorization must be from the channel owner. Counts update when sync is run.
+- Apply the additive D1 schema before deploying the code: `cd backend && npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0003_creator_audience.sql`.
+- Register these exact callback URLs in the provider apps:
+  - `https://api.esportstalks.com/api/creator-audience/oauth/twitch/callback`
+  - `https://api.esportstalks.com/api/creator-audience/oauth/kick/callback`
+
 ---
 
 ## Quick Start (Local Development)

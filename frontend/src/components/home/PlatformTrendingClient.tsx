@@ -13,6 +13,8 @@ export interface RealCreatorPreview {
   orgName: string | null
   peakViewersWeek: number
   peakViewersMonth: number
+  audienceCount: number | null
+  audienceMetric: 'subscribers' | 'followers' | 'paid_subscribers' | null
   isFeaturedTrending: boolean
 }
 
@@ -31,6 +33,9 @@ export function PlatformTrendingClient({
 
   const hasAnyRealPeak = [...ytCreators, ...twCreators, ...kickCreators].some(
     (c) => (c.peakViewersWeek ?? 0) > 0 || (c.peakViewersMonth ?? 0) > 0
+  )
+  const hasAnyAudience = [...ytCreators, ...twCreators, ...kickCreators].some(
+    (c) => c.audienceCount !== null
   )
 
   const Toggle = ({
@@ -72,9 +77,12 @@ export function PlatformTrendingClient({
     peakFirstClass: string
   ) => {
     const sorted = [...rows].sort((a, b) => {
-      const aVal = range === 'month' ? a.peakViewersMonth : a.peakViewersWeek
-      const bVal = range === 'month' ? b.peakViewersMonth : b.peakViewersWeek
-      if (bVal !== aVal) return bVal - aVal
+      const aPeak = range === 'month' ? a.peakViewersMonth : a.peakViewersWeek
+      const bPeak = range === 'month' ? b.peakViewersMonth : b.peakViewersWeek
+      if (bPeak !== aPeak) return bPeak - aPeak
+      const aAud = a.audienceCount ?? -1
+      const bAud = b.audienceCount ?? -1
+      if (bAud !== aAud) return bAud - aAud
       if (a.isFeaturedTrending !== b.isFeaturedTrending) return b.isFeaturedTrending ? 1 : -1
       return (b.photoUrl ? 1 : 0) - (a.photoUrl ? 1 : 0)
     })
@@ -88,6 +96,12 @@ export function PlatformTrendingClient({
         ) : (
           sorted.slice(0, 4).map((c, idx) => {
             const peak = range === 'month' ? c.peakViewersMonth : c.peakViewersWeek
+            const audienceLabel =
+              c.audienceMetric === 'subscribers'
+                ? 'Subscribers'
+                : c.audienceMetric === 'paid_subscribers'
+                  ? 'Paid subs'
+                  : 'Followers'
             const initials = c.name
               .split(/\s+/)
               .slice(0, 2)
@@ -124,19 +138,24 @@ export function PlatformTrendingClient({
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  {peak > 0 ? (
+                  {c.audienceCount !== null ? (
                     <>
                       <p className={`font-mono text-sm font-black tracking-tight tabular-nums ${idx === 0 ? peakFirstClass : 'text-white'}`}>
-                        {peak.toLocaleString()}
+                        {c.audienceCount.toLocaleString()}
                       </p>
-                      <p className="font-mono text-[8px] font-bold tracking-wider text-white/40 uppercase">
-                        Peak Viewers
+                      <p className="font-mono text-[8px] font-bold tracking-wider text-white/45 uppercase">
+                        {audienceLabel}
                       </p>
                     </>
                   ) : (
-                    <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[8px] font-bold tracking-wider text-white/45 uppercase">
-                      Awaiting data
-                    </span>
+                    <p className="font-mono text-[8px] font-bold tracking-wider text-white/40 uppercase">
+                      Awaiting audience data
+                    </p>
+                  )}
+                  {peak > 0 && (
+                    <p className="mt-1 font-mono text-[9px] font-semibold text-white/60 tabular-nums">
+                      {peak.toLocaleString()} peak
+                    </p>
                   )}
                 </div>
               </Link>
@@ -152,7 +171,11 @@ export function PlatformTrendingClient({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold tracking-[0.2em] text-amber-300/90 uppercase">
-            {hasAnyRealPeak ? 'Streaming & Creators · Live Telemetry' : 'Streaming & Creators · Connected to CMS & MCP'}
+            {hasAnyAudience
+              ? 'Audience Counts · Platform APIs'
+              : hasAnyRealPeak
+                ? 'Streaming & Creators · Live Telemetry'
+                : 'Streaming & Creators · Connected to CMS & MCP'}
           </p>
           <h2 className="font-heading text-lg font-black tracking-tight text-white uppercase">
             Trending Across Platforms

@@ -3,6 +3,7 @@ import {
   text,
   integer,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 import { defaultNow, defaultUuid, isoTimestamp } from './helpers'
 
@@ -361,4 +362,54 @@ export const creatorViewershipSnapshots = sqliteTable('creator_viewership_snapsh
     .$defaultFn(defaultNow),
 }, (t) => [
   index('idx_creator_viewership_lookup').on(t.platform, t.periodType, t.periodStart, t.peakViewers),
+])
+
+export const creatorAudienceMetrics = sqliteTable('creator_audience_metrics', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  creatorId: text('creator_id')
+    .notNull()
+    .references(() => orgCreators.id, { onDelete: 'cascade' }),
+  platform: text('platform').notNull().$type<'youtube' | 'twitch' | 'kick'>(),
+  metricType: text('metric_type')
+    .notNull()
+    .$type<'subscribers' | 'followers' | 'paid_subscribers'>(),
+  count: integer('count').notNull().default(0),
+  source: text('source').notNull(),
+  updatedAt: isoTimestamp('updated_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+}, (t) => [
+  uniqueIndex('idx_creator_audience_platform').on(t.creatorId, t.platform),
+])
+
+export const creatorPlatformConnections = sqliteTable('creator_platform_connections', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  creatorId: text('creator_id')
+    .notNull()
+    .references(() => orgCreators.id, { onDelete: 'cascade' }),
+  platform: text('platform').notNull().$type<'twitch' | 'kick'>(),
+  providerUserId: text('provider_user_id').notNull(),
+  accessTokenEncrypted: text('access_token_encrypted').notNull(),
+  refreshTokenEncrypted: text('refresh_token_encrypted'),
+  tokenExpiresAt: isoTimestamp('token_expires_at'),
+  updatedAt: isoTimestamp('updated_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+}, (t) => [
+  uniqueIndex('idx_creator_platform_connection').on(t.creatorId, t.platform),
+])
+
+export const creatorPlatformOAuthStates = sqliteTable('creator_platform_oauth_states', {
+  stateHash: text('state_hash').primaryKey(),
+  creatorId: text('creator_id')
+    .notNull()
+    .references(() => orgCreators.id, { onDelete: 'cascade' }),
+  platform: text('platform').notNull().$type<'twitch' | 'kick'>(),
+  codeVerifierEncrypted: text('code_verifier_encrypted'),
+  expiresAt: isoTimestamp('expires_at').notNull(),
+  createdAt: isoTimestamp('created_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+}, (t) => [
+  index('idx_creator_platform_oauth_expiry').on(t.expiresAt),
 ])

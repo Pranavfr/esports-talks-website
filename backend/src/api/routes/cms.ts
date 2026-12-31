@@ -120,6 +120,11 @@ import {
   updateCmsAlertRule,
   withdrawReturnedReviewItem,
 } from '../../services/activity-alerts'
+import {
+  finishCreatorPlatformOAuth,
+  startCreatorPlatformOAuth,
+  syncCreatorAudienceCounts,
+} from '../../services/creator-audience'
 import { uploadMediaBuffer } from '../../storage/r2'
 import {
   CMS_COOKIE_NAME,
@@ -2063,5 +2068,61 @@ cmsApi.post('/teams/:id/achievements', async (c) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to add lineup achievement'
     return c.json({ error: formatFriendlyError(msg) }, errStatus(msg))
+  }
+})
+
+cmsApi.get('/creators/:creatorId/connect/:platform', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const platform = c.req.param('platform')
+  if (platform !== 'twitch' && platform !== 'kick') {
+    return c.json({ error: 'Only Twitch and Kick creator connections are supported.' }, 400)
+  }
+  try {
+    assertPermission(actor, 'manage_creators')
+    return c.redirect(
+      await startCreatorPlatformOAuth(c.req.param('creatorId'), platform),
+      302
+    )
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to start creator platform connection'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+cmsApi.get('/creator-audience/oauth/:platform/callback', async (c) => {
+  const platform = c.req.param('platform')
+  if (platform !== 'twitch' && platform !== 'kick') {
+    return c.text('Unsupported creator platform.', 400)
+  }
+  const cmsUrl = (process.env.CMS_URL || 'https://admin.esportstalks.com').replace(/\/$/, '')
+  const providerError = c.req.query('error')
+  if (providerError) {
+    return c.redirect(`${cmsUrl}/creators?audienceConnection=denied`, 302)
+  }
+  const state = c.req.query('state')
+  const code = c.req.query('code')
+  if (!state || !code) return c.text('The platform did not return an OAuth code and state.', 400)
+  try {
+    await finishCreatorPlatformOAuth(platform, state, code)
+    await triggerFrontendRevalidate(['/', '/creators'])
+    return c.redirect(`${cmsUrl}/creators?audienceConnection=connected`, 302)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Creator platform connection failed'
+    return c.text(msg, 400)
+  }
+})
+
+cmsApi.post('/sync-creator-audience', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, 'manage_creators')
+    const result = await syncCreatorAudienceCounts()
+    await triggerFrontendRevalidate(['/', '/creators'])
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to sync creator audience counts'
+    return c.json({ error: msg }, errStatus(msg))
   }
 })
