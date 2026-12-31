@@ -110,7 +110,29 @@ export default async function GlobalCodexPage({
 }) {
   const { game, category, entry: entrySlug, q } = await searchParams
   const shell = await cachedShellData()
-  const games = shell.games
+  const TOP_CODEX_SLUGS = [
+    'bgmi',
+    'valorant',
+    'cs2',
+    'lol',
+    'dota2',
+    'free-fire',
+    'pubgm',
+    'pubg',
+    'mlbb',
+    'codm',
+    'r6',
+    'rocket-league',
+    'apex',
+    'clash-royale',
+    'clash-of-clans',
+  ]
+  const rankIdx = new Map(TOP_CODEX_SLUGS.map((slug, idx) => [slug, idx]))
+  const games = [...shell.games].sort((a, b) => {
+    const ra = rankIdx.get(a.slug) ?? 999
+    const rb = rankIdx.get(b.slug) ?? 999
+    return ra - rb
+  })
 
   const selectedGame = game ? games.find((g) => g.slug === game) ?? null : null
 
