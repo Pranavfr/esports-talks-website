@@ -727,7 +727,7 @@ export default async function OrgDetailPage({
               {org.teams.map((tm) => {
                 const game = gameBySlug.get(tm.gameSlug)
                 const theme = getGameCardTheme(tm.gameSlug)
-                const headerBg = tm.gameBannerUrl || theme.backdrop
+                const headerBg = theme.backdrop
                 const hasTeamScopedPlayers = org.players.some((p) => p.currentTeamId === tm.id)
                 const divisionPlayers = hasTeamScopedPlayers
                   ? org.players.filter((p) => p.currentTeamId === tm.id)

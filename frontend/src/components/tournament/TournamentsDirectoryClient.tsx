@@ -295,27 +295,81 @@ export function TournamentsDirectoryClient({
 
       {/* SEARCH & FILTER BAR */}
       <section className="rounded-2xl border border-white/[0.09] bg-[#111115] p-3.5 text-white sm:p-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative flex-1 md:max-w-sm">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${gameName} tournaments...`}
-              className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-[#71717A] focus:border-[#C4B5FD]/60 focus:outline-none"
-            />
-            {query && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative flex-1 sm:max-w-xs lg:max-w-sm">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Search ${gameName} tournaments...`}
+                className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-[#71717A] focus:border-[#C4B5FD]/60 focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {showGameFilter && gamesList.length > 1 && (
+              <select
+                value={gameFilter}
+                onChange={(e) => setGameFilter(e.target.value)}
+                aria-label="Filter by game"
+                className="h-10 rounded-xl border border-white/[0.1] bg-[#15151A] px-3 pr-8 font-mono text-xs font-bold text-white uppercase focus:border-[#C4B5FD]/60 focus:outline-none"
+              >
+                <option value="" className="bg-[#111115] text-white">
+                  All Games ({gamesList.length})
+                </option>
+                {gamesList.map((g) => (
+                  <option key={g.slug} value={g.slug} className="bg-[#111115] text-white">
+                    {g.name} ({g.count})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {tiers.length > 1 && (
+              <select
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value)}
+                aria-label="Filter by tier"
+                className="h-10 rounded-xl border border-white/[0.1] bg-[#15151A] px-3 pr-8 font-mono text-xs font-bold text-white uppercase focus:border-[#C4B5FD]/60 focus:outline-none"
+              >
+                <option value="" className="bg-[#111115] text-white">
+                  All Tiers
+                </option>
+                {tiers.map((tier) => (
+                  <option key={tier} value={tier} className="bg-[#111115] text-white">
+                    {tier}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {(gameFilter || tierFilter || statusFilter || query) && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+                onClick={() => {
+                  setStatusFilter('')
+                  setTierFilter('')
+                  setGameFilter('')
+                  setQuery('')
+                }}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border border-white/[0.08] bg-[#15151A] px-3 font-mono text-[10px] font-bold text-[#9CA3AF] uppercase transition hover:border-white/20 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
               </button>
             )}
           </div>
@@ -340,83 +394,6 @@ export function TournamentsDirectoryClient({
             })}
           </div>
         </div>
-
-        {showGameFilter && gamesList.length > 1 && (
-          <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.07] pt-3 sm:flex-wrap sm:overflow-visible">
-            <span className="mr-1 shrink-0 font-mono text-[10px] font-bold tracking-wider text-[#71717A] uppercase">
-              Game:
-            </span>
-            <button
-              type="button"
-              onClick={() => setGameFilter('')}
-              className={`shrink-0 rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                gameFilter === ''
-                  ? 'border-white/30 bg-white text-[#09090D]'
-                  : 'border-white/[0.07] bg-[#15151A] text-[#A1A1AA] hover:text-white'
-              }`}
-            >
-              All
-            </button>
-            {gamesList.map((g) => {
-              const active = gameFilter === g.slug
-              return (
-                <button
-                  key={g.slug}
-                  type="button"
-                  onClick={() => setGameFilter(active ? '' : g.slug)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                    active
-                      ? 'border-white/30 bg-white text-[#09090D]'
-                      : 'border-white/[0.07] bg-[#15151A] text-[#A1A1AA] hover:text-white'
-                  }`}
-                >
-                  {g.logoUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={g.logoUrl} alt="" className="h-3.5 w-3.5 object-contain" />
-                  )}
-                  {g.name}
-                  <span className="opacity-55">{g.count}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {tiers.length > 1 && (
-          <div className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.07] pt-2.5 sm:flex-wrap sm:overflow-visible">
-            <span className="mr-1 shrink-0 font-mono text-[10px] font-bold tracking-wider text-[#71717A] uppercase">
-              Tier:
-            </span>
-            <button
-              type="button"
-              onClick={() => setTierFilter('')}
-              className={`shrink-0 rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                tierFilter === ''
-                  ? 'border-white/30 bg-white text-[#09090D]'
-                  : 'border-white/[0.07] bg-[#15151A] text-[#A1A1AA] hover:text-white'
-              }`}
-            >
-              All
-            </button>
-            {tiers.map((tier) => {
-              const active = tierFilter === tier
-              return (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => setTierFilter(active ? '' : tier)}
-                  className={`shrink-0 rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                    active
-                      ? 'border-white/30 bg-white text-[#09090D]'
-                      : 'border-white/[0.07] bg-[#15151A] text-[#A1A1AA] hover:text-white'
-                  }`}
-                >
-                  {tier}
-                </button>
-              )
-            })}
-          </div>
-        )}
       </section>
 
       {/* TOURNAMENT GRID */}

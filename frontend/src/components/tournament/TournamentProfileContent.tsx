@@ -19,6 +19,7 @@ import { TeamMatchEngine } from '@/components/tournament/engines/TeamMatchEngine
 import { Solo1v1Engine } from '@/components/tournament/engines/Solo1v1Engine'
 import { LeaguePointsEngine } from '@/components/tournament/engines/LeaguePointsEngine'
 import { formatDateRange, formatPrizePool } from '@/lib/format'
+import { getGameCardTheme } from '@/lib/game-theme'
 import {
   teamProfileHref,
   tournamentProfileHref,
@@ -168,15 +169,10 @@ export default async function TournamentProfileContent({
   const hasCustomBanner =
     Boolean(tournament.bannerUrl) && tournament.bannerUrl !== '/hero-banner.png'
 
-  const fallbackBackdrop = (() => {
-    if (gameObj?.bannerUrl) return gameObj.bannerUrl
-    const gs = gameSlug.toLowerCase()
-    if (gs.includes('bgmi') || gs.includes('pubg')) return '/home-bgmi-card-bg.webp'
-    if (gs.includes('valorant')) return '/home-val-card-bg.webp'
-    if (gs.includes('cs2') || gs.includes('counter')) return '/home-cs2-card-bg.webp'
-    if (gs.includes('lol') || gs.includes('league')) return '/home-lol-card-bg.webp'
-    return null
-  })()
+  const gameTheme = getGameCardTheme(gameSlug)
+  // Always use the curated matte game-world backdrop when a tournament lacks its own banner
+  // (avoids unrelated promo/contributor banners stored in games.banner_url leaking onto events)
+  const fallbackBackdrop = gameTheme.backdrop
 
   const hasBroadcastTelemetry =
     tournament.peakViewers > 0 ||
@@ -218,9 +214,9 @@ export default async function TournamentProfileContent({
         </div>
 
         {/* Unified Matte Obsidian Tournament Hero (zero duplicate fields) */}
-        <header className="mb-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10] text-white sm:mb-6">
+        <header className={`mb-5 overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#0B0B10] text-white sm:mb-6 ${gameTheme.topRailClass}`}>
           {/* Top Visual Banner — clean image/artwork only, no repeated text */}
-          <div className="relative h-[160px] w-full overflow-hidden border-b border-white/[0.08] bg-[#111115] sm:h-[220px] md:h-[270px]">
+          <div className="relative h-[170px] w-full overflow-hidden border-b border-white/[0.08] bg-[#111115] sm:h-[230px] md:h-[280px]">
             {hasCustomBanner ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -228,30 +224,21 @@ export default async function TournamentProfileContent({
                 alt={`${tournament.name} banner`}
                 className="h-full w-full object-cover object-[center_24%]"
               />
-            ) : fallbackBackdrop ? (
+            ) : (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={fallbackBackdrop}
                   alt=""
                   aria-hidden="true"
-                  className="h-full w-full object-cover object-center opacity-45"
+                  className="h-full w-full object-cover object-center opacity-70"
                 />
-                {tournament.logoUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={tournament.logoUrl}
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-6 top-1/2 h-32 w-32 -translate-y-1/2 object-contain opacity-[0.16] sm:right-10 sm:h-48 sm:w-48"
-                  />
-                )}
-              </>
-            ) : (
-              <>
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/50 to-transparent"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background: `linear-gradient(110deg, rgba(11,11,16,0.92) 0%, rgba(11,11,16,0.52) 55%, ${gameTheme.washRgba} 100%)`,
+                  }}
                 />
                 {tournament.logoUrl && (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -259,7 +246,7 @@ export default async function TournamentProfileContent({
                     src={tournament.logoUrl}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-6 top-1/2 h-32 w-32 -translate-y-1/2 object-contain opacity-[0.14] sm:right-10 sm:h-48 sm:w-48"
+                    className="pointer-events-none absolute right-6 top-1/2 h-32 w-32 -translate-y-1/2 object-contain opacity-[0.18] sm:right-12 sm:h-48 sm:w-48"
                   />
                 )}
               </>
