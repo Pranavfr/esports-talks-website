@@ -119,6 +119,8 @@ export const orgs = sqliteTable('orgs', {
   websiteUrl: text('website_url'),
   socials: text('socials', { mode: 'json' }).$type<SocialProfiles>().notNull().default({}),
   status: text('status').notNull().default('active'), // active | inactive | disbanded
+  isEwcPartner: integer('is_ewc_partner', { mode: 'boolean' }).notNull().default(false),
+  ewcPartnerYear: integer('ewc_partner_year'),
   isVerified: integer('is_verified', { mode: 'boolean' }).notNull().default(false),
   createdByEmail: text('created_by_email'),
   updatedByEmail: text('updated_by_email'),

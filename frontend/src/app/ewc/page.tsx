@@ -183,6 +183,84 @@ export default async function EwcHubPage({
         )}
       </section>
 
+      {/* OFFICIAL POINTS SYSTEM & ELIGIBILITY RULES */}
+      <section aria-label="Club Championship rules" className="rounded-3xl border border-white/12 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-amber-300 uppercase">
+              Official Club Championship Rules
+            </p>
+            <h2 className="mt-0.5 font-heading text-lg font-extrabold text-white sm:text-xl">
+              Points System &amp; Title Eligibility
+            </h2>
+          </div>
+          <p className="max-w-xl text-xs text-white/65">
+            To win the overall Club Championship, an org must <span className="font-semibold text-white">win at least 1 individual game title</span> and finish <span className="font-semibold text-white">Top 8 in 2+ events</span>. Multiple rosters in one game only score their highest finish.
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+          {data.pointsFormula.map((tier, idx) => (
+            <div
+              key={tier.label}
+              className={`rounded-xl border px-2 py-2.5 text-center ${
+                idx === 0
+                  ? 'border-amber-400/45 bg-amber-500/15'
+                  : idx < 3
+                    ? 'border-white/20 bg-white/[0.06]'
+                    : 'border-white/10 bg-white/[0.03]'
+              }`}
+            >
+              <p className="font-mono text-[10px] font-bold text-white/60 uppercase">{tier.label}</p>
+              <p className={`mt-0.5 font-mono text-sm font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
+                {tier.points.toLocaleString()}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* OFFICIAL PARTNER CLUBS */}
+      {data.partnerClubs.length > 0 && (
+        <section aria-label="EWC Partner Clubs" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
+              Partner Clubs <span className="font-mono text-sm font-semibold text-amber-300">({data.partnerClubs.length})</span>
+            </h2>
+            <span className="font-mono text-[10px] font-semibold text-white/55 uppercase">
+              Qualification still required per title
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+            {data.partnerClubs.map((club) => (
+              <Link
+                key={club.id}
+                href={`/orgs/${club.slug}`}
+                prefetch={false}
+                className="flex items-center gap-2.5 rounded-xl border border-amber-400/20 bg-[#0B0814]/82 px-3 py-2.5 transition hover:border-amber-400/60"
+              >
+                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-[#141024] p-1">
+                  <Media
+                    src={club.logoUrl}
+                    alt={club.name}
+                    fallbackText={club.shortCode}
+                    className="h-full w-full"
+                    imgClassName="h-full w-full object-contain"
+                    rounded="none"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-white">{club.name}</p>
+                  <p className="truncate font-mono text-[9px] text-amber-300/80 uppercase">
+                    Partner{club.partnerYear ? ` · ${club.partnerYear}` : ''}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* CLUB CHAMPIONSHIP LEADERBOARD */}
       {data.clubLeaderboard.length > 0 && (
         <section aria-label="Club Championship leaderboard" className="space-y-3">
@@ -196,6 +274,7 @@ export default async function EwcHubPage({
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Club</th>
                   <th className="px-4 py-3 text-right">Titles</th>
+                  <th className="px-4 py-3 text-right">Top 8s</th>
                   <th className="px-4 py-3 text-right">Wins</th>
                   <th className="px-4 py-3 text-right">Podiums</th>
                   <th className="px-4 py-3 text-right">Prize</th>
@@ -235,11 +314,31 @@ export default async function EwcHubPage({
                             rounded="none"
                           />
                         </div>
-                        <span>{row.orgName}</span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span>{row.orgName}</span>
+                          {row.isPartnerClub && (
+                            <span className="rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300 uppercase">
+                              Partner
+                            </span>
+                          )}
+                          {row.eligibleForOverallTitle && (
+                            <span className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300 uppercase">
+                              Title Eligible
+                            </span>
+                          )}
+                          {!row.eligibleForOverallTitle && row.eligibleForClubPrize && (
+                            <span className="rounded border border-sky-400/35 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-200 uppercase">
+                              Prize Eligible
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums text-white/70">
                       {row.titlesEntered}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-white/75">
+                      {row.top8Count}
                     </td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-300">
                       {row.wins}

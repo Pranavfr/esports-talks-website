@@ -15,13 +15,14 @@ export const EWC_CLUB_POINTS_BY_PLACEMENT: Array<{ label: string; min: number; m
   { label: '2nd', min: 2, max: 2, points: 750 },
   { label: '3rd', min: 3, max: 3, points: 500 },
   { label: '4th', min: 4, max: 4, points: 300 },
-  { label: '5th–8th', min: 5, max: 8, points: 200 },
-  { label: '9th–12th', min: 9, max: 12, points: 100 },
-  { label: '13th–16th', min: 13, max: 16, points: 50 },
+  { label: '5th', min: 5, max: 5, points: 200 },
+  { label: '6th', min: 6, max: 6, points: 150 },
+  { label: '7th', min: 7, max: 7, points: 100 },
+  { label: '8th', min: 8, max: 8, points: 50 },
 ]
 
 export function defaultEwcClubPoints(placement: number | null | undefined): number {
-  if (!placement || placement < 1) return 0
+  if (!placement || placement < 1 || placement > 8) return 0
   const tier = EWC_CLUB_POINTS_BY_PLACEMENT.find(
     (t) => placement >= t.min && placement <= t.max
   )
@@ -59,7 +60,24 @@ export interface EwcClubRow {
   titlesEntered: number
   podiums: number
   wins: number
+  runnerUps: number
+  top8Count: number
+  eligibleForOverallTitle: boolean
+  eligibleForClubPrize: boolean
+  isPartnerClub: boolean
+  partnerYear: number | null
   bestGames: string[]
+}
+
+export interface EwcPartnerClub {
+  id: string
+  name: string
+  slug: string
+  shortCode: string
+  logoUrl: string | null
+  country: string
+  region: string
+  partnerYear: number | null
 }
 
 export interface EwcGameCard {
@@ -85,10 +103,12 @@ export async function getEwcHubData(requestedYear?: number | null) {
     return {
       seasonYear: requestedYear ?? new Date().getUTCFullYear(),
       availableYears: [] as number[],
-      totals: { games: 0, prizeUsd: 0, prizeInr: 0, orgs: 0, liveCount: 0 },
+      totals: { games: 0, prizeUsd: 0, prizeInr: 0, orgs: 0, liveCount: 0, partnerClubs: 0 },
       clubLeaderboard: [] as EwcClubRow[],
+      partnerClubs: [] as EwcPartnerClub[],
       gameCards: [] as EwcGameCard[],
       indiaOrgs: [] as EwcClubRow[],
+      pointsFormula: EWC_CLUB_POINTS_BY_PLACEMENT,
       liveMatches: [] as Array<{
         id: string
         title: string
@@ -118,6 +138,7 @@ export async function getEwcHubData(requestedYear?: number | null) {
   const yearSet = new Set<number>()
   for (const t of ewcTourneys) yearSet.add(inferSeasonYear(t))
   const availableYears = Array.from(yearSet).sort((a, b) => b - a)
+
   const activeYear =
     requestedYear && availableYears.includes(requestedYear)
       ? requestedYear
@@ -126,7 +147,7 @@ export async function getEwcHubData(requestedYear?: number | null) {
   const seasonTourneys = ewcTourneys.filter((t) => inferSeasonYear(t) === activeYear)
   const [gameRows, orgRows, teamRows, partRows, matchRows] = await Promise.all([
     db.select().from(games),
-    db.select().from(orgs),
+    db.select().from(orgs).where(isNull(orgs.archivedAt)),
     db.select({ id: teams.id, orgId: teams.orgId, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl }).from(teams),
     db.select().from(tournamentParticipants),
     db.select({
@@ -143,7 +164,29 @@ export async function getEwcHubData(requestedYear?: number | null) {
   const teamMap = new Map(teamRows.map((tm) => [tm.id, tm]))
   const seasonTourneyIds = new Set(seasonTourneys.map((t) => t.id))
 
-  const clubAgg = new Map<string, Omit<EwcClubRow, 'rank'> & { gameSet: Set<string> }>()
+  // Official EWC Partner Clubs (existing orgs flagged is_ewc_partner = true)
+  const partnerClubs: EwcPartnerClub[] = orgRows
+    .filter((o) => Boolean(o.isEwcPartner))
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      slug: o.slug,
+      shortCode: o.shortCode,
+      logoUrl: o.logoUrl ?? null,
+      country: o.country,
+      region: o.region,
+      partnerYear: o.ewcPartnerYear ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  const clubAgg = new Map<
+    string,
+    Omit<EwcClubRow, 'rank' | 'titlesEntered' | 'bestGames' | 'eligibleForOverallTitle' | 'eligibleForClubPrize'> & {
+      gameSet: Set<string>
+      // Official multi-entry dedupe: only highest-scoring/placing roster per org per tournament scores points!
+      bestPerTournament: Map<string, { pts: number; placement: number | null }>
+    }
+  >()
   const teamsPerTourney = new Map<string, number>()
 
   for (const p of partRows) {
@@ -175,33 +218,67 @@ export async function getEwcHubData(requestedYear?: number | null) {
         clubPoints: 0,
         prizeWonUsd: 0,
         prizeWonInr: 0,
-        titlesEntered: 0,
         podiums: 0,
         wins: 0,
-        bestGames: [],
+        runnerUps: 0,
+        top8Count: 0,
+        isPartnerClub: Boolean(org.isEwcPartner),
+        partnerYear: org.ewcPartnerYear ?? null,
         gameSet: new Set<string>(),
+        bestPerTournament: new Map(),
       }
       clubAgg.set(orgId, row)
     }
 
-    row.clubPoints += pts
+    // Prize money always sums across all participating teams
     row.prizeWonUsd += p.prizeWonUsd ?? 0
     row.prizeWonInr += p.prizeWonInr ?? 0
     if (g) row.gameSet.add(g.shortName || g.name)
-    if (p.finalPlacement === 1) row.wins += 1
-    if (p.finalPlacement && p.finalPlacement >= 1 && p.finalPlacement <= 3) row.podiums += 1
+
+    // Keep ONLY best finish per org per tournament for Club Championship points & tiebreakers
+    const prev = row.bestPerTournament.get(p.tournamentId)
+    const placement = p.finalPlacement ?? null
+    const isBetter =
+      !prev ||
+      pts > prev.pts ||
+      (pts === prev.pts && placement !== null && (prev.placement === null || placement < prev.placement))
+    if (isBetter) {
+      row.bestPerTournament.set(p.tournamentId, { pts, placement })
+    }
   }
 
   const clubLeaderboard: EwcClubRow[] = Array.from(clubAgg.values())
-    .map(({ gameSet, ...r }) => ({
-      ...r,
-      titlesEntered: gameSet.size,
-      bestGames: Array.from(gameSet).slice(0, 4),
-    }))
+    .map(({ gameSet, bestPerTournament, ...r }) => {
+      let clubPoints = 0
+      let wins = 0
+      let runnerUps = 0
+      let podiums = 0
+      let top8Count = 0
+      for (const entry of bestPerTournament.values()) {
+        clubPoints += entry.pts
+        if (entry.placement === 1) wins += 1
+        if (entry.placement === 2) runnerUps += 1
+        if (entry.placement !== null && entry.placement >= 1 && entry.placement <= 3) podiums += 1
+        if (entry.placement !== null && entry.placement >= 1 && entry.placement <= 8) top8Count += 1
+      }
+      return {
+        ...r,
+        clubPoints,
+        wins,
+        runnerUps,
+        podiums,
+        top8Count,
+        eligibleForOverallTitle: wins >= 1 && top8Count >= 2,
+        eligibleForClubPrize: top8Count >= 2,
+        titlesEntered: gameSet.size,
+        bestGames: Array.from(gameSet).slice(0, 4),
+      }
+    })
     .sort(
       (a, b) =>
         b.clubPoints - a.clubPoints ||
         b.wins - a.wins ||
+        b.runnerUps - a.runnerUps ||
         b.podiums - a.podiums ||
         b.prizeWonUsd - a.prizeWonUsd ||
         a.orgName.localeCompare(b.orgName)
@@ -263,10 +340,13 @@ export async function getEwcHubData(requestedYear?: number | null) {
       prizeInr: gameCards.reduce((s, g) => s + g.prizePoolInr, 0),
       orgs: clubLeaderboard.length,
       liveCount: gameCards.filter((g) => g.status === 'live').length,
+      partnerClubs: partnerClubs.length,
     },
     clubLeaderboard,
+    partnerClubs,
     gameCards,
     indiaOrgs,
+    pointsFormula: EWC_CLUB_POINTS_BY_PLACEMENT,
     liveMatches,
   }
 }

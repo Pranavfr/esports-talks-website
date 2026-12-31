@@ -3570,6 +3570,36 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'set_ewc_partner_club',
+    description: 'Flag or unflag an existing organization as an official Esports World Cup (EWC) Partner Club (zero duplicates created).',
+    inputSchema: {
+      type: 'object',
+      required: ['orgId', 'isPartner'],
+      properties: {
+        orgId: { type: 'string', description: 'Existing org UUID, slug, or name.' },
+        isPartner: { type: 'boolean', description: 'true to mark as EWC Partner Club, false to remove.' },
+        partnerYear: { type: 'number', description: 'Optional season year, e.g. 2026.' },
+      },
+    },
+  },
+  {
+    name: 'bulk_set_ewc_partner_clubs',
+    description: 'Flag up to 40 existing organizations as official Esports World Cup (EWC) Partner Clubs in a single call.',
+    inputSchema: {
+      type: 'object',
+      required: ['orgs'],
+      properties: {
+        orgs: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Array of existing org UUIDs, slugs, or names (max 40).',
+        },
+        isPartner: { type: 'boolean', description: 'Default: true.' },
+        partnerYear: { type: 'number', description: 'e.g. 2026.' },
+      },
+    },
+  },
+  {
     name: 'validate_tournament',
     description:
       'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
@@ -4710,6 +4740,77 @@ export async function executeAiMcpTool(
           pointsFormula: EWC_CLUB_POINTS_BY_PLACEMENT,
           count: participants.length,
           participants,
+        }
+        break
+      }
+      case 'set_ewc_partner_club': {
+        assertPermission(actor, 'manage_orgs')
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const rawOrg = String(args.orgId ?? '').trim()
+        if (!rawOrg) throw new Error('orgId (UUID, slug, or name) is required')
+        const orgId = await resolveOrgId({ orgId: rawOrg, orgSlug: rawOrg, orgName: rawOrg })
+        if (!orgId) throw new Error(`Organization not found: ${rawOrg}`)
+        const isPartner = Boolean(args.isPartner)
+        const partnerYear =
+          args.partnerYear !== undefined && args.partnerYear !== null
+            ? Number(args.partnerYear)
+            : isPartner
+              ? new Date().getUTCFullYear()
+              : null
+        const [updated] = await db
+          .update(orgs)
+          .set({ isEwcPartner: isPartner, ewcPartnerYear: Number.isFinite(partnerYear as number) ? partnerYear : null })
+          .where(eq(orgs.id, orgId))
+          .returning({ id: orgs.id, name: orgs.name, slug: orgs.slug, isEwcPartner: orgs.isEwcPartner, ewcPartnerYear: orgs.ewcPartnerYear })
+        await db.insert(auditLogs).values({
+          actorEmail: actor.email.toLowerCase(),
+          action: 'set_ewc_partner_club',
+          entityType: 'org',
+          entityId: orgId,
+          afterData: { isEwcPartner: isPartner, ewcPartnerYear: partnerYear },
+          details: { source: 'mcp', name: updated?.name },
+        })
+        result = updated
+        break
+      }
+      case 'bulk_set_ewc_partner_clubs': {
+        assertPermission(actor, 'manage_orgs')
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const rawList = Array.isArray(args.orgs) ? args.orgs.slice(0, 40) : []
+        if (rawList.length === 0) throw new Error('orgs array is required')
+        const isPartner = args.isPartner !== undefined ? Boolean(args.isPartner) : true
+        const partnerYear =
+          args.partnerYear !== undefined && args.partnerYear !== null
+            ? Number(args.partnerYear)
+            : isPartner
+              ? new Date().getUTCFullYear()
+              : null
+        const results: Array<{ input: string; ok: boolean; id?: string; name?: string; error?: string }> = []
+        for (const item of rawList) {
+          const rawOrg = String(item ?? '').trim()
+          if (!rawOrg) continue
+          try {
+            const orgId = await resolveOrgId({ orgId: rawOrg, orgSlug: rawOrg, orgName: rawOrg })
+            if (!orgId) {
+              results.push({ input: rawOrg, ok: false, error: 'Org not found' })
+              continue
+            }
+            const [updated] = await db
+              .update(orgs)
+              .set({ isEwcPartner: isPartner, ewcPartnerYear: Number.isFinite(partnerYear as number) ? partnerYear : null })
+              .where(eq(orgs.id, orgId))
+              .returning({ id: orgs.id, name: orgs.name })
+            results.push({ input: rawOrg, ok: true, id: updated?.id, name: updated?.name })
+          } catch (err) {
+            results.push({ input: rawOrg, ok: false, error: err instanceof Error ? err.message : 'Failed' })
+          }
+        }
+        result = {
+          updated: results.filter((r) => r.ok).length,
+          failed: results.filter((r) => !r.ok).length,
+          results,
         }
         break
       }

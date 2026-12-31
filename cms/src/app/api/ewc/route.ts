@@ -6,6 +6,7 @@ import {
   getEwcHubData,
   hasPermission,
   isDatabaseConfigured,
+  orgs,
   tournamentParticipants,
   tournaments,
 } from '@esportstalks/backend'
@@ -23,9 +24,12 @@ export async function GET(req: NextRequest) {
 
   const yearParam = req.nextUrl.searchParams.get('year')
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase()
+  const orgQ = (req.nextUrl.searchParams.get('orgQ') ?? '').trim().toLowerCase()
   const year = yearParam ? Number(yearParam) : undefined
 
   const hub = await getEwcHubData(Number.isFinite(year) ? year : undefined)
+
+  let orgCandidates: Array<{ id: string; name: string; slug: string; shortCode: string; logoUrl: string | null; isEwcPartner: boolean }> = []
 
   let candidates: Array<{
     id: string
@@ -63,9 +67,27 @@ export async function GET(req: NextRequest) {
         return /\besports world cup\b|\bewc\b/i.test(t.name)
       })
       .slice(0, 40)
+
+    if (orgQ) {
+      const oRows = await db
+        .select({
+          id: orgs.id,
+          name: orgs.name,
+          slug: orgs.slug,
+          shortCode: orgs.shortCode,
+          logoUrl: orgs.logoUrl,
+          isEwcPartner: orgs.isEwcPartner,
+        })
+        .from(orgs)
+        .where(isNull(orgs.archivedAt))
+        .limit(400)
+      orgCandidates = oRows
+        .filter((o) => o.name.toLowerCase().includes(orgQ) || o.shortCode.toLowerCase().includes(orgQ) || o.slug.toLowerCase().includes(orgQ))
+        .slice(0, 20)
+    }
   }
 
-  return NextResponse.json({ hub, candidates })
+  return NextResponse.json({ hub, candidates, orgCandidates })
 }
 
 export async function POST(req: NextRequest) {
@@ -80,11 +102,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as {
-      action?: 'tag' | 'untag' | 'club_points'
+      action?: 'tag' | 'untag' | 'club_points' | 'partner_club'
       tournamentId?: string
       seasonYear?: number
       participantId?: string
       clubPointsOverride?: number | null
+      orgId?: string
+      isPartner?: boolean
     }
     const db = getDb()
 
@@ -138,6 +162,30 @@ export async function POST(req: NextRequest) {
         .where(eq(tournamentParticipants.id, body.participantId))
         .returning()
       if (!updated) return NextResponse.json({ error: 'Participant not found' }, { status: 404 })
+      revalidatePath('/ewc')
+      return NextResponse.json({ ok: true, item: updated })
+    }
+
+    if (body.action === 'partner_club' && body.orgId) {
+      if (!hasPermission(actor, 'manage_orgs') && actor.role !== 'super_admin') {
+        return NextResponse.json({ error: 'Permission denied: manage_orgs required' }, { status: 403 })
+      }
+      const isPartner = Boolean(body.isPartner)
+      const yr = isPartner ? Number(body.seasonYear) || new Date().getUTCFullYear() : null
+      const [updated] = await db
+        .update(orgs)
+        .set({ isEwcPartner: isPartner, ewcPartnerYear: yr })
+        .where(eq(orgs.id, body.orgId))
+        .returning({ id: orgs.id, name: orgs.name, isEwcPartner: orgs.isEwcPartner, ewcPartnerYear: orgs.ewcPartnerYear })
+      if (!updated) return NextResponse.json({ error: 'Organization not found' }, { status: 404 })
+      await db.insert(auditLogs).values({
+        actorEmail: actor.email.toLowerCase(),
+        action: 'set_ewc_partner_club',
+        entityType: 'org',
+        entityId: updated.id,
+        afterData: { isEwcPartner: isPartner, ewcPartnerYear: yr },
+        details: { source: 'cms', name: updated.name },
+      })
       revalidatePath('/ewc')
       return NextResponse.json({ ok: true, item: updated })
     }

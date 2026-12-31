@@ -53,8 +53,26 @@ interface EwcHubResponse {
     availableYears: number[]
     totals: { games: number; prizeUsd: number; prizeInr: number; orgs: number; liveCount: number }
     clubLeaderboard: EwcClubRow[]
+    partnerClubs: Array<{
+      id: string
+      name: string
+      slug: string
+      shortCode: string
+      logoUrl: string | null
+      country: string
+      region: string
+      partnerYear: number | null
+    }>
     gameCards: EwcGameCard[]
   }
+  orgCandidates?: Array<{
+    id: string
+    name: string
+    slug: string
+    shortCode: string
+    logoUrl: string | null
+    isEwcPartner: boolean
+  }>
   candidates: Array<{
     id: string
     name: string
@@ -76,17 +94,19 @@ export function EwcManager() {
   const [data, setData] = useState<EwcHubResponse | null>(null)
   const [year, setYear] = useState<number | undefined>(undefined)
   const [search, setSearch] = useState('')
+  const [orgSearch, setOrgSearch] = useState('')
   const [tagYear, setTagYear] = useState<number>(new Date().getUTCFullYear())
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
-  const load = useCallback(async (yr?: number, q?: string) => {
+  const load = useCallback(async (yr?: number, q?: string, oq?: string) => {
     setLoading(true)
     try {
       const sp = new URLSearchParams()
       if (yr) sp.set('year', String(yr))
       if (q && q.trim()) sp.set('q', q.trim())
+      if (oq && oq.trim()) sp.set('orgQ', oq.trim())
       const res = await fetch(`/api/ewc?${sp.toString()}`, { cache: 'no-store' })
       if (!res.ok) throw new Error('Failed to load EWC Hub')
       const json = (await res.json()) as EwcHubResponse
@@ -151,8 +171,29 @@ export function EwcManager() {
     }
   }
 
+  const handlePartnerToggle = async (orgId: string, name: string, isPartner: boolean) => {
+    setBusyId(orgId)
+    setMsg(null)
+    try {
+      const res = await fetch('/api/ewc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'partner_club', orgId, isPartner, seasonYear: tagYear }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) throw new Error(json.error || 'Failed to update partner club')
+      setMsg(isPartner ? `Marked "${name}" as EWC Partner Club!` : `Removed Partner Club status from "${name}".`)
+      await load(year, search, orgSearch)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Failed to update partner club')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const hub = data?.hub
   const candidates = data?.candidates ?? []
+  const orgCandidates = data?.orgCandidates ?? []
 
   return (
     <div className="space-y-6">
@@ -362,6 +403,94 @@ export function EwcManager() {
               </div>
             ))}
           </div>
+        )}
+      </section>
+
+      {/* PARTNER CLUBS MANAGER (Existing orgs only — zero duplicates) */}
+      <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-heading text-base font-bold text-white">
+              Partner Clubs ({hub?.partnerClubs?.length ?? 0} / 40)
+            </h2>
+            <p className="text-xs text-[#A79EC2]">
+              Search any existing organization to flag it as an official EWC Partner Club — zero duplicates created.
+            </p>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              load(year, search, orgSearch)
+            }}
+            className="flex items-center gap-2"
+          >
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+              <input
+                value={orgSearch}
+                onChange={(e) => setOrgSearch(e.target.value)}
+                placeholder="Search existing org..."
+                className="h-9 w-52 rounded-lg border border-[#4C4075] bg-[#0B0816] pr-3 pl-9 text-xs text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-9 rounded-lg bg-[#6D28D9] px-3 text-xs font-bold text-white hover:bg-[#7C3AED]"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+
+        {orgCandidates.length > 0 && (
+          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {orgCandidates.map((o) => (
+              <div
+                key={o.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-[#4C4075]/60 bg-[#0B0816] px-3 py-2"
+              >
+                <span className="truncate text-xs font-bold text-white">{o.name}</span>
+                <button
+                  type="button"
+                  disabled={busyId === o.id}
+                  onClick={() => handlePartnerToggle(o.id, o.name, !o.isEwcPartner)}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase ${
+                    o.isEwcPartner
+                      ? 'bg-rose-500/20 text-rose-200 hover:bg-rose-500/35'
+                      : 'bg-amber-400/20 text-amber-200 hover:bg-amber-400/35'
+                  }`}
+                >
+                  {o.isEwcPartner ? 'Remove' : 'Mark Partner'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {hub?.partnerClubs && hub.partnerClubs.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {hub.partnerClubs.map((pc) => (
+              <div
+                key={pc.id}
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-100"
+              >
+                <span>{pc.name}</span>
+                <button
+                  type="button"
+                  disabled={busyId === pc.id}
+                  onClick={() => handlePartnerToggle(pc.id, pc.name, false)}
+                  className="text-amber-300/70 hover:text-rose-300"
+                  title="Remove Partner status"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-[#3B315E] px-4 py-4 text-center text-xs text-[#A79EC2]">
+            No Partner Clubs flagged yet. Search an org above or use MCP <code className="text-amber-300">bulk_set_ewc_partner_clubs</code>.
+          </p>
         )}
       </section>
 
