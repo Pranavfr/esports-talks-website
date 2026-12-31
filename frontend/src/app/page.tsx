@@ -366,10 +366,10 @@ export default async function HomePage() {
     }
   }
   const powerSlides: PowerDistributionSlide[] = [
-    makePowerSlide(defaultGameSlug, defaultGame?.name || 'BGMI', defaultGame?.shortName || 'BGMI', '/home-bgmi-card-bg.jpg', 'border-white/20 bg-gradient-to-t from-[#241A3B] to-[#8B5CF6]/85', rankings),
-    makePowerSlide('valorant', 'VALORANT', 'VAL', '/home-val-card-bg.jpg', 'border-rose-200/30 bg-gradient-to-t from-rose-950/70 to-rose-500/80', valRankings),
-    makePowerSlide('cs2', 'Counter-Strike 2', 'CS2', '/home-cs2-card-bg.jpg', 'border-amber-200/30 bg-gradient-to-t from-stone-900/80 to-amber-500/80', cs2Rankings),
-    makePowerSlide('lol', 'League of Legends', 'LoL', '/home-lol-card-bg.jpg', 'border-cyan-200/30 bg-gradient-to-t from-slate-900/80 to-cyan-500/80', lolRankings),
+    makePowerSlide(defaultGameSlug, defaultGame?.name || 'BGMI', defaultGame?.shortName || 'BGMI', '/home-bgmi-card-bg.webp', 'border-white/20 bg-gradient-to-t from-[#241A3B] to-[#8B5CF6]/85', rankings),
+    makePowerSlide('valorant', 'VALORANT', 'VAL', '/home-val-card-bg.webp', 'border-rose-200/30 bg-gradient-to-t from-rose-950/70 to-rose-500/80', valRankings),
+    makePowerSlide('cs2', 'Counter-Strike 2', 'CS2', '/home-cs2-card-bg.webp', 'border-amber-200/30 bg-gradient-to-t from-stone-900/80 to-amber-500/80', cs2Rankings),
+    makePowerSlide('lol', 'League of Legends', 'LoL', '/home-lol-card-bg.webp', 'border-cyan-200/30 bg-gradient-to-t from-slate-900/80 to-cyan-500/80', lolRankings),
   ].filter((x): x is PowerDistributionSlide => Boolean(x))
   const maxTeamPts = Math.max(1, ...topTeams.map((t) => t.points))
   const maxPlayerVal = Math.max(1, ...topPlayers.map((p) => p.value))
@@ -411,7 +411,7 @@ export default async function HomePage() {
         'border-transparent bg-transparent p-0 text-[#9CA3AF]',
         'text-white'
       ),
-      bannerUrl: '/home-val-card-bg.jpg',
+      bannerUrl: '/home-val-card-bg.webp',
     },
     {
       ...buildSeriesCard(
@@ -426,7 +426,7 @@ export default async function HomePage() {
         'border-transparent bg-transparent p-0 text-[#9CA3AF]',
         'text-white'
       ),
-      bannerUrl: '/home-cs2-card-bg.jpg',
+      bannerUrl: '/home-cs2-card-bg.webp',
     },
     {
       ...buildSeriesCard(
@@ -441,7 +441,7 @@ export default async function HomePage() {
         'border-transparent bg-transparent p-0 text-[#9CA3AF]',
         'text-white'
       ),
-      bannerUrl: '/home-lol-card-bg.jpg',
+      bannerUrl: '/home-lol-card-bg.webp',
     },
   ]
 
@@ -993,7 +993,7 @@ export default async function HomePage() {
                     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014]">
                       <div className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden border-b border-white/[0.08] bg-[#15151A] px-5 py-4">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.jpg"
+                        <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.webp"
                           alt=""
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-40"
@@ -1134,7 +1134,7 @@ export default async function HomePage() {
                   className="group relative flex min-h-[210px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111116] p-5 transition duration-200 hover:border-white/[0.2]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img loading="lazy" decoding="async" src="/home-map-studio-bg.jpg"
+                  <img loading="lazy" decoding="async" src="/home-map-studio-bg.webp"
                     alt="Erangel 8K tactical map"
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
                   />
@@ -1219,7 +1219,7 @@ export default async function HomePage() {
                     className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-amber-300/45 sm:min-h-[150px] sm:p-4"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src="/home-predictions-art.jpg"
+                    <img loading="lazy" decoding="async" src="/home-predictions-art.webp"
                       alt=""
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
@@ -1237,7 +1237,7 @@ export default async function HomePage() {
                     className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-[#C4B5FD]/45 sm:min-h-[150px] sm:p-4"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src="/home-contributor-art.jpg"
+                    <img loading="lazy" decoding="async" src="/home-contributor-art.webp"
                       alt=""
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
@@ -1635,7 +1635,7 @@ export default async function HomePage() {
               {/* MVP / Player Points — Matte BGMI Tactical Backdrop */}
               <div className="group/bgmi relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101013]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.jpg"
+                <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.webp"
                   alt=""
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition duration-500 group-hover/bgmi:scale-105 group-hover/bgmi:opacity-90"

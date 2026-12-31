@@ -41,7 +41,7 @@
     background-image:
       radial-gradient(ellipse 80% 48% at 50% 0%, rgba(91, 47, 163, 0.18), transparent 75%),
       radial-gradient(ellipse 55% 38% at 100% 48%, rgba(59, 29, 110, 0.11), transparent 75%);
-    background-attachment: fixed;
+    background-attachment: scroll;
     color: var(--et-text);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
