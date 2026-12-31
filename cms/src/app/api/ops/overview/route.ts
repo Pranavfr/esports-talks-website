@@ -230,6 +230,9 @@ export async function GET() {
   // Build contributor scorecard
   let active7d = 0
   let unactivatedInvites = 0
+  let twoFactorEnabled = 0
+  let twoFactorMissingAdmins = 0
+  let lockedAccounts = 0
   const alerts: { id: string; severity: 'critical' | 'warning' | 'info'; title: string; detail: string; email?: string }[] = []
 
   if (oldestPendingMs > 0 && now - oldestPendingMs > DAY) {
@@ -266,6 +269,22 @@ export async function GET() {
       const lastLoginMs = toMs(u.lastLoginAt)
       const inviteExpMs = toMs(u.inviteExpiresAt)
       const hasPassword = Boolean(u.passwordHash)
+      const totpOn = Boolean(u.totpEnabled)
+      const lockedMs = toMs(u.lockedUntil)
+      const isLocked = lockedMs > now
+      if (totpOn) twoFactorEnabled += 1
+      else if (u.role === 'super_admin' && u.isActive) twoFactorMissingAdmins += 1
+      if (isLocked) lockedAccounts += 1
+
+      if (isLocked) {
+        alerts.push({
+          id: `locked-${u.id}`,
+          severity: 'critical',
+          title: `Account Locked (5 Failed Logins) — ${u.publicName || u.displayName}`,
+          detail: `Temporarily locked until ${new Date(lockedMs).toLocaleTimeString()}.`,
+          email: u.email,
+        })
+      }
 
       let inviteStatus: 'active' | 'invite_pending' | 'expired' | 'disabled' = 'active'
       if (!u.isActive) inviteStatus = 'disabled'
@@ -322,6 +341,9 @@ export async function GET() {
         canPublishDirectly: Boolean(u.canPublishDirectly),
         isActive: Boolean(u.isActive),
         sessionVersion: u.sessionVersion ?? 1,
+        totpEnabled: totpOn,
+        isLocked,
+        failedLoginAttempts: u.failedLoginAttempts ?? 0,
         inviteStatus,
         lastLoginAt: toIso(u.lastLoginAt),
         edits1d: e.d1,
@@ -416,6 +438,9 @@ export async function GET() {
       unactivatedInvites,
       editsToday,
       neglectedGames: neglectedGamesCount,
+      twoFactorEnabled,
+      twoFactorMissingAdmins,
+      lockedAccounts,
       alertsCount: alerts.length,
     },
     alerts,

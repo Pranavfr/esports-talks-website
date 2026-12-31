@@ -34,6 +34,9 @@ interface OpsOverview {
     unactivatedInvites: number
     editsToday: number
     neglectedGames: number
+    twoFactorEnabled: number
+    twoFactorMissingAdmins: number
+    lockedAccounts: number
     alertsCount: number
   }
   alerts: {
@@ -63,6 +66,9 @@ interface OpsOverview {
     canPublishDirectly: boolean
     isActive: boolean
     sessionVersion: number
+    totpEnabled: boolean
+    isLocked: boolean
+    failedLoginAttempts: number
     inviteStatus: 'active' | 'invite_pending' | 'expired' | 'disabled'
     lastLoginAt: string | null
     edits1d: number
@@ -326,9 +332,10 @@ export function OpsCommandCenter() {
               icon: Clock,
             },
             {
-              label: 'Perm Requests',
-              value: String(data.kpis.pendingPermissionRequests),
-              tone: data.kpis.pendingPermissionRequests > 0 ? 'text-sky-300' : 'text-[#A79EC2]',
+              label: '2FA Security',
+              value: `${data.kpis.twoFactorEnabled}/${data.kpis.totalContributors}`,
+              sub: data.kpis.lockedAccounts > 0 ? `${data.kpis.lockedAccounts} locked` : `${data.kpis.twoFactorMissingAdmins} admin missing`,
+              tone: data.kpis.lockedAccounts > 0 || data.kpis.twoFactorMissingAdmins > 0 ? 'text-rose-300' : 'text-emerald-300',
               icon: ShieldCheck,
             },
             {
@@ -577,6 +584,20 @@ export function OpsCommandCenter() {
                             {c.inviteStatus === 'expired' && (
                               <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-200 uppercase">
                                 Expired
+                              </span>
+                            )}
+                            {c.totpEnabled ? (
+                              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300 uppercase">
+                                2FA
+                              </span>
+                            ) : (
+                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#7D7499] uppercase">
+                                No 2FA
+                              </span>
+                            )}
+                            {c.isLocked && (
+                              <span className="rounded bg-rose-500/25 px-1.5 py-0.5 text-[9px] font-bold text-rose-200 uppercase">
+                                Locked
                               </span>
                             )}
                           </div>
