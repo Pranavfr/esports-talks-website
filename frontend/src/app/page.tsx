@@ -1,14 +1,22 @@
 import Link from 'next/link'
 import {
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  Building2,
+  Calendar,
   ChevronRight,
+  Crown,
   Flame,
+  Map as MapIcon,
+  Newspaper,
+  Radio,
   Sparkles,
+  Trophy,
+  Users,
 } from 'lucide-react'
 import {
   cachedShellData,
-  cachedHomeSections,
   cachedTournamentsList,
   cachedTournamentDetail,
   cachedPublishedArticles,
@@ -17,45 +25,40 @@ import {
   cachedTransfersList,
   cachedHomeCountsAndLogos,
   cachedPlayersBriefByIds,
+  cachedCreatorsList,
+  cachedTopOrgsByEarnings,
+  cachedLiveMatchesGlobal,
 } from '@/lib/cache'
 import { HeroSearchButton } from '@/components/home/HeroSearchButton'
-import { siteBgUrl } from '@/lib/media-url'
-import { BattlegroundScroller } from '@/components/home/BattlegroundScroller'
-import { PowerIndexCard } from '@/components/home/PowerIndexCard'
+import { PlatformTrendingClient } from '@/components/home/PlatformTrendingClient'
 import {
-  CyberFeatureCard,
-  EditorialBriefCard,
-  RostermaniaWireItem,
-  StatPulseShell,
-} from '@/components/ui/EsportsCards'
-import {
-  BroadcastSignalMark,
-  PowerLeaderboardMark,
-  RostermaniaVectorMark,
-} from '@/components/home/EditorialMarks'
+  PowerDistributionCarousel,
+  type PowerDistributionSlide,
+} from '@/components/home/PowerDistributionCarousel'
 import { Media } from '@/components/ui/Media'
-import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 300
 
-function OrgBadge({
+function LogoMark({
   name,
   logoUrl,
-  size = 'md',
+  size = 'sm',
 }: {
   name: string
   logoUrl?: string | null
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
 }) {
   const dims =
-    size === 'sm'
-      ? 'h-6 w-6 rounded-md text-[9px]'
+    size === 'xs'
+      ? 'h-5 w-5 rounded text-[8px]'
       : size === 'lg'
-        ? 'h-11 w-11 rounded-xl text-xs'
-        : 'h-9 w-9 rounded-lg text-[10px]'
+        ? 'h-12 w-12 rounded-xl text-xs'
+        : size === 'md'
+          ? 'h-9 w-9 rounded-lg text-[10px]'
+          : 'h-6 w-6 rounded-md text-[9px]'
 
   const initials = name
     .split(/\s+/)
@@ -66,14 +69,12 @@ function OrgBadge({
 
   if (logoUrl) {
     return (
-      <span
-        className={`flex shrink-0 items-center justify-center overflow-hidden border border-[#E2DAF2] bg-white p-1 ${dims}`}
-      >
+      <span className={`flex shrink-0 items-center justify-center ${dims}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={logoUrl}
           alt={name}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
         />
       </span>
     )
@@ -81,7 +82,7 @@ function OrgBadge({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center border border-[#DDD2F7] bg-[#F3EEFC] font-mono font-bold text-[#5B2FA3] ${dims}`}
+      className={`flex shrink-0 items-center justify-center border border-[#8B5CF6]/35 bg-[#8B5CF6]/15 font-mono font-bold text-[#DDD6FE] ${dims}`}
     >
       {initials || 'ET'}
     </span>
@@ -89,29 +90,124 @@ function OrgBadge({
 }
 
 export default async function HomePage() {
-  const [shell, homeSections, tournaments, articles, transfers, homeSummary] =
-    await Promise.all([
-      cachedShellData(),
-      cachedHomeSections(),
-      cachedTournamentsList(),
-      cachedPublishedArticles(),
-      cachedTransfersList(),
-      cachedHomeCountsAndLogos(),
-    ])
-
-  // Prefer 'bgmi' as default India Power Index hub (never 'pu')
-  const defaultGame =
-    shell.games.find((g) => g.slug === 'bgmi') ??
-    shell.games[0] ??
-    null
-  const defaultGameSlug = defaultGame?.slug ?? 'bgmi'
-
-  const [rankings, playerRankings] = await Promise.all([
-    cachedTeamRankings(defaultGameSlug),
-    cachedPlayerRankings(defaultGameSlug),
+  const [shell, tournaments, articles, transfers, homeSummary, creatorsList] = await Promise.all([
+    cachedShellData(),
+    cachedTournamentsList(),
+    cachedPublishedArticles(),
+    cachedTransfersList(),
+    cachedHomeCountsAndLogos(),
+    cachedCreatorsList(),
   ])
 
-  // Build team/org logo lookup map so Power Rankings & Rostermania always show real org logos
+  const defaultGame = shell.games.find((g) => g.slug === 'bgmi') ?? shell.games[0] ?? null
+  const defaultGameSlug = defaultGame?.slug ?? 'bgmi'
+
+  const [rankings, playerRankings, valRankings, cs2Rankings, lolRankings, topOrgsByEarnings, globalLiveMatches] = await Promise.all([
+    cachedTeamRankings(defaultGameSlug),
+    cachedPlayerRankings(defaultGameSlug),
+    cachedTeamRankings('valorant'),
+    cachedTeamRankings('cs2'),
+    cachedTeamRankings('lol'),
+    cachedTopOrgsByEarnings(6),
+    cachedLiveMatchesGlobal(6),
+  ])
+
+  // Grab 1 flagship tournament per series game (Valorant, CS2, LoL) to pull real 1v1 match cards
+  const pickEvent = (slug: string) => {
+    const list = tournaments.filter((t) => t.gameSlug === slug)
+    return list.find((t) => t.status === 'live') ?? list[0] ?? null
+  }
+  const valEvent = pickEvent('valorant')
+  const cs2Event = pickEvent('cs2')
+  const lolEvent = pickEvent('lol')
+
+  const [valDetail, cs2Detail, lolDetail] = await Promise.all([
+    valEvent?.slug ? cachedTournamentDetail(valEvent.gameSlug, valEvent.slug) : Promise.resolve(null),
+    cs2Event?.slug ? cachedTournamentDetail(cs2Event.gameSlug, cs2Event.slug) : Promise.resolve(null),
+    lolEvent?.slug ? cachedTournamentDetail(lolEvent.gameSlug, lolEvent.slug) : Promise.resolve(null),
+  ])
+
+  type SeriesShowcase = {
+    slug: string
+    name: string
+    badge: string
+    href: string
+    eventTitle: string | null
+    bannerUrl: string | null
+    logoUrl: string | null
+    patternClass: string
+    borderClass: string
+    badgeClass: string
+    scoreClass: string
+    matches: {
+      id: string
+      teamA: string
+      teamALogo: string | null
+      scoreA: number
+      teamB: string
+      teamBLogo: string | null
+      scoreB: number
+      meta: string
+      isWinA: boolean
+      isWinB: boolean
+    }[]
+    topTwo: { name: string; logo: string | null; pts: number }[]
+  }
+
+  const buildSeriesCard = (
+    slug: string,
+    name: string,
+    badge: string,
+    event: typeof valEvent,
+    detail: typeof valDetail,
+    ranks: typeof valRankings,
+    patternClass: string,
+    borderClass: string,
+    badgeClass: string,
+    scoreClass: string
+  ): SeriesShowcase => {
+    const gameMeta = shell.games.find((g) => g.slug === slug)
+    const rawMatches = (detail?.matches ?? [])
+      .filter((m) => m.teamAName && m.teamBName)
+      .slice(0, 3)
+      .map((m) => {
+        const sA = m.teamAScore ?? 0
+        const sB = m.teamBScore ?? 0
+        return {
+          id: m.id,
+          teamA: m.teamATag || m.teamAName || 'TBD',
+          teamALogo: m.teamALogoUrl ?? resolveLogo(m.teamAName),
+          scoreA: sA,
+          teamB: m.teamBTag || m.teamBName || 'TBD',
+          teamBLogo: m.teamBLogoUrl ?? resolveLogo(m.teamBName),
+          scoreB: sB,
+          meta: m.bestOf ? `BO${m.bestOf}` : m.title || 'Series',
+          isWinA: sA > sB,
+          isWinB: sB > sA,
+        }
+      })
+    const topTwo = ranks.slice(0, 2).map((r) => ({
+      name: r.teamName,
+      logo: resolveLogo(r.teamName, r.teamId),
+      pts: r.points,
+    }))
+    return {
+      slug,
+      name,
+      badge,
+      href: event ? tournamentProfileHref(event.gameSlug, event.slug) : `/${slug}`,
+      eventTitle: event?.shortName || event?.name || null,
+      bannerUrl: gameMeta?.bannerUrl ?? null,
+      logoUrl: gameMeta?.logoUrl ?? null,
+      patternClass,
+      borderClass,
+      badgeClass,
+      scoreClass,
+      matches: rawMatches,
+      topTwo,
+    }
+  }
+
   const logoByTeamId = new Map<string, string>()
   const logoByName = new Map<string, string>()
   for (const org of homeSummary.orgLogos) {
@@ -130,8 +226,8 @@ export default async function HomePage() {
     return logoByName.get(clean) ?? logoByName.get(teamName.toLowerCase()) ?? null
   }
 
-  // All games for horizontal left-to-right scroll (top flagship titles first)
-  const TOP_GAME_SLUGS = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'free-fire']
+  // Flagship games ordering
+  const TOP_GAME_SLUGS = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'free-fire', 'pubgm', 'pubg', 'mlbb', 'codm']
   const orderedGames = [
     ...TOP_GAME_SLUGS.map((slug) => shell.games.find((g) => g.slug === slug)).filter(
       (g): g is NonNullable<typeof g> => Boolean(g)
@@ -145,40 +241,24 @@ export default async function HomePage() {
     }
   }
 
-  // Tournaments (real DB data only — no fake preview fallbacks)
-  const liveTournaments = tournaments.filter((t) => t.status === 'live').slice(0, 4)
+  const liveTournaments = tournaments.filter((t) => t.status === 'live').slice(0, 5)
   const upcomingTournaments = tournaments
     .filter((t) => t.status === 'upcoming')
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-    .slice(0, 4)
-  const spotlightTournaments =
-    liveTournaments.length > 0 ? liveTournaments : upcomingTournaments
+    .slice(0, 5)
+  const recentTournaments = tournaments.filter((t) => t.status === 'completed').slice(0, 5)
 
-  const spotlightSorted = [...spotlightTournaments].sort((a, b) => {
-    const aHas = (a.standings?.length ?? 0) > 0 ? 1 : 0
-    const bHas = (b.standings?.length ?? 0) > 0 ? 1 : 0
-    if (aHas !== bHas) return bHas - aHas
-    return 0
-  })
-
-  const isLiveSpotlight = liveTournaments.length > 0
-  const leadTournament = spotlightSorted[0] ?? null
-  const queueTournaments = spotlightSorted.slice(1, 4)
-
-  // Rankings (real DB data only)
-  const activeRankings = rankings.slice(0, 5).map((row) => ({
-    rank: row.rank,
-    teamId: row.teamId,
-    teamSlug: row.teamSlug,
-    teamName: row.teamName,
-    points: row.points,
-    logoUrl: resolveLogo(row.teamName, row.teamId),
-  }))
+  const spotlightPool = liveTournaments.length > 0 ? liveTournaments : recentTournaments
+  const leadTournament =
+    [...spotlightPool].sort(
+      (a, b) => ((b.standings?.length ?? 0) > 0 ? 1 : 0) - ((a.standings?.length ?? 0) > 0 ? 1 : 0)
+    )[0] ?? null
 
   const leadDetail = leadTournament?.slug
     ? await cachedTournamentDetail(leadTournament.gameSlug, leadTournament.slug)
     : null
 
+  // Player lookups (including real portraits!)
   const neededPlayerIds = Array.from(
     new Set([
       ...playerRankings.slice(0, 10).map((p) => p.playerId),
@@ -186,7 +266,6 @@ export default async function HomePage() {
     ])
   )
   const briefPlayers = await cachedPlayersBriefByIds(neededPlayerIds)
-
   const playerTeamById = new Map<string, string | null>()
   const playerPhotoById = new Map<string, string>()
   for (const pl of briefPlayers) {
@@ -194,961 +273,1549 @@ export default async function HomePage() {
     if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
   }
 
-  // Live tournament MVP Watch (strictly stats from leadTournament, NOT overall career!)
-  const liveEventFraggersMap = new Map<
+  // Top Fraggers
+  const liveFraggerMap = new Map<
     string,
-    {
-      playerId: string
-      playerSlug: string
-      ign: string
-      teamName: string | null
-      elims: number
-      matchesPlayed: number
-    }
+    { playerId: string; playerSlug: string; ign: string; teamName: string | null; value: number; meta: string }
   >()
-  if (leadDetail?.playerStats && leadDetail.playerStats.length > 0) {
+  if (leadDetail?.playerStats?.length) {
     for (const ps of leadDetail.playerStats) {
-      const prev = liveEventFraggersMap.get(ps.playerId)
-      if (prev) {
-        prev.elims += ps.elims ?? 0
-        prev.matchesPlayed += ps.matchesPlayed ?? 1
-      } else {
-        liveEventFraggersMap.set(ps.playerId, {
+      const prev = liveFraggerMap.get(ps.playerId)
+      if (prev) prev.value += ps.elims ?? 0
+      else {
+        liveFraggerMap.set(ps.playerId, {
           playerId: ps.playerId,
           playerSlug: ps.playerSlug ?? '',
           ign: ps.playerIgn,
           teamName: ps.teamTag ?? playerTeamById.get(ps.playerId) ?? null,
-          elims: ps.elims ?? 0,
-          matchesPlayed: ps.matchesPlayed ?? 1,
+          value: ps.elims ?? 0,
+          meta: `${ps.matchesPlayed ?? 1}m`,
         })
       }
     }
   }
-  const liveTournamentFraggers = Array.from(liveEventFraggersMap.values())
-    .sort((a, b) => b.elims - a.elims)
-    .slice(0, 5)
-    .map((row, idx) => ({
-      ...row,
-      rank: idx + 1,
-      teamLogoUrl: resolveLogo(row.teamName),
-    }))
+  const hasLiveFraggers = liveFraggerMap.size > 0
+  const topPlayers = hasLiveFraggers
+    ? Array.from(liveFraggerMap.values())
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6)
+      .map((p, idx) => ({
+        ...p,
+        rank: idx + 1,
+        logoUrl: resolveLogo(p.teamName),
+        photoUrl: playerPhotoById.get(p.playerId) ?? null,
+      }))
+    : playerRankings.slice(0, 6).map((p) => {
+      const tn = playerTeamById.get(p.playerId) ?? null
+      return {
+        rank: p.rank,
+        playerId: p.playerId,
+        playerSlug: p.playerSlug,
+        ign: p.playerIgn,
+        teamName: tn,
+        value: p.points,
+        meta: `${p.eventsCount}ev`,
+        logoUrl: resolveLogo(tn),
+        photoUrl: playerPhotoById.get(p.playerId) ?? null,
+      }
+    })
 
-  const activeFraggers = playerRankings.slice(0, 5).map((p) => ({
-    rank: p.rank,
-    playerId: p.playerId,
-    playerSlug: p.playerSlug,
-    ign: p.playerIgn,
-    teamName: playerTeamById.get(p.playerId) ?? null,
-    elims: p.points,
-    matchesPlayed: p.eventsCount,
-    teamLogoUrl: resolveLogo(playerTeamById.get(p.playerId) ?? null),
-    photoUrl: playerPhotoById.get(p.playerId) ?? null,
+  const topMvp = topPlayers[0] ?? null
+  const topTeams = rankings.slice(0, 5).map((r) => ({
+    rank: r.rank,
+    teamId: r.teamId,
+    teamSlug: r.teamSlug,
+    teamName: r.teamName,
+    points: r.points,
+    logoUrl: resolveLogo(r.teamName, r.teamId),
   }))
+  const makePowerSlide = (
+    slug: string,
+    name: string,
+    shortName: string,
+    bgImage: string | null,
+    accentBar: string,
+    rows: typeof rankings
+  ): PowerDistributionSlide | null => {
+    if (!rows || rows.length === 0) return null
+    const gMeta = shell.games.find((g) => g.slug === slug)
+    return {
+      slug,
+      name,
+      shortName,
+      logoUrl: gMeta?.logoUrl ?? null,
+      bgImage,
+      accentBar,
+      teams: rows.slice(0, 5).map((r) => ({
+        rank: r.rank,
+        teamId: r.teamId,
+        teamSlug: r.teamSlug,
+        teamName: r.teamName,
+        points: r.points,
+        logoUrl: resolveLogo(r.teamName, r.teamId),
+      })),
+    }
+  }
+  const powerSlides: PowerDistributionSlide[] = [
+    makePowerSlide(defaultGameSlug, defaultGame?.name || 'BGMI', defaultGame?.shortName || 'BGMI', '/home-bgmi-card-bg.jpg', 'border-white/20 bg-gradient-to-t from-[#241A3B] to-[#8B5CF6]/85', rankings),
+    makePowerSlide('valorant', 'VALORANT', 'VAL', '/home-val-card-bg.jpg', 'border-rose-200/30 bg-gradient-to-t from-rose-950/70 to-rose-500/80', valRankings),
+    makePowerSlide('cs2', 'Counter-Strike 2', 'CS2', '/home-cs2-card-bg.jpg', 'border-amber-200/30 bg-gradient-to-t from-stone-900/80 to-amber-500/80', cs2Rankings),
+    makePowerSlide('lol', 'League of Legends', 'LoL', '/home-lol-card-bg.jpg', 'border-cyan-200/30 bg-gradient-to-t from-slate-900/80 to-cyan-500/80', lolRankings),
+  ].filter((x): x is PowerDistributionSlide => Boolean(x))
+  const maxTeamPts = Math.max(1, ...topTeams.map((t) => t.points))
+  const maxPlayerVal = Math.max(1, ...topPlayers.map((p) => p.value))
 
-  // Rostermania (real DB data only)
-  const activeTransfers = transfers.slice(0, 4)
+  // Top games by tournament count
+  const tourneyCountByGame = new Map<string, number>()
+  for (const t of tournaments) {
+    tourneyCountByGame.set(t.gameSlug, (tourneyCountByGame.get(t.gameSlug) ?? 0) + 1)
+  }
+  const topGames = [...shell.games]
+    .map((g) => ({
+      slug: g.slug,
+      name: g.name,
+      shortName: g.shortName || g.name,
+      logoUrl: g.logoUrl ?? null,
+      count: tourneyCountByGame.get(g.slug) ?? 0,
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
+  const maxGameCount = Math.max(1, ...topGames.map((g) => g.count))
 
-  // Editorial Stories (real DB data only)
-  const activeArticles = articles.slice(0, 4)
+  const leadStandings = (leadTournament?.standings ?? []).slice(0, 8)
+  const activeTransfers = transfers.slice(0, 5)
+  const activeArticles = articles.slice(0, 5)
   const leadArticle = activeArticles[0] ?? null
-  const secondaryArticles = activeArticles.slice(1, 4)
+  const sideArticles = activeArticles.slice(1, 5)
 
-  const knownKeys = new Set([
-    'hero',
-    'start_here',
-    'live_now',
-    'pick_a_game',
-    'latest_news',
-    'top_teams',
-    'new_transfers',
-    'breaking_featured',
-    'breaking_news',
-    'featured_tournaments',
-    'featured_standings',
-    'power_rankings',
-    'et_power_rankings',
-    'rostermania',
-    'rostermania_wire',
-  ])
-  const knownTitles = new Set([
-    'breaking & featured',
-    'featured tournament standings',
-    'et india power rankings',
-    'rostermania wire',
-  ])
-  const extraSections = homeSections.filter(
-    (s) =>
-      s.isEnabled &&
-      !knownKeys.has(s.sectionKey.toLowerCase()) &&
-      !knownTitles.has(s.title.trim().toLowerCase())
+  const seriesShowcases: SeriesShowcase[] = [
+    {
+      ...buildSeriesCard(
+        'valorant',
+        'VALORANT',
+        'Series Results',
+        valEvent,
+        valDetail,
+        valRankings,
+        'bg-transparent',
+        'rounded-xl border-white/[0.1] bg-[#101015] hover:border-white/[0.22]',
+        'border-transparent bg-transparent p-0 text-[#9CA3AF]',
+        'text-white'
+      ),
+      bannerUrl: '/home-val-card-bg.jpg',
+    },
+    {
+      ...buildSeriesCard(
+        'cs2',
+        'Counter-Strike 2',
+        'Series Results',
+        cs2Event,
+        cs2Detail,
+        cs2Rankings,
+        'bg-transparent',
+        'rounded-xl border-white/[0.1] bg-[#101014] hover:border-white/[0.22]',
+        'border-transparent bg-transparent p-0 text-[#9CA3AF]',
+        'text-white'
+      ),
+      bannerUrl: '/home-cs2-card-bg.jpg',
+    },
+    {
+      ...buildSeriesCard(
+        'lol',
+        'League of Legends',
+        'Series Results',
+        lolEvent,
+        lolDetail,
+        lolRankings,
+        'bg-transparent',
+        'rounded-xl border-white/[0.1] bg-[#0D1116] hover:border-white/[0.22]',
+        'border-transparent bg-transparent p-0 text-[#9CA3AF]',
+        'text-white'
+      ),
+      bannerUrl: '/home-lol-card-bg.jpg',
+    },
+  ]
+
+  // Top tournaments by prize pool (real DB values — zero fake numbers!)
+  const formatPrize = (usd?: number | null, inr?: number | null) => {
+    if (usd && usd > 0) return `$${usd >= 1_000_000 ? `${(usd / 1_000_000).toFixed(2)}M` : usd.toLocaleString()}`
+    if (inr && inr > 0) return `₹${inr >= 10_000_000 ? `${(inr / 10_000_000).toFixed(2)}Cr` : `${Math.round(inr / 100_000)}L`}`
+    return 'TBA'
+  }
+  const newlyAnnouncedEvents = [...tournaments]
+    .filter((t) => t.status === 'upcoming' || t.status === 'live')
+    .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())
+    .slice(0, 5)
+  const topPrizeEvents = newlyAnnouncedEvents.length > 0 ? newlyAnnouncedEvents : tournaments.slice(0, 5)
+  const totalPrizeUsdEst = tournaments.reduce(
+    (sum, t) => sum + (t.prizePoolUsd ?? 0) + Math.round((t.prizePoolInr ?? 0) / 84),
+    0
   )
+  const trendingEvents = [...tournaments]
+    .sort((a, b) => {
+      const tierScore = (tier?: string | null) => (tier?.toUpperCase().startsWith('S') ? 3 : tier?.toUpperCase().startsWith('A') ? 2 : 1)
+      return tierScore(b.tier) - tierScore(a.tier) || (b.status === 'live' ? 1 : 0) - (a.status === 'live' ? 1 : 0)
+    })
+    .slice(0, 5)
 
   return (
-    <div className="relative z-0 min-h-screen pb-8">
-      {/* Full-page fixed background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[#0B0814]"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={siteBgUrl('/Moody Purple Esports Arena Background.png')}
-          alt=""
-          className="h-full w-full object-cover object-center opacity-75"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0814]/50 via-[#120926]/60 to-[#0B0814]/85" />
-      </div>
-      {/* 1. HERO (Tight mobile above-the-fold + seamless desktop blend) */}
-      <section
-        aria-label="Welcome to EsportsTalks"
-        className="relative overflow-hidden pt-20 pb-8 text-white sm:pt-36 sm:pb-24"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/Championship Trophy Arena.jpg"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center [mask-image:linear-gradient(to_bottom,black_65%,transparent_100%)]"
-        />
+    <div className="min-h-screen bg-[#07060B] pb-14 text-white sm:pb-20">
+      {/* 1. CLEAN MATTE EDITORIAL HERO (Zero disco glow) */}
+      <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] pt-16 pb-5 sm:pt-28 sm:pb-12">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0814]/60 via-[#120926]/45 to-transparent"
+          className="pointer-events-none absolute -right-16 -bottom-10 font-heading text-[180px] leading-none font-black tracking-tighter text-white/[0.025] uppercase select-none lg:text-[260px]"
+        >
+          ET
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/80 to-transparent"
         />
-        <div className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="font-heading text-[28px] leading-[1.12] font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl">
-              {shell.settings.heroHeadline || 'Esports, explained simply.'}
-            </h1>
-            <p className="mx-auto mt-2.5 max-w-2xl text-[13px] leading-relaxed font-medium text-white/90 drop-shadow-sm sm:mt-3 sm:text-lg">
-              {shell.settings.heroSubheadline ||
-                'Every player, team, tournament and rank in one place, with plain-language summaries.'}
-            </p>
-            <HeroSearchButton />
 
-            {/* Mobile Prediction Arena Spotlight */}
-            <nav aria-label="Quick navigation" className="mt-4 text-left sm:hidden">
-              <Link
-                href="/predictions"
-                className="group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-amber-400/45 bg-[#120A22]/85 p-3.5 shadow-[0_14px_34px_-12px_rgba(245,158,11,0.42)] backdrop-blur-xl transition active:scale-[0.985]"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-300 via-orange-400 to-transparent"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,0.26),transparent_62%),radial-gradient(ellipse_at_bottom_left,rgba(142,92,246,0.22),transparent_60%)]"
-                />
-                <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-[#190D33] shadow-[0_0_20px_rgba(251,191,36,0.35)] ring-1 ring-white/40">
-                  <Flame className="h-5 w-5 fill-[#190D33]/15" strokeWidth={2.3} aria-hidden="true" />
+        <div className="relative z-10 mx-auto max-w-[1600px] px-3.5 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+            {/* LEFT: Clean Editorial Statement (zero pill spam) */}
+            {/* LEFT: Clean Editorial Headline (zero repetitive eyebrow) */}
+            <div>
+              <h1 className="font-heading text-3xl leading-[1.05] font-black tracking-tight text-white uppercase sm:text-5xl xl:text-[58px]">
+                Every stat. Every roster.{' '}
+                <span className="text-[#C4B5FD]">
+                  Every game.
                 </span>
-                <div className="relative z-10 min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate font-heading text-[15px] font-extrabold tracking-tight text-white">
-                      Prediction Arena
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-300/35 bg-amber-400/15 px-1.5 py-0.5 font-mono text-[8.5px] font-extrabold tracking-wider text-amber-200 uppercase">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                      Free
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] font-medium text-amber-100/80">
-                    Pick winners · Win ET Coins &amp; rewards
-                  </p>
-                </div>
-                <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-400/15 text-amber-200 transition group-active:translate-x-0.5">
-                  <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                </span>
-              </Link>
-            </nav>
-          </div>
-        </div>
-      </section>
+              </h1>
 
-      {/* 2. CORE TOOLS SPOTLIGHT: Swipeable on mobile, 3-col on desktop */}
-      <section
-        aria-label="Core EsportsTalks Tools"
-        className="mx-auto max-w-[1240px] px-4 pt-5 sm:px-6 sm:pt-8"
-      >
-        <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
-          <div>
-            <span className="font-mono text-[10px] font-semibold tracking-widest text-[#C4A8FF] uppercase sm:text-xs">
-              Database &amp; Analysis Tools
-            </span>
-            <h2 className="mt-0.5 font-heading text-xl font-extrabold text-white sm:mt-1 sm:text-2xl">
-              Explore every player, rulebook &amp; matchup
-            </h2>
-          </div>
-          <span className="font-mono text-[10px] font-semibold text-white/45 md:hidden">
-            Swipe →
-          </span>
-        </div>
+              <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed text-[#A1A1AA] sm:mt-4 sm:text-base">
+                {shell.settings.heroSubheadline ||
+                  'Broadcast-grade standings, verified player leaderboards, real-time roster moves, and interactive 8K tactical maps.'}
+              </p>
 
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
-          <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
-            <CyberFeatureCard
-              href="/players"
-              imageUrl="/card-pro-index.jpg"
-              imageAlt="Pro Index — Players, Orgs & Gear"
-              title="Players, Orgs & Gear"
-              description="Search verified pro careers, active org contracts, loan spells, and sensitivity setups."
-              ctaLabel="Open Pro Index"
-              secondaryLinks={[
-                { label: 'Players', href: '/players' },
-                { label: 'Organisations', href: '/orgs' },
-              ]}
-            />
-          </div>
-          <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
-            <CyberFeatureCard
-              href="/codex"
-              imageUrl="/card-game-codex.jpg"
-              imageAlt="Game Codex — Weapons, Maps & Rules"
-              title="Weapons, Maps & Rules"
-              description="Plain-language encyclopedia of weapons, throwables, agents, maps, and scoring rules."
-              ctaLabel="Open Game Codex"
-            />
-          </div>
-          <div className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
-            <CyberFeatureCard
-              href="/compare"
-              imageUrl="/card-compare-pros.jpg"
-              imageAlt="Compare Pros — Head-to-Head Player Lab"
-              title="Head-to-Head Player Lab"
-              description="Compare career kills, tournament finishes, roles, and sensitivity settings side-by-side."
-              ctaLabel="Compare Players"
-            />
-          </div>
-        </div>
-      </section>
+              <div className="mt-4 max-w-xl sm:mt-6 [&_button]:w-full [&_button]:justify-start">
+                <HeroSearchButton />
+              </div>
 
-      {/* 3. MATCHDAY LIVE SCOREBOARD & TOURNAMENT DESK */}
-      <section
-        aria-label="Matchday Live"
-        className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 sm:pt-12"
-      >
-        <div>
-          {/* Header Row */}
-          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-white/15 bg-[#0B0814]/65 p-4 text-white shadow-md backdrop-blur-md sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-300 backdrop-blur-xs sm:h-10 sm:w-10">
-                <BroadcastSignalMark className="h-4 w-4 sm:h-5 sm:w-5" />
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="et-pulse-ring absolute inline-flex h-full w-full rounded-full bg-rose-500" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
-                  </span>
-                  <span className="font-mono text-[10px] font-bold tracking-widest text-rose-300 uppercase sm:text-[11px]">
-                    Matchday Live
-                  </span>
-                </div>
-                <h2 className="truncate font-heading text-lg font-extrabold text-white sm:text-2xl">
-                  {isLiveSpotlight ? 'Live Broadcasts & Standings' : 'Upcoming Major Events'}
-                </h2>
+              {/* Crisp Inline Database Counters */}
+              <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-2 border-t border-white/[0.08] pt-4 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-3 sm:pt-5">
+                {[
+                  { label: 'Tournaments', value: tournaments.length, href: '/tournaments', color: 'group-hover:text-amber-300' },
+                  { label: 'Players', value: homeSummary.counts.players, href: '/players', color: 'group-hover:text-[#C4B5FD]' },
+                  { label: 'Orgs', value: homeSummary.counts.orgs, href: '/orgs', color: 'group-hover:text-[#C4B5FD]' },
+                  { label: 'Games', value: shell.games.length, href: '/games', color: 'group-hover:text-amber-300' },
+                ].map((s) => (
+                  <Link key={s.label} href={s.href} className="group">
+                    <p className={`font-mono text-lg font-extrabold tracking-tight text-white tabular-nums transition sm:text-2xl ${s.color}`}>
+                      {s.value.toLocaleString()}
+                    </p>
+                    <p className="truncate font-mono text-[9px] font-semibold tracking-wider text-[#71717A] uppercase sm:text-[10px] sm:tracking-widest">
+                      {s.label}
+                    </p>
+                  </Link>
+                ))}
               </div>
             </div>
 
-            <div className="relative z-10 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
-              <Link
-                href="/live"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-rose-500 sm:py-2"
-              >
-                Watch Live
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/tournaments"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/20 sm:py-2"
-              >
-                All Tournaments
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          {/* 2-Column Broadcast Desk: Left = Full 8-Row Standings Board, Right = Top Fraggers + Queue */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.65fr_1fr]">
-            {/* Left: Architectural Tournament Standings Board */}
-            {leadTournament ? (
-              <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl">
-                {/* Tournament Header */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-white/[0.04] px-5 py-4 sm:px-6">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill status={leadTournament.status} />
-                      <span className="rounded-md border border-[#8E5CF6]/35 bg-[#8E5CF6]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
-                        {leadTournament.gameSlug} · {leadTournament.tier}
-                      </span>
-                      <span className="font-mono text-[11px] text-white/60">
-                        {formatDateShort(leadTournament.startsAt) ?? 'Live'}
-                      </span>
-                    </div>
-                    <Link
-                      href={
-                        leadTournament.slug
-                          ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
-                          : `/${leadTournament.gameSlug}/tournaments`
-                      }
-                      className="mt-1.5 block truncate font-heading text-lg font-extrabold text-white transition-colors hover:text-[#C4A8FF] sm:text-xl"
-                    >
-                      {leadTournament.name}
-                    </Link>
-                    {leadTournament.formatSummary && (
-                      <p className="mt-0.5 truncate text-xs text-white/60">
-                        {leadTournament.formatSummary}
-                      </p>
-                    )}
+            {/* RIGHT: Unique 2x2 Platform Portal Hub (zero duplication with LIVE matches or tournament lists) */}
+            <div className="relative">
+              <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111115]">
+                <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#15151A] px-5 py-3.5">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                      Explore Platform
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                      Quick Launch
+                    </h2>
                   </div>
-
                   <Link
-                    href={
-                      leadTournament.slug
-                        ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
-                        : `/${leadTournament.gameSlug}/tournaments`
-                    }
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#8E5CF6] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#9D70F8]"
+                    href="/games"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#D4D4D8] hover:text-white"
                   >
-                    Full Standings
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    {shell.games.length} Games
+                    <ArrowUpRight className="h-3 w-3" />
                   </Link>
                 </div>
 
-                {/* 8-Row Points Table: Compact Mobile Rows + Full Desktop Table */}
-                {leadTournament.standings && leadTournament.standings.length > 0 ? (
-                  <>
-                    {/* Mobile Compact View (no horizontal scroll!) */}
-                    <div className="divide-y divide-white/10 sm:hidden">
-                      <div className="grid grid-cols-[28px_minmax(0,1fr)_40px_48px_52px] items-center gap-2 bg-white/[0.06] px-3.5 py-2 font-mono text-[9px] font-bold tracking-wider text-white/70 uppercase">
-                        <span>#</span>
-                        <span>Squad</span>
-                        <span className="text-center">W</span>
-                        <span className="text-right">Kills</span>
-                        <span className="text-right">Pts</span>
-                      </div>
-                      {leadTournament.standings.slice(0, 8).map((row) => {
-                        const rankBadge =
-                          row.rank === 1
-                            ? 'bg-amber-400 text-[#190D33]'
-                            : row.rank === 2
-                              ? 'bg-slate-200 text-[#190D33]'
-                              : row.rank === 3
-                                ? 'bg-amber-200 text-amber-950'
-                                : 'bg-white/10 text-white/75'
-                        return (
-                          <div
-                            key={`m-${row.rank}-${row.teamName}`}
-                            className="grid grid-cols-[28px_minmax(0,1fr)_40px_48px_52px] items-center gap-2 px-3.5 py-2.5 text-xs"
-                          >
-                            <span
-                              className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-[10px] font-extrabold tabular-nums ${rankBadge}`}
-                            >
-                              {row.rank}
-                            </span>
-                            <div className="flex min-w-0 items-center gap-2">
-                              <OrgBadge
-                                name={row.teamName}
-                                logoUrl={row.teamLogoUrl || resolveLogo(row.teamName, row.teamId)}
-                                size="sm"
-                              />
-                              <span className="truncate font-heading text-xs font-extrabold text-white">
-                                {row.teamName}
-                              </span>
-                            </div>
-                            <span className="text-center font-mono text-[11px] font-bold text-amber-300 tabular-nums">
-                              {row.wwcd}
-                            </span>
-                            <span className="text-right font-mono text-[11px] font-semibold text-white/70 tabular-nums">
-                              {row.elimPoints}
-                            </span>
-                            <span className="text-right font-mono text-sm font-extrabold text-[#C4A8FF] tabular-nums">
-                              {row.totalPoints}
-                            </span>
-                          </div>
-                        )
-                      })}
+                <div className="grid grid-cols-2 gap-2 p-2.5 sm:gap-2.5 sm:p-3.5">
+                  <Link
+                    href="/orgs"
+                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#111116] p-3 transition hover:border-white/25 sm:min-h-[124px] sm:p-4"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/home-orgs-art.jpg"
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-75"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
+                    <div className="relative z-10 flex items-center justify-between">
+                      <Building2 className="h-4 w-4 text-[#C4B5FD]" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
                     </div>
-
-                    {/* Desktop Full 8-Column Broadcast Table */}
-                    <div className="hidden overflow-x-auto sm:block">
-                      <table className="w-full min-w-[560px] border-collapse text-left">
-                        <thead>
-                          <tr className="border-b border-white/10 bg-white/[0.06] font-mono text-[10px] font-bold tracking-wider text-white/70 uppercase">
-                            <th className="py-3 pl-5 pr-2 w-12">#</th>
-                            <th className="py-3 px-2">Squad</th>
-                            <th className="py-3 px-2 text-center">M</th>
-                            <th className="py-3 px-2 text-center">WWCD</th>
-                            <th className="py-3 px-2 text-right">Place</th>
-                            <th className="py-3 px-2 text-right">Elims</th>
-                            <th className="py-3 px-2 text-right">Last</th>
-                            <th className="py-3 pl-3 pr-5 text-right bg-[#8E5CF6]/20 text-white">Total</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/10 text-xs">
-                          {leadTournament.standings.slice(0, 8).map((row) => {
-                            const maxPts = Math.max(leadTournament.standings[0]?.totalPoints ?? 1, 1)
-                            const pct = Math.max(15, Math.round((row.totalPoints / maxPts) * 100))
-                            const rankBadge =
-                              row.rank === 1
-                                ? 'bg-amber-400 text-[#190D33]'
-                                : row.rank === 2
-                                  ? 'bg-slate-200 text-[#190D33]'
-                                  : row.rank === 3
-                                    ? 'bg-amber-200 text-amber-950'
-                                    : 'bg-white/10 text-white/75'
-
-                            return (
-                              <tr
-                                key={`${row.rank}-${row.teamName}`}
-                                className="group transition-colors hover:bg-white/[0.05]"
-                              >
-                                <td className="py-2.5 pl-5 pr-2">
-                                  <span
-                                    className={`inline-flex h-6 w-6 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums ${rankBadge}`}
-                                  >
-                                    {row.rank}
-                                  </span>
-                                </td>
-                                <td className="py-2.5 px-2">
-                                  <div className="flex items-center gap-2.5">
-                                    <OrgBadge
-                                      name={row.teamName}
-                                      logoUrl={row.teamLogoUrl || resolveLogo(row.teamName, row.teamId)}
-                                      size="sm"
-                                    />
-                                    <div className="min-w-0">
-                                      <p className="truncate font-heading text-xs font-extrabold text-white group-hover:text-[#C4A8FF] sm:text-sm">
-                                        {row.teamName}
-                                      </p>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="py-2.5 px-2 text-center font-mono text-white/65 tabular-nums">
-                                  {row.matchesPlayed}
-                                </td>
-                                <td className="py-2.5 px-2 text-center font-mono tabular-nums">
-                                  {row.wwcd > 0 ? (
-                                    <span className="inline-flex items-center rounded-md border border-amber-400/30 bg-amber-400/15 px-1.5 py-0.5 font-bold text-amber-300">
-                                      {row.wwcd}
-                                    </span>
-                                  ) : (
-                                    <span className="text-white/35">0</span>
-                                  )}
-                                </td>
-                                <td className="py-2.5 px-2 text-right font-mono text-white/65 tabular-nums">
-                                  {row.placementPoints}
-                                </td>
-                                <td className="py-2.5 px-2 text-right font-mono font-semibold text-white/90 tabular-nums">
-                                  {row.elimPoints}
-                                </td>
-                                <td className="py-2.5 px-2 text-right font-mono tabular-nums">
-                                  {row.lastMatchPoints !== null ? (
-                                    <span
-                                      className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-bold ${row.lastMatchPoints >= 15
-                                        ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
-                                        : 'bg-white/10 text-white/70'
-                                        }`}
-                                    >
-                                      +{row.lastMatchPoints}
-                                    </span>
-                                  ) : (
-                                    <span className="text-white/35">—</span>
-                                  )}
-                                </td>
-                                <td className="bg-white/[0.04] py-2.5 pl-3 pr-5 text-right">
-                                  <div className="flex flex-col items-end">
-                                    <span className="font-mono text-sm font-extrabold text-[#C4A8FF] tabular-nums">
-                                      {row.totalPoints}
-                                    </span>
-                                    <div className="mt-1 h-1 w-14 overflow-hidden rounded-full bg-white/15">
-                                      <div
-                                        className="h-full rounded-full bg-[#8E5CF6]"
-                                        style={{ width: `${pct}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
+                    <div className="relative z-10">
+                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">Organizations</p>
+                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">{homeSummary.counts.orgs} clubs &amp; rosters</p>
                     </div>
-                  </>
-                ) : (
-                  <div className="p-8 text-center text-sm text-white/60">
-                    Standings will populate once Match 1 concludes.
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/15 bg-[#0B0814]/80 px-6 py-14 text-center text-white shadow-xl backdrop-blur-xl">
-                <p className="font-heading text-lg font-extrabold text-white">
-                  No live or upcoming tournaments right now
-                </p>
-                <p className="mt-1.5 max-w-md text-xs text-white/60 sm:text-sm">
-                  Live match standings and tournament schedules will appear here as soon as the next event is published.
-                </p>
+                  </Link>
+
+                  <Link
+                    href="/players"
+                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#111116] p-3 transition hover:border-white/25 sm:min-h-[124px] sm:p-4"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/home-players-art.jpg"
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-75"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
+                    <div className="relative z-10 flex items-center justify-between">
+                      <Users className="h-4 w-4 text-amber-300" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+                    </div>
+                    <div className="relative z-10">
+                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">Players</p>
+                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">{homeSummary.counts.players} pro profiles &amp; stats</p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/ewc"
+                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#13110C] p-3 transition hover:border-amber-400/45 sm:min-h-[124px] sm:p-4"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/home-ewc-art.jpg"
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65 transition duration-500 group-hover:scale-105 group-hover:opacity-80"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
+                    <div className="relative z-10 flex items-center justify-between">
+                      <Trophy className="h-4 w-4 text-amber-300" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-amber-300" />
+                    </div>
+                    <div className="relative z-10">
+                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">EWC Hub</p>
+                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">Club Championship &amp; games</p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/compare"
+                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#101312] p-3 transition hover:border-emerald-400/40 sm:min-h-[124px] sm:p-4"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/home-compare-art.jpg"
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-75"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
+                    <div className="relative z-10 flex items-center justify-between">
+                      <ArrowLeftRight className="h-4 w-4 text-emerald-400" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+                    </div>
+                    <div className="relative z-10">
+                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">Compare Pros</p>
+                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">Head-to-head stats</p>
+                    </div>
+                  </Link>
+                </div>
+
                 <Link
-                  href="/tournaments"
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+                  href="/codex"
+                  className="flex items-center justify-between border-t border-white/[0.08] bg-[#15151A] px-5 py-3 text-xs transition hover:bg-white/[0.05]"
                 >
-                  Browse Past Tournaments
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="font-mono text-[11px] font-bold text-[#D4D4D8]">
+                    Game Codex · Maps, Agents &amp; Weapons
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold text-white uppercase">
+                    Browse <ChevronRight className="h-3 w-3" />
+                  </span>
                 </Link>
               </div>
-            )}
+            </div>
+          </div>
 
-            {/* Right Column: Top Fraggers Watch + Other Tournaments Queue */}
-            <div className="flex flex-col gap-4">
-              {/* Tournament Top Fraggers (Strictly for the live/lead tournament shown on the left!) */}
-              <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 p-4 text-white shadow-xl backdrop-blur-xl sm:p-5">
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                  <div className="min-w-0">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-[#C4A8FF] uppercase">
-                      MVP Watch{leadTournament ? ` · ${leadTournament.shortName || leadTournament.name}` : ''}
-                    </span>
-                    <h3 className="truncate font-heading text-base font-extrabold text-white">
-                      Tournament Top Fraggers
-                    </h3>
-                  </div>
+          {/* Sleek Flagship Games Bar */}
+              <div className="mt-5 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:mt-8 sm:gap-2">
+                {orderedGames.slice(0, 12).map((g) => (
                   <Link
-                    href={
-                      leadTournament?.slug
-                        ? tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)
-                        : '/tournaments'
-                    }
-                    className="shrink-0 text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
+                    key={g.id}
+                    href={`/${g.slug}`}
+                    className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#110F19] px-3 text-xs font-semibold text-[#E4E4E7] transition hover:border-[#8B5CF6]/65 hover:bg-[#191428] hover:text-white"
                   >
-                    Full stats →
+                    {g.logoUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={g.logoUrl} alt="" className="h-4 w-4 rounded-xs object-contain" />
+                    )}
+                    <span>{g.shortName || g.name}</span>
                   </Link>
-                </div>
+                ))}
+                <Link
+                  href="/games"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#8B5CF6]/45 bg-[#8B5CF6]/15 px-3.5 text-xs font-bold text-[#DDD6FE] transition hover:bg-[#8B5CF6]/30 hover:text-white"
+                >
+                  All {shell.games.length} Games
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </section>
 
-                {liveTournamentFraggers.length > 0 ? (
-                  <div className="mt-3 divide-y divide-white/10">
-                    {liveTournamentFraggers.map((fr) => (
-                      <Link
-                        key={fr.playerId}
-                        href={
-                          fr.playerSlug
-                            ? playerProfileHref(leadTournament?.gameSlug || defaultGameSlug, fr.playerSlug)
-                            : `/${leadTournament?.gameSlug || defaultGameSlug}/rankings?board=players`
-                        }
-                        className="group flex items-center justify-between gap-3 py-2.5 transition hover:px-1"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-extrabold ${fr.rank === 1
-                              ? 'bg-amber-400 text-[#190D33]'
-                              : 'bg-white/10 text-white/75'
-                              }`}
+          <main className="mx-auto max-w-[1600px] space-y-5 px-3.5 pt-5 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
+            {/* LIVE MATCHES STRIP (Esports Charts vertical-ribbon style) */}
+            {(() => {
+              const allSeriesLive = [
+                ...(valDetail?.matches ?? []).map((m) => ({ ...m, gameSlug: 'valorant', eventName: valEvent?.name ?? 'VALORANT', href: valEvent ? tournamentProfileHref(valEvent.gameSlug, valEvent.slug) : '/valorant' })),
+                ...(cs2Detail?.matches ?? []).map((m) => ({ ...m, gameSlug: 'cs2', eventName: cs2Event?.name ?? 'CS2', href: cs2Event ? tournamentProfileHref(cs2Event.gameSlug, cs2Event.slug) : '/cs2' })),
+                ...(lolDetail?.matches ?? []).map((m) => ({ ...m, gameSlug: 'lol', eventName: lolEvent?.name ?? 'LoL', href: lolEvent ? tournamentProfileHref(lolEvent.gameSlug, lolEvent.slug) : '/lol' })),
+              ].filter((m) => m.teamAName && m.teamBName)
+
+              const globalLiveMapped = globalLiveMatches
+            .filter((m) => m.teamAName && m.teamBName)
+            .map((m) => ({
+              id: m.id,
+              gameSlug: m.gameSlug,
+              eventName: m.eventName,
+              href: tournamentProfileHref(m.gameSlug, m.tournamentSlug),
+              status: m.status,
+              bestOf: m.bestOf,
+              teamAName: m.teamAName,
+              teamATag: m.teamATag,
+              teamALogoUrl: m.teamALogoUrl,
+              teamBName: m.teamBName,
+              teamBTag: m.teamBTag,
+              teamBLogoUrl: m.teamBLogoUrl,
+            }))
+
+          const liveSeriesCards = (
+            globalLiveMapped.length > 0
+              ? globalLiveMapped
+              : allSeriesLive.filter((m) => m.status === 'live')
+          ).slice(0, 4)
+
+              const fallbackCards =
+                liveSeriesCards.length > 0
+                  ? liveSeriesCards
+                  : allSeriesLive.slice(0, 3)
+
+              const usingEventFallback = fallbackCards.length === 0 && liveTournaments.length > 0
+
+              if (fallbackCards.length === 0 && !usingEventFallback) return null
+
+              return (
+                <section aria-label="Live matches">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#16161C]">
+                        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#FF5A52] shadow-[0_0_8px_rgba(255,90,82,0.85)]" />
+                      </span>
+                      <h2 className="font-heading text-base font-black tracking-tight text-white">
+                        {liveSeriesCards.length > 0 || usingEventFallback ? 'LIVE matches' : 'Featured matches'}
+                      </h2>
+                    </div>
+                    <Link href="/live" className="font-mono text-[11px] font-semibold text-[#9CA3AF] hover:text-white">
+                      Live Hub →
+                    </Link>
+                  </div>
+
+                  <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-3 md:overflow-visible xl:grid-cols-3">
+                    {usingEventFallback
+                      ? liveTournaments.slice(0, 3).map((t) => {
+                        const gLogo = shell.games.find((g) => g.slug === t.gameSlug)?.logoUrl ?? null
+                        return (
+                          <Link
+                            key={t.id}
+                            href={tournamentProfileHref(t.gameSlug, t.slug)}
+                            className="group flex min-h-[74px] w-[85vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2] sm:min-h-[76px] md:w-auto md:max-w-none md:shrink"
                           >
-                            {fr.rank}
-                          </span>
-                          <OrgBadge
-                            name={fr.teamName ?? fr.ign}
-                            logoUrl={fr.teamLogoUrl}
-                            size="sm"
-                          />
+                            <div className="flex w-7 shrink-0 items-center justify-center bg-[#3C1E21]">
+                              <span className="-rotate-90 font-mono text-[9px] font-black tracking-[0.16em] text-[#FF5A52] uppercase">
+                                LIVE
+                              </span>
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-4 py-3">
+                              <div className="flex items-center gap-2 truncate text-sm font-bold text-white">
+                                <LogoMark name={t.shortName || t.name} logoUrl={t.logoUrl} size="xs" />
+                                <span className="truncate">{t.name}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 truncate text-xs text-[#9CA3AF]">
+                                {gLogo && (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img src={gLogo} alt="" className="h-3.5 w-3.5 shrink-0 rounded-[2px] object-contain" />
+                                )}
+                                <span className="truncate uppercase">{t.gameSlug} · {t.tier}</span>
+                              </div>
+                            </div>
+                            <div className="flex w-11 shrink-0 items-center justify-center border-l border-white/[0.06] bg-white/[0.05] text-white/80 transition group-hover:bg-white/[0.1] group-hover:text-white">
+                              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                            </div>
+                          </Link>
+                        )
+                      })
+                      : fallbackCards.map((m) => {
+                        const gLogo = shell.games.find((g) => g.slug === m.gameSlug)?.logoUrl ?? null
+                        const isLive = m.status === 'live'
+                        return (
+                          <Link
+                            key={m.id}
+                            href={m.href}
+                            className="group flex min-h-[74px] w-[85vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2] sm:min-h-[76px] md:w-auto md:max-w-none md:shrink"
+                          >
+                            <div className={`flex w-7 shrink-0 items-center justify-center ${isLive ? 'bg-[#3C1E21]' : 'bg-[#23212C]'}`}>
+                              <span className={`-rotate-90 font-mono text-[9px] font-black tracking-[0.16em] uppercase ${isLive ? 'text-[#FF5A52]' : 'text-[#9CA3AF]'}`}>
+                                {isLive ? 'LIVE' : m.bestOf ? `BO${m.bestOf}` : 'MATCH'}
+                              </span>
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-4 py-3">
+                              <div className="flex items-center gap-2 truncate text-sm font-bold text-white">
+                                <LogoMark name={m.teamATag || m.teamAName || 'A'} logoUrl={m.teamALogoUrl ?? resolveLogo(m.teamAName)} size="xs" />
+                                <span className="truncate">{m.teamATag || m.teamAName}</span>
+                                <span className="font-mono text-[11px] font-semibold text-[#71717A]">VS</span>
+                                <LogoMark name={m.teamBTag || m.teamBName || 'B'} logoUrl={m.teamBLogoUrl ?? resolveLogo(m.teamBName)} size="xs" />
+                                <span className="truncate">{m.teamBTag || m.teamBName}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 truncate text-xs text-[#9CA3AF]">
+                                {gLogo && (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img src={gLogo} alt="" className="h-3.5 w-3.5 shrink-0 rounded-[2px] object-contain" />
+                                )}
+                                <span className="truncate">{m.eventName}</span>
+                              </div>
+                            </div>
+                            <div className="flex w-11 shrink-0 items-center justify-center border-l border-white/[0.06] bg-white/[0.05] text-white/80 transition group-hover:bg-white/[0.1] group-hover:text-white">
+                              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                            </div>
+                          </Link>
+                        )
+                      })}
+                  </div>
+                </section>
+              )
+            })()}
+
+            {/* 2. BENTO SHOWCASE: Featured Standings (wide) + 8K Map Studio (visual) + Rostermania */}
+            <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)]">
+              {/* LEFT: Featured Standings Table + Vertical Bar Visual */}
+              <div className="space-y-4">
+                <PowerDistributionCarousel slides={powerSlides} />
+
+                {/* Featured Event Broadcast Standings Table (Gold/Silver/Bronze + Inline Visual Split Bars) */}
+                {leadTournament && leadStandings.length > 0 && (() => {
+                  const maxTotal = Math.max(1, ...leadStandings.map((r) => r.totalPoints ?? 0))
+                  return (
+                    <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014]">
+                      <div className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden border-b border-white/[0.08] bg-[#15151A] px-5 py-4">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/home-bgmi-card-bg.jpg"
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-40"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101014]/95 via-[#101014]/75 to-transparent"
+                        />
+                        <div className="relative z-10 flex min-w-0 items-center gap-3.5">
+                          <LogoMark name={leadTournament.shortName || leadTournament.name} logoUrl={leadTournament.logoUrl} size="md" />
                           <div className="min-w-0">
-                            <p className="truncate font-heading text-xs font-extrabold text-white group-hover:text-[#C4A8FF]">
-                              {fr.ign}
-                            </p>
-                            <p className="truncate font-mono text-[10px] text-white/60">
-                              {fr.teamName ?? 'Free Agent'}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-[10px] font-bold tracking-[0.2em] text-amber-300 uppercase">
+                                {leadTournament.gameSlug.toUpperCase()} · {leadTournament.tier} Standings
+                              </p>
+                              {leadTournament.status === 'live' && (
+                                <span className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400 uppercase">
+                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                                  Ongoing
+                                </span>
+                              )}
+                            </div>
+                            <h2 className="mt-0.5 truncate font-heading text-lg font-black tracking-tight text-white uppercase">
+                              {leadTournament.name}
+                            </h2>
+                            <p className="mt-0.5 font-mono text-[10px] text-[#9CA3AF]">
+                              Top {leadStandings.length} of {leadTournament.standings?.length ?? leadStandings.length} teams · {formatPrize(leadTournament.prizePoolUsd, leadTournament.prizePoolInr)}
                             </p>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-md border border-[#8E5CF6]/35 bg-[#8E5CF6]/20 px-2 py-1 font-mono text-xs font-extrabold text-[#C4A8FF] tabular-nums">
-                          {fr.elims} elims
+                        <Link
+                          href={tournamentProfileHref(leadTournament.gameSlug, leadTournament.slug)}
+                          className="relative z-10 inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-extrabold text-[#09090D] transition hover:bg-amber-300"
+                        >
+                          Full Leaderboard <ChevronRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[10px] font-bold tracking-[0.14em] text-[#71717A] uppercase">
+                              <th className="py-2.5 pl-4 sm:pl-5">#</th>
+                              <th className="py-2.5 pr-2 sm:pr-3">Team</th>
+                              <th className="py-2.5 px-1.5 text-center sm:px-2">M</th>
+                              <th className="py-2.5 px-1.5 text-center sm:px-2">WWCD</th>
+                              <th className="hidden py-2.5 px-2 text-center md:table-cell">Rank</th>
+                              <th className="py-2.5 px-1.5 text-center sm:px-2">Kills</th>
+                              <th className="hidden py-2.5 px-3 text-center sm:table-cell">Playstyle Split</th>
+                              <th className="hidden py-2.5 px-2 text-center sm:table-cell">Avg/M</th>
+                              <th className="py-2.5 pr-4 text-right sm:pr-5">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/[0.05]">
+                            {leadStandings.map((row, idx) => {
+                              const total = row.totalPoints ?? 0
+                              const elims = row.rawElims ?? row.elimPoints ?? 0
+                              const matches = Math.max(1, row.matchesPlayed ?? 1)
+                              const rankPts = Math.max(0, total - elims)
+                              const killShare = total > 0 ? Math.min(100, Math.round((elims / total) * 100)) : 50
+                              const placeShare = 100 - killShare
+                              const avgPts = (total / matches).toFixed(1)
+                              const barPct = Math.max(12, Math.round((total / maxTotal) * 100))
+                              const isGold = idx === 0
+                              const isSilver = idx === 1
+                              const isBronze = idx === 2
+                              return (
+                                <tr
+                                  key={row.teamId}
+                                  className={`relative border-l-2 transition hover:bg-white/[0.05] ${isGold
+                                    ? 'border-l-amber-400 bg-gradient-to-r from-amber-500/20 via-amber-500/[0.06] to-transparent'
+                                    : isSilver
+                                      ? 'border-l-zinc-300 bg-gradient-to-r from-zinc-200/12 via-white/[0.03] to-transparent'
+                                      : isBronze
+                                        ? 'border-l-orange-500 bg-gradient-to-r from-orange-500/14 via-orange-500/[0.03] to-transparent'
+                                        : 'border-l-transparent'
+                                    }`}
+                                >
+                                  <td className="py-3 pl-4 font-heading text-sm font-black tabular-nums">
+                                    <span className={isGold ? 'text-amber-300' : isSilver ? 'text-zinc-200' : isBronze ? 'text-orange-400' : 'text-[#71717A]'}>
+                                      #{idx + 1}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 pr-3">
+                                    <div className="flex items-center gap-2.5">
+                                      <LogoMark name={row.teamName} logoUrl={resolveLogo(row.teamName, row.teamId)} size="sm" />
+                                      <span className="truncate font-heading text-[13px] font-bold tracking-tight text-white">
+                                        {row.teamName}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-1.5 text-center font-mono text-xs text-[#A1A1AA] tabular-nums sm:px-2">{row.matchesPlayed ?? 0}</td>
+                                  <td className="py-3 px-1.5 text-center font-mono text-xs font-bold text-amber-300 tabular-nums sm:px-2">{row.wwcd ?? 0}</td>
+                                  <td className="hidden py-3 px-2 text-center font-mono text-xs text-[#C4B5FD] tabular-nums md:table-cell">{rankPts}</td>
+                                  <td className="py-3 px-1.5 text-center font-mono text-xs font-bold text-white tabular-nums sm:px-2">{elims}</td>
+                                  <td className="hidden py-3 px-3 sm:table-cell">
+                                    <div className="mx-auto flex w-24 flex-col gap-1">
+                                      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                                        <div className="bg-[#8B5CF6]" style={{ width: `${placeShare}%` }} title={`Placement: ${placeShare}%`} />
+                                        <div className="bg-amber-400" style={{ width: `${killShare}%` }} title={`Kills: ${killShare}%`} />
+                                      </div>
+                                      <div className="flex justify-between font-mono text-[8px] text-[#71717A] tabular-nums">
+                                        <span>P {placeShare}%</span>
+                                        <span>K {killShare}%</span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="hidden py-3 px-2 text-center font-mono text-xs text-[#D4D4D8] tabular-nums sm:table-cell">{avgPts}</td>
+                                  <td className="py-3 pr-5 text-right">
+                                    <div className="ml-auto flex w-16 flex-col items-end gap-1">
+                                      <span className={`font-heading text-sm font-black tabular-nums ${isGold ? 'text-amber-300' : 'text-white'}`}>
+                                        {total}
+                                      </span>
+                                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                                        <div
+                                          className={`h-full rounded-full ${isGold ? 'bg-amber-400' : isSilver ? 'bg-zinc-300' : isBronze ? 'bg-orange-400' : 'bg-[#8B5CF6]'}`}
+                                          style={{ width: `${barPct}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+
+              {/* RIGHT: 8K Map Studio Visual Card + Rostermania Wire */}
+              <div className="space-y-4">
+                {/* ACTUAL VISUAL ARTWORK: 8K Map Studio Banner Card */}
+                {/* Clean Map Studio Card */}
+                <Link
+                  href="/bgmi/maps"
+                  className="group relative flex min-h-[210px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111116] p-5 transition duration-200 hover:border-white/[0.2]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/home-map-studio-bg.jpg"
+                    alt="Erangel 8K tactical map"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060B] via-[#06120F]/65 to-transparent" />
+                  <div className="relative z-10">
+                    <p className="text-[10px] font-bold tracking-[0.2em] text-emerald-300 uppercase">
+                      Interactive Tactical Maps
+                    </p>
+                    <h3 className="mt-1 font-heading text-2xl font-black tracking-tight text-white uppercase">
+                      Map Studio
+                    </h3>
+                    <p className="mt-1 text-xs text-[#D4D4D8]">
+                      Interactive caster &amp; analyst board for BGMI, PUBG &amp; PUBGM. Pin real team logos, map drop spots, draw zone rotations, measure distances, and export 2K graphics for streams or Instagram.
+                    </p>
+                    <span className="mt-3 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-300 group-hover:text-white">
+                    </span>
+                    <div className="mt-3 grid grid-cols-3 gap-1.5 font-mono text-[9px] font-bold text-[#D4D4D8] uppercase">
+                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center backdrop-blur-sm">1. Pick Map</span>
+                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center backdrop-blur-sm">2. Pin &amp; Draw</span>
+                      <span className="rounded border border-white/10 bg-black/50 px-2 py-1 text-center backdrop-blur-sm">3. Export 2K</span>
+                    </div>
+                    <span className="mt-3 inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-300 group-hover:text-white">Launch Map Studio <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+                    </span>
+                  </div>
+                </Link>
+
+                {/* Rostermania Wire — Clean Editorial with Smooth Hover Motion */}
+                <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115]">
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-rose-500/80 via-amber-400/50 to-transparent" />
+                  <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#15151A] px-5 py-3.5">
+                    <h2 className="flex items-center gap-2 font-heading text-sm font-black tracking-tight text-white uppercase">
+                      <Flame className="h-4 w-4 text-rose-400" />
+                      Rostermania Wire
+                    </h2>
+                    <Link href="/transfers" className="font-mono text-[10px] font-semibold text-[#A1A1AA] transition hover:text-white">
+                      All Moves →
+                    </Link>
+                  </div>
+                  <div className="divide-y divide-white/[0.05]">
+                    {activeTransfers.length === 0 ? (
+                      <p className="px-5 py-6 text-center text-xs text-[#71717A]">No recent transfers.</p>
+                    ) : (
+                      activeTransfers.map((tr) => {
+                        const gLogo = shell.games.find((g) => g.slug === tr.gameSlug)?.logoUrl ?? null
+                        return (
+                          <Link
+                            key={tr.id}
+                            href="/transfers"
+                            className="group relative flex items-center justify-between gap-3 border-l-2 border-l-transparent px-5 py-3 transition-all duration-200 hover:translate-x-1 hover:border-l-amber-400 hover:bg-white/[0.04]"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-[13px] font-bold text-white transition-colors group-hover:text-amber-200">
+                                {tr.playerIgn}
+                              </p>
+                              <p className="mt-1 flex items-center truncate font-mono text-[10px] text-[#A1A1AA]">
+                                <span className="truncate">{tr.fromTeamName || 'Free Agent'}</span>
+                                <span className="mx-1.5 inline-block text-amber-400 transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+                                <span className="truncate font-semibold text-white">{tr.toTeamName || 'Free Agent'}</span>
+                              </p>
+                            </div>
+                            {gLogo ? (
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={gLogo} alt={tr.gameSlug} title={tr.gameSlug.toUpperCase()} className="h-full w-full object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]" />
+                              </span>
+                            ) : (
+                              <span className="shrink-0 rounded border border-white/10 bg-white/[0.05] px-2 py-1 font-mono text-[10px] font-bold text-[#D4D4D8] uppercase">
+                                {tr.gameSlug}
+                              </span>
+                            )}
+                          </Link>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+
+                {/* Dual Mini Feature Strip */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  <Link
+                    href="/predictions"
+                    className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-amber-300/45 sm:min-h-[150px] sm:p-4"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/home-predictions-art.jpg"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
+                    <div className="relative z-10">
+                      <p className="text-[9px] font-bold tracking-[0.2em] text-amber-300 uppercase">Pick&rsquo;Em</p>
+                      <p className="mt-1 font-heading text-base font-black tracking-tight text-white uppercase">Predictions</p>
+                      <p className="mt-0.5 text-[11px] text-[#D4D4D8]">Call winners &amp; climb rank</p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/contribute"
+                    className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-[#C4B5FD]/45 sm:min-h-[150px] sm:p-4"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/home-contributor-art.jpg"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
+                    <div className="relative z-10">
+                      <p className="text-[9px] font-bold tracking-[0.2em] text-[#C4B5FD] uppercase">Editorial Desk</p>
+                      <p className="mt-1 font-heading text-base font-black tracking-tight text-white uppercase">Contribute</p>
+                      <p className="mt-0.5 text-[11px] text-[#D4D4D8]">Track rosters &amp; stats</p>
+                    </div>
+                  </Link>
+                </div>
+
+            {/* More on Platform · Discovery Tools */}
+            <div className="rounded-2xl border border-white/[0.09] bg-[#111115] p-3.5 sm:p-4">
+              <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">
+                <div>
+                  <p className="text-[9px] font-bold tracking-[0.2em] text-[#9CA3AF] uppercase">More on Platform</p>
+                  <p className="mt-0.5 font-heading text-sm font-black tracking-tight text-white uppercase">Discovery &amp; Tools</p>
+                </div>
+                <Link href="/rankings" className="font-mono text-[10px] font-bold text-[#9CA3AF] uppercase hover:text-white">
+                  Rankings →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { label: 'Contributors', sub: 'Editor board', href: '/contributors' },
+                  { label: 'Glossary', sub: 'Terms & stats', href: '/glossary' },
+                  { label: 'Submit Data', sub: 'Tips & fixes', href: '/submit' },
+                  { label: 'About', sub: 'Our mission', href: '/about' },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 transition hover:border-white/20 hover:bg-white/[0.06]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-heading text-[11px] font-bold text-white uppercase">{item.label}</p>
+                      <p className="truncate text-[9px] text-[#71717A]">{item.sub}</p>
+                    </div>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#71717A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+              </div>
+            </section>
+
+            {/* 2B. MULTI-GAME NATIVE FORMAT SHOWCASE (1v1 Series vs MOBA vs BR) */}
+            <section>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-cyan-300 uppercase">
+                    Native Match Formats
+                  </p>
+                  <h2 className="font-heading text-lg font-extrabold text-white">
+                    Across Competitive Esports
+                  </h2>
+                </div>
+                <Link
+                  href="/games"
+                  className="font-mono text-[11px] font-semibold text-[#A1A1AA] hover:text-white"
+                >
+                  Explore all {shell.games.length} titles →
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                {seriesShowcases.map((sc) => (
+                  <div
+                    key={sc.slug}
+                    className={`group/sc relative overflow-hidden border p-0 transition duration-200 hover:-translate-y-0.5 ${sc.borderClass}`}
+                  >
+                    {/* Bespoke Local Game-World Backdrop (zero cloud storage / zero watermark logo) */}
+                    {sc.bannerUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={sc.bannerUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition duration-500 group-hover/sc:scale-105 group-hover/sc:opacity-90"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/85 via-[#0B0B10]/55 to-transparent"
+                    />
+                    <div className="relative z-10 flex items-center justify-between border-b border-white/[0.08] bg-black/25 px-4 py-3">
+                      <div>
+                        <h3 className="font-heading text-sm font-black tracking-tight text-white uppercase">{sc.name}</h3>
+                        <p className="text-[10px] font-medium tracking-wider text-[#9CA3AF] uppercase">{sc.badge}</p>
+                      </div>
+                      <Link
+                        href={sc.href}
+                        className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#D4D4D8] hover:text-white"
+                      >
+                        Open <ArrowUpRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+
+                    {sc.matches.length > 0 ? (
+                      <div className="relative z-10 divide-y divide-white/[0.08]">
+                        {sc.matches.map((m) => (
+                          <Link
+                            key={m.id}
+                            href={sc.href}
+                            className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-3.5 transition hover:bg-white/[0.04]"
+                          >
+                            <div className="flex min-w-0 items-center justify-end gap-2">
+                              <span className={`truncate text-xs font-bold ${m.isWinA ? 'text-white' : 'text-[#A1A1AA]'}`}>
+                                {m.teamA}
+                              </span>
+                              <LogoMark name={m.teamA} logoUrl={m.teamALogo} size="sm" />
+                            </div>
+
+                            <div className="flex flex-col items-center px-2">
+                              <div className="flex items-center gap-1.5 font-mono text-sm font-extrabold tabular-nums">
+                                <span className={m.isWinA ? sc.scoreClass : 'text-[#71717A]'}>{m.scoreA}</span>
+                                <span className="text-[#52525B]">:</span>
+                                <span className={m.isWinB ? sc.scoreClass : 'text-[#71717A]'}>{m.scoreB}</span>
+                              </div>
+                              <span className="font-mono text-[8px] font-bold tracking-wider text-[#71717A] uppercase">
+                                {m.meta}
+                              </span>
+                            </div>
+
+                            <div className="flex min-w-0 items-center justify-start gap-2">
+                              <LogoMark name={m.teamB} logoUrl={m.teamBLogo} size="sm" />
+                              <span className={`truncate text-xs font-bold ${m.isWinB ? 'text-white' : 'text-[#A1A1AA]'}`}>
+                                {m.teamB}
+                              </span>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : sc.topTwo.length === 2 ? (
+                      <Link href={`/${sc.slug}`} className="relative z-10 block px-4 py-5 transition hover:bg-white/[0.04]">
+                        <p className="mb-3 text-center font-mono text-[9px] font-bold tracking-widest text-[#71717A] uppercase">
+                          Top Ranked Showdown
+                        </p>
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+                          <div className="flex flex-col items-center gap-1.5 text-center">
+                            <LogoMark name={sc.topTwo[0].name} logoUrl={sc.topTwo[0].logo} size="lg" />
+                            <span className="w-full truncate text-xs font-bold text-white">{sc.topTwo[0].name}</span>
+                            <span className={`font-mono text-xs font-extrabold tabular-nums ${sc.scoreClass}`}>
+                              {sc.topTwo[0].pts} PTS
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs font-extrabold text-[#52525B]">VS</span>
+                          <div className="flex flex-col items-center gap-1.5 text-center">
+                            <LogoMark name={sc.topTwo[1].name} logoUrl={sc.topTwo[1].logo} size="lg" />
+                            <span className="w-full truncate text-xs font-bold text-white">{sc.topTwo[1].name}</span>
+                            <span className="font-mono text-xs font-extrabold text-[#A1A1AA] tabular-nums">
+                              {sc.topTwo[1].pts} PTS
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/${sc.slug}`}
+                        className="relative z-10 flex items-center justify-between px-4 py-6 text-xs text-[#D4D4D8] hover:text-white"
+                      >
+                        <span>Explore {sc.name} tournaments, teams &amp; stats</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+
+                    {sc.eventTitle && (
+                      <div className="relative z-10 border-t border-white/[0.08] bg-black/30 px-4 py-2 font-mono text-[10px] text-[#A1A1AA]">
+                        Event: <span className="font-semibold text-white">{sc.eventTitle}</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 2C. EARNINGS, PRIZE MONEY & PEAK VIEWERSHIP (Detailed Editorial) */}
+            <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {/* Top Tournaments by Prize Pool / Earnings */}
+              {(() => {
+                const maxPrizeScore = Math.max(
+                  1,
+                  ...topPrizeEvents.map((t) => (t.prizePoolUsd ?? 0) + (t.prizePoolInr ?? 0) / 84)
+                )
+                return (
+                  <div className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-5 py-3.5">
+                      <div>
+                        <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                          Fresh on the Calendar
+                        </p>
+                        <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                          Newly Announced Tournaments
+                        </h2>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono text-base font-extrabold text-amber-300 tabular-nums">
+                          ${totalPrizeUsdEst >= 1_000_000 ? `${(totalPrizeUsdEst / 1_000_000).toFixed(1)}M+` : totalPrizeUsdEst.toLocaleString()}
+                        </p>
+                        <p className="text-[9px] font-semibold tracking-wider text-[#71717A] uppercase">
+                          Total Tracked Pool
+                        </p>
+                      </div>
+                    </div>
+                    <div className="divide-y divide-white/[0.05]">
+                      {topPrizeEvents.length === 0 ? (
+                        <p className="px-5 py-6 text-center text-xs text-[#71717A]">Prize pool data coming soon.</p>
+                      ) : (
+                        topPrizeEvents.map((t, idx) => {
+                          const score = (t.prizePoolUsd ?? 0) + (t.prizePoolInr ?? 0) / 84
+                          const barPct = Math.max(10, Math.round((score / maxPrizeScore) * 100))
+                          return (
+                            <Link
+                              key={t.id}
+                              href={tournamentProfileHref(t.gameSlug, t.slug)}
+                              className="group block px-5 py-3 transition hover:bg-white/[0.03]"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <span className={`w-5 font-mono text-xs font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-[#71717A]'}`}>
+                                    #{idx + 1}
+                                  </span>
+                                  <LogoMark name={t.shortName || t.name} logoUrl={t.logoUrl} size="sm" />
+                                  <div className="min-w-0">
+                                    <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{t.name}</p>
+                                    <p className="font-mono text-[10px] text-[#71717A] uppercase">
+                                      {t.gameSlug} · {t.tier} · {formatDateShort(t.startsAt) ?? 'TBA'}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="shrink-0 text-right">
+                                  <p className={`font-mono text-sm font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
+                                    {formatPrize(t.prizePoolUsd, t.prizePoolInr)}
+                                  </p>
+                                  <p className="font-mono text-[9px] text-[#71717A] uppercase">
+                                    {Math.round((score / Math.max(1, totalPrizeUsdEst)) * 100)}% share
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="mt-2 ml-8 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+                                <div
+                                  className={`h-full rounded-full ${idx === 0 ? 'bg-amber-400' : 'bg-[#8B5CF6]/75'}`}
+                                  style={{ width: `${barPct}%` }}
+                                />
+                              </div>
+                            </Link>
+                          )
+                        })
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.02] px-5 py-2.5 text-[11px] text-[#9CA3AF]">
+                      <span>Upcoming, ongoing &amp; announced events</span>
+                  <Link href="/tournaments" className="font-semibold text-white hover:text-[#C4B5FD]">
+                    All Tournaments →
+                  </Link>
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {/* Peak Viewership & Broadcast Reach Card (Connected to D1 / CMS / MCP) */}
+          {(() => {
+            const fmtCompact = (n: number) => {
+              if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
+              if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+              return n > 0 ? n.toLocaleString() : '—'
+            }
+            const withViewers = tournaments.filter((t) => (t.peakViewers ?? 0) > 0)
+            const hasRealTelemetry = withViewers.length > 0
+            const topPeakVal = hasRealTelemetry
+              ? Math.max(...withViewers.map((t) => t.peakViewers ?? 0))
+              : 0
+            const totalHours = tournaments.reduce((sum, t) => sum + (t.hoursWatched ?? 0), 0)
+            const avgOfEvents = withViewers.length
+              ? Math.round(withViewers.reduce((sum, t) => sum + (t.avgViewers ?? 0), 0) / withViewers.length)
+              : 0
+
+            const viewershipEvents = [...tournaments]
+              .sort((a, b) => {
+                const pvDiff = (b.peakViewers ?? 0) - (a.peakViewers ?? 0)
+                if (pvDiff !== 0) return pvDiff
+                const aScore = (a.status === 'live' ? 10 : 0) + (a.tier?.toUpperCase().startsWith('S') ? 5 : 0)
+                const bScore = (b.status === 'live' ? 10 : 0) + (b.tier?.toUpperCase().startsWith('S') ? 5 : 0)
+                return bScore - aScore
+              })
+              .slice(0, 4)
+
+            const maxRowPeak = Math.max(1, ...viewershipEvents.map((t) => t.peakViewers ?? 0))
+
+            return (
+              <div className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-5 py-3.5">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300/90 uppercase">
+                      {hasRealTelemetry ? 'Broadcast Telemetry · Live Data' : 'Broadcast Telemetry · Connected to CMS'}
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                      Peak Viewership
+                    </h2>
+                  </div>
+                  <Link href="/live" className="font-mono text-[10px] font-semibold text-[#A1A1AA] hover:text-white">
+                    Live Hub →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-3 divide-x divide-white/[0.07] border-b border-white/[0.07] bg-white/[0.015]">
+                  {[
+                    { label: 'Peak Concurrent', value: fmtCompact(topPeakVal), note: hasRealTelemetry ? 'All-time high' : 'Set in CMS' },
+                    { label: 'Hours Watched', value: fmtCompact(totalHours), note: hasRealTelemetry ? 'Across events' : 'Set in CMS' },
+                    { label: 'Avg Viewers', value: fmtCompact(avgOfEvents), note: hasRealTelemetry ? 'Per broadcast' : 'Set in CMS' },
+                  ].map((m, idx) => (
+                    <div key={m.label} className="px-2 py-3 text-center sm:px-3 sm:py-3.5">
+                      <p className={`font-heading text-lg font-black tracking-tight tabular-nums sm:text-[26px] ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
+                        {m.value}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">{m.label}</p>
+                      <p className="text-[9px] text-[#71717A]">{m.note}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex-1 divide-y divide-white/[0.05]">
+                  {viewershipEvents.map((t, idx) => {
+                    const gLogo = shell.games.find((g) => g.slug === t.gameSlug)?.logoUrl ?? null
+                    const pv = t.peakViewers ?? 0
+                    const pct = pv > 0 ? Math.max(8, Math.round((pv / maxRowPeak) * 100)) : 0
+                    return (
+                      <Link
+                        key={t.id}
+                        href={tournamentProfileHref(t.gameSlug, t.slug)}
+                        className="group block px-5 py-3 transition hover:bg-white/[0.03]"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className={`w-5 font-mono text-xs font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-[#71717A]'}`}>
+                              #{idx + 1}
+                            </span>
+                            {gLogo ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={gLogo} alt={t.gameSlug} className="h-5 w-5 shrink-0 object-contain" />
+                            ) : (
+                              <LogoMark name={t.shortName || t.name} logoUrl={t.logoUrl} size="xs" />
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{t.name}</p>
+                              <p className="font-mono text-[9px] text-[#71717A] uppercase">
+                                {t.gameSlug} · {t.tier} · {t.standings?.length ? `${t.standings.length} teams` : t.status}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            {pv > 0 ? (
+                              <>
+                                <p className={`font-mono text-sm font-black tracking-tight tabular-nums sm:text-base ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
+                                  {pv.toLocaleString()}
+                                </p>
+                                <p className="font-mono text-[8px] font-bold tracking-wider text-[#71717A] uppercase">
+                                  Peak Viewers
+                                </p>
+                              </>
+                            ) : (
+                              <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[8px] font-bold tracking-wider text-white/45 uppercase">
+                                Awaiting data
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2 ml-8 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className={`h-full rounded-full ${idx === 0 ? 'bg-amber-400' : idx === 1 ? 'bg-[#8B5CF6]' : 'bg-white/30'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.02] px-5 py-2.5 text-[11px] text-[#9CA3AF]">
+                  <span>{hasRealTelemetry ? 'Synced from tournaments & live streams' : 'Update in CMS or via MCP upsert_tournament'}</span>
+                  <Link href="/tournaments" className="font-semibold text-white hover:text-[#C4B5FD]">
+                    All Events →
+                  </Link>
+                </div>
+              </div>
+            )
+          })()}
+            </section>
+
+            {/* 3. CODM WC-STYLE HIGH-DENSITY MINI LEADERBOARDS */}
+            <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {/* MVP / Player Points — Matte BGMI Tactical Backdrop */}
+              <div className="group/bgmi relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101013]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/home-bgmi-card-bg.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition duration-500 group-hover/bgmi:scale-105 group-hover/bgmi:opacity-90"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/88 via-[#0B0B10]/60 to-transparent"
+                />
+                <div className="relative z-10 flex items-center justify-between border-b border-white/[0.08] bg-black/25 px-4 py-3">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300/90 uppercase">
+                      {defaultGameSlug.toUpperCase()} · {hasLiveFraggers ? 'Event Kills' : 'Player Index'}
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                      Top Players
+                    </h2>
+                  </div>
+                  <Link href="/players" className="font-mono text-[10px] font-semibold text-[#D4D4D8] hover:text-white">
+                    All →
+                  </Link>
+                </div>
+                <div className="relative z-10 divide-y divide-white/[0.06]">
+                  {topPlayers.map((p, idx) => {
+                    const fill = Math.max(12, Math.round((p.value / maxPlayerVal) * 100))
+                    return (
+                      <Link
+                        key={p.playerId}
+                        href={playerProfileHref(defaultGameSlug, p.playerSlug)}
+                        className="group relative flex items-center justify-between gap-3 overflow-hidden px-4 py-2.5 transition hover:bg-[#8B5CF6]/[0.08]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 bg-[#8B5CF6]/[0.06] group-hover:bg-[#8B5CF6]/[0.12]"
+                          style={{ width: `${fill}%` }}
+                        />
+                        <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-extrabold ${idx === 0 ? 'bg-white text-[#09090D]' : 'text-[#71717A]'}`}>
+                            {p.rank}
+                          </span>
+                          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-[#181820]">
+                            {p.photoUrl ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={p.photoUrl} alt={p.ign} className="h-full w-full object-cover object-top" />
+                            ) : (
+                              <LogoMark name={p.teamName || p.ign} logoUrl={p.logoUrl} size="sm" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{p.ign}</p>
+                            {p.teamName && (
+                              <p className="flex items-center gap-1 truncate font-mono text-[9px] text-[#9CA3AF]">
+                                {p.photoUrl && p.logoUrl && (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img src={p.logoUrl} alt="" className="h-3 w-3 rounded-[2px] bg-white/95 object-contain p-[1px]" />
+                                )}
+                                <span>{p.teamName}</span>
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <span className="relative z-10 font-mono text-sm font-extrabold text-[#DDD6FE] tabular-nums">
+                          {p.value.toLocaleString()}
                         </span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Top Organizations by Estimated Earnings */}
+          {(() => {
+            const maxEarn = Math.max(1, ...topOrgsByEarnings.map((o) => o.estimatedTotalUsd))
+            const totalPool = topOrgsByEarnings.reduce((sum, o) => sum + o.estimatedTotalUsd, 0)
+            const fmtUsd = (n: number) =>
+              n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(1)}K` : `${n.toLocaleString()}`
+            const barThemes = [
+              { fill: 'from-amber-500/28 via-amber-400/18 to-amber-300/8', rail: 'border-l-amber-300', rank: 'bg-amber-300/20 text-amber-200 ring-1 ring-amber-300/35', val: 'text-amber-300', cap: 'bg-amber-300/75' },
+              { fill: 'from-slate-300/18 via-slate-300/10 to-transparent', rail: 'border-l-slate-300/80', rank: 'bg-white/10 text-slate-200 ring-1 ring-white/15', val: 'text-white', cap: 'bg-slate-300/60' },
+              { fill: 'from-orange-400/18 via-orange-400/10 to-transparent', rail: 'border-l-orange-300/75', rank: 'bg-orange-400/15 text-orange-200 ring-1 ring-orange-300/25', val: 'text-orange-100', cap: 'bg-orange-300/60' },
+              { fill: 'from-[#8B5CF6]/20 via-[#8B5CF6]/10 to-transparent', rail: 'border-l-[#8B5CF6]/80', rank: 'bg-[#8B5CF6]/15 text-[#DDD6FE] ring-1 ring-[#8B5CF6]/30', val: 'text-white', cap: 'bg-[#A78BFA]/65' },
+              { fill: 'from-[#8B5CF6]/14 via-[#8B5CF6]/7 to-transparent', rail: 'border-l-[#6D28D9]/70', rank: 'bg-white/[0.06] text-[#A1A1AA] ring-1 ring-white/10', val: 'text-[#E4E4E7]', cap: 'bg-[#8B5CF6]/55' },
+            ]
+            return (
+              <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#100E16]">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
+                <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#14121C] px-4 py-3">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300/90 uppercase">
+                      Est. Prize Money · Top to Bottom
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                      Top Org Earnings
+                    </h2>
+                  </div>
+                  <div className="text-right">
+                    {totalPool > 0 && (
+                      <p className="font-mono text-xs font-extrabold text-amber-300 tabular-nums">
+                        {fmtUsd(totalPool)}
+                      </p>
+                    )}
+                    <Link href="/orgs" className="font-mono text-[10px] font-semibold text-[#9CA3AF] hover:text-white">
+                      Orgs →
+                    </Link>
+                  </div>
+                </div>
+                <div className="space-y-2 p-3">
+                  {topOrgsByEarnings.length === 0 ? (
+                    <div className="px-4 py-8 text-center">
+                      <p className="text-xs text-[#9CA3AF]">No tournament payouts recorded yet.</p>
+                      <p className="mt-1 font-mono text-[9px] text-[#71717A]">
+                        Record via Tournament Placements or MCP <span className="text-white/70">record_tournament_earnings</span>.
+                      </p>
+                    </div>
+                  ) : (
+                    topOrgsByEarnings.slice(0, 5).map((org, idx) => {
+                      const pct = Math.max(14, Math.round((org.estimatedTotalUsd / maxEarn) * 100))
+                      const share = totalPool > 0 ? Math.round((org.estimatedTotalUsd / totalPool) * 100) : 0
+                      const theme = barThemes[idx] ?? barThemes[4]!
+                      return (
+                        <Link
+                          key={org.orgId}
+                          href={`/orgs/${org.slug}`}
+                          className={`group relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-white/[0.06] border-l-2 bg-white/[0.025] px-3 py-2.5 transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.16] ${theme.rail}`}
+                        >
+                          <div
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r transition-all duration-500 group-hover:brightness-125 ${theme.fill}`}
+                            style={{ width: `${pct}%` }}
+                          >
+                            <span className={`absolute inset-y-1.5 right-0 w-[2px] rounded-full opacity-80 ${theme.cap}`} />
+                          </div>
+                          <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-black tabular-nums ${theme.rank}`}>
+                              {idx + 1}
+                            </span>
+                            <LogoMark name={org.shortCode || org.name} logoUrl={org.logoUrl} size="sm" />
+                            <div className="min-w-0">
+                              <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-100">{org.name}</p>
+                              <p className="truncate font-mono text-[9px] text-[#A1A1AA] uppercase">
+                                {org.eventsCount > 0 ? `${org.eventsCount} events` : org.source === 'teams' ? 'Team total' : 'Ledger'} · {share}% share
+                              </p>
+                            </div>
+                          </div>
+                          <div className="relative z-10 shrink-0 text-right">
+                            <p className={`font-mono text-sm font-black tracking-tight tabular-nums ${theme.val}`}>
+                              {fmtUsd(org.estimatedTotalUsd)}
+                            </p>
+                            <p className="font-mono text-[8px] font-bold tracking-wider text-[#9CA3AF] uppercase">Est. USD</p>
+                          </div>
+                        </Link>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
+            )
+          })()}
+
+              {/* Top Games Tracked */}
+              <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0F0D16]">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A78BFA]/70 to-transparent" />
+                <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                      Catalog Coverage
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                      Most Tracked Games
+                    </h2>
+                  </div>
+                  <Link href="/games" className="font-mono text-[10px] font-semibold text-[#9CA3AF] hover:text-white">
+                    Directory →
+                  </Link>
+                </div>
+                <div className="space-y-3 p-4">
+                  {topGames.map((g, idx) => {
+                    const pct = Math.max(8, Math.round((g.count / maxGameCount) * 100))
+                    return (
+                      <Link key={g.slug} href={`/${g.slug}`} className="group block">
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                          <span className="flex min-w-0 items-center gap-2 font-semibold text-white group-hover:text-[#DDD6FE]">
+                            <span className="w-3.5 font-mono text-[11px] text-[#71717A]">{idx + 1}</span>
+                            {g.logoUrl && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={g.logoUrl} alt="" className="h-3.5 w-3.5 rounded-xs object-contain" />
+                            )}
+                            <span className="truncate">{g.name}</span>
+                          </span>
+                          <span className="font-mono text-xs font-extrabold text-[#DDD6FE] tabular-nums">{g.count}</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${idx === 0 ? 'bg-amber-400' : 'bg-[#8B5CF6]/85'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            </section>
+
+
+            {(() => {
+          const mapC = (c: (typeof creatorsList)[number]) => ({
+            id: c.id,
+            slug: c.slug,
+            name: c.name,
+            photoUrl: c.photoUrl ?? null,
+            gameName: c.gameName || 'Creator',
+            gameLogoUrl: c.gameSlug ? (shell.games.find((g) => g.slug === c.gameSlug)?.logoUrl ?? null) : null,
+            orgName: c.orgName ?? null,
+            peakViewersWeek: c.peakViewersWeek ?? 0,
+            peakViewersMonth: c.peakViewersMonth ?? 0,
+            isFeaturedTrending: Boolean(c.isFeaturedTrending),
+          })
+          const byPlatform = (plat: 'youtube' | 'twitch' | 'kick') => {
+            const explicit = creatorsList.filter((c) => c.primaryPlatform === plat)
+            if (explicit.length > 0) return explicit.map(mapC)
+            const socialMatch = creatorsList.filter((c) => Boolean(c.socials?.[plat]))
+            if (socialMatch.length > 0) return socialMatch.map(mapC)
+            return []
+          }
+          return (
+            <PlatformTrendingClient
+              ytCreators={byPlatform('youtube')}
+              twCreators={byPlatform('twitch')}
+              kickCreators={byPlatform('kick')}
+            />
+          )
+        })()}
+
+            {/* 4. EDITORIAL NEWSROOM (Upgraded Magazine Layout with Thumbnails) */}
+            {activeArticles.length > 0 && (
+              <section className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111116]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.02] px-5 py-3.5">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                      EsportsTalks Editorial
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
+                      Latest Newsroom
+                    </h2>
+                  </div>
+                  <Link href="/news" className="font-mono text-[11px] font-semibold text-[#9CA3AF] hover:text-white">
+                    All stories →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 gap-3.5 p-3.5 sm:gap-5 sm:p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                  {leadArticle && (
+                    <Link
+                      href={`/news/${leadArticle.slug}`}
+                      className="group relative flex min-h-[195px] flex-col justify-end overflow-hidden rounded-xl border border-white/[0.09] bg-[#09090D] sm:min-h-[320px]"
+                    >
+                      {leadArticle.coverImageUrl && (
+                        <Media
+                          src={leadArticle.coverImageUrl}
+                          alt={leadArticle.title}
+                          className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/55 to-transparent" />
+                      <div className="relative z-10 p-4 sm:p-6">
+                        <p className="text-[10px] font-bold tracking-[0.2em] text-amber-300 uppercase">
+                          {leadArticle.category} · Lead Story
+                        </p>
+                        <h3 className="mt-1.5 font-heading text-lg leading-tight font-black tracking-tight text-white uppercase group-hover:text-[#E4E4E7] sm:mt-2 sm:text-2xl">
+                          {leadArticle.title}
+                        </h3>
+                        <p className="mt-2 font-mono text-[11px] text-[#A1A1AA]">
+                          {formatDateShort(leadArticle.publishedAt) ?? 'Recently'} · Read story →
+                        </p>
+                      </div>
+                    </Link>
+                  )}
+
+                  <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C0C11]">
+                    {sideArticles.map((a) => (
+                      <Link
+                        key={a.id}
+                        href={`/news/${a.slug}`}
+                        className="group flex items-center gap-3.5 p-3.5 transition hover:bg-white/[0.03]"
+                      >
+                        <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#14141B] sm:h-16 sm:w-24">
+                          {a.coverImageUrl ? (
+                            <Media
+                              src={a.coverImageUrl}
+                              alt={a.title}
+                              className="h-full w-full object-cover opacity-85 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <Newspaper className="h-4 w-4 text-[#52525B]" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
+                            {a.category}
+                          </p>
+                          <h4 className="mt-0.5 line-clamp-2 font-heading text-[13px] leading-snug font-bold text-white group-hover:text-[#C4B5FD]">
+                            {a.title}
+                          </h4>
+                          <span className="mt-1 block font-mono text-[10px] text-[#71717A]">
+                            {formatDateShort(a.publishedAt) ?? 'Recent'}
+                          </span>
+                        </div>
                       </Link>
                     ))}
                   </div>
-                ) : (
-                  <div className="py-8 text-center">
-                    <p className="font-heading text-sm font-bold text-white">
-                      MVP standings not started yet
+                </div>
+              </section>
+            )}
+            {/* 5. BRAND SIGNATURE STRIP */}
+            <section className="rounded-2xl border border-white/[0.08] bg-gradient-to-r from-[#120E1E] via-[#0F0D16] to-[#0D1318] px-4 py-5 sm:px-6 sm:py-6">
+              <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
+                <div className="flex items-center gap-3.5">
+                  {shell.settings.logoUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={shell.settings.logoUrl}
+                      alt="EsportsTalks"
+                      className="h-11 w-11 rounded-xl border border-white/15 object-cover shadow-md"
+                    />
+                  ) : (
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#6D28D9] to-[#A78BFA] font-heading text-sm font-black text-white">
+                      ET
+                    </span>
+                  )}
+                  <div>
+                    <p className="font-heading text-base font-black tracking-tight text-white uppercase">
+                      Built by <span className="text-[#C4B5FD]">EsportsTalks</span>
                     </p>
-                    <p className="mt-1 text-xs text-white/60">
-                      Player eliminations for {leadTournament?.shortName || leadTournament?.name || 'this tournament'} will appear here once Match 1 concludes.
+                    <p className="text-xs text-[#A1A1AA]">
+                      Community-verified rosters, native match formats, and analyst tools across {shell.games.length} titles.
                     </p>
                   </div>
-                )}
-              </div>
+                </div>
 
-              {/* Other Live / Upcoming Tournaments */}
-              {queueTournaments.slice(0, 2).map((t) => {
-                const leader = t.standings?.[0]?.teamName ?? null
-                return (
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
                   <Link
-                    key={t.id}
-                    href={
-                      t.slug
-                        ? tournamentProfileHref(t.gameSlug, t.slug)
-                        : `/${t.gameSlug}/tournaments`
-                    }
-                    className="group flex items-center gap-3.5 rounded-2xl border border-white/15 bg-[#0B0814]/80 p-3.5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60 hover:bg-[#140E24]/90"
+                    href="/contribute"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-[11px] font-extrabold text-[#09090D] transition hover:bg-zinc-200 sm:px-4 sm:text-xs"
                   >
-                    <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
-                      <Media
-                        src={t.bannerUrl || t.logoUrl}
-                        alt={t.name}
-                        fallbackText={t.shortName || t.name}
-                        className="h-full w-full"
-                        imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        rounded="none"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <StatusPill status={t.status} />
-                        <span className="font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
-                          {t.gameSlug} · {t.tier}
-                        </span>
-                      </div>
-                      <h3 className="mt-1 truncate font-heading text-xs font-extrabold text-white group-hover:text-[#C4A8FF]">
-                        {t.name}
-                      </h3>
-                      <p className="mt-0.5 truncate font-mono text-[10px] text-white/60">
-                        {leader
-                          ? `Leading: ${leader}`
-                          : `Starts ${formatDateShort(t.startsAt) ?? 'Soon'}`}
-                      </p>
-                    </div>
-                    <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-white/50 transition group-hover:text-[#C4A8FF]"
-                      aria-hidden="true"
-                    />
+                    Become a Contributor
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. CHOOSE YOUR BATTLEGROUND (2-col compact on mobile, 4-col on desktop) */}
-      <section aria-label="Choose your battleground" className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 sm:pt-12">
-        <div className="mb-3.5 flex flex-wrap items-end justify-between gap-3 sm:mb-5">
-          <div>
-            <span className="font-mono text-[10px] font-semibold tracking-widest text-[#C4A8FF] uppercase sm:text-xs">
-              Game Hubs
-            </span>
-            <h2 className="mt-0.5 font-heading text-xl font-extrabold text-white sm:mt-1 sm:text-2xl">
-              Choose your battleground
-            </h2>
-          </div>
-          <Link
-            href="/games"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-[#190D33] sm:px-4 sm:py-2 sm:text-xs"
-          >
-            All {shell.games.length} games
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <BattlegroundScroller
-          games={orderedGames.map((g) => ({
-            id: g.id,
-            slug: g.slug,
-            name: g.name,
-            shortName: g.shortName,
-            logoUrl: g.logoUrl,
-          }))}
-        />
-      </section>
-
-      {/* 5. ET INDIA POWER RANKING (with Org Logos) + ROSTERMANIA WIRE */}
-      <section
-        aria-label="Power rankings and rostermania"
-        className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6 sm:pt-12"
-      >
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
-          {/* Left: ET India Power Ranking (Squads + Top Fraggers toggle) */}
-          {activeRankings.length > 0 || activeFraggers.length > 0 ? (
-            <PowerIndexCard
-              gameSlug={defaultGameSlug}
-              gameLogoUrl={defaultGame?.logoUrl ?? null}
-              gameName={defaultGame?.shortName || defaultGame?.name || defaultGameSlug.toUpperCase()}
-              squads={activeRankings}
-              fraggers={activeFraggers}
-              isPreviewSquads={false}
-              isPreviewFraggers={false}
-            />
-          ) : (
-            <StatPulseShell
-              icon={
-                defaultGame?.logoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={defaultGame.logoUrl}
-                    alt={defaultGame.shortName || defaultGame.name || defaultGameSlug}
-                    className="h-7 w-7 rounded-md object-contain"
-                  />
-                ) : (
-                  <PowerLeaderboardMark className="h-5 w-5" />
-                )
-              }
-              eyebrow={`${defaultGameSlug.toUpperCase()} · ET India Power Ranking`}
-              title="Top Ranked Organizations"
-              rightSlot={
-                <Link
-                  href={`/${defaultGameSlug}/rankings`}
-                  className="inline-flex shrink-0 items-center text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
-                >
-                  Full table →
-                </Link>
-              }
-            >
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-10 text-center">
-                <p className="font-heading text-sm font-bold text-white">
-                  No rankings published yet
-                </p>
-                <p className="mt-1 text-xs text-white/60">
-                  Team and player power rankings for {defaultGame?.shortName || defaultGame?.name || defaultGameSlug.toUpperCase()} will appear here once events are scored.
-                </p>
+                  <Link
+                    href="/submit"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 text-[11px] font-bold text-white transition hover:border-amber-400/60 sm:px-4 sm:text-xs"
+                  >
+                    Suggest an Edit
+                  </Link>
+                </div>
               </div>
-            </StatPulseShell>
-          )}
-
-          {/* Right: Rostermania Timeline Wire with Org Logos */}
-          <StatPulseShell
-            icon={<RostermaniaVectorMark className="h-5 w-5" />}
-            eyebrow="Rostermania Feed"
-            title="Latest Transfers & Loans"
-            rightSlot={
-              <Link
-                href={`/${defaultGameSlug}/transfers`}
-                className="text-xs font-bold text-[#C4A8FF] hover:text-white hover:underline"
-              >
-                All moves →
-              </Link>
-            }
-          >
-            {activeTransfers.length > 0 ? (
-              <div className="relative space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-[2px] before:bg-gradient-to-b before:from-[#8E5CF6] before:to-white/10">
-                {activeTransfers.map((tr) => {
-                  const fromLogo = resolveLogo(tr.fromTeamName)
-                  const toLogo = resolveLogo(tr.toTeamName)
-                  return (
-                    <RostermaniaWireItem
-                      key={tr.id}
-                      playerHref={
-                        tr.playerSlug
-                          ? playerProfileHref(tr.gameSlug, tr.playerSlug)
-                          : `/${tr.gameSlug}/transfers`
-                      }
-                      playerIgn={tr.playerIgn}
-                      credibility={tr.credibility}
-                      fromName={tr.fromTeamName ?? 'Free Agent'}
-                      toName={tr.toTeamName ?? 'Free Agent'}
-                      fromBadge={
-                        <OrgBadge
-                          name={tr.fromTeamName ?? 'FA'}
-                          logoUrl={fromLogo}
-                          size="sm"
-                        />
-                      }
-                      toBadge={
-                        <OrgBadge
-                          name={tr.toTeamName ?? 'FA'}
-                          logoUrl={toLogo}
-                          size="sm"
-                        />
-                      }
-                    />
-                  )
-                })}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-10 text-center">
-                <p className="font-heading text-sm font-bold text-white">
-                  No verified roster moves yet
-                </p>
-                <p className="mt-1 text-xs text-white/60">
-                  Confirmed signings, loans, and departures will appear here as soon as they are published.
-                </p>
-              </div>
-            )}
-          </StatPulseShell>
+            </section>
+          </main>
         </div>
-      </section>
-
-      {/* 6. BREAKING & TOP STORIES (Crisp un-tinted photos, zero color overlay!) */}
-      <section
-        aria-label="Breaking and top stories"
-        className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6"
-      >
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-semibold tracking-widest text-[#C4A8FF] uppercase">
-                Breaking &amp; Top Stories
-              </span>
-            </div>
-            <h2 className="mt-1 font-heading text-2xl font-extrabold text-white">
-              Stories &amp; deep dives
-            </h2>
-          </div>
-          <Link
-            href="/news"
-            className="text-xs font-bold tracking-wide text-[#C4A8FF] uppercase hover:text-white hover:underline"
-          >
-            All stories →
-          </Link>
-        </div>
-
-        {leadArticle ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
-            <CyberFeatureCard
-              href={leadArticle.slug ? `/news/${leadArticle.slug}` : '/news'}
-              imageUrl={leadArticle.coverImageUrl}
-              imageAlt={leadArticle.title}
-              fallbackText={leadArticle.category}
-              eyebrow={leadArticle.category}
-              meta={leadArticle.publishedAt ? formatDateShort(leadArticle.publishedAt) : null}
-              title={leadArticle.title}
-              description={leadArticle.excerpt}
-              ctaLabel="Read full story"
-              aspectClass="aspect-[16/9]"
-              priority
-            />
-
-            {/* Right Editorial Stack */}
-            <div className="flex flex-col justify-between gap-4">
-              {secondaryArticles.map((article) => (
-                <EditorialBriefCard
-                  key={article.id}
-                  href={article.slug ? `/news/${article.slug}` : '/news'}
-                  imageUrl={article.coverImageUrl}
-                  category={article.category}
-                  publishedLabel={article.publishedAt ? formatDateShort(article.publishedAt) : null}
-                  title={article.title}
-                />
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-3xl border border-white/15 bg-[#0B0814]/80 px-6 py-12 text-center text-white shadow-xl backdrop-blur-xl">
-            <p className="font-heading text-base font-extrabold text-white">
-              No stories published yet
-            </p>
-            <p className="mt-1 text-xs text-white/60 sm:text-sm">
-              Editorial breakdowns, tournament recaps, and tactical guides will appear here once published.
-            </p>
-            <Link
-              href="/news"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/20"
-            >
-              Visit Newsroom
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-        )}
-      </section>
-
-      {/* 7. COMMUNITY & WIKI CALLOUT STRIP */}
-      <section aria-label="Join EsportsTalks" className="mx-auto max-w-[1240px] px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
-        <div className="relative overflow-hidden rounded-3xl bg-[#190D33] p-5 text-white shadow-xl sm:p-10">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={siteBgUrl('/Moody Purple Esports Arena Background.png')}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0814]/90 via-[#190D33]/75 to-[#2D165C]/65"
-          />
-          <div className="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#E2D4FF] uppercase">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Open Esports Encyclopedia
-              </span>
-              <h2 className="mt-3 font-heading text-2xl font-extrabold text-white sm:text-3xl">
-                Help build the definitive esports wiki
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-white/80">
-                Track rosters, verify match stats, or document game codex entries. Every edit is proof-checked and credited.
-              </p>
-            </div>
-            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <Link
-                href="/contribute"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#190D33] shadow-sm transition hover:bg-[#EDE6FA] sm:w-auto"
-              >
-                Become a Contributor
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/glossary"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:bg-white/20 sm:w-auto"
-              >
-                Browse Wiki Terms
-              </Link>
-            </div>
-          </div>
-
-          {/* Live Database Pulse */}
-          <div className="relative z-10 mt-8 grid grid-cols-2 gap-3 border-t border-white/15 pt-6 sm:grid-cols-4">
-            <Link
-              href="/games"
-              className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
-            >
-              <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {shell.games.length}
-              </p>
-              <p className="text-xs font-semibold text-white/75">Esports Titles →</p>
-            </Link>
-            <Link
-              href="/orgs"
-              className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
-            >
-              <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {homeSummary.counts.orgs}
-              </p>
-              <p className="text-xs font-semibold text-white/75">Organizations →</p>
-            </Link>
-            <Link
-              href="/players"
-              className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
-            >
-              <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {homeSummary.counts.players}
-              </p>
-              <p className="text-xs font-semibold text-white/75">Verified Pros →</p>
-            </Link>
-            <Link
-              href="/creators"
-              className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10"
-            >
-              <p className="font-mono text-xl font-extrabold text-white tabular-nums">
-                {homeSummary.counts.creators}
-              </p>
-              <p className="text-xs font-semibold text-white/75">Gaming Creators →</p>
-            </Link>
-          </div>
-        </div>
-
-        {/* Extra CMS-configured home_sections */}
-        {extraSections.map((sec) => (
-          <section
-            key={sec.id}
-            className="mt-8 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white backdrop-blur-xl"
-          >
-            <h2 className="font-heading text-lg font-bold text-white">
-              {sec.title}
-            </h2>
-            {sec.subtitle && (
-              <p className="mt-1 text-sm text-white/70">{sec.subtitle}</p>
-            )}
-          </section>
-        ))}
-      </section>
-    </div>
-  )
+        )
 }

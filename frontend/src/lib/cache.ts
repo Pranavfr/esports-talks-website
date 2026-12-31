@@ -28,6 +28,8 @@ import {
   getPlayersBriefByIds,
   getPublicPlayersPage,
   getSitemapData,
+  getTopOrgsByEarnings,
+  getLiveMatchesGlobal,
 } from '@esportstalks/backend'
 import {
   getPublicPlayerSummaryBySlug,
@@ -68,6 +70,20 @@ export const cachedHomeSections = unstable_cache(
   ['home-sections-data'],
   { tags: [CACHE_TAGS.home], revalidate: DEFAULT_REVALIDATE }
 )
+
+export const cachedTopOrgsByEarnings = (limit = 6) =>
+  unstable_cache(
+    () => getTopOrgsByEarnings(limit),
+    ['top-orgs-by-earnings', String(limit)],
+    { tags: [CACHE_TAGS.orgs, CACHE_TAGS.tournaments], revalidate: 300 }
+  )()
+
+export const cachedLiveMatchesGlobal = (limit = 6) =>
+  unstable_cache(
+    () => getLiveMatchesGlobal(limit),
+    ['live-matches-global', String(limit)],
+    { tags: [CACHE_TAGS.tournaments, CACHE_TAGS.live], revalidate: 60 }
+  )()
 
 export const cachedPublishedArticles = (gameSlug?: string) =>
   unstable_cache(
