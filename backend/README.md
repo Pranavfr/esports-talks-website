@@ -35,7 +35,7 @@ Shared PostgreSQL schema (**Drizzle ORM**), **Cloudflare R2** media client, 6 ga
 ## Drizzle PostgreSQL Schema (`src/db/schema/`)
 
 1. **`cms.ts`** — `siteSettings`, `navigationItems`, `homeSections`, `customPages`, `mediaAssets`
-2. **`esports.ts`** — `games` (with `engineType`, `platformType`, `regionFocus`, `galleryUrls`), `orgs`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `orgCreators`, `rosterTransfers` (with `galleryUrls` photo galleries across entities)
+2. **`esports.ts`** — `games` (with `engineType`, `platformType`, `regionFocus`, `galleryUrls`), `orgs`, `teams` (multi-region divisions supported per game/org), `players`, `playerTeamTenures`, `playerTournamentStats`, `orgCreators`, creator audience metrics and encrypted platform connections, `rosterTransfers` (with `galleryUrls` photo galleries across entities)
 3. **`tournaments.ts`** — `tournamentTiers`, `tournaments` (with `galleryUrls`), `tournamentStages`, `tournamentParticipants`, `matches`, `matchParticipantResults`
 4. **`editorial.ts`** — `articles`, `rankingsSnapshots`, `rankingEntries`, `pickemContests`, `pickemPicks`, `liveStreams`, `adminUsers`, `reviewQueue`, `auditLogs`, `contributorApplications`
 5. **`codex.ts`** — `gameCodexCategories` (custom attribute schemas & variant columns) and `gameCodexEntries` (weapons, agents, heroes, vehicles, items, maps, with `galleryUrls`)
@@ -70,6 +70,7 @@ Cookie-authenticated (`cms_session`) and RBAC/Game-Scope enforced endpoints:
 - **Codex:** `GET /api/codex`, `POST/DELETE /api/codex/categories`, `POST /api/codex/apply-preset`, `POST/DELETE /api/codex/entries`
 - **Editorial, Media & Site:** `/api/articles`, `/api/pages`, `/api/media` (`GET`/`POST` with `customName`/`PATCH` rename/`DELETE`), `/api/rankings`, `/api/streams`, `/api/site`, `/api/site/nav`
 - **Workflow, Pitches & Team RBAC:** `/api/reviews`, `/api/applications`, `POST /api/applications/decision`, `/api/team`
+- **Creator Audience:** `GET /api/creators/:creatorId/connect/:platform`, OAuth callbacks at `/api/creator-audience/oauth/:platform/callback`, and authorized `POST /api/sync-creator-audience`
 
 ---
 
@@ -82,6 +83,9 @@ npm run dev:backend
 # Push schema changes & seed PostgreSQL
 npm run db:push
 npm run db:seed
+
+# For Cloudflare D1, apply the additive creator-audience schema before deploying (from repo root)
+(cd backend && npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0003_creator_audience.sql)
 
 # Typecheck
 npm run typecheck --workspace=@esportstalks/backend

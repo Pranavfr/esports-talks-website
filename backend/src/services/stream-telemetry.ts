@@ -28,7 +28,7 @@ function getMonthStart(d = new Date()): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
 }
 
-function extractTwitchLogin(url?: string | null): string | null {
+export function extractTwitchLogin(url?: string | null): string | null {
   if (!url) return null
   const m = url.match(/twitch\.tv\/([a-zA-Z0-9_]+)/i)
   if (!m) return null
@@ -37,7 +37,7 @@ function extractTwitchLogin(url?: string | null): string | null {
   return login
 }
 
-function extractKickSlug(url?: string | null): string | null {
+export function extractKickSlug(url?: string | null): string | null {
   if (!url) return null
   const m = url.match(/kick\.com\/([a-zA-Z0-9_-]+)/i)
   if (!m) return null
@@ -46,7 +46,7 @@ function extractKickSlug(url?: string | null): string | null {
   return slug
 }
 
-function extractYouTubeTarget(url?: string | null): { type: 'channel' | 'handle'; value: string } | null {
+export function extractYouTubeTarget(url?: string | null): { type: 'channel' | 'handle'; value: string } | null {
   if (!url) return null
   const ch = url.match(/youtube\.com\/channel\/(UC[a-zA-Z0-9_-]+)/i)
   if (ch) return { type: 'channel', value: ch[1] }
@@ -110,8 +110,12 @@ async function recordLivePeak(params: {
 }
 
 let cachedTwitchToken: { token: string; expiresAt: number } | null = null
+let cachedKickToken: { token: string; expiresAt: number } | null = null
 
-async function getTwitchAppToken(clientId: string, clientSecret: string): Promise<string | null> {
+export async function getTwitchAppToken(
+  clientId: string,
+  clientSecret: string
+): Promise<string | null> {
   if (cachedTwitchToken && Date.now() < cachedTwitchToken.expiresAt - 60_000) {
     return cachedTwitchToken.token
   }
@@ -129,8 +133,44 @@ async function getTwitchAppToken(clientId: string, clientSecret: string): Promis
   return json.access_token
 }
 
+export async function getKickAppToken(
+  clientId: string,
+  clientSecret: string
+): Promise<string | null> {
+  if (cachedKickToken && Date.now() < cachedKickToken.expiresAt - 60_000) {
+    return cachedKickToken.token
+  }
+  const res = await fetch('https://id.kick.com/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: clientId,
+      client_secret: clientSecret,
+    }),
+  })
+  if (!res.ok) return null
+  const json = (await res.json()) as { access_token?: string; expires_in?: number }
+  if (!json.access_token) return null
+  cachedKickToken = {
+    token: json.access_token,
+    expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000,
+  }
+  return json.access_token
+}
+
 export async function syncCreatorStreamTelemetry(
-  env: Partial<Record<'YOUTUBE_API_KEY' | 'TWITCH_CLIENT_ID' | 'TWITCH_CLIENT_SECRET' | 'KICK_API_TOKEN', string>> = {}
+  env: Partial<
+    Record<
+      | 'YOUTUBE_API_KEY'
+      | 'TWITCH_CLIENT_ID'
+      | 'TWITCH_CLIENT_SECRET'
+      | 'KICK_API_TOKEN'
+      | 'KICK_CLIENT_ID'
+      | 'KICK_CLIENT_SECRET',
+      string
+    >
+  > = {}
 ): Promise<StreamTelemetrySyncResult> {
   const syncedAt = new Date().toISOString()
   if (!isDatabaseConfigured()) {
@@ -146,7 +186,9 @@ export async function syncCreatorStreamTelemetry(
   const ytKey = (env.YOUTUBE_API_KEY || process.env.YOUTUBE_API_KEY || '').trim()
   const twClientId = (env.TWITCH_CLIENT_ID || process.env.TWITCH_CLIENT_ID || '').trim()
   const twClientSecret = (env.TWITCH_CLIENT_SECRET || process.env.TWITCH_CLIENT_SECRET || '').trim()
-  const kickToken = (env.KICK_API_TOKEN || process.env.KICK_API_TOKEN || '').trim()
+  const kickStaticToken = (env.KICK_API_TOKEN || process.env.KICK_API_TOKEN || '').trim()
+  const kickClientId = (env.KICK_CLIENT_ID || process.env.KICK_CLIENT_ID || '').trim()
+  const kickClientSecret = (env.KICK_CLIENT_SECRET || process.env.KICK_CLIENT_SECRET || '').trim()
 
   const platforms: SyncPlatformSummary[] = []
   let totalUpdated = 0
@@ -300,57 +342,71 @@ export async function syncCreatorStreamTelemetry(
   }
 
   // ------------------------------------------------------------------
-  // 3. KICK OFFICIAL PUBLIC API (requires KICK_API_TOKEN)
+  // 3. KICK OFFICIAL PUBLIC API (KICK_CLIENT_ID+SECRET or KICK_API_TOKEN)
   // ------------------------------------------------------------------
-  if (!kickToken) {
+  const resolvedKickToken =
+    kickStaticToken ||
+    (kickClientId && kickClientSecret
+      ? (await getKickAppToken(kickClientId, kickClientSecret)) ?? ''
+      : '')
+
+  if (!resolvedKickToken) {
     platforms.push({
       platform: 'kick',
-      configured: false,
+      configured: Boolean(kickClientId && kickClientSecret),
       checked: 0,
       liveNow: 0,
       updated: 0,
-      skippedReason: 'Set KICK_API_TOKEN (official Kick Developer API) to enable Kick auto-sync.',
+      skippedReason:
+        kickClientId && kickClientSecret
+          ? 'Kick OAuth client_credentials request failed. Verify KICK_CLIENT_ID and KICK_CLIENT_SECRET.'
+          : 'Set KICK_CLIENT_ID + KICK_CLIENT_SECRET (or KICK_API_TOKEN) to enable Kick auto-sync.',
     })
   } else {
     const kickTargets = creators
       .map((c) => ({ creator: c, slug: extractKickSlug(c.socials?.kick) }))
       .filter((x): x is { creator: (typeof creators)[number]; slug: string } => Boolean(x.slug))
-      .slice(0, 50)
+      .slice(0, 60)
 
     let liveNow = 0
     let updated = 0
-    for (const item of kickTargets) {
-      const res = await fetch(
-        `https://api.kick.com/public/v1/channels?slug=${encodeURIComponent(item.slug)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${kickToken}`,
-            Accept: 'application/json',
-          },
-        }
-      )
-      if (!res.ok) continue
-      const json = (await res.json()) as {
-        data?: { stream?: { is_live?: boolean; viewer_count?: number } }[]
-      }
-      const stream = json.data?.[0]?.stream
-      if (!stream?.is_live) continue
-      const viewers = Number(stream.viewer_count ?? 0)
-      if (viewers <= 0) continue
+    for (let i = 0; i < kickTargets.length; i += 8) {
+      const batch = kickTargets.slice(i, i + 8)
+      await Promise.all(
+        batch.map(async (item) => {
+          const res = await fetch(
+            `https://api.kick.com/public/v1/channels?slug=${encodeURIComponent(item.slug)}`,
+            {
+              headers: {
+                Authorization: `Bearer ${resolvedKickToken}`,
+                Accept: 'application/json',
+              },
+            }
+          )
+          if (!res.ok) return
+          const json = (await res.json()) as {
+            data?: { stream?: { is_live?: boolean; viewer_count?: number } }[]
+          }
+          const stream = json.data?.[0]?.stream
+          if (!stream?.is_live) return
+          const viewers = Number(stream.viewer_count ?? 0)
+          if (viewers <= 0) return
 
-      liveNow++
-      const ok = await recordLivePeak({
-        creatorId: item.creator.id,
-        platform: 'kick',
-        liveViewers: viewers,
-        source: 'kick_api',
-        currentWeekPeak: item.creator.peakViewersWeek ?? 0,
-        currentMonthPeak: item.creator.peakViewersMonth ?? 0,
-      })
-      if (ok) {
-        updated++
-        totalUpdated++
-      }
+          liveNow++
+          const ok = await recordLivePeak({
+            creatorId: item.creator.id,
+            platform: 'kick',
+            liveViewers: viewers,
+            source: 'kick_api',
+            currentWeekPeak: item.creator.peakViewersWeek ?? 0,
+            currentMonthPeak: item.creator.peakViewersMonth ?? 0,
+          })
+          if (ok) {
+            updated++
+            totalUpdated++
+          }
+        })
+      )
     }
     platforms.push({
       platform: 'kick',

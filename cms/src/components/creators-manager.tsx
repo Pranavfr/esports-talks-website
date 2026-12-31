@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Archive, FileSpreadsheet, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Archive, FileSpreadsheet, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
 import type { GalleryImageItem, SocialProfiles } from '@esportstalks/backend'
 import { ArchivedEntitiesButton } from './archived-entities-button'
 import { BulkImportModal } from './bulk-import-modal'
@@ -72,12 +72,14 @@ export function CreatorsManager({
   games,
   canArchive = false,
   canDelete = false,
+  audienceConnectionStatus,
 }: {
   initialCreators: CreatorItem[]
   orgs: OrgOption[]
   games: GameOption[]
   canArchive?: boolean
   canDelete?: boolean
+  audienceConnectionStatus?: 'connected' | 'denied' | null
 }) {
   const router = useRouter()
   const [creators, setCreators] = useState(initialCreators)
@@ -112,8 +114,17 @@ export function CreatorsManager({
   const [hoursWatchedMonth, setHoursWatchedMonth] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [audienceSyncing, setAudienceSyncing] = useState(false)
   const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
   const [resubmitNote, setResubmitNote] = useState('')
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('audienceConnection')) {
+      url.searchParams.delete('audienceConnection')
+      window.history.replaceState({}, '', url.toString())
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -302,6 +313,39 @@ export function CreatorsManager({
     }
   }
 
+  async function syncAudienceCounts() {
+    setAudienceSyncing(true)
+    try {
+      const response = await fetch('/api/sync-creator-audience', { method: 'POST' })
+      const result = (await response.json()) as {
+        error?: string
+        platforms?: {
+          platform: string
+          updated: number
+          failed: number
+          skippedReason?: string
+          issues?: string[]
+        }[]
+      }
+      if (!response.ok) {
+        alert(result.error ?? 'Failed to sync creator audience counts.')
+        return
+      }
+      const summary = (result.platforms ?? [])
+        .map((item) => {
+          const issues = item.issues?.length ? `\n${item.issues.join('\n')}` : ''
+          return `${item.platform}: ${item.updated} updated, ${item.failed} failed${item.skippedReason ? ` (${item.skippedReason})` : ''}${issues}`
+        })
+        .join('\n\n')
+      alert(summary || 'No creator audience data was synced.')
+      router.refresh()
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Failed to sync creator audience counts.')
+    } finally {
+      setAudienceSyncing(false)
+    }
+  }
+
   async function confirmArchive() {
     if (!archiveTarget) return
     setArchiving(true)
@@ -347,6 +391,16 @@ export function CreatorsManager({
 
   return (
     <div className="space-y-6">
+      {audienceConnectionStatus && (
+        <div
+          role="status"
+          className="rounded-lg border border-[#6B2CD9]/50 bg-[#1A142D] px-4 py-3 text-sm text-[#DDD6FE]"
+        >
+          {audienceConnectionStatus === 'connected'
+            ? 'Platform account connected. Sync audience counts to load the latest data.'
+            : 'Platform authorization was cancelled.'}
+        </div>
+      )}
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
         <div className="flex flex-1 flex-wrap items-center gap-3">
@@ -387,6 +441,15 @@ export function CreatorsManager({
             {visibleCreators.length} creators
           </span>
           {canArchive && <ArchivedEntitiesButton entityType="creator" />}
+          <button
+            type="button"
+            onClick={() => void syncAudienceCounts()}
+            disabled={audienceSyncing}
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${audienceSyncing ? 'animate-spin' : ''}`} />
+            <span>{audienceSyncing ? 'Syncing audience...' : 'Sync Audience Counts'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setBulkOpen(true)}
@@ -461,6 +524,26 @@ export function CreatorsManager({
 
               <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
                 <SocialIconsRow socials={c.socials} />
+                {(c.socials?.twitch || c.socials?.kick) && (
+                  <div className="flex flex-wrap gap-2">
+                    {c.socials.twitch && (
+                      <a
+                        href={`/api/creators/${encodeURIComponent(c.id)}/connect/twitch`}
+                        className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#C4B5FD] transition hover:border-[#9146FF]"
+                      >
+                        Connect Twitch
+                      </a>
+                    )}
+                    {c.socials.kick && (
+                      <a
+                        href={`/api/creators/${encodeURIComponent(c.id)}/connect/kick`}
+                        className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#A7F3D0] transition hover:border-[#53FC18]"
+                      >
+                        Connect Kick
+                      </a>
+                    )}
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
