@@ -12,6 +12,7 @@ import {
   MapPin,
   Shield,
   Tag,
+  Trophy,
   UserCheck,
   Users,
 } from 'lucide-react'
@@ -314,11 +315,19 @@ export default async function OrgDetailPage({
               </p>
             </div>
             <div className="col-span-2 border-t border-white/[0.08] pt-3 sm:col-span-1 sm:border-t-0 sm:pt-0 sm:pl-6">
-              <p className="truncate font-heading text-xl font-black tracking-tight text-[#C4B5FD] uppercase sm:text-[26px]">
-                {org.region || 'Global'}
+              <p className="truncate font-mono text-xl font-black tracking-tight text-amber-300 tabular-nums sm:text-[26px]">
+                {org.earnings.estimatedTotalUsd >= 1_000_000
+                  ? `$${(org.earnings.estimatedTotalUsd / 1_000_000).toFixed(2)}M`
+                  : org.earnings.estimatedTotalUsd >= 1_000
+                    ? `$${(org.earnings.estimatedTotalUsd / 1_000).toFixed(1)}K`
+                    : org.earnings.estimatedTotalUsd > 0
+                      ? `$${org.earnings.estimatedTotalUsd.toLocaleString()}`
+                      : (org.region || 'Global')}
               </p>
               <p className="mt-0.5 text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
-                Region
+                {org.earnings.estimatedTotalUsd > 0
+                  ? `Est. Earnings${org.earnings.eventsCount > 0 ? ` · ${org.earnings.eventsCount} ev` : ''}`
+                  : 'Region'}
               </p>
             </div>
           </div>
@@ -506,7 +515,92 @@ export default async function OrgDetailPage({
           </section>
         )}
 
-        {/* 3. DIVISIONS & LINEUPS */}
+        {/* 3. COLLECTIVE ORG ACHIEVEMENTS & EARNINGS */}
+        {org.collectiveAchievements && org.collectiveAchievements.length > 0 && (
+          <section id="achievements" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+              <div>
+                <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                  Trophy Shelf · All Rosters Combined
+                </p>
+                <h2 className="mt-1 flex items-center gap-2 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+                  <Trophy className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                  Achievements &amp; Honors
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                {org.earnings.estimatedTotalUsd > 0 && (
+                  <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-300 tabular-nums">
+                    ${org.earnings.estimatedTotalUsd >= 1_000_000
+                      ? `${(org.earnings.estimatedTotalUsd / 1_000_000).toFixed(2)}M`
+                      : org.earnings.estimatedTotalUsd.toLocaleString()}{' '}
+                    Est.
+                  </span>
+                )}
+                <span className="rounded-md border border-white/[0.09] bg-[#15151A] px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-zinc-300 uppercase">
+                  {org.collectiveAchievements.length} Total
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {org.collectiveAchievements.map((ach) => {
+                const isChamp = ach.category === 'champion' || ach.placement === 1
+                const isRunner = ach.category === 'runner_up' || ach.placement === 2
+                const isPodium = ach.category === 'podium' || ach.placement === 3
+                const rail = isChamp
+                  ? 'border-l-amber-300 bg-amber-500/[0.06]'
+                  : isRunner
+                    ? 'border-l-slate-300 bg-slate-300/[0.04]'
+                    : isPodium
+                      ? 'border-l-orange-300 bg-orange-400/[0.04]'
+                      : 'border-l-[#8B5CF6] bg-[#111115]'
+                const badge = isChamp
+                  ? 'text-amber-300'
+                  : isRunner
+                    ? 'text-slate-200'
+                    : isPodium
+                      ? 'text-orange-200'
+                      : 'text-[#C4B5FD]'
+                const prizeStr =
+                  ach.prizeUsd >= 1_000_000
+                    ? `$${(ach.prizeUsd / 1_000_000).toFixed(2)}M`
+                    : ach.prizeUsd > 0
+                      ? `$${ach.prizeUsd.toLocaleString()}`
+                      : ach.prizeInr > 0
+                        ? `₹${Math.round(ach.prizeInr / 100_000)}L`
+                        : null
+                return (
+                  <div
+                    key={ach.id}
+                    className={`flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] border-l-2 p-3.5 ${rail}`}
+                  >
+                    <div className="min-w-0">
+                      <p className={`font-mono text-[9px] font-bold tracking-wider uppercase ${badge}`}>
+                        {ach.gameName}
+                        {ach.year ? ` · ${ach.year}` : ''}
+                        {ach.source === 'player' ? ' · Roster' : ''}
+                      </p>
+                      <p className="mt-1 line-clamp-2 font-heading text-xs font-black tracking-tight text-white uppercase sm:text-[13px]">
+                        {ach.title}
+                      </p>
+                      <p className="mt-1 truncate font-mono text-[10px] text-[#9CA3AF]">
+                        {ach.holderName}
+                      </p>
+                    </div>
+                    {prizeStr && (
+                      <span className="shrink-0 rounded-md border border-amber-400/25 bg-black/35 px-2 py-1 font-mono text-[10px] font-extrabold text-amber-300 tabular-nums">
+                        {prizeStr}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 4. DIVISIONS & LINEUPS */}
         <section id="divisions" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
             <div>
@@ -545,39 +639,69 @@ export default async function OrgDetailPage({
                     className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115] transition hover:border-white/[0.18]"
                   >
                     <div>
-                      {/* Card Header Bar */}
-                      <Link
-                        href={teamProfileHref(tm.gameSlug, tm.slug)}
-                        className="flex items-center gap-3.5 border-b border-white/[0.07] bg-[#15151A] px-3.5 py-3 transition hover:bg-white/[0.04] sm:px-5 sm:py-3.5"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-11 sm:w-11">
-                          {game?.logoUrl ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={game.logoUrl}
-                              alt={tm.gameName}
-                              className="h-full w-full object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:scale-105"
+                      {/* Card Header Bar with Game-World Backdrop */}
+                      {(() => {
+                        const fallbackBg =
+                          tm.gameSlug === 'bgmi' || tm.gameSlug === 'pubgm' || tm.gameSlug === 'pubg'
+                            ? '/home-bgmi-card-bg.webp'
+                            : tm.gameSlug === 'valorant'
+                              ? '/home-val-card-bg.webp'
+                              : tm.gameSlug === 'cs2'
+                                ? '/home-cs2-card-bg.webp'
+                                : tm.gameSlug === 'lol'
+                                  ? '/home-lol-card-bg.webp'
+                                  : null
+                        const headerBg = tm.gameBannerUrl || fallbackBg
+                        return (
+                          <Link
+                            href={teamProfileHref(tm.gameSlug, tm.slug)}
+                            className="relative flex items-center gap-3.5 overflow-hidden border-b border-white/[0.08] bg-[#15151A] px-3.5 py-3.5 transition hover:brightness-110 sm:px-5 sm:py-4"
+                          >
+                            {headerBg && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={headerBg}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-55 transition duration-500 group-hover:scale-105 group-hover:opacity-70"
+                              />
+                            )}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0B12]/92 via-[#0C0B12]/72 to-[#0C0B12]/35"
                             />
-                          ) : (
-                            <span className="font-mono text-xs font-black text-[#C4B5FD]">
-                              {game?.shortName || tm.gameSlug.toUpperCase()}
-                            </span>
-                          )}
-                        </div>
+                            <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center sm:h-11 sm:w-11">
+                              {game?.logoUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={game.logoUrl}
+                                  alt={tm.gameName}
+                                  className="h-full w-full object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] transition-transform duration-200 group-hover:scale-105"
+                                />
+                              ) : (
+                                <span className="font-mono text-xs font-black text-[#C4B5FD]">
+                                  {game?.shortName || tm.gameSlug.toUpperCase()}
+                                </span>
+                              )}
+                            </div>
 
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate font-heading text-base font-black tracking-tight text-white uppercase group-hover:text-[#C4B5FD] sm:text-lg">
-                            {tm.gameFullName || tm.gameName}
-                          </h3>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <StatusPill status={tm.status} />
-                            <span className="font-mono text-[10px] font-semibold tabular-nums text-[#9CA3AF] uppercase">
-                              {divisionPlayers.length}{' '}
-                              {divisionPlayers.length === 1 ? 'Player' : 'Players'}
-                            </span>
-                          </div>
-                        </div>
-                      </Link>
+                            <div className="relative z-10 min-w-0 flex-1">
+                              <h3 className="truncate font-heading text-base font-black tracking-tight text-white uppercase group-hover:text-[#C4B5FD] sm:text-lg">
+                                {tm.gameFullName || tm.gameName}
+                              </h3>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <StatusPill status={tm.status} />
+                                <span className="font-mono text-[10px] font-semibold tabular-nums text-[#D4D4D8] uppercase">
+                                  {divisionPlayers.length}{' '}
+                                  {divisionPlayers.length === 1 ? 'Player' : 'Players'}
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        )
+                      })()}
 
                       {/* Active Roster Players */}
                       <div className="p-3.5 sm:p-5">
@@ -660,51 +784,68 @@ export default async function OrgDetailPage({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4">
-              {org.creators.map((c) => (
-                <Link
-                  key={c.id}
-                  href={`/creators/${c.slug}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-3 transition hover:border-white/[0.2] hover:bg-[#15151A] sm:flex-row sm:items-center sm:gap-3.5 sm:p-4"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-[#15151A] sm:h-12 sm:w-12">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {org.creators.map((c) => {
+                const plat = c.primaryPlatform?.toLowerCase() ?? null
+                const platStyle =
+                  plat === 'youtube'
+                    ? 'border-[#FF0033]/35 bg-[#FF0033]/15 text-[#FF8FA3]'
+                    : plat === 'twitch'
+                      ? 'border-[#9146FF]/35 bg-[#9146FF]/15 text-[#C4A8FF]'
+                      : plat === 'kick'
+                        ? 'border-[#53FC18]/35 bg-[#53FC18]/15 text-[#8BFF66]'
+                        : null
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/creators/${c.slug}`}
+                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115] transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.22]"
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#171520]">
                       <Media
                         src={c.photoUrl}
                         alt={c.name}
                         fallbackText={c.name}
                         className="h-full w-full"
-                        imgClassName="h-full w-full object-cover object-top"
+                        imgClassName="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
                         rounded="none"
                       />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-heading text-sm font-black tracking-tight text-white group-hover:text-[#C4B5FD]">
-                        {c.name}
-                      </p>
-                      {c.realName && (
-                        <p className="truncate text-[11px] text-[#9CA3AF]">
-                          {c.realName}
-                        </p>
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/25 to-transparent" />
+                      {platStyle && plat && (
+                        <span className={`absolute top-2.5 left-2.5 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${platStyle}`}>
+                          {plat}
+                        </span>
                       )}
-                      <div className="mt-1 flex flex-wrap items-center gap-1">
-                        <span className="inline-block rounded border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-zinc-300 uppercase">
+                      <ArrowUpRight
+                        className="absolute top-2.5 right-2.5 h-4 w-4 text-white/60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-3 sm:p-3.5">
+                      <div>
+                        <p className="truncate font-heading text-sm font-black tracking-tight text-white group-hover:text-[#C4B5FD]">
+                          {c.name}
+                        </p>
+                        {c.realName && (
+                          <p className="truncate text-[11px] text-[#9CA3AF]">
+                            {c.realName}
+                          </p>
+                        )}
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-white/[0.06] pt-2">
+                        <span className="rounded border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-zinc-300 uppercase">
                           {c.category}
                         </span>
                         {c.gameName && (
-                          <span className="inline-block rounded border border-[#C4B5FD]/25 bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
+                          <span className="rounded border border-[#C4B5FD]/25 bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
                             {c.gameName}
                           </span>
                         )}
                       </div>
                     </div>
-                  </div>
-                  <ArrowUpRight
-                    className="hidden h-4 w-4 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#C4B5FD] sm:block"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
+                  </Link>
+                )
+              })}
             </div>
           </section>
         )}

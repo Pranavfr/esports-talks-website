@@ -1290,7 +1290,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
       .limit(1)
   if (!org) return null
 
-  const [aliases, orgTeams, directOrgPlayers, openTenures, allOrgs, creatorRows, gameRows] =
+  const [aliases, orgTeams, directOrgPlayers, openTenures, allOrgs, creatorRows, gameRows, partRows, ledgerRows, tourneyMetaRows] =
     await Promise.all([
       db.select().from(orgAliases).where(eq(orgAliases.orgId, org.id)),
       db
@@ -1317,6 +1317,19 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         .where(and(eq(orgCreators.orgId, org.id), isNull(orgCreators.archivedAt)))
         .orderBy(asc(orgCreators.name)),
       db.select().from(games),
+      db.select().from(tournamentParticipants),
+      db.select().from(earningsLedger).catch(() => []),
+      db
+        .select({
+          id: tournaments.id,
+          name: tournaments.name,
+          slug: tournaments.slug,
+          gameId: tournaments.gameId,
+          tier: tournaments.tier,
+          startsAt: tournaments.startsAt,
+        })
+        .from(tournaments)
+        .where(isNull(tournaments.archivedAt)),
     ])
 
   const orgTeamIds = new Set(orgTeams.map((t) => t.id))
@@ -1373,9 +1386,132 @@ export async function getPublicOrgBySlug(slugOrId: string) {
 
   const allOrgMap = new Map(allOrgs.map((o) => [o.id, o]))
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+  const tourneyMap = new Map(tourneyMetaRows.map((t) => [t.id, t]))
+
+  // Aggregate real org earnings from tournament_participants + earnings_ledger (fallback to teams.total_earnings_*)
+  let totalUsd = 0
+  let totalInr = 0
+  const earningEventIds = new Set<string>()
+  const orgPayoutAchievements: Array<{
+    id: string
+    title: string
+    category: string
+    gameSlug: string
+    gameName: string
+    tournamentName: string
+    tournamentSlug: string | null
+    year: string | null
+    holderName: string
+    source: 'tournament' | 'player'
+    placement: number | null
+    prizeUsd: number
+    prizeInr: number
+  }> = []
+
+  const myTeamIds = new Set(orgTeams.map((t) => t.id))
+  const teamNameById = new Map(orgTeams.map((t) => [t.id, t.name]))
+
+  for (const p of partRows) {
+    if (p.orgId !== org.id && !myTeamIds.has(p.teamId)) continue
+    const usd = p.prizeWonUsd ?? 0
+    const inr = p.prizeWonInr ?? 0
+    if (usd > 0 || inr > 0) {
+      totalUsd += usd
+      totalInr += inr
+      earningEventIds.add(p.tournamentId)
+    }
+    const tMeta = tourneyMap.get(p.tournamentId)
+    const gMeta = tMeta ? gameMap.get(tMeta.gameId) : null
+    if (tMeta && p.finalPlacement && p.finalPlacement <= 4) {
+      const label =
+        p.finalPlacement === 1
+          ? 'Champion'
+          : p.finalPlacement === 2
+            ? 'Runner-up'
+            : p.finalPlacement === 3
+              ? '3rd Place'
+              : 'Top 4'
+      orgPayoutAchievements.push({
+        id: `tp-${p.id}`,
+        title: `${label} · ${tMeta.name}`,
+        category: p.finalPlacement === 1 ? 'champion' : p.finalPlacement === 2 ? 'runner_up' : 'podium',
+        gameSlug: gMeta?.slug ?? 'esports',
+        gameName: gMeta?.shortName ?? gMeta?.name ?? 'Esports',
+        tournamentName: tMeta.name,
+        tournamentSlug: tMeta.slug,
+        year: tMeta.startsAt ? String(new Date(tMeta.startsAt).getUTCFullYear()) : null,
+        holderName: teamNameById.get(p.teamId) ?? org.name,
+        source: 'tournament',
+        placement: p.finalPlacement,
+        prizeUsd: usd,
+        prizeInr: inr,
+      })
+    }
+  }
+
+  for (const l of ledgerRows) {
+    if (l.orgId !== org.id && (!l.teamId || !myTeamIds.has(l.teamId))) continue
+    const usd = l.amountUsd ?? 0
+    const inr = l.amountInr ?? 0
+    if (usd > 0 || inr > 0) {
+      totalUsd += usd
+      totalInr += inr
+      earningEventIds.add(l.tournamentId)
+    }
+  }
+
+  if (totalUsd === 0 && totalInr === 0) {
+    for (const t of orgTeams) {
+      totalUsd += t.totalEarningsUsd ?? 0
+      totalInr += t.totalEarningsInr ?? 0
+    }
+  }
+
+  // Collectively gather achievements from EVERY player currently on this org's rosters
+  for (const p of combinedPlayers) {
+    const gMeta = gameMap.get(p.gameId)
+    const list = Array.isArray(p.achievements) ? p.achievements : []
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i]
+      if (!a || !a.title) continue
+      orgPayoutAchievements.push({
+        id: `pa-${p.id}-${i}`,
+        title: a.title,
+        category: a.category ?? 'award',
+        gameSlug: a.gameSlug || gMeta?.slug || 'esports',
+        gameName: gMeta?.shortName ?? gMeta?.name ?? (a.gameSlug?.toUpperCase() || 'Esports'),
+        tournamentName: a.tournamentName ?? a.title,
+        tournamentSlug: null,
+        year: a.year ?? null,
+        holderName: p.ign,
+        source: 'player',
+        placement: a.category === 'champion' ? 1 : a.category === 'runner_up' ? 2 : null,
+        prizeUsd: 0,
+        prizeInr: 0,
+      })
+    }
+  }
+
+  orgPayoutAchievements.sort((a, b) => {
+    const rank = (c: typeof a) =>
+      c.category === 'champion' ? 0 : c.category === 'runner_up' ? 1 : c.category === 'podium' ? 2 : c.category === 'mvp' || c.category === 'fmvp' ? 3 : 4
+    const rd = rank(a) - rank(b)
+    if (rd !== 0) return rd
+    return Number(b.year ?? 0) - Number(a.year ?? 0)
+  })
+
+  const estimatedTotalUsd = totalUsd + Math.round(totalInr / 84)
+
   return {
     ...org,
     aliases: aliases.map((a) => a.aliasName),
+    earnings: {
+      totalUsd,
+      totalInr,
+      estimatedTotalUsd,
+      eventsCount: earningEventIds.size,
+    },
+    collectiveAchievements: orgPayoutAchievements.slice(0, 24),
     teams: orgTeams.map((t) => {
       const g = gameMap.get(t.gameId)
       return {
@@ -1384,6 +1520,7 @@ export async function getPublicOrgBySlug(slugOrId: string) {
         gameFullName: g?.name ?? g?.shortName ?? 'Game',
         gameSlug: g?.slug ?? 'bgmi',
         gameLogoUrl: g?.logoUrl ?? null,
+        gameBannerUrl: g?.bannerUrl ?? null,
         gameAccentColor: g?.accentColor ?? '#8B5CF6',
       }
     }),
