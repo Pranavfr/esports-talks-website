@@ -1,21 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import {
-  Crosshair,
-  Crown,
-  ExternalLink,
-  Gamepad2,
-  Shield,
-  Sparkles,
-  Trophy,
-} from 'lucide-react'
+import { ExternalLink, Shield } from 'lucide-react'
 import {
   cachedPlayerProfile,
   cachedEntityCredits,
   cachedShellData,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
@@ -92,14 +83,18 @@ export default async function PlayerProfileContent({
   )
 
   const currentTenures = player.tenures.filter((t) => t.isCurrent)
+  const achievements = player.achievements ?? []
 
   const sections = [
     ...(player.bio ? [{ id: 'overview', label: 'Bio' }] : []),
     { id: 'career', label: `Career (${player.tenures.length})` },
+    ...(achievements.length > 0
+      ? [{ id: 'achievements', label: `Awards (${achievements.length})` }]
+      : []),
     { id: 'results', label: `Results (${player.tournamentStats.length})` },
     ...(!nonElim || hasGear ? [{ id: 'gear', label: 'Gear & Settings' }] : []),
     ...(player.galleryUrls.length > 0
-      ? [{ id: 'gallery', label: 'Gallery' }]
+      ? [{ id: 'gallery', label: `Gallery (${player.galleryUrls.length})` }]
       : []),
   ]
 
@@ -114,38 +109,38 @@ export default async function PlayerProfileContent({
   }
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-      <PageBackdrop src="/Purple Esports Gamer Silhouette.png" />
-
+    <div className="min-h-screen bg-[#07060B] pb-14 text-white sm:pb-20">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
       />
 
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: 'Players', href: '/players' },
-            { label: gameName, href: `/${gameSlug}/players` },
-            { label: player.ign },
-          ]}
-        />
-      </div>
-
-      {/* 1. PRO ATHLETE SHOWCASE HERO */}
+      {/* 1. MATTE OBSIDIAN EDITORIAL HERO */}
       <section
         aria-label="Player dossier"
-        className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-2xl backdrop-blur-xl"
+        className="relative overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] pt-20 pb-0 sm:pt-24"
       >
-        {/* Ambient Portrait Aura */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-[#8E5CF6]/20 blur-3xl sm:left-16 sm:translate-x-0"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/80 to-transparent"
         />
 
-        <div className="relative p-5 sm:p-8">
-          <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:text-left">
-            <div className="relative h-40 w-36 shrink-0 overflow-hidden rounded-3xl border border-white/20 bg-[#120926] shadow-2xl sm:h-48 sm:w-44">
+        <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 lg:px-8">
+          <div className="mb-4 [&_a]:text-[#A1A1AA] [&_a:hover]:text-white [&_span]:text-[#71717A] sm:mb-5">
+            <Breadcrumbs
+              items={[
+                { label: 'Players', href: '/players' },
+                { label: gameName, href: `/${gameSlug}/players` },
+                { label: player.ign },
+              ]}
+            />
+          </div>
+
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:gap-8 lg:gap-10">
+            {/* Portrait Frame */}
+            <div className="relative h-32 w-28 shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-[#111115] sm:h-44 sm:w-36 lg:h-52 lg:w-44">
               <Media
                 src={player.photoUrl}
                 alt={player.ign}
@@ -157,53 +152,62 @@ export default async function PlayerProfileContent({
               />
             </div>
 
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#5B2FA3] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
+            {/* Identity & Affiliations */}
+            <div className="min-w-0 flex-1 pb-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
                   {gameObj?.logoUrl && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={gameObj.logoUrl}
                       alt={gameName}
-                      className="h-3.5 w-3.5 rounded-xs object-contain"
+                      className="h-4 w-4 object-contain"
                     />
                   )}
                   {gameName}
                 </span>
+                <span className="text-white/20" aria-hidden="true">
+                  /
+                </span>
                 <StatusPill status={player.status} />
                 {player.role && (
-                  <span className="rounded-md border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                  <span className="rounded border border-white/[0.1] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#D4D4D8] uppercase">
                     <Term term={player.role}>{player.role}</Term>
                   </span>
                 )}
               </div>
 
-              <h1 className="mt-2.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="mt-2 font-heading text-3xl leading-[1.02] font-black tracking-tight text-white uppercase sm:text-5xl xl:text-[58px]">
                 {player.ign}
               </h1>
 
-              <p className="mt-1.5 text-sm text-white/75">
-                {[
-                  player.realName,
-                  player.nationality,
-                  computeAge(player.dateOfBirth),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
+              {(player.realName || player.nationality || player.dateOfBirth) && (
+                <p className="mt-2 font-mono text-xs text-[#A1A1AA] tabular-nums sm:text-sm">
+                  {[
+                    player.realName,
+                    player.nationality,
+                    computeAge(player.dateOfBirth),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
 
               {/* Active Organizations + Creator / Leadership Cross-Links */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 {currentTenures.length > 0 ? (
                   currentTenures.map((ten) => (
                     <Link
                       key={ten.id}
                       href={ten.orgSlug ? `/orgs/${ten.orgSlug}` : '/orgs'}
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/25 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C4A8FF] hover:bg-[#5B2FA3]/45"
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#111115] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#C4B5FD]/45 hover:bg-[#15151A]"
                     >
-                      <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                      <Shield
+                        className="h-3.5 w-3.5 text-[#C4B5FD]"
+                        aria-hidden="true"
+                      />
                       <span>{ten.orgName}</span>
-                      <span className="rounded bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-[#C4A8FF] uppercase">
+                      <span className="border-l border-white/[0.1] pl-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-[#9CA3AF] uppercase">
                         {ten.tenureType}
                       </span>
                     </Link>
@@ -211,37 +215,48 @@ export default async function PlayerProfileContent({
                 ) : player.currentOrg ? (
                   <Link
                     href={`/orgs/${player.currentOrg.slug}`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/25 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C4A8FF] hover:bg-[#5B2FA3]/45"
+                    className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#111115] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#C4B5FD]/45 hover:bg-[#15151A]"
                   >
                     {player.currentOrg.logoUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={player.currentOrg.logoUrl}
                         alt={player.currentOrg.name}
-                        className="h-4 w-4 rounded-xs object-contain"
+                        className="h-4 w-4 object-contain"
                       />
                     ) : (
-                      <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                      <Shield
+                        className="h-3.5 w-3.5 text-[#C4B5FD]"
+                        aria-hidden="true"
+                      />
                     )}
                     <span>{player.currentOrg.name}</span>
                   </Link>
                 ) : player.teamName ? (
-                  'teamSlug' in player && typeof player.teamSlug === 'string' && player.teamSlug ? (
+                  'teamSlug' in player &&
+                  typeof player.teamSlug === 'string' &&
+                  player.teamSlug ? (
                     <Link
                       href={teamProfileHref(gameSlug, player.teamSlug)}
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#8E5CF6]/60 hover:bg-white/15"
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#111115] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#C4B5FD]/45 hover:bg-[#15151A]"
                     >
-                      <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                      <Shield
+                        className="h-3.5 w-3.5 text-[#C4B5FD]"
+                        aria-hidden="true"
+                      />
                       <span>{player.teamName}</span>
                     </Link>
                   ) : (
-                    <span className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white">
-                      <Shield className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#111115] px-3 py-1.5 text-xs font-bold text-white">
+                      <Shield
+                        className="h-3.5 w-3.5 text-[#C4B5FD]"
+                        aria-hidden="true"
+                      />
                       <span>{player.teamName}</span>
                     </span>
                   )
                 ) : (
-                  <span className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-xs text-white/70">
+                  <span className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#111115] px-3 py-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#9CA3AF] uppercase">
                     Free Agent
                   </span>
                 )}
@@ -249,9 +264,8 @@ export default async function PlayerProfileContent({
                 {player.linkedCreator && (
                   <Link
                     href={`/creators/${player.linkedCreator.slug}`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-[#111115] px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.08em] text-amber-300 uppercase transition hover:border-amber-300/60 hover:bg-[#15151A] hover:text-amber-200"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                     <span>{player.linkedCreator.category} Profile</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </Link>
@@ -261,9 +275,8 @@ export default async function PlayerProfileContent({
                   <Link
                     key={`${lr.orgId}-${lr.role}`}
                     href={`/orgs/${lr.orgSlug}`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-[#111115] px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.08em] text-amber-300 uppercase transition hover:border-amber-300/60 hover:bg-[#15151A] hover:text-amber-200"
                   >
-                    <Crown className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                     <span>
                       {lr.role} · {lr.orgName}
                     </span>
@@ -273,7 +286,7 @@ export default async function PlayerProfileContent({
               </div>
 
               {/* Social Links + Suggest Edit */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 {player.socials &&
                   Object.entries(player.socials).map(([platform, rawUrl]) => {
                     const url = typeof rawUrl === 'string' ? rawUrl : ''
@@ -286,12 +299,12 @@ export default async function PlayerProfileContent({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${platform} profile`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white/90 transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/30"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.09] bg-[#111115] text-[#A1A1AA] transition hover:border-white/[0.22] hover:bg-[#15151A] hover:text-white"
                       >
                         {iconPath ? (
                           <span
                             aria-hidden="true"
-                            className="h-4 w-4 bg-current"
+                            className="h-3.5 w-3.5 bg-current"
                             style={{
                               maskImage: `url("${iconPath}")`,
                               maskPosition: 'center',
@@ -329,449 +342,580 @@ export default async function PlayerProfileContent({
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Bottom 4-Cell Telemetry Strip */}
-        <div className="relative grid grid-cols-2 divide-x divide-y divide-white/10 border-t border-white/10 bg-white/[0.02] sm:grid-cols-4 sm:divide-y-0">
-          {nonElim ? (
-            <div className="px-4 py-3.5 text-center">
-              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
-                Events
-              </p>
-              <p className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
-                {player.tournamentStats.length}
-              </p>
-            </div>
-          ) : (
-            <div className="px-4 py-3.5 text-center">
-              <p className="inline-flex items-center gap-1 font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
-                <Crosshair className="h-3 w-3 text-[#C4A8FF]" aria-hidden="true" />
-                Elims
-              </p>
-              <p className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
-                {player.totalElims.toLocaleString()}
-              </p>
-            </div>
-          )}
-
-          <div className="px-4 py-3.5 text-center">
-            <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
-              Matches
-            </p>
-            <p className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
-              {player.matchesPlayed.toLocaleString()}
-            </p>
-          </div>
-
-          <div className="px-4 py-3.5 text-center">
-            <p className="inline-flex items-center gap-1 font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
-              <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
-              Titles
-            </p>
-            <p className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
-              {titlesCount}
-            </p>
-          </div>
-
-          <div className="px-4 py-3.5 text-center">
-            <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
-              Best Finish
-            </p>
-            <p className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-amber-300 sm:text-2xl">
-              {bestFinish}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Jump Pill Bar */}
-      <nav
-        aria-label="Profile sections"
-        className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
-      >
-        {sections.map((s) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            className="inline-flex shrink-0 items-center rounded-full border border-white/15 bg-[#0B0814]/70 px-4 py-2 font-mono text-xs font-bold text-white/85 backdrop-blur-md transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3] hover:text-white"
-          >
-            {s.label}
-          </a>
-        ))}
-      </nav>
-
-      {/* 2. PLAYER BIO (Only if bio exists) */}
-      {player.bio && (
-        <section
-          id="overview"
-          className="scroll-mt-24 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl sm:p-6"
-        >
-          <h2 className="font-heading text-lg font-bold text-white">
-            About {player.ign}
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-white/80 sm:text-base">
-            {player.bio}
-          </p>
-        </section>
-      )}
-
-      {/* 3. CAREER & ORG HISTORY */}
-      <section id="career" className="scroll-mt-24 space-y-4">
-        <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
-          Career &amp; Org History
-        </h2>
-        {player.tenures.length === 0 ? (
-          <EmptyState
-            title="No roster history recorded"
-            description="Past and current teams will appear here once added."
-            actionLabel={`All ${gameName} players`}
-            actionHref={`/${gameSlug}/players`}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {player.tenures.map((ten) => (
-              <div
-                key={ten.id}
-                className={`rounded-2xl border bg-[#0B0814]/75 p-4 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60 ${
-                  ten.isCurrent ? 'border-[#8E5CF6]/45' : 'border-white/12'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    {ten.orgSlug ? (
-                      <Link
-                        href={`/orgs/${ten.orgSlug}`}
-                        className="truncate font-heading text-base font-bold text-white hover:text-[#C4A8FF] hover:underline"
-                      >
-                        {ten.orgName}
-                      </Link>
-                    ) : (
-                      <span className="truncate font-heading text-base font-bold text-white">
-                        {ten.orgName}
-                      </span>
-                    )}
-                    <p className="mt-0.5 text-xs text-[#C4A8FF]">
-                      {ten.role} ·{' '}
-                      <span className="capitalize">{ten.tenureType}</span>
-                    </p>
-                  </div>
-                  {ten.isCurrent && (
-                    <span className="shrink-0 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300 uppercase">
-                      Active
-                    </span>
-                  )}
-                </div>
-                <p className="mt-3 border-t border-white/10 pt-2.5 font-mono text-[11px] text-white/55">
-                  {formatDateShort(ten.joinedAt)} –{' '}
-                  {ten.leftAt ? formatDateShort(ten.leftAt) : 'Present'}
+          {/* Minimalist Divided 4-Cell Telemetry Strip */}
+          <div className="mt-6 grid grid-cols-2 border-t border-white/[0.1] sm:mt-8 sm:grid-cols-4">
+            {nonElim ? (
+              <div className="border-r border-b border-white/[0.1] py-3.5 pr-4 sm:border-b-0 sm:py-5 sm:pr-6">
+                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                  Events
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-white tabular-nums sm:text-[28px]">
+                  {player.tournamentStats.length.toLocaleString()}
                 </p>
               </div>
-            ))}
+            ) : (
+              <div className="border-r border-b border-white/[0.1] py-3.5 pr-4 sm:border-b-0 sm:py-5 sm:pr-6">
+                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                  Elims
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-white tabular-nums sm:text-[28px]">
+                  {player.totalElims.toLocaleString()}
+                </p>
+              </div>
+            )}
+
+            <div className="border-b border-white/[0.1] py-3.5 pl-4 sm:border-r sm:border-b-0 sm:px-6 sm:py-5">
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Matches
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-white tabular-nums sm:text-[28px]">
+                {player.matchesPlayed.toLocaleString()}
+              </p>
+            </div>
+
+            <div className="border-r border-white/[0.1] py-3.5 pr-4 sm:px-6 sm:py-5">
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Titles
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-white tabular-nums sm:text-[28px]">
+                {titlesCount}
+              </p>
+            </div>
+
+            <div className="py-3.5 pl-4 sm:py-5 sm:pl-6">
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Best Finish
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-amber-300 tabular-nums sm:text-[28px]">
+                {bestFinish}
+              </p>
+            </div>
           </div>
-        )}
+        </div>
       </section>
 
-      {/* 3.5 INDIVIDUAL ACHIEVEMENTS & AWARDS */}
-      {player.achievements && player.achievements.length > 0 && (
-        <section id="achievements" className="scroll-mt-24 space-y-4">
-          <div className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-300" aria-hidden="true" />
-            <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
-              Achievements &amp; Awards
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {player.achievements.map((ach, idx) => (
-              <div
-                key={`${ach.title}-${idx}`}
-                className="flex flex-col justify-between rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/10 via-[#0B0814]/85 to-[#120926]/85 p-4 text-white backdrop-blur-xl"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    {ach.category && (
-                      <span className="rounded-md border border-amber-400/35 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200 uppercase">
-                        {ach.category.replace(/_/g, ' ')}
-                      </span>
-                    )}
-                    {ach.year && (
-                      <span className="font-mono text-[11px] text-white/55">
-                        {ach.year}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-2 font-heading text-base font-extrabold text-white">
-                    {ach.title}
-                  </p>
-                  {(ach.tournamentName || ach.gameSlug) && (
-                    <p className="mt-1 text-xs text-white/65">
-                      {[ach.tournamentName, ach.gameSlug?.toUpperCase()]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
-                </div>
-                {ach.sourceUrl && (
-                  <a
-                    href={ach.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-3 inline-flex w-fit items-center gap-1 font-mono text-[10px] font-bold text-[#C4A8FF] hover:underline"
-                  >
-                    Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-[1600px] space-y-6 px-3.5 pt-5 sm:space-y-8 sm:px-6 sm:pt-7 lg:px-8">
+        {/* Section Jump Navigation */}
+        <nav
+          aria-label="Profile sections"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
+        >
+          {sections.map((s) => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              className="inline-flex shrink-0 items-center rounded-lg border border-white/[0.08] bg-[#111115] px-3.5 py-2 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase transition hover:border-white/[0.22] hover:bg-[#15151A] hover:text-white"
+            >
+              {s.label}
+            </a>
+          ))}
+        </nav>
 
-      {/* 4. TOURNAMENT RESULTS */}
-      <section id="results" className="scroll-mt-24 space-y-4">
-        <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
-          Tournament Results
-        </h2>
-        {player.tournamentStats.length === 0 ? (
-          <EmptyState
-            title="No tournament results yet"
-            description="Tournament placements and stats will appear here."
-            actionLabel={`Browse ${gameName} tournaments`}
-            actionHref={`/${gameSlug}/tournaments`}
-          />
-        ) : (
-          <>
-            {/* Mobile Cards */}
-            <div className="space-y-3 sm:hidden">
-              {player.tournamentStats.map((st) => (
+        {/* 2. PLAYER BIO (Only if bio exists) */}
+        {player.bio && (
+          <section
+            id="overview"
+            className="scroll-mt-24 overflow-hidden rounded-xl border border-white/[0.09] bg-[#111115]"
+          >
+            <div className="border-b border-white/[0.08] bg-[#15151A] px-3.5 py-3 sm:px-5 sm:py-3.5">
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Dossier Overview
+              </p>
+              <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase sm:text-lg">
+                About {player.ign}
+              </h2>
+            </div>
+            <div className="p-3.5 sm:p-5">
+              <p className="max-w-4xl text-sm leading-relaxed text-[#D4D4D8] sm:text-[15px]">
+                {player.bio}
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* 3. CAREER & ORG HISTORY */}
+        <section id="career" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+            <div>
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Roster Timeline
+              </p>
+              <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+                Career &amp; Org History
+              </h2>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums uppercase">
+              {player.tenures.length}{' '}
+              {player.tenures.length === 1 ? 'tenure' : 'tenures'}
+            </span>
+          </div>
+
+          {player.tenures.length === 0 ? (
+            <EmptyState
+              title="No roster history recorded"
+              description="Past and current teams will appear here once added."
+              actionLabel={`All ${gameName} players`}
+              actionHref={`/${gameSlug}/players`}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {player.tenures.map((ten) => (
                 <div
-                  key={st.id}
-                  className="rounded-2xl border border-white/12 bg-[#0B0814]/75 p-4 text-white backdrop-blur-xl"
+                  key={ten.id}
+                  className={`flex flex-col justify-between rounded-xl border bg-[#111115] p-3.5 transition hover:border-white/[0.2] sm:p-5 ${
+                    ten.isCurrent
+                      ? 'border-white/[0.1] border-l-2 border-l-emerald-400'
+                      : 'border-white/[0.08]'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    {st.tournamentSlug ? (
-                      <Link
-                        href={tournamentProfileHref(gameSlug, st.tournamentSlug)}
-                        className="font-heading text-sm font-bold text-white hover:text-[#C4A8FF]"
-                      >
-                        {st.tournamentName}
-                      </Link>
-                    ) : (
-                      <span className="font-heading text-sm font-bold text-white">
-                        {st.tournamentName}
-                      </span>
-                    )}
-                    {st.teamPlacement && (
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
-                          st.teamPlacement === 1
-                            ? 'bg-amber-400 text-[#190D33]'
-                            : st.teamPlacement <= 3
-                              ? 'bg-white/15 text-amber-200'
-                              : 'bg-white/10 text-white/80'
-                        }`}
-                      >
-                        #{st.teamPlacement}
+                    <div className="min-w-0">
+                      {ten.orgSlug ? (
+                        <Link
+                          href={`/orgs/${ten.orgSlug}`}
+                          className="block truncate font-heading text-base font-black tracking-tight text-white uppercase transition hover:text-[#C4B5FD]"
+                        >
+                          {ten.orgName}
+                        </Link>
+                      ) : (
+                        <span className="block truncate font-heading text-base font-black tracking-tight text-white uppercase">
+                          {ten.orgName}
+                        </span>
+                      )}
+                      <p className="mt-1 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#C4B5FD] uppercase">
+                        {ten.role} · {ten.tenureType}
+                      </p>
+                    </div>
+                    {ten.isCurrent && (
+                      <span className="shrink-0 rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
+                        Active
                       </span>
                     )}
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2.5 font-mono text-xs text-white/65">
-                    {!nonElim && <span>{st.elims} elims</span>}
-                    <span>{formatPrizePool(st.prizeShareInr) ?? '—'}</span>
-                  </div>
+                  <p className="mt-3 border-t border-white/[0.07] pt-2.5 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+                    {formatDateShort(ten.joinedAt)} –{' '}
+                    {ten.leftAt ? formatDateShort(ten.leftAt) : 'Present'}
+                  </p>
                 </div>
               ))}
             </div>
+          )}
+        </section>
 
-            {/* Desktop Table */}
-            <div className="hidden overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/75 backdrop-blur-xl sm:block">
-              <table className="w-full border-collapse text-left text-sm text-white">
-                <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
-                  <tr>
-                    <th className="px-5 py-3.5">Tournament</th>
-                    <th className="px-5 py-3.5">Finish</th>
-                    {!nonElim && <th className="px-5 py-3.5 text-right">Elims</th>}
-                    <th className="px-5 py-3.5 text-right">Prize</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {player.tournamentStats.map((st) => (
-                    <tr key={st.id} className="transition hover:bg-white/[0.04]">
-                      <td className="px-5 py-3.5 font-heading font-semibold text-white">
-                        {st.tournamentSlug ? (
-                          <Link
-                            href={tournamentProfileHref(gameSlug, st.tournamentSlug)}
-                            className="hover:text-[#C4A8FF] hover:underline"
-                          >
-                            {st.tournamentName}
-                          </Link>
-                        ) : (
-                          st.tournamentName
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono tabular-nums">
+        {/* 3.5 INDIVIDUAL ACHIEVEMENTS & AWARDS */}
+        {achievements.length > 0 && (
+          <section
+            id="achievements"
+            className="scroll-mt-24 space-y-3.5 sm:space-y-4"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+              <div>
+                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                  Honors &amp; Recognition
+                </p>
+                <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+                  Achievements &amp; Awards
+                </h2>
+              </div>
+              <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums uppercase">
+                {achievements.length}{' '}
+                {achievements.length === 1 ? 'award' : 'awards'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {achievements.map((ach, idx) => (
+                <div
+                  key={`${ach.title}-${idx}`}
+                  className="flex flex-col justify-between rounded-xl border border-white/[0.08] border-l-2 border-l-amber-400/80 bg-[#111115] p-3.5 transition hover:border-white/[0.2] sm:p-5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      {ach.category ? (
+                        <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-amber-300 uppercase">
+                          {ach.category.replace(/_/g, ' ')}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-amber-300 uppercase">
+                          Award
+                        </span>
+                      )}
+                      {ach.year && (
+                        <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums">
+                          {ach.year}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 font-heading text-base font-black tracking-tight text-white uppercase">
+                      {ach.title}
+                    </p>
+                    {(ach.tournamentName || ach.gameSlug) && (
+                      <p className="mt-1 font-mono text-[11px] text-[#9CA3AF]">
+                        {[ach.tournamentName, ach.gameSlug?.toUpperCase()]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                  {ach.sourceUrl && (
+                    <a
+                      href={ach.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex w-fit items-center gap-1 border-t border-white/[0.07] pt-2.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#C4B5FD] uppercase transition hover:text-white"
+                    >
+                      Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 4. TOURNAMENT RESULTS */}
+        <section
+          id="results"
+          className="scroll-mt-24 overflow-hidden rounded-xl border border-white/[0.09] bg-[#111115]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-3.5 py-3 sm:px-5 sm:py-4">
+            <div>
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Competitive Record
+              </p>
+              <h2 className="mt-0.5 font-heading text-lg font-black tracking-tight text-white uppercase sm:text-xl">
+                Tournament Results
+              </h2>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums uppercase">
+              {player.tournamentStats.length}{' '}
+              {player.tournamentStats.length === 1 ? 'event' : 'events'}
+            </span>
+          </div>
+
+          {player.tournamentStats.length === 0 ? (
+            <div className="p-3.5 sm:p-5">
+              <EmptyState
+                title="No tournament results yet"
+                description="Tournament placements and stats will appear here."
+                actionLabel={`Browse ${gameName} tournaments`}
+                actionHref={`/${gameSlug}/tournaments`}
+              />
+            </div>
+          ) : (
+            <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-white/[0.06] sm:hidden">
+                {player.tournamentStats.map((st) => {
+                  const isGold = st.teamPlacement === 1
+                  const isSilver = st.teamPlacement === 2
+                  const isBronze = st.teamPlacement === 3
+                  return (
+                    <div
+                      key={st.id}
+                      className={`border-l-2 p-3.5 ${
+                        isGold
+                          ? 'border-l-amber-400 bg-amber-500/[0.06]'
+                          : isSilver
+                            ? 'border-l-zinc-300 bg-white/[0.02]'
+                            : isBronze
+                              ? 'border-l-orange-500 bg-orange-500/[0.04]'
+                              : 'border-l-transparent'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          {st.tournamentSlug ? (
+                            <Link
+                              href={tournamentProfileHref(
+                                gameSlug,
+                                st.tournamentSlug
+                              )}
+                              className="block font-heading text-sm font-bold tracking-tight text-white transition hover:text-[#C4B5FD]"
+                            >
+                              {st.tournamentName}
+                            </Link>
+                          ) : (
+                            <span className="block font-heading text-sm font-bold tracking-tight text-white">
+                              {st.tournamentName}
+                            </span>
+                          )}
+                        </div>
                         {st.teamPlacement ? (
                           <span
-                            className={`inline-flex rounded-md px-2 py-0.5 text-xs font-extrabold ${
-                              st.teamPlacement === 1
-                                ? 'bg-amber-400 text-[#190D33]'
-                                : st.teamPlacement <= 3
-                                  ? 'bg-white/15 text-amber-200'
-                                  : 'text-white/80'
+                            className={`shrink-0 font-mono text-sm font-black tabular-nums ${
+                              isGold
+                                ? 'text-amber-300'
+                                : isSilver
+                                  ? 'text-zinc-200'
+                                  : isBronze
+                                    ? 'text-orange-400'
+                                    : 'text-[#A1A1AA]'
                             }`}
                           >
                             #{st.teamPlacement}
                           </span>
                         ) : (
-                          '—'
+                          <span className="font-mono text-xs text-[#71717A]">
+                            —
+                          </span>
                         )}
-                      </td>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums">
+                        {!nonElim ? (
+                          <span className="font-semibold text-[#C4B5FD]">
+                            {st.elims} elims
+                          </span>
+                        ) : (
+                          <span className="text-[#71717A]">Result</span>
+                        )}
+                        <span className="text-[#D4D4D8]">
+                          {formatPrizePool(st.prizeShareInr) ?? '—'}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Desktop / Tablet Editorial Table */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[540px] border-collapse text-left text-sm text-white">
+                  <thead>
+                    <tr className="border-b border-white/[0.08] bg-white/[0.02] font-mono text-[10px] font-bold tracking-[0.16em] text-[#71717A] uppercase">
+                      <th className="py-2.5 pl-5 pr-3">Finish</th>
+                      <th className="px-3 py-2.5">Tournament</th>
                       {!nonElim && (
-                        <td className="px-5 py-3.5 text-right font-mono font-semibold tabular-nums text-[#C4A8FF]">
-                          {st.elims}
-                        </td>
+                        <th className="px-3 py-2.5 text-right">Elims</th>
                       )}
-                      <td className="px-5 py-3.5 text-right font-mono tabular-nums text-white/75">
-                        {formatPrizePool(st.prizeShareInr) ?? '—'}
-                      </td>
+                      <th className="py-2.5 pl-3 pr-5 text-right">Prize</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* 5. GEAR & SENSITIVITY */}
-      {(!nonElim || hasGear) && (
-        <section id="gear" className="scroll-mt-24 space-y-4">
-          <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
-            Gear &amp; Sensitivity
-          </h2>
-
-          {(gear.sensitivityCode || gear.gyroSensitivity) && (
-            <HowItWorks title="About sensitivity codes">
-              Sensitivity codes let you import a player&apos;s exact aim and{' '}
-              <Term term="Gyroscope">gyroscope</Term> layout inside the game.
-              Treat them as a starting point and adjust for your own screen size.
-            </HowItWorks>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {player.tournamentStats.map((st) => {
+                      const isGold = st.teamPlacement === 1
+                      const isSilver = st.teamPlacement === 2
+                      const isBronze = st.teamPlacement === 3
+                      return (
+                        <tr
+                          key={st.id}
+                          className={`border-l-2 transition hover:bg-white/[0.04] ${
+                            isGold
+                              ? 'border-l-amber-400 bg-amber-500/[0.07]'
+                              : isSilver
+                                ? 'border-l-zinc-300 bg-white/[0.02]'
+                                : isBronze
+                                  ? 'border-l-orange-500 bg-orange-500/[0.04]'
+                                  : 'border-l-transparent'
+                          }`}
+                        >
+                          <td className="w-24 py-3 pl-5 pr-3 font-heading text-sm font-black tabular-nums">
+                            {st.teamPlacement ? (
+                              <span
+                                className={
+                                  isGold
+                                    ? 'text-amber-300'
+                                    : isSilver
+                                      ? 'text-zinc-200'
+                                      : isBronze
+                                        ? 'text-orange-400'
+                                        : 'text-[#A1A1AA]'
+                                }
+                              >
+                                #{st.teamPlacement}
+                              </span>
+                            ) : (
+                              <span className="text-[#71717A]">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 font-heading text-[13px] font-bold tracking-tight text-white">
+                            {st.tournamentSlug ? (
+                              <Link
+                                href={tournamentProfileHref(
+                                  gameSlug,
+                                  st.tournamentSlug
+                                )}
+                                className="transition hover:text-[#C4B5FD] hover:underline"
+                              >
+                                {st.tournamentName}
+                              </Link>
+                            ) : (
+                              st.tournamentName
+                            )}
+                          </td>
+                          {!nonElim && (
+                            <td className="px-3 py-3 text-right font-mono text-xs font-bold tabular-nums text-[#C4B5FD]">
+                              {st.elims}
+                            </td>
+                          )}
+                          <td className="py-3 pl-3 pr-5 text-right font-mono text-xs font-semibold tabular-nums text-[#D4D4D8]">
+                            {formatPrizePool(st.prizeShareInr) ?? '—'}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
+        </section>
 
-          {!hasGear ? (
-            <EmptyState
-              title="No gear or settings listed"
-              description="Device and sensitivity settings haven't been added for this player yet."
-              actionLabel="Submit an update"
-              actionHref="/submit"
-            />
-          ) : (
-            <div className="space-y-4 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl sm:p-6">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {gear.device && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Device
-                    </p>
-                    <p className="mt-1 font-heading text-sm font-bold text-white">
-                      {gear.device}
-                    </p>
+        {/* 5. GEAR & SENSITIVITY */}
+        {(!nonElim || hasGear) && (
+          <section id="gear" className="scroll-mt-24 space-y-3.5 sm:space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+              <div>
+                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                  Hardware &amp; Config
+                </p>
+                <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+                  Gear &amp; Sensitivity
+                </h2>
+              </div>
+            </div>
+
+            {(gear.sensitivityCode || gear.gyroSensitivity) && (
+              <HowItWorks title="About sensitivity codes">
+                Sensitivity codes let you import a player&apos;s exact aim and{' '}
+                <Term term="Gyroscope">gyroscope</Term> layout inside the game.
+                Treat them as a starting point and adjust for your own screen
+                size.
+              </HowItWorks>
+            )}
+
+            {!hasGear ? (
+              <EmptyState
+                title="No gear or settings listed"
+                description="Device and sensitivity settings haven't been added for this player yet."
+                actionLabel="Submit an update"
+                actionHref="/submit"
+              />
+            ) : (
+              <div className="space-y-3 rounded-xl border border-white/[0.09] bg-[#111115] p-3.5 sm:space-y-4 sm:p-5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {gear.device && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        Device
+                      </p>
+                      <p className="mt-1 font-heading text-sm font-bold text-white">
+                        {gear.device}
+                      </p>
+                    </div>
+                  )}
+                  {gear.controlLayout && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        Control Layout
+                      </p>
+                      <p className="mt-1 font-heading text-sm font-bold text-white">
+                        {gear.controlLayout}
+                      </p>
+                    </div>
+                  )}
+                  {gear.gyroSensitivity && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        Gyro Sensitivity
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-white tabular-nums">
+                        {gear.gyroSensitivity}
+                      </p>
+                    </div>
+                  )}
+                  {gear.mouse && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        Mouse
+                      </p>
+                      <p className="mt-1 font-heading text-sm font-bold text-white">
+                        {gear.mouse}
+                      </p>
+                    </div>
+                  )}
+                  {gear.dpi && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        DPI
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-white tabular-nums">
+                        {gear.dpi}
+                      </p>
+                    </div>
+                  )}
+                  {gear.resolution && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                        Resolution
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-white tabular-nums">
+                        {gear.resolution}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {gear.sensitivityCode && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#C4B5FD]/25 bg-[#15151A] p-3.5 sm:p-4">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+                        Sensitivity Code
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-sm font-bold text-white tabular-nums">
+                        {gear.sensitivityCode}
+                      </p>
+                    </div>
+                    <CopySensitivityButton code={gear.sensitivityCode} />
                   </div>
                 )}
-                {gear.controlLayout && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Control Layout
-                    </p>
-                    <p className="mt-1 font-heading text-sm font-bold text-white">
-                      {gear.controlLayout}
-                    </p>
-                  </div>
-                )}
-                {gear.gyroSensitivity && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Gyro Sensitivity
-                    </p>
-                    <p className="mt-1 font-mono text-sm font-bold text-white">
-                      {gear.gyroSensitivity}
-                    </p>
-                  </div>
-                )}
-                {gear.mouse && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Mouse
-                    </p>
-                    <p className="mt-1 font-heading text-sm font-bold text-white">
-                      {gear.mouse}
-                    </p>
-                  </div>
-                )}
-                {gear.dpi && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      DPI
-                    </p>
-                    <p className="mt-1 font-mono text-sm font-bold text-white">
-                      {gear.dpi}
-                    </p>
-                  </div>
-                )}
-                {gear.resolution && (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Resolution
-                    </p>
-                    <p className="mt-1 font-mono text-sm font-bold text-white">
-                      {gear.resolution}
-                    </p>
+
+                {gear.crosshairCode && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#C4B5FD]/25 bg-[#15151A] p-3.5 sm:p-4">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+                        Crosshair Code
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-sm font-bold text-white tabular-nums">
+                        {gear.crosshairCode}
+                      </p>
+                    </div>
+                    <CopySensitivityButton code={gear.crosshairCode} />
                   </div>
                 )}
               </div>
+            )}
+          </section>
+        )}
 
-              {gear.sensitivityCode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/20 p-4">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Sensitivity Code
-                    </p>
-                    <p className="truncate font-mono text-sm font-bold text-white">
-                      {gear.sensitivityCode}
-                    </p>
-                  </div>
-                  <CopySensitivityButton code={gear.sensitivityCode} />
-                </div>
-              )}
-
-              {gear.crosshairCode && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/20 p-4">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-                      Crosshair Code
-                    </p>
-                    <p className="truncate font-mono text-sm font-bold text-white">
-                      {gear.crosshairCode}
-                    </p>
-                  </div>
-                  <CopySensitivityButton code={gear.crosshairCode} />
-                </div>
-              )}
+        {/* 6. GALLERY */}
+        {player.galleryUrls.length > 0 && (
+          <section
+            id="gallery"
+            className="scroll-mt-24 space-y-3.5 sm:space-y-4"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+              <div>
+                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                  Media Archive
+                </p>
+                <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+                  Gallery
+                </h2>
+              </div>
+              <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums uppercase">
+                {player.galleryUrls.length}{' '}
+                {player.galleryUrls.length === 1 ? 'photo' : 'photos'}
+              </span>
             </div>
-          )}
-        </section>
-      )}
+            <GalleryLightbox images={player.galleryUrls} title={player.ign} />
+          </section>
+        )}
 
-      {/* 6. GALLERY & CREDITS */}
-      {player.galleryUrls.length > 0 && (
-        <section id="gallery" className="scroll-mt-24 space-y-3">
-          <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
-            Gallery
-          </h2>
-          <GalleryLightbox images={player.galleryUrls} title={player.ign} />
-        </section>
-      )}
-
-      <CreditsBar credits={credits} />
+        <CreditsBar credits={credits} />
+      </main>
     </div>
   )
 }
