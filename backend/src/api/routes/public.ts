@@ -4,6 +4,7 @@ import {
   getPublishedArticles,
   getTournamentsList,
   getTeamsList,
+  getPublicTeamHistoryAndAchievements,
   getPlayersList,
   getTeamRankings,
   getTransfersList,
@@ -36,6 +37,11 @@ publicRoutes.get('/tournaments', async (c) => {
 publicRoutes.get('/teams', async (c) => {
   const game = c.req.query('game')
   return c.json(await getTeamsList(game))
+})
+
+publicRoutes.get('/teams/:id/history', async (c) => {
+  const id = c.req.param('id')
+  return c.json(await getPublicTeamHistoryAndAchievements(id))
 })
 
 publicRoutes.get('/players', async (c) => {

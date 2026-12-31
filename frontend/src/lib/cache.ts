@@ -8,6 +8,7 @@ import {
   getTournamentsList,
   getPublicTournamentDetail,
   getTeamsList,
+  getPublicTeamHistoryAndAchievements,
   getPlayersList,
   getPublicPlayerProfile,
   getTransfersList,
@@ -308,6 +309,13 @@ export const cachedTeamBySlug = (slug: string, gameSlug?: string) =>
     () => getPublicTeamBySlug(slug, gameSlug),
     ['team-by-slug', slug, gameSlug ?? 'any'],
     { tags: [CACHE_TAGS.teams], revalidate: DEFAULT_REVALIDATE }
+  )()
+
+export const cachedTeamHistoryAndAchievements = (teamId: string) =>
+  unstable_cache(
+    () => getPublicTeamHistoryAndAchievements(teamId),
+    ['team-history-achievements', teamId],
+    { tags: [CACHE_TAGS.teams, CACHE_TAGS.tournaments, CACHE_TAGS.players], revalidate: DEFAULT_REVALIDATE }
   )()
 
 export const cachedTournamentSummaryBySlug = (slug: string, gameSlug?: string) =>

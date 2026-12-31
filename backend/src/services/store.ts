@@ -3252,3 +3252,216 @@ export async function getLiveMatchesGlobal(limit = 6) {
     }
   })
 }
+
+export interface TeamTournamentHistoryItem {
+  id: string
+  tournamentId: string
+  tournamentName: string
+  tournamentShortName: string
+  tournamentSlug: string
+  tournamentLogoUrl: string | null
+  tournamentTier: string
+  tournamentStatus: string
+  startsAt: string | null
+  endsAt: string | null
+  finalPlacement: number | null
+  prizeUsd: number
+  prizeInr: number
+  seedType: string | null
+}
+
+export interface TeamAchievementItem {
+  id: string
+  title: string
+  category: string
+  year: string | null
+  holderName: string
+  source: 'tournament' | 'player'
+  tournamentName: string | null
+  tournamentSlug: string | null
+  tournamentLogoUrl: string | null
+  placement: number | null
+  prizeUsd: number
+  prizeInr: number
+}
+
+export async function getPublicTeamHistoryAndAchievements(teamId: string): Promise<{
+  tournamentHistory: TeamTournamentHistoryItem[]
+  achievements: TeamAchievementItem[]
+  earnings: {
+    totalUsd: number
+    totalInr: number
+    estimatedTotalUsd: number
+    eventsCount: number
+  }
+}> {
+  const empty = {
+    tournamentHistory: [],
+    achievements: [],
+    earnings: { totalUsd: 0, totalInr: 0, estimatedTotalUsd: 0, eventsCount: 0 },
+  }
+  if (!isDatabaseConfigured() || !teamId) return empty
+
+  const db = getDb()
+  const [teamRow] = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1)
+  if (!teamRow) return empty
+
+  const [participantRows, ledgerRows, rosterPlayers] = await Promise.all([
+    db
+      .select()
+      .from(tournamentParticipants)
+      .where(eq(tournamentParticipants.teamId, teamId)),
+    db
+      .select()
+      .from(earningsLedger)
+      .where(eq(earningsLedger.teamId, teamId)),
+    db
+      .select({
+        id: players.id,
+        ign: players.ign,
+        achievements: players.achievements,
+      })
+      .from(players)
+      .where(and(eq(players.currentTeamId, teamId), isNull(players.archivedAt))),
+  ])
+
+  const tourneyIds = Array.from(
+    new Set(participantRows.map((p) => p.tournamentId).filter(Boolean))
+  )
+  const tourneyRows = await queryInChunks(tourneyIds, (chunk) =>
+    db.select().from(tournaments).where(inArray(tournaments.id, chunk))
+  )
+  const tourneyMap = new Map(tourneyRows.map((t) => [t.id, t]))
+
+  let totalUsd = 0
+  let totalInr = 0
+  const earningEventIds = new Set<string>()
+  const tournamentHistory: TeamTournamentHistoryItem[] = []
+  const achievements: TeamAchievementItem[] = []
+
+  for (const p of participantRows) {
+    const tMeta = tourneyMap.get(p.tournamentId)
+    if (!tMeta) continue
+    const usd = p.prizeWonUsd ?? 0
+    const inr = p.prizeWonInr ?? 0
+    if (usd > 0 || inr > 0) {
+      totalUsd += usd
+      totalInr += inr
+      earningEventIds.add(p.tournamentId)
+    }
+
+    tournamentHistory.push({
+      id: p.id,
+      tournamentId: tMeta.id,
+      tournamentName: tMeta.name,
+      tournamentShortName: tMeta.shortName || tMeta.name,
+      tournamentSlug: tMeta.slug,
+      tournamentLogoUrl: tMeta.logoUrl ?? null,
+      tournamentTier: tMeta.tier || 'A-Tier',
+      tournamentStatus: tMeta.status,
+      startsAt: tMeta.startsAt ? tMeta.startsAt.toISOString() : null,
+      endsAt: tMeta.endsAt ? tMeta.endsAt.toISOString() : null,
+      finalPlacement: p.finalPlacement ?? null,
+      prizeUsd: usd,
+      prizeInr: inr,
+      seedType: p.seedType ?? null,
+    })
+
+    if (p.finalPlacement && p.finalPlacement <= 4) {
+      const label =
+        p.finalPlacement === 1
+          ? 'Champion'
+          : p.finalPlacement === 2
+            ? 'Runner-up'
+            : p.finalPlacement === 3
+              ? '3rd Place'
+              : 'Top 4'
+      achievements.push({
+        id: `tp-${p.id}`,
+        title: `${label} · ${tMeta.name}`,
+        category:
+          p.finalPlacement === 1
+            ? 'champion'
+            : p.finalPlacement === 2
+              ? 'runner_up'
+              : 'podium',
+        year: tMeta.startsAt ? String(new Date(tMeta.startsAt).getUTCFullYear()) : null,
+        holderName: teamRow.name,
+        source: 'tournament',
+        tournamentName: tMeta.name,
+        tournamentSlug: tMeta.slug,
+        tournamentLogoUrl: tMeta.logoUrl ?? null,
+        placement: p.finalPlacement,
+        prizeUsd: usd,
+        prizeInr: inr,
+      })
+    }
+  }
+
+  for (const l of ledgerRows) {
+    const usd = l.amountUsd ?? 0
+    const inr = l.amountInr ?? 0
+    if (usd > 0 || inr > 0) {
+      totalUsd += usd
+      totalInr += inr
+      earningEventIds.add(l.tournamentId)
+    }
+  }
+
+  if (totalUsd === 0 && totalInr === 0) {
+    totalUsd = teamRow.totalEarningsUsd ?? 0
+    totalInr = teamRow.totalEarningsInr ?? 0
+  }
+
+  for (const pl of rosterPlayers) {
+    const list = Array.isArray(pl.achievements) ? pl.achievements : []
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i]
+      if (!a || !a.title) continue
+      achievements.push({
+        id: `pa-${pl.id}-${i}`,
+        title: a.title,
+        category: a.category ?? 'award',
+        year: a.year ?? null,
+        holderName: pl.ign,
+        source: 'player',
+        tournamentName: a.tournamentName ?? a.title,
+        tournamentSlug: null,
+        tournamentLogoUrl: null,
+        placement:
+          a.category === 'champion' ? 1 : a.category === 'runner_up' ? 2 : null,
+        prizeUsd: 0,
+        prizeInr: 0,
+      })
+    }
+  }
+
+  tournamentHistory.sort((a, b) => {
+    const tA = a.startsAt ? Date.parse(a.startsAt) : 0
+    const tB = b.startsAt ? Date.parse(b.startsAt) : 0
+    if (tB !== tA) return tB - tA
+    const pA = a.finalPlacement && a.finalPlacement > 0 ? a.finalPlacement : 999
+    const pB = b.finalPlacement && b.finalPlacement > 0 ? b.finalPlacement : 999
+    return pA - pB
+  })
+
+  achievements.sort((a, b) => {
+    const yDiff = (Number(b.year) || 0) - (Number(a.year) || 0)
+    if (yDiff !== 0) return yDiff
+    const pA = a.placement && a.placement > 0 ? a.placement : 999
+    const pB = b.placement && b.placement > 0 ? b.placement : 999
+    if (pA !== pB) return pA - pB
+    return (b.prizeUsd || 0) - (a.prizeUsd || 0)
+  })
+
+  return {
+    tournamentHistory,
+    achievements: achievements.slice(0, 24),
+    earnings: {
+      totalUsd,
+      totalInr,
+      estimatedTotalUsd: totalUsd + Math.round(totalInr / 84),
+      eventsCount: earningEventIds.size,
+    },
+  }
+}
