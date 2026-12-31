@@ -25,7 +25,7 @@ export default async function ContributePage() {
 
   return (
     <div className="relative z-0 w-full space-y-5 px-3 pt-4 pb-12 sm:px-5 lg:px-6 xl:px-8">
-      <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
+      <PageBackdrop src="/Triumphant Purple Esports Arena.webp" />
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb">

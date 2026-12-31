@@ -983,7 +983,18 @@ export async function getLiveStreamsList(): Promise<LiveStreamData[]> {
   const db = getDb()
   const [rows, tRows] = await Promise.all([
     db.select().from(liveStreams).orderBy(desc(liveStreams.currentViewers)),
-    db.select().from(tournaments),
+    db
+      .select({
+        id: tournaments.id,
+        shortName: tournaments.shortName,
+        name: tournaments.name,
+        status: tournaments.status,
+        organizer: tournaments.organizer,
+        liveStreamUrl: tournaments.liveStreamUrl,
+        peakViewers: tournaments.peakViewers,
+      })
+      .from(tournaments)
+      .where(isNull(tournaments.archivedAt)),
   ])
   const tMap = new Map(tRows.map((t) => [t.id, t.shortName]))
   const results: LiveStreamData[] = rows.map((s) => ({
@@ -1576,7 +1587,19 @@ export async function getPublicCreatorsList(orgSlug?: string) {
       .from(orgCreators)
       .where(isNull(orgCreators.archivedAt))
       .orderBy(asc(orgCreators.name)),
-    db.select().from(orgs).where(isNull(orgs.archivedAt)),
+    db
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        logoUrl: orgs.logoUrl,
+        region: orgs.region,
+        country: orgs.country,
+        isVerified: orgs.isVerified,
+      })
+      .from(orgs)
+      .where(isNull(orgs.archivedAt)),
     db.select().from(games),
     db
       .select({
@@ -1940,7 +1963,20 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
 
   const [orgRows, teamRows, tenureRows, statRows, tourneyRows] =
     await Promise.all([
-      db.select().from(orgs),
+      db
+        .select({
+          id: orgs.id,
+          slug: orgs.slug,
+          name: orgs.name,
+          shortCode: orgs.shortCode,
+          logoUrl: orgs.logoUrl,
+          region: orgs.region,
+          country: orgs.country,
+          isVerified: orgs.isVerified,
+          founders: orgs.founders,
+          ceo: orgs.ceo,
+        })
+        .from(orgs),
       db.select().from(teams).where(eq(teams.gameId, game.id)),
       db
         .select()
@@ -2165,7 +2201,18 @@ export async function getPublicTournamentDetail(
       .where(eq(playerTournamentStats.tournamentId, t.id))
       .orderBy(desc(playerTournamentStats.elims)),
     db.select().from(teams).where(eq(teams.gameId, game.id)),
-    db.select().from(orgs),
+    db
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        logoUrl: orgs.logoUrl,
+        region: orgs.region,
+        country: orgs.country,
+        isVerified: orgs.isVerified,
+      })
+      .from(orgs),
     db.select().from(players).where(eq(players.gameId, game.id)),
   ])
 
@@ -3011,7 +3058,22 @@ export async function getPublicGameHubExtras(gameSlug: string) {
       .from(orgCreators)
       .where(and(eq(orgCreators.primaryGameId, game.id), isNull(orgCreators.archivedAt)))
       .orderBy(asc(orgCreators.name)),
-    db.select().from(orgs).where(isNull(orgs.archivedAt)).orderBy(asc(orgs.name)),
+    db
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        region: orgs.region,
+        country: orgs.country,
+        logoUrl: orgs.logoUrl,
+        bannerUrl: orgs.bannerUrl,
+        isVerified: orgs.isVerified,
+        status: orgs.status,
+      })
+      .from(orgs)
+      .where(isNull(orgs.archivedAt))
+      .orderBy(asc(orgs.name)),
   ])
 
   const orgMap = new Map(activeOrgs.map((o) => [o.id, o]))

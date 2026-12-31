@@ -167,7 +167,7 @@ export default async function TournamentProfileContent({
       : 'UPCOMING'
 
   const hasCustomBanner =
-    Boolean(tournament.bannerUrl) && tournament.bannerUrl !== '/hero-banner.png'
+    Boolean(tournament.bannerUrl) && tournament.bannerUrl !== '/hero-banner.webp'
 
   const gameTheme = getGameCardTheme(gameSlug)
   // Always use the curated matte game-world backdrop when a tournament lacks its own banner

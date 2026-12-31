@@ -293,12 +293,31 @@ export const cachedPageBySlug = (slug: string) =>
     { tags: [CACHE_TAGS.pages, `page:${slug}`], revalidate: STATIC_REVALIDATE }
   )()
 
-// Wrapped with React cache() instead of unstable_cache because full game codex
-// payloads (e.g. MLBB with 134 heroes, skills, skins, builds, and counters)
-// exceed Next.js's 2 MB unstable_cache item limit.
+// In-memory TTL cache for full game codex payloads (e.g. MLBB with 134 heroes
+// exceeds Next.js's 2 MB unstable_cache item limit, so storing in-process with
+// a 30-min TTL avoids hitting D1 on every /codex/[game] visit).
+const CODEX_MEM_TTL_MS = 30 * 60 * 1000
+const CODEX_MEM_MAX_ENTRIES = 24
+const codexMemCache = new Map<
+  string,
+  { data: Awaited<ReturnType<typeof getPublicCodexByGame>>; expiresAt: number }
+>()
+
 export const cachedCodexByGame = cache(
-  (gameSlug: string, categorySlug?: string) =>
-    getPublicCodexByGame(gameSlug, categorySlug)
+  async (gameSlug: string, categorySlug?: string) => {
+    const key = `${gameSlug}::${categorySlug ?? 'all'}`
+    const now = Date.now()
+    const hit = codexMemCache.get(key)
+    if (hit && hit.expiresAt > now) return hit.data
+
+    const data = await getPublicCodexByGame(gameSlug, categorySlug)
+    if (codexMemCache.size >= CODEX_MEM_MAX_ENTRIES) {
+      const oldestKey = codexMemCache.keys().next().value
+      if (oldestKey) codexMemCache.delete(oldestKey)
+    }
+    codexMemCache.set(key, { data, expiresAt: now + CODEX_MEM_TTL_MS })
+    return data
+  }
 )
 
 export const cachedPlayerSummaryBySlug = (slug: string, gameSlug?: string) =>

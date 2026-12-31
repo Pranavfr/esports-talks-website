@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function GlossaryPage() {
   return (
     <div className="relative z-0 mx-auto max-w-[840px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.png" />
+      <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Glossary' }]} />

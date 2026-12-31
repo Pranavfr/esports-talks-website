@@ -126,7 +126,7 @@ export default async function GameMapsPage({
 
   return (
     <div className="relative z-0 w-full px-3 pt-3 pb-8 sm:px-5 lg:px-6 xl:px-8">
-      <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.png" />
+      <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.webp" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}

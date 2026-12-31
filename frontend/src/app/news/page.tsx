@@ -61,7 +61,7 @@ export default async function NewsPage({
 
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Esports Arena Collage Banner.png" />
+      <PageBackdrop src="/Esports Arena Collage Banner.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Stories' }]} />

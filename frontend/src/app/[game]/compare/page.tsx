@@ -66,7 +66,7 @@ export default async function GameComparePage({
 
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Purple Esports Arena Showdown.png" />
+      <PageBackdrop src="/Purple Esports Arena Showdown.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs

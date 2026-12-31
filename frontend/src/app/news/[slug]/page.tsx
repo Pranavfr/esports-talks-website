@@ -76,7 +76,7 @@ export default async function ArticleDetailPage({
 
   return (
     <article className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Esports Arena Collage Banner.png" />
+      <PageBackdrop src="/Esports Arena Collage Banner.webp" />
 
       <script
         type="application/ld+json"

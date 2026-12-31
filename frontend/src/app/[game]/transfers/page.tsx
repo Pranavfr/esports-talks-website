@@ -75,7 +75,7 @@ export default async function GameTransfersPage({
 
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Futuristic Purple Esports Arena (1).png" />
+      <PageBackdrop src="/Futuristic Purple Esports Arena (1).webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs

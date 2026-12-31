@@ -208,7 +208,7 @@ export function TournamentsDirectoryClient({
           className="group relative grid overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111115] text-white transition hover:border-white/[0.22] md:grid-cols-[1.15fr_1fr]"
         >
           <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] md:aspect-auto md:min-h-[240px] md:border-r md:border-b-0">
-            {spotlight.bannerUrl && spotlight.bannerUrl !== '/hero-banner.png' ? (
+            {spotlight.bannerUrl && spotlight.bannerUrl !== '/hero-banner.webp' ? (
               <Media
                 src={spotlight.bannerUrl}
                 alt={spotlight.name}
@@ -423,7 +423,7 @@ export function TournamentsDirectoryClient({
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {gridItems.map((t) => {
             const hasRealBanner = Boolean(
-              t.bannerUrl && t.bannerUrl !== '/hero-banner.png'
+              t.bannerUrl && t.bannerUrl !== '/hero-banner.webp'
             )
             return (
               <Link

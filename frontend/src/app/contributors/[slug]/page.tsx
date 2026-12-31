@@ -92,7 +92,7 @@ export default async function ContributorProfilePage({
   const pagesCount = new Set(contributor.recentActivity.map((a) => a.label)).size
   const lvl = getContributorLevel(contributor.totalEdits)
   const bannerSrc =
-    contributor.bannerUrl || siteBgUrl('/Futuristic Purple Esports Arena.png')
+    contributor.bannerUrl || siteBgUrl('/Futuristic Purple Esports Arena.webp')
 
   const socialEntries = Object.entries(contributor.socials ?? {}).filter(
     ([, v]) => typeof v === 'string' && v.trim().length > 0
@@ -108,7 +108,7 @@ export default async function ContributorProfilePage({
 
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Moody Purple Esports Arena Background.png" />
+      <PageBackdrop src="/Moody Purple Esports Arena Background.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs

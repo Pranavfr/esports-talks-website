@@ -18,7 +18,7 @@ export default async function ContributorsPage() {
 
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/EsportsTalks Admin Studio Dusk.png" />
+      <PageBackdrop src="/EsportsTalks Admin Studio Dusk.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Contributors' }]} />

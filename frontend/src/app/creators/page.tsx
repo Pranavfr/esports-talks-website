@@ -46,7 +46,7 @@ export default async function CreatorsPage() {
 
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-      <PageBackdrop src="/Misty Violet Mountain Wave Landscape.png" />
+      <PageBackdrop src="/Misty Violet Mountain Wave Landscape.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Creators' }]} />

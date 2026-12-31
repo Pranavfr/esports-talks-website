@@ -86,7 +86,7 @@ export default async function GameOverviewPage({
             className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-xl transition hover:border-[#A855F7]"
           >
             {leadTournament.bannerUrl &&
-            leadTournament.bannerUrl !== '/hero-banner.png' ? (
+            leadTournament.bannerUrl !== '/hero-banner.webp' ? (
               <Media
                 src={leadTournament.bannerUrl}
                 alt={leadTournament.name}
@@ -281,7 +281,7 @@ export default async function GameOverviewPage({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {moreTournaments.map((t) => {
               const hasRealBanner = Boolean(
-                t.bannerUrl && t.bannerUrl !== '/hero-banner.png'
+                t.bannerUrl && t.bannerUrl !== '/hero-banner.webp'
               )
               return (
                 <Link

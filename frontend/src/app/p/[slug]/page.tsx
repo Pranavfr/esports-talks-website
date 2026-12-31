@@ -70,7 +70,7 @@ export default async function CmsPage({
 
   return (
     <article className="relative z-0 mx-auto max-w-[880px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Moody Purple Esports Arena Background.png" />
+      <PageBackdrop src="/Moody Purple Esports Arena Background.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: page.title }]} />

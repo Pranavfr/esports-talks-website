@@ -18,7 +18,7 @@ export default async function GamesPage() {
 
   return (
     <div className="relative z-0 w-full px-3 pt-4 pb-10 sm:px-5 lg:px-6 xl:px-8">
-      <PageBackdrop src="/Purple Esports World Map Montage.png" />
+      <PageBackdrop src="/Purple Esports World Map Montage.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs items={[{ label: 'Games' }]} />
