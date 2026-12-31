@@ -1175,6 +1175,13 @@ export async function upsertCreatorForAi(
     primaryGameId: hasGameInput
       ? (primaryGameId ?? cleanRaw.primaryGameId ?? null)
       : (existing.primaryGameId ?? null),
+    socials:
+      cleanRaw.socials && typeof cleanRaw.socials === 'object'
+        ? {
+            ...((existing.socials as Record<string, unknown> | undefined) ?? {}),
+            ...(cleanRaw.socials as Record<string, unknown>),
+          }
+        : (existing.socials ?? {}),
     category: cleanRaw.category ?? existing.category ?? 'Content Creator',
     status: cleanRaw.status ?? existing.status ?? 'active',
   })
@@ -3133,7 +3140,7 @@ const RAW_AI_MCP_TOOLS = [
         dryRun: { type: 'boolean', description: 'Preview validation results without writing to DB.' },
         creators: {
           type: 'array',
-          description: 'Array of creator objects (max 25). Supports id, name, realName, orgName, photoUrl, socials, linkedPlayerId, bio, etc.',
+          description: 'Array of creator objects (max 25). Supports id, name, realName, orgName, photoUrl, socials, primaryPlatform ("youtube"|"twitch"|"kick"), isFeaturedTrending, peakViewersWeek, peakViewersMonth, avgViewersWeek, avgViewersMonth, hoursWatchedWeek, hoursWatchedMonth, linkedPlayerId, bio, etc.',
           items: { type: 'object' },
         },
       },
@@ -4706,12 +4713,56 @@ export async function executeAiMcpTool(
       case 'upsert_live_stream':
         result = await upsertLiveStreamForAi(actor, args)
         break
-      case 'record_creator_viewership':
-        result = await recordCreatorViewership(actor, args)
+      case 'record_creator_viewership': {
+        const db = getDb()
+        let creatorId = typeof args.creatorId === 'string' && UUID_REGEX.test(args.creatorId.trim())
+          ? args.creatorId.trim()
+          : null
+        if (!creatorId) {
+          const hint = String(args.creatorId ?? args.creatorSlug ?? args.creatorName ?? '').trim()
+          if (hint) {
+            const [cRow] = await db
+              .select({ id: orgCreators.id })
+              .from(orgCreators)
+              .where(
+                and(
+                  isNull(orgCreators.archivedAt),
+                  or(eq(orgCreators.slug, hint.toLowerCase()), ciLike(orgCreators.name, hint))
+                )
+              )
+              .limit(1)
+            creatorId = cRow?.id ?? null
+          }
+        }
+        if (!creatorId) {
+          throw new Error('Could not resolve creatorId. Pass a valid creator UUID, slug, or name.')
+        }
+        result = await recordCreatorViewership(actor, { ...args, creatorId })
         break
-      case 'record_tournament_earnings':
-        result = await recordEarningsEntry(actor, args)
+      }
+      case 'record_tournament_earnings': {
+        const tournamentId = await resolveTournamentId({
+          tournamentId: args.tournamentId as string | undefined,
+          tournamentSlug: args.tournamentSlug as string | undefined,
+        })
+        if (!tournamentId) {
+          throw new Error('Could not resolve tournamentId. Pass a valid tournament UUID or tournamentSlug.')
+        }
+        const resolvedOrgId =
+          args.orgId || args.orgSlug || args.orgName
+            ? await resolveOrgId({
+                orgId: args.orgId as string | undefined,
+                orgSlug: args.orgSlug as string | undefined,
+                orgName: args.orgName as string | undefined,
+              })
+            : null
+        result = await recordEarningsEntry(actor, {
+          ...args,
+          tournamentId,
+          orgId: resolvedOrgId ?? (typeof args.orgId === 'string' && UUID_REGEX.test(args.orgId) ? args.orgId : null),
+        })
         break
+      }
       case 'get_homepage_telemetry': {
         const lim = Math.min(20, Math.max(1, Number(args.limit ?? 6) || 6))
         const [topOrgs, liveMatches] = await Promise.all([
@@ -4986,7 +5037,7 @@ export function buildAiOpenApiSpec(baseUrl: string) {
       '/api/ai/tools/missing-data': {
         get: {
           operationId: 'listMissingData',
-          summary: 'List entities missing key fields (realName, bio, photoUrl, logoUrl, bannerUrl, statsSourceUrls)',
+          summary: 'List entities missing key fields (realName, bio, photoUrl, logoUrl, bannerUrl, statsSourceUrls, prizePool, viewership, primaryPlatform, peakViewersWeek)',
           parameters: [
             {
               name: 'entityType',
@@ -5000,10 +5051,11 @@ export function buildAiOpenApiSpec(baseUrl: string) {
               in: 'query',
               schema: {
                 type: 'string',
-                enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'any'],
+                enum: ['realName', 'bio', 'photoUrl', 'logoUrl', 'bannerUrl', 'statsSourceUrls', 'prizePool', 'viewership', 'primaryPlatform', 'peakViewersWeek', 'any'],
               },
             },
             { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+            { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0 } },
           ],
           responses: { '200': { description: 'Entities missing requested fields' } },
         },

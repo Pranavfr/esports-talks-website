@@ -504,6 +504,7 @@ aiRoutes.get('/tools/missing-data', async (c) => {
   const gameSlug = c.req.query('gameSlug') || undefined
   const missingField = c.req.query('missingField') || 'any'
   const limitParam = c.req.query('limit')
+  const offsetParam = c.req.query('offset')
   const result = await executeAiMcpTool(
     ctx.actor,
     'list_missing_data',
@@ -512,6 +513,7 @@ aiRoutes.get('/tools/missing-data', async (c) => {
       gameSlug,
       missingField,
       limit: limitParam ? Number(limitParam) : undefined,
+      offset: offsetParam ? Number(offsetParam) : undefined,
     },
     { source: 'rest', keyLabel: ctx.keyLabel, keyPrefix: ctx.keyPrefix }
   )
