@@ -1315,6 +1315,11 @@ export async function upsertTournamentForAi(
       cleanRaw.viewershipSource !== undefined
         ? (cleanRaw.viewershipSource as string | null)
         : ((existing.viewershipSource as string | null) ?? null),
+    ...(Array.isArray(cleanRaw.sourceUrls)
+      ? { sourceUrls: cleanRaw.sourceUrls }
+      : existing.sourceUrls
+        ? { sourceUrls: existing.sourceUrls }
+        : {}),
   })
 }
 
@@ -2509,6 +2514,17 @@ export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<stri
       winner,
       ...(row.duration ? { duration: String(row.duration) } : {}),
       ...(row.mvp ? { mvp: String(row.mvp) } : {}),
+      ...(row.teamAStartingSide ? { teamAStartingSide: row.teamAStartingSide } : {}),
+      ...(typeof row.teamAHalf1 === 'number' ? { teamAHalf1: row.teamAHalf1 } : {}),
+      ...(typeof row.teamAHalf2 === 'number' ? { teamAHalf2: row.teamAHalf2 } : {}),
+      ...(typeof row.teamBHalf1 === 'number' ? { teamBHalf1: row.teamBHalf1 } : {}),
+      ...(typeof row.teamBHalf2 === 'number' ? { teamBHalf2: row.teamBHalf2 } : {}),
+      ...(Array.isArray(row.halfScores) ? { halfScores: row.halfScores } : {}),
+      ...(Array.isArray(row.overtimes) ? { overtimes: row.overtimes } : {}),
+      ...(row.teamStats && typeof row.teamStats === 'object' ? { teamStats: row.teamStats } : {}),
+      ...(Array.isArray(row.rounds) ? { rounds: row.rounds } : {}),
+      ...(Array.isArray(row.playerStats) ? { playerStats: row.playerStats } : {}),
+      ...(row.statsSourceUrl ? { statsSourceUrl: String(row.statsSourceUrl) } : {}),
       ...(draft && Object.keys(draft).length > 0 ? { draft } : {}),
     }
   })
@@ -3061,6 +3077,20 @@ const RAW_AI_MCP_TOOLS = [
         galleryUrls: { type: 'array', items: { type: 'string' } },
         socials: { type: 'object', description: 'e.g. { instagram, youtube, x, website, discord }' },
         sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
       },
     },
   },
@@ -3128,6 +3158,20 @@ const RAW_AI_MCP_TOOLS = [
         isFeaturedTrending: { type: 'boolean', description: 'Highlight creator in homepage trending cards.' },
         bio: { type: 'string' },
         sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
       },
     },
   },
@@ -3232,6 +3276,20 @@ const RAW_AI_MCP_TOOLS = [
         bannerUrl: { type: 'string' },
         formatSummary: { type: 'string' },
         sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
         liveStreamUrl: { type: 'string', description: 'Optional YouTube/Twitch/Kick live stream URL surfaced automatically on /live when tournament status is live.' },
       },
     },
@@ -3273,6 +3331,20 @@ const RAW_AI_MCP_TOOLS = [
         amountInr: { type: 'number' },
         note: { type: 'string' },
         sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
       },
     },
   },
@@ -3659,6 +3731,20 @@ const RAW_AI_MCP_TOOLS = [
         transferType: { type: 'string', enum: ['permanent', 'loan', 'stand_in', 'trial', 'return_to_parent'] },
         credibility: { type: 'string', enum: ['official', 'confirmed', 'rumor'] },
         sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
         announcedAt: { type: 'string', description: 'ISO date string' },
       },
     },
@@ -3808,6 +3894,39 @@ const RAW_AI_MCP_TOOLS = [
               winner: { type: 'string', enum: ['teamA', 'teamB', 'draw'] },
               duration: { type: 'string', description: 'Optional map duration (e.g. 14:32).' },
               mvp: { type: 'string', description: 'Optional map MVP player IGN.' },
+              teamAStartingSide: { type: 'string', enum: ['CT', 'T', 'ATK', 'DEF'] },
+              teamAHalf1: { type: 'number', description: 'Team A first-half rounds.' },
+              teamAHalf2: { type: 'number', description: 'Team A second-half rounds.' },
+              teamBHalf1: { type: 'number', description: 'Team B first-half rounds.' },
+              teamBHalf2: { type: 'number', description: 'Team B second-half rounds.' },
+              halfScores: {
+                type: 'array',
+                description: 'Half-by-half splits: [{ label, teamA, teamB, sideA? }].',
+                items: { type: 'object' },
+              },
+              overtimes: {
+                type: 'array',
+                description: 'Overtime splits: [{ otNumber, teamA, teamB, sideA? }].',
+                items: { type: 'object' },
+              },
+              teamStats: {
+                type: 'object',
+                description:
+                  'Per-map team stats: { teamA?: { bombPlants, bombDefuses, pistolWins, openingKills, openingDeaths, clutchesWon, clutchesAttempted, avgEconomy, ecoWins, forceWins, fullBuyWins, firstBloods, tradedKills, flashAssists, utilityDamage }, teamB?: {...} }.',
+              },
+              rounds: {
+                type: 'array',
+                description:
+                  'Round-by-round log: [{ roundNumber, half?, sideA?, winner, winType?, bombPlanted?, bombDefused?, teamAEconomy?, teamBEconomy?, buyTypeA?, buyTypeB?, note? }].',
+                items: { type: 'object' },
+              },
+              playerStats: {
+                type: 'array',
+                description:
+                  'Per-map CS2/FPS player box score: [{ playerId?, ign, team: teamA|teamB, kills, deaths, assists?, damage?, adr?, kastPct?, rating?, hsPct?, openingKills?, openingDeaths?, awpKills?, utilityDamage?, flashAssists?, clutchesWon?, mvps?, extraStats? }].',
+                items: { type: 'object' },
+              },
+              statsSourceUrl: { type: 'string', description: 'Source URL for this map stats sheet (e.g. HLTV/VLR).' },
               draft: {
                 type: 'object',
                 description: 'MOBA/hero-shooter draft picks and bans for this game.',
@@ -3918,6 +4037,20 @@ const RAW_AI_MCP_TOOLS = [
               tournamentName: { type: 'string' },
               year: { type: 'string' },
               sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
             },
           },
         },
@@ -5698,6 +5831,20 @@ export function buildAiOpenApiSpec(baseUrl: string) {
                     transferType: { type: 'string' },
                     credibility: { type: 'string', enum: ['official', 'confirmed', 'rumor'] },
                     sourceUrl: { type: 'string' },
+        sourceUrls: {
+          type: 'array',
+          description:
+            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+          items: {
+            type: 'object',
+            required: ['label', 'url'],
+            properties: {
+              label: { type: 'string' },
+              url: { type: 'string' },
+              kind: { type: 'string', enum: ['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other'] },
+            },
+          },
+        },
                     announcedAt: { type: 'string' },
                   },
                 },

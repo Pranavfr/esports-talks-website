@@ -314,9 +314,21 @@ export const playerTournamentStatSchema = z.object({
   orgId: z.string().uuid().optional().nullable(),
   matchesPlayed: z.number().int().min(1, 'Matches played must be >= 1'),
   elims: z.number().int().min(0),
+  deaths: z.number().int().min(0).optional().nullable(),
   assists: z.number().int().min(0).default(0),
   damage: z.number().int().min(0).default(0),
   mvps: z.number().int().min(0).default(0),
+  rating: z.number().min(0).max(5).optional().nullable(),
+  adr: z.number().min(0).max(500).optional().nullable(),
+  kastPct: z.number().min(0).max(100).optional().nullable(),
+  hsPct: z.number().min(0).max(100).optional().nullable(),
+  openingKills: z.number().int().min(0).optional().nullable(),
+  openingDeaths: z.number().int().min(0).optional().nullable(),
+  awpKills: z.number().int().min(0).optional().nullable(),
+  utilityDamage: z.number().int().min(0).optional().nullable(),
+  flashAssists: z.number().int().min(0).optional().nullable(),
+  clutchesWon: z.number().int().min(0).optional().nullable(),
+  extraStats: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])).optional().nullable(),
   teamPlacement: z.number().int().min(1).max(200).optional().nullable(),
   prizeShareInr: z.number().int().min(0).default(0),
   sourceUrl: httpUrlSchema,
@@ -351,6 +363,16 @@ export const createTournamentSchema = z
     galleryUrls: galleryUrlsSchema,
     formatSummary: z.string().trim().max(1000).optional().nullable(),
     sourceUrl: optionalUrlSchema,
+    sourceUrls: z
+      .array(
+        z.object({
+          label: z.string().trim().min(1).max(60),
+          url: httpUrlSchema,
+          kind: z.enum(['official', 'liquipedia', 'hltv', 'vlr', 'escharts', 'other']).optional(),
+        })
+      )
+      .max(20)
+      .optional(),
     liveStreamUrl: optionalUrlSchema,
     scoringRules: z
       .object({
@@ -628,9 +650,22 @@ export const tournamentStageUpsertSchema = z.object({
 const matchPlayerStatInputSchema = z.object({
   playerId: z.string().uuid(),
   teamId: z.string().uuid().nullable().optional(),
+  mapName: z.string().trim().max(60).nullable().optional(),
   elims: z.number().int().min(0).default(0),
+  deaths: z.number().int().min(0).nullable().optional(),
   assists: z.number().int().min(0).default(0),
   damage: z.number().int().min(0).default(0),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  adr: z.number().min(0).max(500).nullable().optional(),
+  kastPct: z.number().min(0).max(100).nullable().optional(),
+  hsPct: z.number().min(0).max(100).nullable().optional(),
+  openingKills: z.number().int().min(0).nullable().optional(),
+  openingDeaths: z.number().int().min(0).nullable().optional(),
+  awpKills: z.number().int().min(0).nullable().optional(),
+  utilityDamage: z.number().int().min(0).nullable().optional(),
+  flashAssists: z.number().int().min(0).nullable().optional(),
+  clutchesWon: z.number().int().min(0).nullable().optional(),
+  extraStats: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])).nullable().optional(),
   isMvp: z.boolean().default(false),
 })
 
@@ -712,6 +747,67 @@ export const BRACKET_SECTION_VALUES = [
   'third_place',
 ] as const
 
+const mapSideSchema = z.enum(['CT', 'T', 'ATK', 'DEF'])
+
+const mapTeamStatsSchema = z
+  .object({
+    bombPlants: z.number().int().min(0).optional(),
+    bombDefuses: z.number().int().min(0).optional(),
+    pistolWins: z.number().int().min(0).optional(),
+    openingKills: z.number().int().min(0).optional(),
+    openingDeaths: z.number().int().min(0).optional(),
+    clutchesWon: z.number().int().min(0).optional(),
+    clutchesAttempted: z.number().int().min(0).optional(),
+    avgEconomy: z.number().min(0).optional(),
+    ecoWins: z.number().int().min(0).optional(),
+    forceWins: z.number().int().min(0).optional(),
+    fullBuyWins: z.number().int().min(0).optional(),
+    firstBloods: z.number().int().min(0).optional(),
+    tradedKills: z.number().int().min(0).optional(),
+    flashAssists: z.number().int().min(0).optional(),
+    utilityDamage: z.number().int().min(0).optional(),
+  })
+  .optional()
+
+const mapRoundSchema = z.object({
+  roundNumber: z.number().int().min(1).max(200),
+  half: z.number().int().min(1).max(20).optional(),
+  sideA: mapSideSchema.optional(),
+  winner: z.enum(['teamA', 'teamB']),
+  winType: z.enum(['elim', 'bomb_detonated', 'bomb_defused', 'time_expired']).optional(),
+  bombPlanted: z.boolean().optional(),
+  bombDefused: z.boolean().optional(),
+  teamAEconomy: z.number().int().min(0).optional(),
+  teamBEconomy: z.number().int().min(0).optional(),
+  teamALiving: z.number().int().min(0).max(10).optional(),
+  teamBLiving: z.number().int().min(0).max(10).optional(),
+  buyTypeA: z.string().trim().max(40).optional(),
+  buyTypeB: z.string().trim().max(40).optional(),
+  note: z.string().trim().max(200).optional(),
+})
+
+const mapPlayerStatSchema = z.object({
+  playerId: z.string().uuid().optional(),
+  ign: z.string().trim().min(1).max(80),
+  team: z.enum(['teamA', 'teamB']),
+  kills: z.number().int().min(0),
+  deaths: z.number().int().min(0),
+  assists: z.number().int().min(0).optional(),
+  damage: z.number().int().min(0).optional(),
+  adr: z.number().min(0).max(500).optional(),
+  kastPct: z.number().min(0).max(100).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  hsPct: z.number().min(0).max(100).optional(),
+  openingKills: z.number().int().min(0).optional(),
+  openingDeaths: z.number().int().min(0).optional(),
+  awpKills: z.number().int().min(0).optional(),
+  utilityDamage: z.number().int().min(0).optional(),
+  flashAssists: z.number().int().min(0).optional(),
+  clutchesWon: z.number().int().min(0).optional(),
+  mvps: z.number().int().min(0).optional(),
+  extraStats: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])).optional(),
+})
+
 export const matchSeriesDetailsSchema = z
   .object({
     maps: z
@@ -724,6 +820,42 @@ export const matchSeriesDetailsSchema = z
           winner: z.enum(['teamA', 'teamB', 'draw']).optional(),
           duration: z.string().trim().max(20).optional(),
           mvp: z.string().trim().max(80).optional(),
+          teamAStartingSide: mapSideSchema.optional(),
+          teamAHalf1: z.number().int().min(0).max(99).optional(),
+          teamAHalf2: z.number().int().min(0).max(99).optional(),
+          teamBHalf1: z.number().int().min(0).max(99).optional(),
+          teamBHalf2: z.number().int().min(0).max(99).optional(),
+          halfScores: z
+            .array(
+              z.object({
+                label: z.string().trim().min(1).max(30),
+                teamA: z.number().int().min(0).max(99),
+                teamB: z.number().int().min(0).max(99),
+                sideA: mapSideSchema.optional(),
+              })
+            )
+            .max(12)
+            .optional(),
+          overtimes: z
+            .array(
+              z.object({
+                otNumber: z.number().int().min(1).max(20),
+                teamA: z.number().int().min(0).max(99),
+                teamB: z.number().int().min(0).max(99),
+                sideA: mapSideSchema.optional(),
+              })
+            )
+            .max(20)
+            .optional(),
+          teamStats: z
+            .object({
+              teamA: mapTeamStatsSchema,
+              teamB: mapTeamStatsSchema,
+            })
+            .optional(),
+          rounds: z.array(mapRoundSchema).max(120).optional(),
+          playerStats: z.array(mapPlayerStatSchema).max(30).optional(),
+          statsSourceUrl: optionalUrlSchema.optional(),
           draft: z
             .object({
               teamAPicks: z.array(z.string().trim().max(60)).max(10).optional(),

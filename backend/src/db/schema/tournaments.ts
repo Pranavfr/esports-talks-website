@@ -2,6 +2,7 @@ import {
   sqliteTable,
   text,
   integer,
+  real,
   index,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
@@ -13,6 +14,12 @@ export interface ScoringCustomField {
   label: string
   pointsPerUnit?: number
   type?: 'number' | 'boolean' | 'text'
+}
+
+export interface TournamentSourceLink {
+  label: string
+  url: string
+  kind?: 'official' | 'liquipedia' | 'hltv' | 'vlr' | 'escharts' | 'other'
 }
 
 export interface BrScoringRules {
@@ -53,6 +60,10 @@ export const tournaments = sqliteTable('tournaments', {
   galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   formatSummary: text('format_summary'),
   sourceUrl: text('source_url'),
+  sourceUrls: text('source_urls', { mode: 'json' })
+    .$type<TournamentSourceLink[]>()
+    .notNull()
+    .default([]),
   liveStreamUrl: text('live_stream_url'),
   verifiedLocked: integer('verified_locked', { mode: 'boolean' }).notNull().default(false),
   scoringRules: text('scoring_rules', { mode: 'json' })
@@ -152,6 +163,79 @@ export type BracketSection =
   | 'single_elim'
   | 'third_place'
 
+export type MapSide = 'CT' | 'T' | 'ATK' | 'DEF'
+
+export interface MapHalfScore {
+  label: string
+  teamA: number
+  teamB: number
+  sideA?: MapSide
+}
+
+export interface MapOvertimeSplit {
+  otNumber: number
+  teamA: number
+  teamB: number
+  sideA?: MapSide
+}
+
+export interface MapTeamStats {
+  bombPlants?: number
+  bombDefuses?: number
+  pistolWins?: number
+  openingKills?: number
+  openingDeaths?: number
+  clutchesWon?: number
+  clutchesAttempted?: number
+  avgEconomy?: number
+  ecoWins?: number
+  forceWins?: number
+  fullBuyWins?: number
+  firstBloods?: number
+  tradedKills?: number
+  flashAssists?: number
+  utilityDamage?: number
+}
+
+export interface MapRoundRecord {
+  roundNumber: number
+  half?: number
+  sideA?: MapSide
+  winner: 'teamA' | 'teamB'
+  winType?: 'elim' | 'bomb_detonated' | 'bomb_defused' | 'time_expired'
+  bombPlanted?: boolean
+  bombDefused?: boolean
+  teamAEconomy?: number
+  teamBEconomy?: number
+  teamALiving?: number
+  teamBLiving?: number
+  buyTypeA?: string
+  buyTypeB?: string
+  note?: string
+}
+
+export interface MapPlayerStatRecord {
+  playerId?: string
+  ign: string
+  team: 'teamA' | 'teamB'
+  kills: number
+  deaths: number
+  assists?: number
+  damage?: number
+  adr?: number
+  kastPct?: number
+  rating?: number
+  hsPct?: number
+  openingKills?: number
+  openingDeaths?: number
+  awpKills?: number
+  utilityDamage?: number
+  flashAssists?: number
+  clutchesWon?: number
+  mvps?: number
+  extraStats?: Record<string, number | string | boolean>
+}
+
 export interface MatchSeriesDetails {
   maps?: {
     map: string
@@ -161,6 +245,20 @@ export interface MatchSeriesDetails {
     winner?: 'teamA' | 'teamB' | 'draw'
     duration?: string
     mvp?: string
+    teamAStartingSide?: MapSide
+    teamAHalf1?: number
+    teamAHalf2?: number
+    teamBHalf1?: number
+    teamBHalf2?: number
+    halfScores?: MapHalfScore[]
+    overtimes?: MapOvertimeSplit[]
+    teamStats?: {
+      teamA?: MapTeamStats
+      teamB?: MapTeamStats
+    }
+    rounds?: MapRoundRecord[]
+    playerStats?: MapPlayerStatRecord[]
+    statsSourceUrl?: string | null
     draft?: {
       teamAPicks?: string[]
       teamABans?: string[]
@@ -274,10 +372,22 @@ export const playerMatchStats = sqliteTable('player_match_stats', {
     .notNull()
     .references(() => players.id, { onDelete: 'cascade' }),
   teamId: text('team_id').references(() => teams.id, { onDelete: 'set null' }),
+  mapName: text('map_name'),
   elims: integer('elims').notNull().default(0),
   deaths: integer('deaths'),
   assists: integer('assists').notNull().default(0),
   damage: integer('damage').notNull().default(0),
+  rating: real('rating'),
+  adr: real('adr'),
+  kastPct: real('kast_pct'),
+  hsPct: real('hs_pct'),
+  openingKills: integer('opening_kills'),
+  openingDeaths: integer('opening_deaths'),
+  awpKills: integer('awp_kills'),
+  utilityDamage: integer('utility_damage'),
+  flashAssists: integer('flash_assists'),
+  clutchesWon: integer('clutches_won'),
+  extraStats: text('extra_stats', { mode: 'json' }).$type<Record<string, number | string | boolean> | null>(),
   isMvp: integer('is_mvp', { mode: 'boolean' }).notNull().default(false),
 }, (t) => [
   index('player_match_stats_match_id_idx').on(t.matchId),
@@ -303,6 +413,17 @@ export const playerTournamentStats = sqliteTable('player_tournament_stats', {
   assists: integer('assists').notNull().default(0),
   damage: integer('damage').notNull().default(0),
   mvps: integer('mvps').notNull().default(0),
+  rating: real('rating'),
+  adr: real('adr'),
+  kastPct: real('kast_pct'),
+  hsPct: real('hs_pct'),
+  openingKills: integer('opening_kills'),
+  openingDeaths: integer('opening_deaths'),
+  awpKills: integer('awp_kills'),
+  utilityDamage: integer('utility_damage'),
+  flashAssists: integer('flash_assists'),
+  clutchesWon: integer('clutches_won'),
+  extraStats: text('extra_stats', { mode: 'json' }).$type<Record<string, number | string | boolean> | null>(),
   teamPlacement: integer('team_placement'),
   prizeShareInr: integer('prize_share_inr').notNull().default(0),
   sourceUrl: text('source_url'),

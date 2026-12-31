@@ -394,6 +394,8 @@ async function handleMcpRequest(c: Context, pathKey?: string) {
   const incomingSessionId = c.req.header('mcp-session-id')
   const sessionId = incomingSessionId || crypto.randomUUID()
   c.header('Mcp-Session-Id', sessionId)
+  c.header('Cache-Control', 'no-store')
+  c.header('Connection', 'keep-alive')
 
   if (Array.isArray(parsed)) {
     const responses: Record<string, unknown>[] = []
