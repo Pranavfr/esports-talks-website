@@ -10,6 +10,7 @@ import {
   rosterTenures,
   transfers,
   orgCreators,
+  creatorViewershipSnapshots,
 } from '../db/schema/esports'
 import {
   tournaments,
@@ -20,6 +21,7 @@ import {
   tournamentParticipants,
   playerTournamentStats,
   playerMatchStats,
+  earningsLedger,
 } from '../db/schema/tournaments'
 import {
   adminUsers,
@@ -65,6 +67,8 @@ import {
   massSaveTournamentDeskSchema,
   adminUserUpsertSchema,
   createCreatorSchema,
+  recordCreatorViewershipSchema,
+  recordEarningsEntrySchema,
   archiveEntitySchema,
   removeCreatorFromOrgSchema,
   saveRankingSnapshotSchema,
@@ -2326,6 +2330,14 @@ export async function upsertTournament(actor: AdminActor, rawInput: unknown) {
     isOfficialCircuit: input.isOfficialCircuit,
     prizePoolInr: input.prizePoolInr,
     prizePoolUsd: input.prizePoolUsd,
+    peakViewers: input.peakViewers ?? 0,
+    avgViewers: input.avgViewers ?? 0,
+    hoursWatched: input.hoursWatched ?? 0,
+    airtimeMinutes: input.airtimeMinutes ?? 0,
+    viewershipSource: input.viewershipSource ?? null,
+    ...((input.peakViewers || input.avgViewers || input.hoursWatched)
+      ? { viewershipUpdatedAt: new Date() }
+      : {}),
     logoUrl: input.logoUrl ?? null,
     bannerUrl: input.bannerUrl ?? null,
     galleryUrls: input.galleryUrls,
@@ -3339,6 +3351,14 @@ export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
       Object.keys(input.socials ?? {}).length > 0
         ? input.socials
         : (linkedPlayer?.socials ?? {}),
+    primaryPlatform: input.primaryPlatform ?? null,
+    peakViewersWeek: input.peakViewersWeek ?? 0,
+    peakViewersMonth: input.peakViewersMonth ?? 0,
+    avgViewersWeek: input.avgViewersWeek ?? 0,
+    avgViewersMonth: input.avgViewersMonth ?? 0,
+    hoursWatchedWeek: input.hoursWatchedWeek ?? 0,
+    hoursWatchedMonth: input.hoursWatchedMonth ?? 0,
+    isFeaturedTrending: input.isFeaturedTrending ?? false,
     status: input.status,
     sourceUrl: input.sourceUrl ?? null,
   }
@@ -3816,6 +3836,25 @@ export async function upsertLiveStream(actor: AdminActor, rawInput: unknown) {
         .where(eq(liveStreams.id, input.id))
         .returning()
     : await db.insert(liveStreams).values(values).returning()
+
+  // Auto-sync tournament peak_viewers whenever a stream sets a new high
+  if (input.tournamentId && (input.peakViewers ?? 0) > 0) {
+    const [tRow] = await db
+      .select({ peakViewers: tournaments.peakViewers })
+      .from(tournaments)
+      .where(eq(tournaments.id, input.tournamentId))
+      .limit(1)
+    if (tRow && input.peakViewers > (tRow.peakViewers ?? 0)) {
+      await db
+        .update(tournaments)
+        .set({
+          peakViewers: input.peakViewers,
+          viewershipSource: 'live_stream',
+          viewershipUpdatedAt: new Date(),
+        })
+        .where(eq(tournaments.id, input.tournamentId))
+    }
+  }
 
   await writeAudit({
     actor,
@@ -6990,4 +7029,77 @@ export async function listPlayersCmsPage(params: {
   })
 
   return { items, totalCount, page, totalPages }
+}
+
+export async function recordCreatorViewership(actor: AdminActor, rawInput: unknown) {
+  const input = recordCreatorViewershipSchema.parse(rawInput)
+  assertPermission(actor, 'manage_creators')
+  const db = getDb()
+
+  const [saved] = await db
+    .insert(creatorViewershipSnapshots)
+    .values({
+      creatorId: input.creatorId,
+      platform: input.platform,
+      periodType: input.periodType,
+      periodStart: input.periodStart,
+      peakViewers: input.peakViewers,
+      avgViewers: input.avgViewers,
+      hoursWatched: input.hoursWatched,
+      followersCount: input.followersCount,
+      source: input.source,
+    })
+    .returning()
+
+  // Keep cached week/month telemetry columns on org_creators up-to-date
+  const updatePatch: Record<string, unknown> = { primaryPlatform: input.platform }
+  if (input.periodType === 'weekly') {
+    updatePatch.peakViewersWeek = input.peakViewers
+    updatePatch.avgViewersWeek = input.avgViewers
+    updatePatch.hoursWatchedWeek = input.hoursWatched
+  } else if (input.periodType === 'monthly') {
+    updatePatch.peakViewersMonth = input.peakViewers
+    updatePatch.avgViewersMonth = input.avgViewers
+    updatePatch.hoursWatchedMonth = input.hoursWatched
+  }
+  await db.update(orgCreators).set(updatePatch).where(eq(orgCreators.id, input.creatorId))
+
+  await writeAudit({
+    actor,
+    action: 'record_creator_viewership',
+    entityType: 'org_creator',
+    entityId: input.creatorId,
+    afterData: input,
+  })
+  return saved
+}
+
+export async function recordEarningsEntry(actor: AdminActor, rawInput: unknown) {
+  const input = recordEarningsEntrySchema.parse(rawInput)
+  assertPermission(actor, 'manage_tournaments')
+  const db = getDb()
+
+  const [saved] = await db
+    .insert(earningsLedger)
+    .values({
+      tournamentId: input.tournamentId,
+      orgId: input.orgId ?? null,
+      teamId: input.teamId ?? null,
+      playerId: input.playerId ?? null,
+      placementLabel: input.placementLabel ?? null,
+      amountUsd: input.amountUsd,
+      amountInr: input.amountInr,
+      note: input.note ?? null,
+      sourceUrl: input.sourceUrl ?? null,
+    })
+    .returning()
+
+  await writeAudit({
+    actor,
+    action: 'record_earnings_entry',
+    entityType: 'earnings_ledger',
+    entityId: saved.id,
+    afterData: input,
+  })
+  return saved
 }

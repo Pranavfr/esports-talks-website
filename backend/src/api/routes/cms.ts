@@ -1983,3 +1983,17 @@ cmsApi.post('/community-submissions/:id/review', async (c) => {
     return c.json({ error: msg }, errStatus(msg))
   }
 })
+
+cmsApi.post('/sync-stream-telemetry', async (c) => {
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, 'manage_creators')
+    const { syncCreatorStreamTelemetry } = await import('../../services/stream-telemetry')
+    const summary = await syncCreatorStreamTelemetry()
+    return c.json({ ok: true, ...summary })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to sync stream telemetry'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})

@@ -42,6 +42,12 @@ export const tournaments = sqliteTable('tournaments', {
   isOfficialCircuit: integer('is_official_circuit', { mode: 'boolean' }).notNull().default(false),
   prizePoolInr: integer('prize_pool_inr').notNull().default(0),
   prizePoolUsd: integer('prize_pool_usd').notNull().default(0),
+  peakViewers: integer('peak_viewers').notNull().default(0),
+  avgViewers: integer('avg_viewers').notNull().default(0),
+  hoursWatched: integer('hours_watched').notNull().default(0),
+  airtimeMinutes: integer('airtime_minutes').notNull().default(0),
+  viewershipSource: text('viewership_source'),
+  viewershipUpdatedAt: isoTimestamp('viewership_updated_at'),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
   galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
@@ -308,4 +314,27 @@ export const playerTournamentStats = sqliteTable('player_tournament_stats', {
   index('player_tournament_stats_player_id_idx').on(t.playerId),
   index('player_tournament_stats_tournament_id_idx').on(t.tournamentId),
   index('player_tournament_stats_org_id_idx').on(t.orgId),
+])
+
+export const earningsLedger = sqliteTable('earnings_ledger', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  tournamentId: text('tournament_id')
+    .notNull()
+    .references(() => tournaments.id, { onDelete: 'cascade' }),
+  orgId: text('org_id').references(() => orgs.id, { onDelete: 'set null' }),
+  teamId: text('team_id').references(() => teams.id, { onDelete: 'set null' }),
+  playerId: text('player_id').references(() => players.id, { onDelete: 'set null' }),
+  placementLabel: text('placement_label'),
+  amountUsd: integer('amount_usd').notNull().default(0),
+  amountInr: integer('amount_inr').notNull().default(0),
+  note: text('note'),
+  sourceUrl: text('source_url'),
+  createdAt: isoTimestamp('created_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+}, (t) => [
+  index('idx_earnings_org').on(t.orgId),
+  index('idx_earnings_team').on(t.teamId),
+  index('idx_earnings_player').on(t.playerId),
+  index('idx_earnings_tournament').on(t.tournamentId),
 ])

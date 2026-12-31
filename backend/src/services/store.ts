@@ -30,6 +30,7 @@ import {
   matchResultsBr,
   playerMatchStats,
   playerTournamentStats,
+  earningsLedger,
 } from '../db/schema/tournaments'
 import {
   adminUsers,
@@ -408,6 +409,12 @@ export async function getTournamentsList(
       venue: t.venue ?? 'Online',
       prizePoolInr: t.prizePoolInr,
       prizePoolUsd: t.prizePoolUsd,
+      peakViewers: t.peakViewers ?? 0,
+      avgViewers: t.avgViewers ?? 0,
+      hoursWatched: t.hoursWatched ?? 0,
+      airtimeMinutes: t.airtimeMinutes ?? 0,
+      viewershipSource: t.viewershipSource ?? null,
+      viewershipUpdatedAt: t.viewershipUpdatedAt?.toISOString() ?? null,
       logoUrl: t.logoUrl ?? null,
       bannerUrl: t.bannerUrl ?? null,
       formatSummary: t.formatSummary ?? '',
@@ -2051,6 +2058,12 @@ export async function getPublicTournamentDetail(
     venue: t.venue ?? 'Online',
     prizePoolInr: t.prizePoolInr,
     prizePoolUsd: t.prizePoolUsd,
+    peakViewers: t.peakViewers ?? 0,
+    avgViewers: t.avgViewers ?? 0,
+    hoursWatched: t.hoursWatched ?? 0,
+    airtimeMinutes: t.airtimeMinutes ?? 0,
+    viewershipSource: t.viewershipSource ?? null,
+    viewershipUpdatedAt: t.viewershipUpdatedAt?.toISOString() ?? null,
     formatSummary: t.formatSummary ?? '',
     startsAt: t.startsAt?.toISOString() ?? new Date().toISOString(),
     endsAt: t.endsAt?.toISOString() ?? new Date().toISOString(),
@@ -2811,4 +2824,235 @@ export async function getPublicGameHubExtras(gameSlug: string) {
     orgs: matchedOrgs,
     creators: mappedCreators,
   }
+}
+
+export interface OrgEarningsRow {
+  orgId: string
+  slug: string
+  name: string
+  shortCode: string
+  logoUrl: string | null
+  totalUsd: number
+  totalInr: number
+  estimatedTotalUsd: number
+  eventsCount: number
+  source: 'ledger' | 'participants' | 'teams'
+}
+
+/**
+ * Computes top organizations by estimated total tournament earnings.
+ * Combines real prize payouts from `tournament_participants` + `earnings_ledger`,
+ * falling back to `teams.total_earnings_*` for orgs without per-event payouts yet.
+ */
+export async function getTopOrgsByEarnings(limit = 6): Promise<OrgEarningsRow[]> {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const INR_PER_USD = 84
+
+  const [allOrgs, allTeams, participantRows, ledgerRows] = await Promise.all([
+    db
+      .select({
+        id: orgs.id,
+        slug: orgs.slug,
+        name: orgs.name,
+        shortCode: orgs.shortCode,
+        logoUrl: orgs.logoUrl,
+      })
+      .from(orgs)
+      .where(isNull(orgs.archivedAt)),
+    db
+      .select({
+        id: teams.id,
+        orgId: teams.orgId,
+        totalEarningsUsd: teams.totalEarningsUsd,
+        totalEarningsInr: teams.totalEarningsInr,
+      })
+      .from(teams)
+      .where(isNull(teams.archivedAt)),
+    db
+      .select({
+        orgId: tournamentParticipants.orgId,
+        teamId: tournamentParticipants.teamId,
+        tournamentId: tournamentParticipants.tournamentId,
+        prizeWonUsd: tournamentParticipants.prizeWonUsd,
+        prizeWonInr: tournamentParticipants.prizeWonInr,
+      })
+      .from(tournamentParticipants),
+    db
+      .select({
+        orgId: earningsLedger.orgId,
+        teamId: earningsLedger.teamId,
+        tournamentId: earningsLedger.tournamentId,
+        amountUsd: earningsLedger.amountUsd,
+        amountInr: earningsLedger.amountInr,
+      })
+      .from(earningsLedger)
+      .catch(() => []),
+  ])
+
+  const teamToOrg = new Map<string, string>()
+  const teamFallback = new Map<string, { usd: number; inr: number }>()
+  for (const t of allTeams) {
+    if (t.orgId) {
+      teamToOrg.set(t.id, t.orgId)
+      const prev = teamFallback.get(t.orgId) ?? { usd: 0, inr: 0 }
+      teamFallback.set(t.orgId, {
+        usd: prev.usd + (t.totalEarningsUsd ?? 0),
+        inr: prev.inr + (t.totalEarningsInr ?? 0),
+      })
+    }
+  }
+
+  const orgMeta = new Map(allOrgs.map((o) => [o.id, o]))
+  const agg = new Map<
+    string,
+    { usd: number; inr: number; events: Set<string>; source: 'ledger' | 'participants' | 'teams' }
+  >()
+
+  for (const p of participantRows) {
+    const resolvedOrgId = p.orgId || teamToOrg.get(p.teamId)
+    if (!resolvedOrgId || !orgMeta.has(resolvedOrgId)) continue
+    const usd = p.prizeWonUsd ?? 0
+    const inr = p.prizeWonInr ?? 0
+    if (usd <= 0 && inr <= 0) continue
+    const cur = agg.get(resolvedOrgId) ?? {
+      usd: 0,
+      inr: 0,
+      events: new Set<string>(),
+      source: 'participants' as const,
+    }
+    cur.usd += usd
+    cur.inr += inr
+    cur.events.add(p.tournamentId)
+    agg.set(resolvedOrgId, cur)
+  }
+
+  for (const l of ledgerRows) {
+    const resolvedOrgId = l.orgId || (l.teamId ? teamToOrg.get(l.teamId) : undefined)
+    if (!resolvedOrgId || !orgMeta.has(resolvedOrgId)) continue
+    const usd = l.amountUsd ?? 0
+    const inr = l.amountInr ?? 0
+    if (usd <= 0 && inr <= 0) continue
+    const cur = agg.get(resolvedOrgId) ?? {
+      usd: 0,
+      inr: 0,
+      events: new Set<string>(),
+      source: 'ledger' as const,
+    }
+    cur.usd += usd
+    cur.inr += inr
+    cur.events.add(l.tournamentId)
+    cur.source = 'ledger'
+    agg.set(resolvedOrgId, cur)
+  }
+
+  // Fallback to cached team totals for orgs without per-tournament payout rows yet
+  for (const [orgId, totals] of teamFallback.entries()) {
+    if (agg.has(orgId) || !orgMeta.has(orgId)) continue
+    if (totals.usd <= 0 && totals.inr <= 0) continue
+    agg.set(orgId, {
+      usd: totals.usd,
+      inr: totals.inr,
+      events: new Set<string>(),
+      source: 'teams',
+    })
+  }
+
+  const rows: OrgEarningsRow[] = []
+  for (const [orgId, data] of agg.entries()) {
+    const o = orgMeta.get(orgId)!
+    const estimatedTotalUsd = data.usd + Math.round(data.inr / INR_PER_USD)
+    if (estimatedTotalUsd <= 0) continue
+    rows.push({
+      orgId,
+      slug: o.slug,
+      name: o.name,
+      shortCode: o.shortCode,
+      logoUrl: o.logoUrl ?? null,
+      totalUsd: data.usd,
+      totalInr: data.inr,
+      estimatedTotalUsd,
+      eventsCount: data.events.size,
+      source: data.source,
+    })
+  }
+
+  return rows
+    .sort((a, b) => b.estimatedTotalUsd - a.estimatedTotalUsd)
+    .slice(0, limit)
+}
+
+export async function getLiveMatchesGlobal(limit = 6) {
+  if (!isDatabaseConfigured()) return []
+  const db = getDb()
+  const rows = await db
+    .select({
+      id: matches.id,
+      tournamentId: matches.tournamentId,
+      title: matches.title,
+      status: matches.status,
+      teamAScore: matches.teamAScore,
+      teamBScore: matches.teamBScore,
+      teamAId: matches.teamAId,
+      teamBId: matches.teamBId,
+      scheduledAt: matches.scheduledAt,
+      seriesDetails: matches.seriesDetails,
+      tournamentName: tournaments.name,
+      tournamentSlug: tournaments.slug,
+      gameId: tournaments.gameId,
+    })
+    .from(matches)
+    .innerJoin(tournaments, eq(matches.tournamentId, tournaments.id))
+    .where(and(eq(matches.status, 'live'), isNull(tournaments.archivedAt)))
+    .orderBy(desc(matches.scheduledAt))
+    .limit(limit)
+
+  if (rows.length === 0) return []
+
+  const allTeamIds = Array.from(
+    new Set(rows.flatMap((r) => [r.teamAId, r.teamBId]).filter((id): id is string => Boolean(id)))
+  )
+  const allGameIds = Array.from(new Set(rows.map((r) => r.gameId)))
+
+  const [teamRows, gameRows] = await Promise.all([
+    allTeamIds.length
+      ? db
+          .select({ id: teams.id, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl })
+          .from(teams)
+          .where(inArray(teams.id, allTeamIds))
+      : Promise.resolve([]),
+    allGameIds.length
+      ? db
+          .select({ id: games.id, slug: games.slug, name: games.name, logoUrl: games.logoUrl })
+          .from(games)
+          .where(inArray(games.id, allGameIds))
+      : Promise.resolve([]),
+  ])
+
+  const teamMap = new Map(teamRows.map((t) => [t.id, t]))
+  const gameMap = new Map(gameRows.map((g) => [g.id, g]))
+
+  return rows.map((r) => {
+    const a = r.teamAId ? teamMap.get(r.teamAId) : undefined
+    const b = r.teamBId ? teamMap.get(r.teamBId) : undefined
+    const g = gameMap.get(r.gameId)
+    return {
+      id: r.id,
+      title: r.title,
+      status: r.status,
+      gameSlug: g?.slug ?? '',
+      gameLogoUrl: g?.logoUrl ?? null,
+      eventName: r.tournamentName,
+      tournamentSlug: r.tournamentSlug,
+      teamAName: a?.name ?? null,
+      teamATag: a?.tag ?? null,
+      teamALogoUrl: a?.logoUrl ?? null,
+      teamBName: b?.name ?? null,
+      teamBTag: b?.tag ?? null,
+      teamBLogoUrl: b?.logoUrl ?? null,
+      teamAScore: r.teamAScore ?? 0,
+      teamBScore: r.teamBScore ?? 0,
+      bestOf: r.seriesDetails?.bestOf ?? null,
+    }
+  })
 }

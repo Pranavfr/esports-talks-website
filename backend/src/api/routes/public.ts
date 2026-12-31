@@ -8,6 +8,8 @@ import {
   getTeamRankings,
   getTransfersList,
   getLiveStreamsList,
+  getTopOrgsByEarnings,
+  getLiveMatchesGlobal,
 } from '../../services/store'
 import { submitContributorApplication } from '../../services/cms-ops'
 import { getPublicCodexByGame } from '../../services/codex-ops'
@@ -52,6 +54,16 @@ publicRoutes.get('/transfers', async (c) => {
 })
 
 publicRoutes.get('/live', async (c) => c.json(await getLiveStreamsList()))
+
+publicRoutes.get('/live-matches', async (c) => {
+  const limit = Math.min(20, Math.max(1, Number(c.req.query('limit') ?? 6) || 6))
+  return c.json(await getLiveMatchesGlobal(limit))
+})
+
+publicRoutes.get('/org-earnings', async (c) => {
+  const limit = Math.min(50, Math.max(1, Number(c.req.query('limit') ?? 6) || 6))
+  return c.json(await getTopOrgsByEarnings(limit))
+})
 
 publicRoutes.post('/contribute', async (c) => {
   try {

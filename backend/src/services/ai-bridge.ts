@@ -43,12 +43,15 @@ import {
   upsertTournament,
   upsertTournamentStage,
   upsertTournamentTier,
+  recordCreatorViewership,
+  recordEarningsEntry,
 } from './cms-ops'
 import {
   upsertCodexCategory,
   upsertCodexEntry,
 } from './codex-ops'
-import { getPublicTournamentDetail } from './store'
+import { getPublicTournamentDetail, getTopOrgsByEarnings, getLiveMatchesGlobal } from './store'
+import { syncCreatorStreamTelemetry } from './stream-telemetry'
 import {
   advanceBracketMatch,
   getTournamentH2hStandings,
@@ -1283,6 +1286,26 @@ export async function upsertTournamentForAi(
       cleanRaw.prizePoolUsd !== undefined
         ? Number(cleanRaw.prizePoolUsd)
         : Number(existing.prizePoolUsd ?? 0),
+    peakViewers:
+      cleanRaw.peakViewers !== undefined
+        ? Number(cleanRaw.peakViewers)
+        : Number(existing.peakViewers ?? 0),
+    avgViewers:
+      cleanRaw.avgViewers !== undefined
+        ? Number(cleanRaw.avgViewers)
+        : Number(existing.avgViewers ?? 0),
+    hoursWatched:
+      cleanRaw.hoursWatched !== undefined
+        ? Number(cleanRaw.hoursWatched)
+        : Number(existing.hoursWatched ?? 0),
+    airtimeMinutes:
+      cleanRaw.airtimeMinutes !== undefined
+        ? Number(cleanRaw.airtimeMinutes)
+        : Number(existing.airtimeMinutes ?? 0),
+    viewershipSource:
+      cleanRaw.viewershipSource !== undefined
+        ? (cleanRaw.viewershipSource as string | null)
+        : ((existing.viewershipSource as string | null) ?? null),
   })
 }
 
@@ -2966,6 +2989,14 @@ const RAW_AI_MCP_TOOLS = [
         photoUrl: { type: 'string' },
         galleryUrls: { type: 'array', items: { type: 'string' } },
         socials: { type: 'object', description: 'e.g. { instagram, youtube, x, twitch, kick, discord }' },
+        primaryPlatform: { type: 'string', enum: ['youtube', 'twitch', 'kick'], description: 'Primary streaming platform shown in Trending Across Platforms.' },
+        peakViewersWeek: { type: 'number', description: 'Weekly peak concurrent viewers.' },
+        peakViewersMonth: { type: 'number', description: 'Monthly peak concurrent viewers.' },
+        avgViewersWeek: { type: 'number', description: 'Weekly average viewers.' },
+        avgViewersMonth: { type: 'number', description: 'Monthly average viewers.' },
+        hoursWatchedWeek: { type: 'number' },
+        hoursWatchedMonth: { type: 'number' },
+        isFeaturedTrending: { type: 'boolean', description: 'Highlight creator in homepage trending cards.' },
         bio: { type: 'string' },
         sourceUrl: { type: 'string' },
       },
@@ -3061,6 +3092,11 @@ const RAW_AI_MCP_TOOLS = [
         isOfficialCircuit: { type: 'boolean' },
         prizePoolInr: { type: 'number' },
         prizePoolUsd: { type: 'number' },
+        peakViewers: { type: 'number', description: 'Peak concurrent viewers for broadcast telemetry.' },
+        avgViewers: { type: 'number', description: 'Average viewers across broadcast.' },
+        hoursWatched: { type: 'number', description: 'Total hours watched.' },
+        airtimeMinutes: { type: 'number', description: 'Total airtime in minutes.' },
+        viewershipSource: { type: 'string', description: 'Source e.g. escharts, manual, live_stream.' },
         startsAt: { type: 'string', description: 'ISO date string' },
         endsAt: { type: 'string', description: 'ISO date string' },
         logoUrl: { type: 'string' },
@@ -3069,6 +3105,66 @@ const RAW_AI_MCP_TOOLS = [
         sourceUrl: { type: 'string' },
         liveStreamUrl: { type: 'string', description: 'Optional YouTube/Twitch/Kick live stream URL surfaced automatically on /live when tournament status is live.' },
       },
+    },
+  },
+  {
+    name: 'record_creator_viewership',
+    description:
+      'Log a creator viewership snapshot (weekly/monthly/daily) for YouTube, Twitch, or Kick and automatically update cached trending metrics on org_creators.',
+    inputSchema: {
+      type: 'object',
+      required: ['creatorId', 'platform', 'periodStart'],
+      properties: {
+        creatorId: { type: 'string' },
+        platform: { type: 'string', enum: ['youtube', 'twitch', 'kick'] },
+        periodType: { type: 'string', enum: ['daily', 'weekly', 'monthly'] },
+        periodStart: { type: 'string', description: 'ISO date e.g. 2026-12-28' },
+        peakViewers: { type: 'number' },
+        avgViewers: { type: 'number' },
+        hoursWatched: { type: 'number' },
+        followersCount: { type: 'number' },
+        source: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'record_tournament_earnings',
+    description:
+      'Record a tournament prize payout entry in earnings_ledger (linked to org, team, or player) so it flows into the homepage Top Organizations by Earnings chart.',
+    inputSchema: {
+      type: 'object',
+      required: ['tournamentId'],
+      properties: {
+        tournamentId: { type: 'string' },
+        orgId: { type: 'string' },
+        teamId: { type: 'string' },
+        playerId: { type: 'string' },
+        placementLabel: { type: 'string', description: 'e.g. 1st, 2nd, Top 4' },
+        amountUsd: { type: 'number' },
+        amountInr: { type: 'number' },
+        note: { type: 'string' },
+        sourceUrl: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'get_homepage_telemetry',
+    description:
+      'Audit live data powering the EsportsTalks homepage: top orgs by estimated earnings, global live matches across all games, and tournaments with viewership metrics.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Max rows per section (default 6)' },
+      },
+    },
+  },
+  {
+    name: 'sync_creator_stream_telemetry',
+    description:
+      'Poll official YouTube Data API v3, Twitch Helix API, and Kick Public API (whichever keys are configured) to refresh weekly & monthly peak viewers for live creators.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
     },
   },
   {
@@ -4488,6 +4584,26 @@ export async function executeAiMcpTool(
       case 'upsert_live_stream':
         result = await upsertLiveStreamForAi(actor, args)
         break
+      case 'record_creator_viewership':
+        result = await recordCreatorViewership(actor, args)
+        break
+      case 'record_tournament_earnings':
+        result = await recordEarningsEntry(actor, args)
+        break
+      case 'get_homepage_telemetry': {
+        const lim = Math.min(20, Math.max(1, Number(args.limit ?? 6) || 6))
+        const [topOrgs, liveMatches] = await Promise.all([
+          getTopOrgsByEarnings(lim),
+          getLiveMatchesGlobal(lim),
+        ])
+        result = { topOrgsByEarnings: topOrgs, liveMatches }
+        break
+      }
+      case 'sync_creator_stream_telemetry': {
+        assertPermission(actor, 'manage_creators')
+        result = await syncCreatorStreamTelemetry()
+        break
+      }
       case 'list_codex':
         result = await listCodexForAi({
           gameSlug: args.gameSlug ? String(args.gameSlug) : undefined,

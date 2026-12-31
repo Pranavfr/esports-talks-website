@@ -149,6 +149,12 @@ export interface TournamentData {
   venue: string
   prizePoolInr: number
   prizePoolUsd: number
+  peakViewers?: number
+  avgViewers?: number
+  hoursWatched?: number
+  airtimeMinutes?: number
+  viewershipSource?: string | null
+  viewershipUpdatedAt?: string | null
   logoUrl?: string | null
   bannerUrl?: string | null
   galleryUrls?: GalleryImageItem[]

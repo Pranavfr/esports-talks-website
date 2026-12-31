@@ -338,6 +338,11 @@ export const createTournamentSchema = z
     isOfficialCircuit: z.boolean().default(false),
     prizePoolInr: z.number().int().min(0).default(0),
     prizePoolUsd: z.number().int().min(0).default(0),
+    peakViewers: z.number().int().min(0).default(0),
+    avgViewers: z.number().int().min(0).default(0),
+    hoursWatched: z.number().int().min(0).default(0),
+    airtimeMinutes: z.number().int().min(0).default(0),
+    viewershipSource: z.string().trim().max(80).optional().nullable(),
     logoUrl: optionalUrlSchema,
     bannerUrl: optionalUrlSchema,
     galleryUrls: galleryUrlsSchema,
@@ -497,7 +502,39 @@ export const createCreatorSchema = z.object({
   galleryUrls: galleryUrlsSchema,
   bio: z.string().trim().max(2000).optional().nullable(),
   socials: socialProfilesSchema,
+  primaryPlatform: z.enum(['youtube', 'twitch', 'kick']).optional().nullable(),
+  peakViewersWeek: z.number().int().min(0).default(0),
+  peakViewersMonth: z.number().int().min(0).default(0),
+  avgViewersWeek: z.number().int().min(0).default(0),
+  avgViewersMonth: z.number().int().min(0).default(0),
+  hoursWatchedWeek: z.number().int().min(0).default(0),
+  hoursWatchedMonth: z.number().int().min(0).default(0),
+  isFeaturedTrending: z.boolean().default(false),
   status: z.enum(['active', 'former', 'hiatus']).default('active'),
+  sourceUrl: optionalUrlSchema,
+})
+
+export const recordCreatorViewershipSchema = z.object({
+  creatorId: z.string().uuid(),
+  platform: z.enum(['youtube', 'twitch', 'kick']),
+  periodType: z.enum(['daily', 'weekly', 'monthly']).default('weekly'),
+  periodStart: z.string().trim().min(4).max(32),
+  peakViewers: z.number().int().min(0).default(0),
+  avgViewers: z.number().int().min(0).default(0),
+  hoursWatched: z.number().int().min(0).default(0),
+  followersCount: z.number().int().min(0).default(0),
+  source: z.string().trim().max(60).default('manual'),
+})
+
+export const recordEarningsEntrySchema = z.object({
+  tournamentId: z.string().uuid(),
+  orgId: z.string().uuid().optional().nullable(),
+  teamId: z.string().uuid().optional().nullable(),
+  playerId: z.string().uuid().optional().nullable(),
+  placementLabel: z.string().trim().max(40).optional().nullable(),
+  amountUsd: z.number().int().min(0).default(0),
+  amountInr: z.number().int().min(0).default(0),
+  note: z.string().trim().max(240).optional().nullable(),
   sourceUrl: optionalUrlSchema,
 })
 

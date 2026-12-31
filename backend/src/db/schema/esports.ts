@@ -320,6 +320,14 @@ export const orgCreators = sqliteTable('org_creators', {
   galleryUrls: text('gallery_urls', { mode: 'json' }).$type<GalleryImageItem[]>().notNull().default([]),
   bio: text('bio'),
   socials: text('socials', { mode: 'json' }).$type<SocialProfiles>().notNull().default({}),
+  primaryPlatform: text('primary_platform'), // youtube | twitch | kick
+  peakViewersWeek: integer('peak_viewers_week').notNull().default(0),
+  peakViewersMonth: integer('peak_viewers_month').notNull().default(0),
+  avgViewersWeek: integer('avg_viewers_week').notNull().default(0),
+  avgViewersMonth: integer('avg_viewers_month').notNull().default(0),
+  hoursWatchedWeek: integer('hours_watched_week').notNull().default(0),
+  hoursWatchedMonth: integer('hours_watched_month').notNull().default(0),
+  isFeaturedTrending: integer('is_featured_trending', { mode: 'boolean' }).notNull().default(false),
   status: text('status').notNull().default('active'), // active | former | hiatus
   joinedAt: isoTimestamp('joined_at'),
   leftAt: isoTimestamp('left_at'),
@@ -331,4 +339,24 @@ export const orgCreators = sqliteTable('org_creators', {
 }, (t) => [
   index('org_creators_org_id_idx').on(t.orgId),
   index('org_creators_slug_idx').on(t.slug),
+])
+
+export const creatorViewershipSnapshots = sqliteTable('creator_viewership_snapshots', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  creatorId: text('creator_id')
+    .notNull()
+    .references(() => orgCreators.id, { onDelete: 'cascade' }),
+  platform: text('platform').notNull(), // youtube | twitch | kick
+  periodType: text('period_type').notNull().default('weekly'), // daily | weekly | monthly
+  periodStart: text('period_start').notNull(),
+  peakViewers: integer('peak_viewers').notNull().default(0),
+  avgViewers: integer('avg_viewers').notNull().default(0),
+  hoursWatched: integer('hours_watched').notNull().default(0),
+  followersCount: integer('followers_count').notNull().default(0),
+  source: text('source').notNull().default('manual'),
+  createdAt: isoTimestamp('created_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+}, (t) => [
+  index('idx_creator_viewership_lookup').on(t.platform, t.periodType, t.periodStart, t.peakViewers),
 ])

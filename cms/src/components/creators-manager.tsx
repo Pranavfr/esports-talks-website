@@ -56,6 +56,14 @@ interface CreatorItem {
   socials: SocialProfiles
   status: string
   sourceUrl: string | null
+  primaryPlatform?: 'youtube' | 'twitch' | 'kick' | null
+  peakViewersWeek?: number
+  peakViewersMonth?: number
+  avgViewersWeek?: number
+  avgViewersMonth?: number
+  hoursWatchedWeek?: number
+  hoursWatchedMonth?: number
+  isFeaturedTrending?: boolean
 }
 
 export function CreatorsManager({
@@ -94,6 +102,14 @@ export function CreatorsManager({
   const [socials, setSocials] = useState<SocialProfiles>({})
   const [status, setStatus] = useState<'active' | 'former' | 'hiatus'>('active')
   const [sourceUrl, setSourceUrl] = useState('')
+  const [primaryPlatform, setPrimaryPlatform] = useState<'' | 'youtube' | 'twitch' | 'kick'>('')
+  const [isFeaturedTrending, setIsFeaturedTrending] = useState(false)
+  const [peakViewersWeek, setPeakViewersWeek] = useState(0)
+  const [peakViewersMonth, setPeakViewersMonth] = useState(0)
+  const [avgViewersWeek, setAvgViewersWeek] = useState(0)
+  const [avgViewersMonth, setAvgViewersMonth] = useState(0)
+  const [hoursWatchedWeek, setHoursWatchedWeek] = useState(0)
+  const [hoursWatchedMonth, setHoursWatchedMonth] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
@@ -164,6 +180,14 @@ export function CreatorsManager({
     setSocials({})
     setStatus('active')
     setSourceUrl('')
+    setPrimaryPlatform('')
+    setIsFeaturedTrending(false)
+    setPeakViewersWeek(0)
+    setPeakViewersMonth(0)
+    setAvgViewersWeek(0)
+    setAvgViewersMonth(0)
+    setHoursWatchedWeek(0)
+    setHoursWatchedMonth(0)
     setErrorMsg(null)
     setModalOpen(true)
   }
@@ -182,6 +206,14 @@ export function CreatorsManager({
     setSocials(c.socials ?? {})
     setStatus((c.status as 'active' | 'former' | 'hiatus') ?? 'active')
     setSourceUrl(c.sourceUrl ?? '')
+    setPrimaryPlatform(c.primaryPlatform ?? '')
+    setIsFeaturedTrending(Boolean(c.isFeaturedTrending))
+    setPeakViewersWeek(c.peakViewersWeek ?? 0)
+    setPeakViewersMonth(c.peakViewersMonth ?? 0)
+    setAvgViewersWeek(c.avgViewersWeek ?? 0)
+    setAvgViewersMonth(c.avgViewersMonth ?? 0)
+    setHoursWatchedWeek(c.hoursWatchedWeek ?? 0)
+    setHoursWatchedMonth(c.hoursWatchedMonth ?? 0)
     setErrorMsg(null)
     setModalOpen(true)
   }
@@ -205,6 +237,14 @@ export function CreatorsManager({
         socials,
         status,
         sourceUrl: sourceUrl || null,
+        primaryPlatform: primaryPlatform || null,
+        isFeaturedTrending,
+        peakViewersWeek: Math.max(0, Math.round(Number(peakViewersWeek) || 0)),
+        peakViewersMonth: Math.max(0, Math.round(Number(peakViewersMonth) || 0)),
+        avgViewersWeek: Math.max(0, Math.round(Number(avgViewersWeek) || 0)),
+        avgViewersMonth: Math.max(0, Math.round(Number(avgViewersMonth) || 0)),
+        hoursWatchedWeek: Math.max(0, Math.round(Number(hoursWatchedWeek) || 0)),
+        hoursWatchedMonth: Math.max(0, Math.round(Number(hoursWatchedMonth) || 0)),
       }
 
       if (returnedTask) {
@@ -648,6 +688,58 @@ export function CreatorsManager({
                 onChange={(e) => setSourceUrl(e.target.value)}
                 className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
               />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#4C4075]/60 bg-[#0F0B1D] p-3.5">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
+                Homepage Trending &amp; Viewership (YouTube / Twitch / Kick)
+              </p>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#E4DDF7]">
+                <input
+                  type="checkbox"
+                  checked={isFeaturedTrending}
+                  onChange={(e) => setIsFeaturedTrending(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#4C4075] accent-[#8B5CF6]"
+                />
+                Feature in Trending
+              </label>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Primary Platform</label>
+                <select
+                  value={primaryPlatform}
+                  onChange={(e) => setPrimaryPlatform(e.target.value as '' | 'youtube' | 'twitch' | 'kick')}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                >
+                  <option value="">Auto / Unassigned</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="twitch">Twitch</option>
+                  <option value="kick">Kick</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Peak Viewers (Week)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={peakViewersWeek}
+                  onChange={(e) => setPeakViewersWeek(Number(e.target.value))}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Peak Viewers (Month)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={peakViewersMonth}
+                  onChange={(e) => setPeakViewersMonth(Number(e.target.value))}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                />
+              </div>
             </div>
           </div>
 

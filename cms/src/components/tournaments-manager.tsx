@@ -131,6 +131,11 @@ export function TournamentsManager({
   const [galleryUrls, setGalleryUrls] = useState<GalleryImageItem[]>([])
   const [sourceUrl, setSourceUrl] = useState('')
   const [liveStreamUrl, setLiveStreamUrl] = useState('')
+  const [peakViewers, setPeakViewers] = useState(0)
+  const [avgViewers, setAvgViewers] = useState(0)
+  const [hoursWatched, setHoursWatched] = useState(0)
+  const [airtimeMinutes, setAirtimeMinutes] = useState(0)
+  const [viewershipSource, setViewershipSource] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
   const [returnedTask, setReturnedTask] = useState<ReturnedReviewTask | null>(null)
   const [resubmitNote, setResubmitNote] = useState('')
@@ -297,6 +302,11 @@ export function TournamentsManager({
         galleryUrls,
         sourceUrl,
         liveStreamUrl: liveStreamUrl.trim() || null,
+        peakViewers: Math.max(0, Math.round(Number(peakViewers) || 0)),
+        avgViewers: Math.max(0, Math.round(Number(avgViewers) || 0)),
+        hoursWatched: Math.max(0, Math.round(Number(hoursWatched) || 0)),
+        airtimeMinutes: Math.max(0, Math.round(Number(airtimeMinutes) || 0)),
+        viewershipSource: viewershipSource.trim() || null,
       }
 
       if (returnedTask) {
@@ -1200,6 +1210,63 @@ export function TournamentsManager({
               placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/live/..."
               className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
             />
+          </div>
+
+          <div className="rounded-xl border border-[#4C4075]/60 bg-[#0F0B1D] p-3.5">
+            <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
+              Broadcast Viewership Telemetry (Powers Homepage Peak Viewership Card)
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Peak Viewers</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={peakViewers}
+                  onChange={(e) => setPeakViewers(Number(e.target.value))}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Avg Viewers</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={avgViewers}
+                  onChange={(e) => setAvgViewers(Number(e.target.value))}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Hours Watched</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={hoursWatched}
+                  onChange={(e) => setHoursWatched(Number(e.target.value))}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Airtime (min)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={airtimeMinutes}
+                  onChange={(e) => setAirtimeMinutes(Number(e.target.value))}
+                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                />
+              </div>
+            </div>
+            <div className="mt-2.5">
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Viewership Source</label>
+              <input
+                value={viewershipSource}
+                onChange={(e) => setViewershipSource(e.target.value)}
+                placeholder="e.g. escharts, manual, live_stream"
+                className="h-9 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              />
+            </div>
           </div>
 
           <div>
