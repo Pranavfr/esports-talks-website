@@ -484,7 +484,7 @@ export function OrgDetailManager({
       name: orgName,
       slug: orgSlug.trim() || undefined,
       shortCode: orgShortCode,
-      country: orgCountry,
+      country: orgCountry.trim() || undefined,
       region: orgRegion,
       foundedYear: orgFoundedYear ? Number(orgFoundedYear) : null,
       disbandedYear: orgDisbandedYear ? Number(orgDisbandedYear) : null,
@@ -1217,6 +1217,12 @@ export function OrgDetailManager({
                   </option>
                 ))}
               </select>
+              <input
+                value={orgCountry}
+                onChange={(e) => setOrgCountry(e.target.value)}
+                placeholder="Country (e.g. India, USA, South Korea)"
+                className="rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-[#F4F1FA]"
+              />
               <input
                 type="number"
                 value={orgFoundedYear}

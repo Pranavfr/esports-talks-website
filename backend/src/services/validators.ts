@@ -145,7 +145,10 @@ export const createOrgSchema = z.object({
   name: z.string().trim().min(2, 'Organization name is required').max(120),
   shortCode: z.string().trim().min(1, 'Short tag is required').max(16),
   region: z.string().trim().min(2).max(30).default('IN'),
-  country: z.string().trim().min(2).max(60).default('India'),
+  country: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(2).max(60).default('India')
+  ),
   foundedYear: z.number().int().min(1995).max(2035).optional().nullable(),
   disbandedYear: z.number().int().min(1995).max(2035).optional().nullable(),
   headquarters: z.string().trim().max(120).optional().nullable(),
@@ -854,7 +857,10 @@ export const bulkImportOrgsSchema = z.object({
         name: z.string().trim().min(2).max(120),
         shortCode: z.string().trim().min(1).max(16),
         region: z.string().trim().min(2).max(30).default('IN'),
-        country: z.string().trim().min(2).max(60).default('India'),
+        country: z.preprocess(
+          (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+          z.string().trim().min(2).max(60).default('India')
+        ),
         foundedYear: z.number().int().min(1995).max(2035).optional().nullable(),
         disbandedYear: z.number().int().min(1995).max(2035).optional().nullable(),
         headquarters: z.string().trim().max(120).optional().nullable(),

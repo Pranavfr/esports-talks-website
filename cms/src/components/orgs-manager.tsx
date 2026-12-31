@@ -908,6 +908,18 @@ export function OrgsManager({
               )}
           </div>
 
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              Country
+            </label>
+            <input
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              placeholder="e.g. India, USA, South Korea, Brazil"
+              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+            />
+          </div>
+
           {games.length > 0 && (
             <div>
               <div className="mb-1.5 flex items-center justify-between">
