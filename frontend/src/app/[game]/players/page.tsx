@@ -7,7 +7,6 @@ import { Media } from '@/components/ui/Media'
 import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
 import { getGameCardTheme } from '@/lib/game-theme'
-import { GameAtmosphere } from '@/components/game/GameAtmosphere'
 import { playerProfileHref } from '@/lib/player-profile'
 
 export const revalidate = 300
@@ -91,7 +90,6 @@ export default async function GamePlayersPage({
                 background: `linear-gradient(105deg, rgba(11,11,16,0.96) 0%, rgba(11,11,16,0.82) 55%, ${theme.washRgba} 100%)`,
               }}
             />
-            <GameAtmosphere gameSlug={gameSlug} intensity="medium" />
             <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className={`flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] uppercase ${theme.textClass}`}>

@@ -20,7 +20,6 @@ import { Solo1v1Engine } from '@/components/tournament/engines/Solo1v1Engine'
 import { LeaguePointsEngine } from '@/components/tournament/engines/LeaguePointsEngine'
 import { formatDateRange, formatPrizePool } from '@/lib/format'
 import { getGameCardTheme } from '@/lib/game-theme'
-import { GameAtmosphere } from '@/components/game/GameAtmosphere'
 import {
   teamProfileHref,
   tournamentProfileHref,
@@ -262,7 +261,6 @@ export default async function TournamentProfileContent({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/85 via-transparent to-transparent"
             />
-            <GameAtmosphere gameSlug={gameSlug} intensity={hasCustomBanner ? 'subtle' : 'bold'} />
 
             {/* Single top-right status highlight (Champion / Leader) */}
             {(tournament.status === 'completed' ? champion : leader) && (

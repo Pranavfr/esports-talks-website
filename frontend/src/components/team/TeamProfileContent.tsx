@@ -25,7 +25,6 @@ import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort } from '@/lib/format'
 import { getGameCardTheme } from '@/lib/game-theme'
-import { GameAtmosphere } from '@/components/game/GameAtmosphere'
 import { playerProfileHref } from '@/lib/player-profile'
 import { resolveTeamOrg } from '@/lib/profile-hrefs'
 
@@ -98,7 +97,6 @@ export default async function TeamProfileContent({
                 background: `linear-gradient(108deg, rgba(11,11,16,0.92) 0%, rgba(11,11,16,0.55) 55%, ${theme.washRgba} 100%)`,
               }}
             />
-            <GameAtmosphere gameSlug={gameSlug} intensity="bold" />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10] via-transparent to-transparent"

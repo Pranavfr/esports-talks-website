@@ -29,7 +29,6 @@ import { CopySensitivityButton } from '@/components/player/CopySensitivityButton
 import { SuggestDataButton } from '@/components/contribute/SuggestDataModal'
 import { formatDateShort, formatPrizePool } from '@/lib/format'
 import { getGameCardTheme } from '@/lib/game-theme'
-import { GameAtmosphere } from '@/components/game/GameAtmosphere'
 import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
 import { isNonElimGame } from '@/lib/player-profile'
 
@@ -222,7 +221,6 @@ export default async function PlayerProfileContent({
             background: `linear-gradient(100deg, rgba(11,11,16,0.97) 0%, rgba(11,11,16,0.86) 52%, ${theme.washRgba} 100%)`,
           }}
         />
-        <GameAtmosphere gameSlug={gameSlug} intensity="medium" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B0B10] to-transparent"

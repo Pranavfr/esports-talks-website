@@ -10,8 +10,6 @@ import {
   cachedPublishedArticles,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { GameArsenalStrip } from '@/components/game/GameArsenalStrip'
-import { GameAtmosphere } from '@/components/game/GameAtmosphere'
 import { getGameCardTheme } from '@/lib/game-theme'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
@@ -80,12 +78,6 @@ export default async function GameOverviewPage({
         <Breadcrumbs items={[{ label: game.shortName || game.name }]} />
       </div>
 
-      {/* Real In-Game Weapons / Agents / Heroes / Legends Showcase Strip (from D1 Codex) */}
-      <GameArsenalStrip
-        gameSlug={gameSlug}
-        gameName={game.shortName || game.name}
-      />
-
       {/* 1. Asymmetric Spotlight Row: Lead Tournament (Left) + 2x2 Game Command Tiles (Right) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
         {leadTournament ? (
@@ -120,7 +112,6 @@ export default async function GameOverviewPage({
                     background: `linear-gradient(120deg, rgba(11,11,16,0.85) 0%, ${theme.washRgba} 100%)`,
                   }}
                 />
-                <GameAtmosphere gameSlug={gameSlug} intensity="bold" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={leadTournament.logoUrl}
