@@ -1,9 +1,7 @@
 import Link from 'next/link'
 import {
-  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
-  Building2,
   Calendar,
   ChevronRight,
   Crown,
@@ -12,8 +10,6 @@ import {
   Newspaper,
   Radio,
   Sparkles,
-  Trophy,
-  Users,
 } from 'lucide-react'
 import {
   cachedShellData,
@@ -28,17 +24,27 @@ import {
   cachedCreatorsList,
   cachedTopOrgsByEarnings,
   cachedLiveMatchesGlobal,
+  cachedOrgsList,
+  cachedTeamsList,
+  cachedPublicPickemArena,
 } from '@/lib/cache'
 import { HeroSearchButton } from '@/components/home/HeroSearchButton'
+import { HeroGamesCarousel } from '@/components/home/HeroGamesCarousel'
+import { HeroPredictionCard } from '@/components/home/HeroPredictionCard'
 import { PlatformTrendingClient } from '@/components/home/PlatformTrendingClient'
 import {
   PowerDistributionCarousel,
   type PowerDistributionSlide,
 } from '@/components/home/PowerDistributionCarousel'
+import {
+  RegionalOrgsGlobe,
+  type GlobeEntityItem,
+  type GlobeRegionBucket,
+} from '@/components/home/RegionalOrgsGlobe'
 import { Media } from '@/components/ui/Media'
 import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
-import { tournamentProfileHref } from '@/lib/profile-hrefs'
+import { resolveOrgCountry, tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 300
 
@@ -90,13 +96,16 @@ function LogoMark({
 }
 
 export default async function HomePage() {
-  const [shell, tournaments, articles, transfers, homeSummary, creatorsList] = await Promise.all([
+  const [shell, tournaments, articles, transfers, homeSummary, creatorsList, orgsList, teamsList, pickemArena] = await Promise.all([
     cachedShellData(),
     cachedTournamentsList(),
     cachedPublishedArticles(),
     cachedTransfersList(),
     cachedHomeCountsAndLogos(),
     cachedCreatorsList(),
+    cachedOrgsList().catch(() => []),
+    cachedTeamsList().catch(() => []),
+    cachedPublicPickemArena().catch(() => null),
   ])
 
   const defaultGame = shell.games.find((g) => g.slug === 'bgmi') ?? shell.games[0] ?? null
@@ -458,16 +467,275 @@ export default async function HomePage() {
     })
     .slice(0, 5)
 
+  // Group real verified orgs & teams with logos by region & country for the Interactive 3D Globe
+  const GLOBE_REGION_META: Record<
+    string,
+    { label: string; lat: number; lng: number; order: number }
+  > = {
+    IN: { label: 'South Asia / IN', lat: 21.1, lng: 79.1, order: 1 },
+    SEA: { label: 'Southeast Asia', lat: 3.1, lng: 108.5, order: 2 },
+    EA: { label: 'East Asia (KR / JP / CN)', lat: 36.5, lng: 122.0, order: 3 },
+    EU: { label: 'Europe & CIS', lat: 50.4, lng: 14.5, order: 4 },
+    NA: { label: 'North America', lat: 39.5, lng: -98.3, order: 5 },
+    MENA: { label: 'MENA', lat: 24.7, lng: 46.7, order: 6 },
+    LATAM: { label: 'Latin America', lat: -14.2, lng: -52.0, order: 7 },
+    OCE: { label: 'Oceania', lat: -25.2, lng: 134.0, order: 8 },
+    GLOBAL: { label: 'Global Hubs', lat: 25.2, lng: 55.3, order: 9 },
+  }
+
+  const normalizeGlobeRegion = (rawRegion?: string | null, rawCountry?: string | null): string => {
+    const val = `${rawRegion ?? ''} ${rawCountry ?? ''}`.trim().toLowerCase()
+    if (!val) return 'GLOBAL'
+    if (/\b(in|india|ind|south asia|pk|pakistan|np|nepal|bd|bangladesh|lk|sri lanka)\b/.test(val)) return 'IN'
+    if (/\b(sea|southeast asia|id|indonesia|my|malaysia|ph|philippines|th|thailand|sg|singapore|vn|vietnam|mm|myanmar|kh|cambodia|apac)\b/.test(val)) return 'SEA'
+    if (/\b(kr|korea|south korea|jp|japan|cn|china|tw|taiwan|hk|hong kong|east asia)\b/.test(val)) return 'EA'
+    if (/\b(eu|europe|emea|cis|uk|gb|united kingdom|de|germany|fr|france|es|spain|se|sweden|dk|denmark|pl|poland|ru|russia|ua|ukraine|tr|turkey)\b/.test(val)) return 'EU'
+    if (/\b(na|north america|us|usa|united states|ca|canada|mx|mexico)\b/.test(val)) return 'NA'
+    if (/\b(mena|middle east|saudi|saudi arabia|ksa|uae|ae|eg|egypt|iq|iraq|qa|qatar|kw|kuwait|jo|jordan)\b/.test(val)) return 'MENA'
+    if (/\b(latam|br|brazil|south america|ar|argentina|cl|chile|co|colombia|pe|peru)\b/.test(val)) return 'LATAM'
+    if (/\b(oce|oceania|au|australia|nz|new zealand)\b/.test(val)) return 'OCE'
+    return 'GLOBAL'
+  }
+
+  const normalizeNaturalEarthCountry = (
+    rawRegion?: string | null,
+    rawCountry?: string | null
+  ): string | undefined => {
+    const resolved = resolveOrgCountry(rawRegion, rawCountry).trim()
+    if (!resolved || resolved === 'Global') return undefined
+    const lower = resolved.toLowerCase()
+    const ALIASES: Record<string, string> = {
+      in: 'India',
+      ind: 'India',
+      india: 'India',
+      pk: 'Pakistan',
+      pakistan: 'Pakistan',
+      np: 'Nepal',
+      nepal: 'Nepal',
+      bd: 'Bangladesh',
+      bangladesh: 'Bangladesh',
+      lk: 'Sri Lanka',
+      'sri lanka': 'Sri Lanka',
+      us: 'United States of America',
+      usa: 'United States of America',
+      'united states': 'United States of America',
+      'united states of america': 'United States of America',
+      ca: 'Canada',
+      canada: 'Canada',
+      mx: 'Mexico',
+      mexico: 'Mexico',
+      br: 'Brazil',
+      brazil: 'Brazil',
+      ar: 'Argentina',
+      argentina: 'Argentina',
+      cl: 'Chile',
+      chile: 'Chile',
+      co: 'Colombia',
+      colombia: 'Colombia',
+      pe: 'Peru',
+      peru: 'Peru',
+      uk: 'United Kingdom',
+      gb: 'United Kingdom',
+      england: 'United Kingdom',
+      'united kingdom': 'United Kingdom',
+      de: 'Germany',
+      germany: 'Germany',
+      fr: 'France',
+      france: 'France',
+      es: 'Spain',
+      spain: 'Spain',
+      it: 'Italy',
+      italy: 'Italy',
+      pt: 'Portugal',
+      portugal: 'Portugal',
+      nl: 'Netherlands',
+      netherlands: 'Netherlands',
+      be: 'Belgium',
+      belgium: 'Belgium',
+      ch: 'Switzerland',
+      switzerland: 'Switzerland',
+      at: 'Austria',
+      austria: 'Austria',
+      pl: 'Poland',
+      poland: 'Poland',
+      se: 'Sweden',
+      sweden: 'Sweden',
+      dk: 'Denmark',
+      denmark: 'Denmark',
+      no: 'Norway',
+      norway: 'Norway',
+      fi: 'Finland',
+      finland: 'Finland',
+      ua: 'Ukraine',
+      ukraine: 'Ukraine',
+      ru: 'Russia',
+      russia: 'Russia',
+      tr: 'Turkey',
+      tur: 'Turkey',
+      turkey: 'Turkey',
+      türkiye: 'Turkey',
+      cz: 'Czechia',
+      czechia: 'Czechia',
+      'czech republic': 'Czechia',
+      kr: 'South Korea',
+      korea: 'South Korea',
+      'south korea': 'South Korea',
+      jp: 'Japan',
+      japan: 'Japan',
+      cn: 'China',
+      china: 'China',
+      tw: 'Taiwan',
+      taiwan: 'Taiwan',
+      mn: 'Mongolia',
+      mongolia: 'Mongolia',
+      id: 'Indonesia',
+      indonesia: 'Indonesia',
+      my: 'Malaysia',
+      malaysia: 'Malaysia',
+      ph: 'Philippines',
+      philippines: 'Philippines',
+      th: 'Thailand',
+      thailand: 'Thailand',
+      vn: 'Vietnam',
+      vietnam: 'Vietnam',
+      mm: 'Myanmar',
+      myanmar: 'Myanmar',
+      kh: 'Cambodia',
+      cambodia: 'Cambodia',
+      sg: 'Malaysia',
+      singapore: 'Malaysia',
+      sa: 'Saudi Arabia',
+      ksa: 'Saudi Arabia',
+      saudi: 'Saudi Arabia',
+      'saudi arabia': 'Saudi Arabia',
+      ae: 'United Arab Emirates',
+      uae: 'United Arab Emirates',
+      'united arab emirates': 'United Arab Emirates',
+      qa: 'Qatar',
+      qatar: 'Qatar',
+      kw: 'Kuwait',
+      kuwait: 'Kuwait',
+      eg: 'Egypt',
+      egypt: 'Egypt',
+      jo: 'Jordan',
+      jordan: 'Jordan',
+      iq: 'Iraq',
+      iraq: 'Iraq',
+      au: 'Australia',
+      australia: 'Australia',
+      nz: 'New Zealand',
+      'new zealand': 'New Zealand',
+      za: 'South Africa',
+      'south africa': 'South Africa',
+      kz: 'Kazakhstan',
+      kazakhstan: 'Kazakhstan',
+    }
+    return ALIASES[lower]
+  }
+
+  const bucketMap = new Map<string, { items: GlobeEntityItem[]; totalCount: number; seenNames: Set<string> }>()
+  for (const k of Object.keys(GLOBE_REGION_META)) {
+    bucketMap.set(k, { items: [], totalCount: 0, seenNames: new Set() })
+  }
+
+  const sortedOrgsForGlobe = [...orgsList].sort((a, b) => {
+    const aScore = a.teamsCount + a.playersCount + a.creatorsCount
+    const bScore = b.teamsCount + b.playersCount + b.creatorsCount
+    return bScore - aScore || a.name.localeCompare(b.name)
+  })
+
+  const allGlobeEntities: GlobeEntityItem[] = []
+  const seenGlobalIds = new Set<string>()
+
+  for (const o of sortedOrgsForGlobe) {
+    const resolvedCountry = resolveOrgCountry(o.region, o.country)
+    const rKey = normalizeGlobeRegion(o.region, resolvedCountry)
+    const countryName = normalizeNaturalEarthCountry(o.region, o.country)
+    const bucket = bucketMap.get(rKey)!
+    bucket.totalCount += 1
+    if (!o.logoUrl) continue
+    const cleanName = o.name.trim().toLowerCase()
+    const item: GlobeEntityItem = {
+      id: `org-${o.id}`,
+      name: o.name,
+      shortCode: o.shortCode || o.name.slice(0, 4).toUpperCase(),
+      logoUrl: o.logoUrl,
+      href: `/orgs/${o.slug}`,
+      regionKey: rKey,
+      regionLabel: GLOBE_REGION_META[rKey].label,
+      countryName,
+      kind: 'org',
+      metricLabel: o.teamsCount > 0 ? `${o.teamsCount} squads` : undefined,
+    }
+    if (!seenGlobalIds.has(cleanName) && allGlobeEntities.length < 220) {
+      seenGlobalIds.add(cleanName)
+      allGlobeEntities.push(item)
+    }
+    if (!bucket.seenNames.has(cleanName) && bucket.items.length < 18) {
+      bucket.seenNames.add(cleanName)
+      bucket.items.push(item)
+    }
+  }
+
+  for (const t of teamsList) {
+    const rKey = normalizeGlobeRegion(t.region, null)
+    const countryName = normalizeNaturalEarthCountry(t.region, null)
+    const bucket = bucketMap.get(rKey)!
+    if (!t.logoUrl) continue
+    const cleanName = t.name.trim().toLowerCase()
+    const item: GlobeEntityItem = {
+      id: `team-${t.id}`,
+      name: t.name,
+      shortCode: t.tag || t.name.slice(0, 4).toUpperCase(),
+      logoUrl: t.logoUrl,
+      href: `/team/${t.slug}?game=${t.gameSlug}`,
+      regionKey: rKey,
+      regionLabel: GLOBE_REGION_META[rKey].label,
+      countryName,
+      kind: 'team',
+      metricLabel: t.gameSlug.toUpperCase(),
+    }
+    if (!seenGlobalIds.has(cleanName) && allGlobeEntities.length < 260) {
+      seenGlobalIds.add(cleanName)
+      allGlobeEntities.push(item)
+    }
+    if (!bucket.seenNames.has(cleanName) && bucket.items.length < 18) {
+      bucket.seenNames.add(cleanName)
+      bucket.items.push(item)
+    }
+  }
+
+  const globeRegions: GlobeRegionBucket[] = Object.entries(GLOBE_REGION_META)
+    .map(([key, meta]) => {
+      const b = bucketMap.get(key)!
+      return {
+        key,
+        label: meta.label,
+        lat: meta.lat,
+        lng: meta.lng,
+        totalCount: b.totalCount || b.items.length,
+        items: b.items,
+        order: meta.order,
+      }
+    })
+    .filter((b) => b.items.length > 0)
+    .sort((a, b) => a.order - b.order)
+    .map((b) => ({
+      key: b.key,
+      label: b.label,
+      lat: b.lat,
+      lng: b.lng,
+      totalCount: b.totalCount,
+      items: b.items,
+    }))
+
+  const allContests = pickemArena?.contests ?? []
+  const openContestsCount = allContests.filter((c) => c.status === 'open').length
+
   return (
-    <div className="min-h-screen bg-[#07060B] pb-14 text-white sm:pb-20">
+    <div className="min-h-screen pb-14 text-white sm:pb-20">
       {/* 1. CLEAN MATTE EDITORIAL HERO (Zero disco glow) */}
-      <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] pt-16 pb-5 sm:pt-28 sm:pb-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -bottom-10 font-heading text-[180px] leading-none font-black tracking-tighter text-white/[0.025] uppercase select-none lg:text-[260px]"
-        >
-          ET
-        </div>
+      <section className="et-home-hero-background relative overflow-hidden border-b border-white/[0.08] pt-20 pb-6 sm:pt-24 sm:pb-9">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/80 to-transparent"
@@ -494,180 +762,61 @@ export default async function HomePage() {
                 <HeroSearchButton />
               </div>
 
-              {/* Crisp Inline Database Counters */}
-              <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-2 border-t border-white/[0.08] pt-4 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-3 sm:pt-5">
+              {/* Clean Divided Stat Strip (exact minimalist telemetry style) */}
+              <div className="mt-6 grid grid-cols-2 gap-y-4 border-t border-white/[0.08] pt-5 sm:mt-7 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/[0.12]">
                 {[
-                  { label: 'Tournaments', value: tournaments.length, href: '/tournaments', color: 'group-hover:text-amber-300' },
-                  { label: 'Players', value: homeSummary.counts.players, href: '/players', color: 'group-hover:text-[#C4B5FD]' },
-                  { label: 'Orgs', value: homeSummary.counts.orgs, href: '/orgs', color: 'group-hover:text-[#C4B5FD]' },
-                  { label: 'Games', value: shell.games.length, href: '/games', color: 'group-hover:text-amber-300' },
-                ].map((s) => (
-                  <Link key={s.label} href={s.href} className="group">
-                    <p className={`font-mono text-lg font-extrabold tracking-tight text-white tabular-nums transition sm:text-2xl ${s.color}`}>
+                  { label: 'Tournaments', value: tournaments.length, href: '/tournaments' },
+                  { label: 'Players', value: homeSummary.counts.players, href: '/players' },
+                  { label: 'Orgs', value: homeSummary.counts.orgs, href: '/orgs' },
+                  { label: 'Games', value: shell.games.length, href: '/games' },
+                ].map((s, idx) => (
+                  <Link
+                    key={s.label}
+                    href={s.href}
+                    className={`group block transition-opacity hover:opacity-85 ${
+                      idx === 0 ? 'sm:pr-6' : 'sm:px-6'
+                    }`}
+                  >
+                    <p className="font-heading text-2xl font-extrabold tracking-tight text-white tabular-nums sm:text-[26px]">
                       {s.value.toLocaleString()}
                     </p>
-                    <p className="truncate font-mono text-[9px] font-semibold tracking-wider text-[#71717A] uppercase sm:text-[10px] sm:tracking-widest">
+                    <p className="mt-0.5 text-xs font-medium text-zinc-400">
                       {s.label}
                     </p>
                   </Link>
                 ))}
               </div>
+
+              <HeroPredictionCard openCount={openContestsCount} />
             </div>
 
-            {/* RIGHT: Unique 2x2 Platform Portal Hub (zero duplication with LIVE matches or tournament lists) */}
+            {/* RIGHT: Interactive 3D Regional & Country Esports Globe */}
             <div className="relative">
-              <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111115]">
-                <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#15151A] px-5 py-3.5">
-                  <div>
-                    <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
-                      Explore Platform
-                    </p>
-                    <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
-                      Quick Launch
-                    </h2>
-                  </div>
-                  <Link
-                    href="/games"
-                    className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#D4D4D8] hover:text-white"
-                  >
-                    {shell.games.length} Games
-                    <ArrowUpRight className="h-3 w-3" />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 p-2.5 sm:gap-2.5 sm:p-3.5">
-                  <Link
-                    href="/orgs"
-                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#111116] p-3 transition hover:border-white/25 sm:min-h-[124px] sm:p-4"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/home-orgs-art.jpg"
-                      alt=""
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-75"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
-                    <div className="relative z-10 flex items-center justify-between">
-                      <Building2 className="h-4 w-4 text-[#C4B5FD]" />
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
-                    </div>
-                    <div className="relative z-10">
-                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">Organizations</p>
-                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">{homeSummary.counts.orgs} clubs &amp; rosters</p>
-                    </div>
-                  </Link>
-
-                  <Link
-                    href="/players"
-                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#111116] p-3 transition hover:border-white/25 sm:min-h-[124px] sm:p-4"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/home-players-art.jpg"
-                      alt=""
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-75"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
-                    <div className="relative z-10 flex items-center justify-between">
-                      <Users className="h-4 w-4 text-amber-300" />
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
-                    </div>
-                    <div className="relative z-10">
-                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">Players</p>
-                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">{homeSummary.counts.players} pro profiles &amp; stats</p>
-                    </div>
-                  </Link>
-
-                  <Link
-                    href="/ewc"
-                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#13110C] p-3 transition hover:border-amber-400/45 sm:min-h-[124px] sm:p-4"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/home-ewc-art.jpg"
-                      alt=""
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65 transition duration-500 group-hover:scale-105 group-hover:opacity-80"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
-                    <div className="relative z-10 flex items-center justify-between">
-                      <Trophy className="h-4 w-4 text-amber-300" />
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-amber-300" />
-                    </div>
-                    <div className="relative z-10">
-                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">EWC Hub</p>
-                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">Club Championship &amp; games</p>
-                    </div>
-                  </Link>
-
-                  <Link
-                    href="/compare"
-                    className="group relative flex min-h-[104px] flex-col justify-between overflow-hidden rounded-xl border border-white/[0.09] bg-[#101312] p-3 transition hover:border-emerald-400/40 sm:min-h-[124px] sm:p-4"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/home-compare-art.jpg"
-                      alt=""
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-75"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10]/70 via-transparent to-transparent" />
-                    <div className="relative z-10 flex items-center justify-between">
-                      <ArrowLeftRight className="h-4 w-4 text-emerald-400" />
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
-                    </div>
-                    <div className="relative z-10">
-                      <p className="font-heading text-[13px] font-black tracking-tight text-white uppercase sm:text-sm">Compare Pros</p>
-                      <p className="mt-0.5 text-[10px] text-[#D4D4D8]/85 sm:text-[11px]">Head-to-head stats</p>
-                    </div>
-                  </Link>
-                </div>
-
-                <Link
-                  href="/codex"
-                  className="flex items-center justify-between border-t border-white/[0.08] bg-[#15151A] px-5 py-3 text-xs transition hover:bg-white/[0.05]"
-                >
-                  <span className="font-mono text-[11px] font-bold text-[#D4D4D8]">
-                    Game Codex · Maps, Agents &amp; Weapons
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold text-white uppercase">
-                    Browse <ChevronRight className="h-3 w-3" />
-                  </span>
-                </Link>
-              </div>
+              <RegionalOrgsGlobe
+                regions={globeRegions}
+                allEntities={allGlobeEntities}
+                totalOrgs={homeSummary.counts.orgs}
+                totalTeams={teamsList.length}
+                variant="hero"
+              />
             </div>
           </div>
 
-          {/* Sleek Flagship Games Bar */}
-              <div className="mt-5 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:mt-8 sm:gap-2">
-                {orderedGames.slice(0, 12).map((g) => (
-                  <Link
-                    key={g.id}
-                    href={`/${g.slug}`}
-                    className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#110F19] px-3 text-xs font-semibold text-[#E4E4E7] transition hover:border-[#8B5CF6]/65 hover:bg-[#191428] hover:text-white"
-                  >
-                    {g.logoUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={g.logoUrl} alt="" className="h-4 w-4 rounded-xs object-contain" />
-                    )}
-                    <span>{g.shortName || g.name}</span>
-                  </Link>
-                ))}
-                <Link
-                  href="/games"
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#8B5CF6]/45 bg-[#8B5CF6]/15 px-3.5 text-xs font-bold text-[#DDD6FE] transition hover:bg-[#8B5CF6]/30 hover:text-white"
-                >
-                  All {shell.games.length} Games
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+          {/* Continuously Moving All-Games Carousel with Navigation Controls */}
+          <HeroGamesCarousel
+            games={orderedGames.map((g) => ({
+              id: g.id,
+              slug: g.slug,
+              name: g.name,
+              shortName: g.shortName,
+              logoUrl: g.logoUrl,
+            }))}
+          />
             </div>
           </section>
 
-          <main className="mx-auto max-w-[1600px] space-y-5 px-3.5 pt-5 sm:space-y-6 sm:px-6 sm:pt-6 lg:px-8">
-            {/* LIVE MATCHES STRIP (Esports Charts vertical-ribbon style) */}
+          <main className="mx-auto max-w-[1600px] space-y-6 px-3.5 pt-6 sm:space-y-7 sm:px-6 sm:pt-8 lg:px-8">
+            {/* LIVE / FEATURED MATCHES STRIP (Esports Charts vertical-ribbon style) */}
             {(() => {
               const allSeriesLive = [
                 ...(valDetail?.matches ?? []).map((m) => ({ ...m, gameSlug: 'valorant', eventName: valEvent?.name ?? 'VALORANT', href: valEvent ? tournamentProfileHref(valEvent.gameSlug, valEvent.slug) : '/valorant' })),
@@ -676,46 +825,59 @@ export default async function HomePage() {
               ].filter((m) => m.teamAName && m.teamBName)
 
               const globalLiveMapped = globalLiveMatches
-            .filter((m) => m.teamAName && m.teamBName)
-            .map((m) => ({
-              id: m.id,
-              gameSlug: m.gameSlug,
-              eventName: m.eventName,
-              href: tournamentProfileHref(m.gameSlug, m.tournamentSlug),
-              status: m.status,
-              bestOf: m.bestOf,
-              teamAName: m.teamAName,
-              teamATag: m.teamATag,
-              teamALogoUrl: m.teamALogoUrl,
-              teamBName: m.teamBName,
-              teamBTag: m.teamBTag,
-              teamBLogoUrl: m.teamBLogoUrl,
-            }))
+                .filter((m) => m.teamAName && m.teamBName)
+                .map((m) => ({
+                  id: m.id,
+                  gameSlug: m.gameSlug,
+                  eventName: m.eventName,
+                  href: tournamentProfileHref(m.gameSlug, m.tournamentSlug),
+                  status: m.status,
+                  bestOf: m.bestOf,
+                  teamAName: m.teamAName,
+                  teamATag: m.teamATag,
+                  teamALogoUrl: m.teamALogoUrl,
+                  teamBName: m.teamBName,
+                  teamBTag: m.teamBTag,
+                  teamBLogoUrl: m.teamBLogoUrl,
+                }))
 
-          const liveSeriesCards = (
-            globalLiveMapped.length > 0
-              ? globalLiveMapped
-              : allSeriesLive.filter((m) => m.status === 'live')
-          ).slice(0, 4)
+              const liveSeriesCards = (
+                globalLiveMapped.length > 0
+                  ? globalLiveMapped
+                  : allSeriesLive.filter((m) => m.status === 'live')
+              ).slice(0, 4)
 
               const fallbackCards =
                 liveSeriesCards.length > 0
                   ? liveSeriesCards
                   : allSeriesLive.slice(0, 3)
 
-              const usingEventFallback = fallbackCards.length === 0 && liveTournaments.length > 0
+              const eventFallbackPool =
+                liveTournaments.length > 0
+                  ? liveTournaments.slice(0, 3)
+                  : [...upcomingTournaments, ...recentTournaments].slice(0, 3)
+
+              const usingEventFallback = fallbackCards.length === 0 && eventFallbackPool.length > 0
 
               if (fallbackCards.length === 0 && !usingEventFallback) return null
 
+              const hasAnyLive = liveSeriesCards.length > 0 || (usingEventFallback && liveTournaments.length > 0)
+
               return (
-                <section aria-label="Live matches">
-                  <div className="mb-3 flex items-center justify-between">
+                <section aria-label={hasAnyLive ? 'Live matches' : 'Featured matches'} className="pb-2">
+                  <div className="mb-4 flex items-center justify-between sm:mb-5">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#16161C]">
-                        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#FF5A52] shadow-[0_0_8px_rgba(255,90,82,0.85)]" />
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full ${
+                            hasAnyLive
+                              ? 'animate-pulse bg-[#FF5A52] shadow-[0_0_8px_rgba(255,90,82,0.85)]'
+                              : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.65)]'
+                          }`}
+                        />
                       </span>
                       <h2 className="font-heading text-base font-black tracking-tight text-white">
-                        {liveSeriesCards.length > 0 || usingEventFallback ? 'LIVE matches' : 'Featured matches'}
+                        {hasAnyLive ? 'LIVE matches' : 'Featured matches'}
                       </h2>
                     </div>
                     <Link href="/live" className="font-mono text-[11px] font-semibold text-[#9CA3AF] hover:text-white">
@@ -723,19 +885,29 @@ export default async function HomePage() {
                     </Link>
                   </div>
 
-                  <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-3 md:overflow-visible xl:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 xl:grid-cols-3">
                     {usingEventFallback
-                      ? liveTournaments.slice(0, 3).map((t) => {
+                      ? eventFallbackPool.map((t) => {
                         const gLogo = shell.games.find((g) => g.slug === t.gameSlug)?.logoUrl ?? null
+                        const isLiveEvt = t.status === 'live'
+                        const isUpcomingEvt = t.status === 'upcoming'
                         return (
                           <Link
                             key={t.id}
                             href={tournamentProfileHref(t.gameSlug, t.slug)}
-                            className="group flex min-h-[74px] w-[85vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2] sm:min-h-[76px] md:w-auto md:max-w-none md:shrink"
+                            className="group flex min-h-[84px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2]"
                           >
-                            <div className="flex w-7 shrink-0 items-center justify-center bg-[#3C1E21]">
-                              <span className="-rotate-90 font-mono text-[9px] font-black tracking-[0.16em] text-[#FF5A52] uppercase">
-                                LIVE
+                            <div className={`flex w-7 shrink-0 items-center justify-center ${isLiveEvt ? 'bg-[#3C1E21]' : 'bg-[#23212C]'}`}>
+                              <span
+                                className={`-rotate-90 font-mono text-[8px] font-black tracking-[0.14em] uppercase ${
+                                  isLiveEvt
+                                    ? 'text-[#FF5A52]'
+                                    : isUpcomingEvt
+                                      ? 'text-amber-300'
+                                      : 'text-[#9CA3AF]'
+                                }`}
+                              >
+                                {isLiveEvt ? 'LIVE' : isUpcomingEvt ? 'SOON' : 'EVENT'}
                               </span>
                             </div>
                             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-4 py-3">
@@ -764,7 +936,7 @@ export default async function HomePage() {
                           <Link
                             key={m.id}
                             href={m.href}
-                            className="group flex min-h-[74px] w-[85vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2] sm:min-h-[76px] md:w-auto md:max-w-none md:shrink"
+                            className="group flex min-h-[84px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2]"
                           >
                             <div className={`flex w-7 shrink-0 items-center justify-center ${isLive ? 'bg-[#3C1E21]' : 'bg-[#23212C]'}`}>
                               <span className={`-rotate-90 font-mono text-[9px] font-black tracking-[0.16em] uppercase ${isLive ? 'text-[#FF5A52]' : 'text-[#9CA3AF]'}`}>
@@ -1104,6 +1276,7 @@ export default async function HomePage() {
                   </Link>
                 ))}
               </div>
+
             </div>
               </div>
             </section>

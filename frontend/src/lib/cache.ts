@@ -30,6 +30,7 @@ import {
   getSitemapData,
   getTopOrgsByEarnings,
   getLiveMatchesGlobal,
+  getPickemArenaData,
 } from '@esportstalks/backend'
 import {
   getPublicPlayerSummaryBySlug,
@@ -172,6 +173,12 @@ export const cachedLiveStreams = unstable_cache(
   () => getLiveStreamsList(),
   ['live-streams'],
   { tags: [CACHE_TAGS.live], revalidate: 60 }
+)
+
+export const cachedPublicPickemArena = unstable_cache(
+  () => getPickemArenaData(null),
+  ['public-pickem-arena'],
+  { tags: [CACHE_TAGS.home, CACHE_TAGS.tournaments], revalidate: 60 }
 )
 
 export const cachedOrgsList = unstable_cache(

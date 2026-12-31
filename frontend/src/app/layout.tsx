@@ -67,7 +67,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="flex min-h-screen flex-col bg-[#0B0814] text-white">
+      <body className="flex min-h-screen flex-col text-white">
         <SplashLoader />
         <a
           href="#main-content"

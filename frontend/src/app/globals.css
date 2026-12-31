@@ -19,7 +19,7 @@
   --et-purple: #5B2FA3;
   --et-purple-deep: #3B1D6E;
   --et-heading: #FFFFFF;
-  --et-bg: #0B0814;
+  --et-bg: #08070D;
   --et-card: #120926;
   --et-border: rgba(255, 255, 255, 0.14);
   --et-text: #F4F1FA;
@@ -38,6 +38,10 @@
   body {
     font-family: var(--font-sans);
     background-color: var(--et-bg);
+    background-image:
+      radial-gradient(ellipse 80% 48% at 50% 0%, rgba(91, 47, 163, 0.18), transparent 75%),
+      radial-gradient(ellipse 55% 38% at 100% 48%, rgba(59, 29, 110, 0.11), transparent 75%);
+    background-attachment: fixed;
     color: var(--et-text);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
@@ -54,6 +58,16 @@
     outline: 2px solid #5B2FA3;
     outline-offset: 2px;
   }
+}
+
+/* Matte-black surfaces with a restrained purple ambient glow */
+.et-home-hero-background {
+  background-color: #0B0B10;
+  background-image: radial-gradient(
+    ellipse 75% 90% at 50% 0%,
+    rgba(91, 47, 163, 0.2),
+    transparent 74%
+  );
 }
 
 /* Architectural Card Surfaces */
@@ -220,6 +234,26 @@
   animation: et-splash-bloom 2.4s ease-in-out infinite;
 }
 
+@keyframes et-games-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.et-games-marquee {
+  display: flex;
+  width: max-content;
+  animation: et-games-marquee 220s linear infinite;
+  will-change: transform;
+}
+
+.et-games-marquee:hover {
+  animation-play-state: paused;
+}
+
 html[data-et-splash="done"] #et-splash-loader {
   display: none !important;
 }
@@ -227,7 +261,8 @@ html[data-et-splash="done"] #et-splash-loader {
 @media (prefers-reduced-motion: reduce) {
   .et-animate-in,
   .et-pulse-ring,
-  .et-bar-fill {
+  .et-bar-fill,
+  .et-games-marquee {
     animation: none !important;
   }
   .et-surface-interactive {
