@@ -3180,10 +3180,8 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
     displayName: input.displayName,
     ...(input.publicName !== undefined ? { publicName: input.publicName } : {}),
     role: input.role,
-    assignedGameIds: isGameScopedRole(input.role) && !input.allGamesAccess
-      ? input.assignedGameIds
-      : [],
-    allGamesAccess: isGameScopedRole(input.role) ? input.allGamesAccess : false,
+    assignedGameIds: !input.allGamesAccess ? input.assignedGameIds : [],
+    allGamesAccess: Boolean(input.allGamesAccess),
     customPermissions: input.customPermissions,
     revokedPermissions: input.revokedPermissions,
     canPublishDirectly: input.role === 'contributor' ? false : input.canPublishDirectly,
