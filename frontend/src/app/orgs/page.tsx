@@ -10,7 +10,6 @@ import {
 } from 'lucide-react'
 import { cachedOrgsList } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { OrgSearchBar } from '@/components/orgs/OrgSearchBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
@@ -75,108 +74,105 @@ export default async function OrgsPage({
   const { items, currentPage, totalPages } = paginate(filtered, page)
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Teams and Organizations Banner.jpg" />
-
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs items={[{ label: 'Organisations' }]} />
-      </div>
-
-      {/* HERO & FILTERS */}
-      <header className="relative z-20 mb-7 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
-        {/* Subtle decorative corner glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
-        >
-          <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl" />
+    <div className="min-h-screen bg-[#07060B] text-white">
+      <div className="mx-auto w-full max-w-[1600px] px-3.5 pt-5 pb-14 sm:px-6 sm:pt-7 lg:px-8">
+        <div className="[&_a]:text-[#C4B5FD] [&_span]:text-zinc-400">
+          <Breadcrumbs items={[{ label: 'Organisations' }]} />
         </div>
 
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Organisations
-            </h1>
-            <p className="mt-1 text-sm text-white/75">
-              Ranked by active competitive divisions and creator talent across India &amp; globally.
-            </p>
-          </div>
+        {/* MATTE EDITORIAL HERO & SEARCH NAVIGATION */}
+        <header className="relative z-20 mb-6 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B0B10] p-4 text-white sm:mb-7 sm:p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/60 to-transparent"
+          />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90">
-              <Building2 className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Global Club Directory
+              </p>
+              <h1 className="mt-1 font-heading text-2xl font-black tracking-tight text-white uppercase sm:text-4xl">
+                Organisations
+              </h1>
+              <p className="mt-1 text-xs text-[#9CA3AF] sm:text-sm">
+                Ranked by active competitive divisions and creator talent across India &amp; globally.
+              </p>
+            </div>
+
+            <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/[0.09] bg-[#15151A] px-3.5 py-2 font-mono text-xs font-bold text-white">
+              <Building2 className="h-4 w-4 text-[#C4B5FD]" aria-hidden="true" />
               <span className="tabular-nums">{filtered.length}</span>
-              <span>{filtered.length === 1 ? 'Org' : 'Orgs'}</span>
+              <span className="text-[#9CA3AF] uppercase">{filtered.length === 1 ? 'Org' : 'Orgs'}</span>
             </div>
           </div>
-        </div>
 
-        <form
-          method="GET"
-          action="/orgs"
-          className="relative mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
-        >
-          <OrgSearchBar
-            orgs={searchItems}
-            initialQuery={q ?? ''}
-            region={region ?? ''}
-          />
-          <select
-            name="region"
-            defaultValue={region ?? ''}
-            aria-label="Filter by region"
-            className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 text-sm text-white focus:border-[#8E5CF6] focus:outline-none sm:col-span-4"
+          <form
+            method="GET"
+            action="/orgs"
+            className="relative mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
           >
-            <option value="">All regions</option>
-            {regions.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="h-11 w-full rounded-xl bg-[#5B2FA3] px-5 text-sm font-bold text-white transition hover:bg-[#6E3BC2] sm:col-span-2"
-          >
-            Filter
-          </button>
-        </form>
-
-        {/* Quick Region Pills */}
-        {quickRegions.length > 0 && (
-          <div className="no-scrollbar -mx-1 mt-4 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-            <Link
-              href={q ? `/orgs?q=${encodeURIComponent(q)}` : '/orgs'}
-              className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition ${
-                !region
-                  ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
-                  : 'border-white/12 bg-white/[0.04] text-white/70 hover:border-white/30 hover:text-white'
-              }`}
+            <OrgSearchBar
+              orgs={searchItems}
+              initialQuery={q ?? ''}
+              region={region ?? ''}
+            />
+            <select
+              name="region"
+              defaultValue={region ?? ''}
+              aria-label="Filter by region"
+              className="h-11 w-full rounded-xl border border-white/[0.1] bg-[#15151A] px-3.5 text-sm text-white focus:border-[#C4B5FD]/60 focus:outline-none sm:col-span-4"
             >
-              ALL
-            </Link>
-            {quickRegions.map((r) => {
-              const active = region?.toLowerCase() === r.toLowerCase()
-              const qs = new URLSearchParams()
-              if (q) qs.set('q', q)
-              qs.set('region', r)
-              return (
-                <Link
-                  key={r}
-                  href={`/orgs?${qs.toString()}`}
-                  className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase transition ${
-                    active
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
-                      : 'border-white/12 bg-white/[0.04] text-white/70 hover:border-white/30 hover:text-white'
-                  }`}
-                >
+              <option value="">All regions</option>
+              {regions.map((r) => (
+                <option key={r} value={r}>
                   {r}
-                </Link>
-              )
-            })}
-          </div>
-        )}
-      </header>
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="h-11 w-full rounded-xl bg-white px-5 text-xs font-extrabold tracking-wider text-[#09090D] uppercase transition hover:bg-zinc-200 sm:col-span-2"
+            >
+              Filter
+            </button>
+          </form>
+
+          {/* Quick Region Pills */}
+          {quickRegions.length > 0 && (
+            <div className="no-scrollbar -mx-1 mt-4 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+              <Link
+                href={q ? `/orgs?q=${encodeURIComponent(q)}` : '/orgs'}
+                className={`inline-flex shrink-0 items-center rounded-lg border px-3 py-1.5 font-mono text-[10px] font-bold uppercase transition ${
+                  !region
+                    ? 'border-white/30 bg-white text-[#09090D]'
+                    : 'border-white/[0.08] bg-[#15151A] text-[#A1A1AA] hover:border-white/25 hover:text-white'
+                }`}
+              >
+                ALL
+              </Link>
+              {quickRegions.map((r) => {
+                const active = region?.toLowerCase() === r.toLowerCase()
+                const qs = new URLSearchParams()
+                if (q) qs.set('q', q)
+                qs.set('region', r)
+                return (
+                  <Link
+                    key={r}
+                    href={`/orgs?${qs.toString()}`}
+                    className={`inline-flex shrink-0 items-center rounded-lg border px-3 py-1.5 font-mono text-[10px] font-bold uppercase transition ${
+                      active
+                        ? 'border-white/30 bg-white text-[#09090D]'
+                        : 'border-white/[0.08] bg-[#15151A] text-[#A1A1AA] hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {r}
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+        </header>
 
       {items.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
@@ -353,6 +349,7 @@ export default async function OrgsPage({
           </div>
         </>
       )}
+      </div>
     </div>
   )
 }
