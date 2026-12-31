@@ -163,7 +163,7 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/95 text-white shadow-2xl backdrop-blur-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl backdrop-blur-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyNavigation}
       >
@@ -233,7 +233,7 @@ export function CommandPalette() {
                             onMouseEnter={() => setActiveIndex(idx)}
                             className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left transition ${
                               isActive
-                                ? 'bg-[#5B2FA3]/35 text-white'
+                                ? 'bg-[#15151A] text-white'
                                 : 'text-white/85 hover:bg-white/[0.06]'
                             }`}
                           >
@@ -264,7 +264,7 @@ export function CommandPalette() {
 
         <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-white/55">
           <span>↑↓ to navigate · Enter to open · Esc to close</span>
-          <kbd className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-white/80">
+          <kbd className="rounded border border-white/[0.08] bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-white/80">
             ⌘K
           </kbd>
         </div>

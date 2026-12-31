@@ -101,7 +101,7 @@ export function CodexGameSwitcherClient({
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
                 active
                   ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                  : 'border-white/15 bg-white/[0.05] text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white'
+                  : 'border-white/[0.08] bg-white/[0.05] text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white'
               }`}
             >
               {g.logoUrl && (
@@ -125,7 +125,7 @@ export function CodexGameSwitcherClient({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap transition hover:border-[#8E5CF6]/60 hover:bg-[#5B2FA3]/30"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap transition hover:border-[#C4B5FD]/30 hover:bg-[#15151A]"
           >
             <Search className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
             <span>Switch Game</span>
@@ -139,7 +139,7 @@ export function CodexGameSwitcherClient({
           </button>
 
           {open && (
-            <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-white/15 bg-[#100A1F]/98 shadow-2xl backdrop-blur-xl sm:w-80">
+            <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#100A1F]/98 shadow-2xl sm:w-80">
               <div className="relative border-b border-white/10 p-2.5">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-5 h-3.5 w-3.5 -translate-y-1/2 text-white/45"
@@ -151,7 +151,7 @@ export function CodexGameSwitcherClient({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search all titles…"
-                  className="h-9 w-full rounded-xl border border-white/15 bg-white/[0.05] pr-8 pl-8 text-xs text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-white/[0.08] bg-white/[0.05] pr-8 pl-8 text-xs text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
                 />
                 {query && (
                   <button
@@ -184,12 +184,12 @@ export function CodexGameSwitcherClient({
                         }}
                         className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition ${
                           active
-                            ? 'bg-[#5B2FA3]/70 font-bold text-white'
+                            ? 'bg-[#15151A] font-bold text-white'
                             : 'text-white/80 hover:bg-white/[0.08] hover:text-white'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/15 bg-white/95 p-0.5">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/[0.08] bg-transparent p-0.5">
                             {g.logoUrl ? (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img
@@ -198,7 +198,7 @@ export function CodexGameSwitcherClient({
                                 className="h-full w-full object-contain"
                               />
                             ) : (
-                              <span className="font-mono text-[8px] font-extrabold text-[#190D33]">
+                              <span className="font-mono text-[8px] font-extrabold text-[#C4B5FD]">
                                 {(g.shortName || g.name).slice(0, 2).toUpperCase()}
                               </span>
                             )}

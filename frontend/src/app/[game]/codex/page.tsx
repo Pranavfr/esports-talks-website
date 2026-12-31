@@ -147,7 +147,7 @@ export default async function GameCodexPage({
   }
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
       <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -160,7 +160,7 @@ export default async function GameCodexPage({
       </div>
 
       {/* HERO */}
-      <header className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
           Encyclopedia &amp; Meta Guide
         </p>
@@ -174,7 +174,7 @@ export default async function GameCodexPage({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start">
         {/* Left: search + category list */}
-        <aside className="space-y-4 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-4 text-white backdrop-blur-xl">
+        <aside className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white">
           <form method="GET" action={`/${gameSlug}/codex`} className="relative">
             {category && <input type="hidden" name="category" value={category} />}
             <Search
@@ -187,7 +187,7 @@ export default async function GameCodexPage({
               defaultValue={q ?? ''}
               placeholder="Search Codex…"
               aria-label="Search Codex entries"
-              className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-3 pl-9 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#15151A] pr-3 pl-9 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
             />
           </form>
 
@@ -235,7 +235,7 @@ export default async function GameCodexPage({
         {/* Right: detail panel + entry grid */}
         <div className="space-y-6">
           {filteredEntries.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-10 text-center text-white">
               <BookOpen className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
               <h2 className="mt-3 font-heading text-lg font-bold text-white">
                 No Codex entries in this category
@@ -276,7 +276,7 @@ export default async function GameCodexPage({
                 return (
                 <section
                   aria-label={selectedEntry.name}
-                  className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-xl backdrop-blur-xl sm:p-6"
+                  className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-xl sm:p-6"
                 >
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-start gap-4 min-w-0">
@@ -341,7 +341,7 @@ export default async function GameCodexPage({
                               title={tooltip}
                               className="flex flex-col items-center gap-1"
                             >
-                              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-[#8E5CF6]/45 bg-[#120926] shadow-md">
+                              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-[#C4B5FD]/30 bg-[#120926] shadow-md">
                                 {sk.iconUrl ? (
                                   /* eslint-disable-next-line @next/next/no-img-element */
                                   <img
@@ -473,13 +473,13 @@ export default async function GameCodexPage({
                     <Link
                       key={entry.id}
                       href={buildHref({ cat: category, entry: entry.slug })}
-                      className={`flex items-center gap-3 rounded-2xl border p-4 text-white backdrop-blur-xl transition ${
+                      className={`flex items-center gap-3 rounded-2xl border p-4 text-white transition ${
                         isSelected
-                          ? 'border-[#8E5CF6] bg-[#5B2FA3]/30'
-                          : 'border-white/12 bg-[#0B0814]/65 hover:border-[#8E5CF6]/60 hover:bg-[#120926]/80'
+                          ? 'border-[#8E5CF6] bg-[#15151A]'
+                          : 'border-white/[0.08] bg-[#111115] hover:border-[#C4B5FD]/30 hover:bg-[#15151A]'
                       }`}
                     >
-                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#120926] p-1">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#120926] p-1">
                         <Media
                           src={entry.imageUrl}
                           alt={entry.name}

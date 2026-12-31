@@ -38,20 +38,20 @@ export function GlossaryClient() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search esports terms…"
           aria-label="Search glossary terms"
-          className="h-12 w-full rounded-2xl border border-white/15 bg-[#0B0814]/80 pr-4 pl-11 text-sm text-white placeholder:text-white/45 backdrop-blur-xl focus:border-[#8E5CF6] focus:outline-none"
+          className="h-12 w-full rounded-2xl border border-white/[0.08] bg-[#111115] pr-4 pl-11 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
         />
       </div>
 
       {letters.length > 0 && (
         <nav
           aria-label="Jump to letter"
-          className="sticky top-16 z-20 flex flex-wrap gap-1 rounded-2xl border border-white/15 bg-[#0B0814]/85 p-2 shadow-lg backdrop-blur-xl"
+          className="sticky top-16 z-20 flex flex-wrap gap-1 rounded-2xl border border-white/[0.08] bg-[#111115] p-2 shadow-lg"
         >
           {letters.map((letter) => (
             <a
               key={letter}
               href={`#letter-${letter}`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl font-mono text-xs font-bold text-[#C4A8FF] transition hover:bg-[#5B2FA3]/40 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl font-mono text-xs font-bold text-[#C4A8FF] transition hover:bg-[#15151A] hover:text-white"
             >
               {letter}
             </a>
@@ -60,7 +60,7 @@ export function GlossaryClient() {
       )}
 
       {sorted.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-8 text-center text-sm text-white/65 backdrop-blur-xl">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-8 text-center text-sm text-white/65">
           No terms match &ldquo;{query}&rdquo;.
         </div>
       ) : (
@@ -73,7 +73,7 @@ export function GlossaryClient() {
               <article
                 key={entry.term}
                 id={isFirstForLetter ? `letter-${letter}` : undefined}
-                className="scroll-mt-32 rounded-2xl border border-white/12 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/50"
+                className="scroll-mt-32 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:border-[#C4B5FD]/30"
               >
                 <div className="flex flex-wrap items-baseline gap-2">
                   <h2 className="font-heading text-lg font-bold text-white">
@@ -97,7 +97,7 @@ export function GlossaryClient() {
                       <Link
                         key={u.href}
                         href={u.href}
-                        className="rounded-full border border-[#8E5CF6]/35 bg-[#5B2FA3]/25 px-2.5 py-0.5 font-semibold text-[#C4A8FF] transition hover:bg-[#5B2FA3]/50 hover:text-white"
+                        className="rounded-full border border-[#C4B5FD]/30 bg-[#15151A] px-2.5 py-0.5 font-semibold text-[#C4A8FF] transition hover:bg-[#15151A] hover:text-white"
                       >
                         {u.label}
                       </Link>

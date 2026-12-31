@@ -29,7 +29,7 @@ const DATA_PROTECTION_PILLARS = [
     icon: Database,
     title: 'No Direct Data Reuse',
     body: 'Tournament tables, player profiles, org rosters, power rankings, codex entries, and editorial articles may not be copied, mirrored, or redistributed.',
-    accent: 'text-[#C4A8FF] border-[#8E5CF6]/35 bg-[#5B2FA3]/20',
+    accent: 'text-[#C4A8FF] border-[#C4B5FD]/30 bg-[#15151A]',
   },
   {
     icon: Scale,
@@ -92,7 +92,7 @@ export function PrivacyPolicyView() {
       </div>
 
       {/* HERO */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -110,7 +110,7 @@ export function PrivacyPolicyView() {
               How EsportsTalks protects user privacy, enforces strict anti-scraping rules, and governs access to our proprietary esports database.
             </p>
           </div>
-          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 font-mono text-xs font-bold text-[#C4A8FF]">
+          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2 font-mono text-xs font-bold text-[#C4A8FF]">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Enforced Sitewide
           </div>
@@ -120,7 +120,7 @@ export function PrivacyPolicyView() {
       {/* STRICT ANTI-SCRAPING & NO-API ALERT BANNER */}
       <section
         aria-label="Anti-scraping and data usage restrictions"
-        className="rounded-3xl border border-rose-400/35 bg-gradient-to-br from-rose-500/15 via-[#0B0814]/90 to-[#0B0814]/95 p-6 text-white shadow-xl backdrop-blur-xl sm:p-7"
+        className="rounded-2xl border border-rose-400/35 bg-gradient-to-br from-rose-500/15 via-[#0B0814]/90 to-[#0B0B10]/95 p-6 text-white shadow-xl sm:p-7"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5">
@@ -148,7 +148,7 @@ export function PrivacyPolicyView() {
             return (
               <div
                 key={item.title}
-                className="rounded-2xl border border-white/12 bg-white/[0.04] p-4"
+                className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4"
               >
                 <div className="flex items-center gap-2.5">
                   <span
@@ -174,10 +174,10 @@ export function PrivacyPolicyView() {
         {POLICY_SECTIONS.map((sec) => (
           <section
             key={sec.number}
-            className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-lg backdrop-blur-xl sm:p-7"
+            className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-lg sm:p-7"
           >
             <div className="flex items-center gap-3">
-              <span className="inline-flex h-7 items-center rounded-lg border border-[#8E5CF6]/45 bg-[#5B2FA3]/35 px-2.5 font-mono text-xs font-extrabold text-[#C4A8FF]">
+              <span className="inline-flex h-7 items-center rounded-lg border border-[#C4B5FD]/30 bg-[#15151A] px-2.5 font-mono text-xs font-extrabold text-[#C4A8FF]">
                 {sec.number}
               </span>
               <h2 className="font-heading text-lg font-extrabold text-white sm:text-xl">
@@ -194,7 +194,7 @@ export function PrivacyPolicyView() {
       </div>
 
       {/* FOOTER CTA */}
-      <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:flex-row sm:items-center sm:p-6">
         <div>
           <h2 className="font-heading text-base font-extrabold text-white">
             Questions about data usage or partnerships?

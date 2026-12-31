@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Search, X } from 'lucide-react'
+import { ArrowUpRight, Search, Trophy, X } from 'lucide-react'
+import { getGameCardTheme } from '@/lib/game-theme'
 
 export interface RankingsPickerGame {
   id: string
@@ -52,21 +53,22 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
   }, [ordered, query])
 
   return (
-    <section aria-label="Choose a game for rankings" className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-label="Choose a game for rankings" className="space-y-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-heading text-xl font-extrabold text-white sm:text-2xl">
-            Select a Game to View Rankings
-          </h2>
-          <p className="mt-0.5 text-xs text-white/65 sm:text-sm">
-            Pick any title below to open its Team &amp; Player Power Rankings.
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+            <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+            Power Rankings Directory
           </p>
+          <h2 className="mt-0.5 font-heading text-xl font-black tracking-tight text-white uppercase sm:text-2xl">
+            Select a Game
+          </h2>
         </div>
 
         <div className="flex items-center gap-2.5">
           <div className="relative w-full sm:w-64">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/45"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
               aria-hidden="true"
             />
             <input
@@ -75,67 +77,88 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search games..."
               aria-label="Search games in rankings"
-              className="h-10 w-full rounded-xl border border-white/15 bg-[#0B0814]/80 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-[#71717A] focus:border-[#C4B5FD]/60 focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+                className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
-          <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[11px] font-bold text-[#C4A8FF]">
-            {filtered.length} {filtered.length === 1 ? 'Title' : 'Titles'}
+          <span className="shrink-0 rounded-lg border border-white/[0.08] bg-[#15151A] px-3 py-1.5 font-mono text-[11px] font-bold text-[#C4B5FD] tabular-nums uppercase">
+            {filtered.length} Titles
           </span>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/12 bg-[#0B0814]/65 px-6 py-10 text-center text-sm text-white/60">
+        <div className="rounded-2xl border border-dashed border-white/[0.12] bg-[#111115] px-6 py-10 text-center text-sm text-[#9CA3AF]">
           No games match &ldquo;{query}&rdquo;.
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((g) => (
-            <Link
-              key={g.id}
-              href={`/rankings?game=${g.slug}`}
-              className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/75 p-4 text-white shadow-lg backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#120926]/90 sm:p-5"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white/95 p-1.5 shadow-md sm:h-14 sm:w-14">
-                  {g.logoUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={g.logoUrl}
-                      alt={g.name}
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <span className="font-mono text-xs font-extrabold text-[#190D33]">
-                      {g.shortName || g.name.slice(0, 3).toUpperCase()}
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {filtered.map((g) => {
+            const theme = getGameCardTheme(g.slug)
+            return (
+              <Link
+                key={g.id}
+                href={`/rankings?game=${g.slug}`}
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#111115] text-white transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.22] ${theme.topRailClass}`}
+              >
+                <div className="relative h-24 w-full overflow-hidden border-b border-white/[0.07] bg-[#0B0B10]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={theme.backdrop}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    aria-hidden="true"
+                    className="h-full w-full object-cover object-center opacity-60 transition duration-500 group-hover:scale-105 group-hover:opacity-80"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: `linear-gradient(120deg, rgba(11,11,16,0.85) 0%, ${theme.washRgba} 100%)`,
+                    }}
+                  />
+                  <div className="absolute inset-0 flex items-center justify-between px-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center">
+                      {g.logoUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={g.logoUrl}
+                          alt={g.name}
+                          className="h-full w-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
+                        />
+                      ) : (
+                        <span className={`font-mono text-sm font-black ${theme.textClass}`}>
+                          {g.shortName || g.name.slice(0, 3).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.12] bg-[#0B0B10]/80 text-[#D4D4D8] transition group-hover:bg-white group-hover:text-[#07060B]">
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </span>
-                  )}
+                  </div>
                 </div>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/65 transition group-hover:border-[#8E5CF6] group-hover:bg-[#5B2FA3] group-hover:text-white">
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </div>
 
-              <div className="mt-4">
-                <h3 className="truncate font-heading text-base font-bold text-white transition group-hover:text-[#DDD6FE]">
-                  {g.name}
-                </h3>
-                <p className="mt-0.5 font-mono text-[10px] font-semibold tracking-wider text-white/50 uppercase">
-                  Team &amp; Player Rankings
-                </p>
-              </div>
-            </Link>
-          ))}
+                <div className="p-4">
+                  <h3 className="truncate font-heading text-sm font-black tracking-tight text-white uppercase sm:text-base">
+                    {g.name}
+                  </h3>
+                  <p className={`mt-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${theme.textClass}`}>
+                    Team &amp; Player Rankings
+                  </p>
+                </div>
+              </Link>
+            )
+          })}
         </div>
       )}
     </section>

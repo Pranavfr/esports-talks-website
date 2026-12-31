@@ -133,7 +133,7 @@ export function RostermaniaWireClient({
   return (
     <div className="space-y-6">
       {/* HERO */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -167,8 +167,8 @@ export function RostermaniaWireClient({
                   onClick={() => setTypeFilter(stat.filter)}
                   className={`rounded-2xl border px-3 py-2 text-left transition sm:px-4 sm:py-2.5 ${
                     active
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3]/35'
-                      : 'border-white/12 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'
+                      ? 'border-[#8E5CF6] bg-[#15151A]'
+                      : 'border-white/[0.08] bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'
                   }`}
                 >
                   <p className="font-mono text-[10px] font-bold tracking-wider text-white/55 uppercase">
@@ -185,7 +185,7 @@ export function RostermaniaWireClient({
       </header>
 
       {/* SEARCH & FILTER BAR */}
-      <section className="flex flex-col gap-3 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-4 text-white backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-sm">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/45"
@@ -196,7 +196,7 @@ export function RostermaniaWireClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search player or team..."
-            className="w-full rounded-xl border border-white/15 bg-white/[0.05] py-2.5 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] py-2.5 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
           />
           {query && (
             <button
@@ -221,7 +221,7 @@ export function RostermaniaWireClient({
                 className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full border px-4 py-1.5 text-xs font-bold transition ${
                   active
                     ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                    : 'border-white/15 bg-white/[0.05] text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white'
+                    : 'border-white/[0.08] bg-white/[0.05] text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -233,7 +233,7 @@ export function RostermaniaWireClient({
 
       {/* TRANSFER TICKET CARDS */}
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-10 text-center text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-10 text-center text-white">
           <ArrowLeftRight className="mx-auto h-9 w-9 text-[#C4A8FF]/70" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-extrabold text-white">
             No roster moves match these filters
@@ -262,7 +262,7 @@ export function RostermaniaWireClient({
             return (
               <article
                 key={tr.id}
-                className="group relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl transition hover:border-[#8E5CF6]/70 hover:bg-[#100A1E]/90"
+                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-xl transition hover:border-[#C4B5FD]/30 hover:bg-[#100A1E]/90"
               >
                 {/* Top Color Accent Rail */}
                 <div className={`h-1 w-full bg-gradient-to-r ${theme.rail}`} />
@@ -277,7 +277,7 @@ export function RostermaniaWireClient({
                         <MoveIcon className="h-3 w-3" aria-hidden="true" />
                         {theme.label}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white/75">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white/75">
                         {isConfirmed ? (
                           <CheckCircle2 className="h-3 w-3 text-emerald-300" aria-hidden="true" />
                         ) : (
@@ -326,7 +326,7 @@ export function RostermaniaWireClient({
                         href={tr.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-[#C4A8FF] transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/40 hover:text-white"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-[#C4A8FF] transition hover:border-[#8E5CF6] hover:bg-[#15151A] hover:text-white"
                       >
                         Source
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -337,7 +337,7 @@ export function RostermaniaWireClient({
                   {/* Boarding-Pass Transfer Route: FROM -> TO */}
                   <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#120926] p-1">
+                      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#120926] p-1">
                         {tr.fromTeamLogoUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
@@ -376,7 +376,7 @@ export function RostermaniaWireClient({
                           {tr.toTeamName ?? 'Free Agent'}
                         </p>
                       </div>
-                      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#120926] p-1">
+                      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#120926] p-1">
                         {tr.toTeamLogoUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img

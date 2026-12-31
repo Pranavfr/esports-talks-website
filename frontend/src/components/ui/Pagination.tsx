@@ -29,37 +29,37 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6"
+      className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-6"
     >
-      <p className="text-sm text-white/65">
-        Page <span className="font-mono font-bold text-white">{currentPage}</span> of{' '}
-        <span className="font-mono font-bold text-white">{totalPages}</span>
+      <p className="font-mono text-xs text-[#9CA3AF] uppercase tabular-nums">
+        Page <span className="font-bold text-white">{currentPage}</span> of{' '}
+        <span className="font-bold text-white">{totalPages}</span>
       </p>
       <div className="flex items-center gap-2">
         {currentPage > 1 ? (
           <Link
             href={buildHref(currentPage - 1)}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/15 bg-[#0B0814]/80 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xl transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/30"
+            className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-white/[0.1] bg-[#111115] px-4 py-2 font-mono text-xs font-bold text-white uppercase transition hover:border-white/[0.25] hover:bg-[#15151A]"
           >
-            <ChevronLeft className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
-            Previous
+            <ChevronLeft className="h-4 w-4 text-[#C4B5FD]" aria-hidden="true" />
+            Prev
           </Link>
         ) : (
-          <span className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-white/35">
+          <span className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-white/[0.06] bg-[#0B0B10] px-4 py-2 font-mono text-xs font-bold text-zinc-600 uppercase">
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            Previous
+            Prev
           </span>
         )}
         {currentPage < totalPages ? (
           <Link
             href={buildHref(currentPage + 1)}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/15 bg-[#0B0814]/80 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xl transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/30"
+            className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-white/[0.1] bg-[#111115] px-4 py-2 font-mono text-xs font-bold text-white uppercase transition hover:border-white/[0.25] hover:bg-[#15151A]"
           >
             Next
-            <ChevronRight className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
+            <ChevronRight className="h-4 w-4 text-[#C4B5FD]" aria-hidden="true" />
           </Link>
         ) : (
-          <span className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-white/35">
+          <span className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-white/[0.06] bg-[#0B0B10] px-4 py-2 font-mono text-xs font-bold text-zinc-600 uppercase">
             Next
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </span>

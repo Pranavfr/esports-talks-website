@@ -86,7 +86,12 @@ export function PlayerSearchBar({
               gameSlug: derivedGame,
               ign: r.title,
               realName: r.realName ?? null,
-              teamName: r.teamName !== undefined ? r.teamName : (subParts.length >= 3 ? subParts[0] : null),
+              teamName:
+                r.teamName !== undefined
+                  ? r.teamName
+                  : subParts.length >= 3
+                    ? subParts[0]
+                    : null,
               role: r.role ?? (subParts.length >= 2 ? subParts[subParts.length - 2] : ''),
               photoUrl: r.photoUrl ?? null,
             }
@@ -104,10 +109,7 @@ export function PlayerSearchBar({
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false)
       }
     }
@@ -118,9 +120,10 @@ export function PlayerSearchBar({
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (q.length >= 2 && remoteHits !== null) {
-      return (game
-        ? remoteHits.filter((p) => p.gameSlug.toLowerCase() === game.toLowerCase())
-        : remoteHits
+      return (
+        game
+          ? remoteHits.filter((p) => p.gameSlug.toLowerCase() === game.toLowerCase())
+          : remoteHits
       ).slice(0, 8)
     }
     const pool = game
@@ -148,9 +151,7 @@ export function PlayerSearchBar({
       setActiveIndex((prev) => (prev + 1) % suggestions.length)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIndex((prev) =>
-        prev <= 0 ? suggestions.length - 1 : prev - 1
-      )
+      setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1))
     } else if (e.key === 'Enter' && activeIndex >= 0) {
       e.preventDefault()
       const hit = suggestions[activeIndex]
@@ -166,7 +167,7 @@ export function PlayerSearchBar({
   return (
     <div ref={containerRef} className="relative sm:col-span-6">
       <Search
-        className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/45"
+        className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
         aria-hidden="true"
       />
       <input
@@ -185,7 +186,7 @@ export function PlayerSearchBar({
         aria-label="Search players"
         aria-expanded={open}
         aria-autocomplete="list"
-        className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+        className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-[#71717A] focus:border-[#C4B5FD]/60 focus:outline-none"
       />
       {query && (
         <button
@@ -195,29 +196,27 @@ export function PlayerSearchBar({
             setActiveIndex(-1)
           }}
           aria-label="Clear search"
-          className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white"
+          className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
 
       {open && (
-        <div className="absolute right-0 left-0 z-40 mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/95 shadow-2xl backdrop-blur-2xl">
-          <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2">
-            <span className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+        <div className="absolute right-0 left-0 z-40 mt-2 overflow-hidden rounded-2xl border border-white/[0.12] bg-[#111115] shadow-2xl">
+          <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#15151A] px-3.5 py-2">
+            <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#C4B5FD] uppercase">
               {query.trim() ? 'Matching Players' : 'Featured Pros'}
             </span>
-            <span className="font-mono text-[10px] text-white/45">
-              ↑↓ · Enter
-            </span>
+            <span className="font-mono text-[10px] text-[#71717A]">↑↓ · Enter</span>
           </div>
 
           {suggestions.length === 0 ? (
-            <div className="px-4 py-5 text-center text-xs text-white/60">
+            <div className="px-4 py-5 text-center text-xs text-[#9CA3AF]">
               No players match &ldquo;{query.trim()}&rdquo;.
             </div>
           ) : (
-            <ul className="max-h-72 divide-y divide-white/5 overflow-y-auto p-1.5">
+            <ul className="max-h-72 divide-y divide-white/[0.05] overflow-y-auto p-1.5">
               {suggestions.map((p, idx) => {
                 const isActive = idx === activeIndex
                 return (
@@ -230,13 +229,11 @@ export function PlayerSearchBar({
                         router.push(playerProfileHref(p.gameSlug, p.slug))
                       }}
                       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition ${
-                        isActive
-                          ? 'bg-[#5B2FA3]/40 text-white'
-                          : 'text-white/85 hover:bg-white/[0.06]'
+                        isActive ? 'bg-[#15151A] text-white' : 'text-zinc-200 hover:bg-white/[0.04]'
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-[#15151A]">
                           <Media
                             src={p.photoUrl}
                             alt={p.ign}
@@ -248,24 +245,21 @@ export function PlayerSearchBar({
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="truncate font-heading text-sm font-bold text-white">
+                            <span className="truncate font-heading text-sm font-black text-white uppercase">
                               {p.ign}
                             </span>
-                            <span className="shrink-0 rounded bg-[#5B2FA3]/35 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                            <span className="shrink-0 rounded border border-white/[0.08] bg-[#0B0B10] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
                               {p.gameSlug}
                             </span>
                           </div>
-                          <p className="truncate text-[11px] text-white/55">
+                          <p className="truncate font-mono text-[10px] text-[#9CA3AF]">
                             {p.teamName ?? 'Free Agent'}
                             {p.role ? ` · ${p.role}` : ''}
                             {p.realName ? ` · ${p.realName}` : ''}
                           </p>
                         </div>
                       </div>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 shrink-0 text-[#C4A8FF]"
-                        aria-hidden="true"
-                      />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#C4B5FD]" aria-hidden="true" />
                     </button>
                   </li>
                 )

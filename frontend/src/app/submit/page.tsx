@@ -28,7 +28,7 @@ export default async function SubmitDataPage({
       </div>
 
       {/* HERO */}
-      <header className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <span className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
           Open Esports Encyclopedia
         </span>
@@ -46,7 +46,7 @@ export default async function SubmitDataPage({
 
       {/* Quick Submit Missing Entity Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:border-[#C4B5FD]/30">
           <div>
             <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Pro Index
@@ -68,7 +68,7 @@ export default async function SubmitDataPage({
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:border-[#C4B5FD]/30">
           <div>
             <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Organizations
@@ -90,7 +90,7 @@ export default async function SubmitDataPage({
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:border-[#C4B5FD]/30">
           <div>
             <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Competitions
@@ -112,7 +112,7 @@ export default async function SubmitDataPage({
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:border-[#C4B5FD]/30">
           <div>
             <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               Rostermania

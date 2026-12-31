@@ -131,166 +131,174 @@ function FixtureMatchCard({
   const roundLabel =
     match.fixture?.round || match.title || `Match ${match.matchNumber}`
 
+  const ribbonBg = isGrandFinal
+    ? 'bg-[#3A2C11]'
+    : isLive
+      ? 'bg-[#3C1E21]'
+      : 'bg-[#23212C]'
+  const ribbonText = isGrandFinal
+    ? 'text-amber-300'
+    : isLive
+      ? 'text-[#FF5A52]'
+      : 'text-[#9CA3AF]'
+  const ribbonLabel = isLive
+    ? 'LIVE'
+    : isGrandFinal
+      ? 'FINAL'
+      : getBestOfLabel(match)
+
   return (
     <button
       type="button"
       onClick={() => onSelect(match)}
-      className={`group relative w-full cursor-pointer overflow-hidden rounded-xl border text-left transition duration-150 hover:-translate-y-0.5 ${
+      className={`group relative flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition duration-150 hover:-translate-y-0.5 ${
         isGrandFinal
-          ? 'border-t-2 border-white/[0.12] border-t-amber-400 bg-[#141319] hover:border-amber-400/55'
+          ? 'border-amber-400/40 bg-[#1A181F] hover:border-amber-300/70'
           : isLive
-            ? 'border-t-2 border-emerald-500/40 border-t-emerald-400 bg-[#111514] hover:border-emerald-400/70'
-            : 'border-white/[0.09] bg-[#111115] hover:border-white/[0.22] hover:bg-[#15151C]'
+            ? 'border-[#FF5A52]/40 bg-[#1A181F] hover:border-[#FF5A52]/70'
+            : 'border-white/[0.08] bg-[#1A181F] hover:border-white/[0.22]'
       }`}
     >
-      {/* Top micro header */}
-      <div
-        className={`flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-[9px] font-bold tracking-wider uppercase ${
-          isGrandFinal
-            ? 'border-amber-400/20 bg-amber-400/[0.07] text-amber-300'
-            : isLive
-              ? 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300'
-              : 'border-white/[0.07] bg-[#15151A] text-[#9CA3AF]'
-        }`}
-      >
-        <span className="flex min-w-0 items-center gap-1.5 truncate">
-          {isGrandFinal && (
-            <Crown className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
-          )}
-          {isLive && (
-            <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
-          )}
-          <span className="truncate">{roundLabel}</span>
+      {/* Signature Homepage Vertical Left Ribbon (LIVE / FINAL / BO3 / BO5) */}
+      <div className={`flex w-7 shrink-0 items-center justify-center border-r border-white/[0.06] ${ribbonBg}`}>
+        <span className={`-rotate-90 whitespace-nowrap font-mono text-[9px] font-black tracking-[0.16em] uppercase ${ribbonText}`}>
+          {ribbonLabel}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
+      </div>
+
+      {/* Main Match Body */}
+      <div className="min-w-0 flex-1">
+        {/* Micro round label strip */}
+        <div
+          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-2.5 py-1 font-mono text-[9px] font-bold tracking-wider uppercase ${
+            isGrandFinal
+              ? 'bg-amber-400/[0.06] text-amber-300'
+              : isLive
+                ? 'bg-[#3C1E21]/40 text-[#FF8A84]'
+                : 'bg-white/[0.02] text-[#9CA3AF]'
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-1 truncate">
+            {isGrandFinal && (
+              <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />
+            )}
+            <span className="truncate">{roundLabel}</span>
+          </span>
           {match.streamUrl && (
-            <Play className="h-2.5 w-2.5 text-rose-400" aria-label="VOD" />
-          )}
-          <span
-            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-              isGrandFinal
-                ? 'bg-amber-400/15 text-amber-200'
-                : 'bg-white/[0.06] text-zinc-300'
-            }`}
-          >
-            {getBestOfLabel(match)}
-          </span>
-        </span>
-      </div>
-
-      {/* Team A Row */}
-      <div
-        className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2.5 ${
-          aWon
-            ? isGrandFinal
-              ? 'border-l-2 border-l-amber-400 bg-amber-400/[0.07]'
-              : 'border-l-2 border-l-emerald-400 bg-emerald-500/[0.07]'
-            : isCompleted && bWon
-              ? 'opacity-55'
-              : ''
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <TeamBadge logoUrl={logoA} tag={match.teamATag} name={match.teamAName} />
-          <span
-            className={`truncate font-heading text-xs tracking-tight ${
-              aWon ? 'font-black text-white' : 'font-bold text-zinc-200'
-            }`}
-          >
-            {match.teamAName ?? match.fixture?.teamATbdLabel ?? 'TBD'}
-          </span>
-          {aQual && (
-            <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
-              Q
-            </span>
+            <Play className="h-2.5 w-2.5 shrink-0 text-[#FF5A52]" aria-label="VOD" />
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {aWon && (
-            <CheckCircle2
-              className={`h-3.5 w-3.5 ${
-                isGrandFinal ? 'text-amber-300' : 'text-emerald-400'
+
+        {/* Team A Row */}
+        <div
+          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-2.5 py-2 ${
+            aWon
+              ? isGrandFinal
+                ? 'bg-amber-400/[0.08]'
+                : 'bg-emerald-500/[0.08]'
+              : isCompleted && bWon
+                ? 'opacity-55'
+                : ''
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <TeamBadge logoUrl={logoA} tag={match.teamATag} name={match.teamAName} />
+            <span
+              className={`truncate font-heading text-xs tracking-tight ${
+                aWon ? 'font-black text-white' : 'font-bold text-zinc-200'
               }`}
-              aria-hidden="true"
-            />
-          )}
-          <span
-            className={`min-w-[20px] text-right font-mono text-sm font-black tabular-nums ${
-              aWon
-                ? isGrandFinal
-                  ? 'text-amber-300'
-                  : 'text-emerald-400'
-                : 'text-[#9CA3AF]'
-            }`}
-          >
-            {isCompleted || isLive ? sA : '–'}
-          </span>
-        </div>
-      </div>
-
-      {/* Team B Row */}
-      <div
-        className={`flex items-center justify-between gap-2 px-3 py-2.5 ${
-          bWon
-            ? isGrandFinal
-              ? 'border-l-2 border-l-amber-400 bg-amber-400/[0.07]'
-              : 'border-l-2 border-l-emerald-400 bg-emerald-500/[0.07]'
-            : isCompleted && aWon
-              ? 'opacity-55'
-              : ''
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <TeamBadge logoUrl={logoB} tag={match.teamBTag} name={match.teamBName} />
-          <span
-            className={`truncate font-heading text-xs tracking-tight ${
-              bWon ? 'font-black text-white' : 'font-bold text-zinc-200'
-            }`}
-          >
-            {match.teamBName ?? match.fixture?.teamBTbdLabel ?? 'TBD'}
-          </span>
-          {bQual && (
-            <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
-              Q
+            >
+              {match.teamAName ?? match.fixture?.teamATbdLabel ?? 'TBD'}
             </span>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {bWon && (
-            <CheckCircle2
-              className={`h-3.5 w-3.5 ${
-                isGrandFinal ? 'text-amber-300' : 'text-emerald-400'
+            {aQual && (
+              <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
+                Q
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {aWon && (
+              <CheckCircle2
+                className={`h-3 w-3 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
+                aria-hidden="true"
+              />
+            )}
+            <span
+              className={`min-w-[18px] text-right font-mono text-sm font-black tabular-nums ${
+                aWon
+                  ? isGrandFinal
+                    ? 'text-amber-300'
+                    : 'text-emerald-400'
+                  : 'text-[#9CA3AF]'
               }`}
-              aria-hidden="true"
-            />
-          )}
-          <span
-            className={`min-w-[20px] text-right font-mono text-sm font-black tabular-nums ${
-              bWon
-                ? isGrandFinal
-                  ? 'text-amber-300'
-                  : 'text-emerald-400'
-                : 'text-[#9CA3AF]'
-            }`}
-          >
-            {isCompleted || isLive ? sB : '–'}
-          </span>
-        </div>
-      </div>
-
-      {/* Per-map score strip */}
-      {match.seriesMaps.length > 0 && (
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-white/[0.06] bg-[#0B0B10] px-3 py-1.5 font-mono text-[9px] text-[#9CA3AF]">
-          {match.seriesMaps.slice(0, 5).map((mp, idx) => (
-            <span key={idx} className="shrink-0 whitespace-nowrap">
-              {mp.map}{' '}
-              <strong className="text-zinc-200 tabular-nums">
-                {mp.teamA}-{mp.teamB}
-              </strong>
+            >
+              {isCompleted || isLive ? sA : '–'}
             </span>
-          ))}
+          </div>
         </div>
-      )}
+
+        {/* Team B Row */}
+        <div
+          className={`flex items-center justify-between gap-2 px-2.5 py-2 ${
+            bWon
+              ? isGrandFinal
+                ? 'bg-amber-400/[0.08]'
+                : 'bg-emerald-500/[0.08]'
+              : isCompleted && aWon
+                ? 'opacity-55'
+                : ''
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <TeamBadge logoUrl={logoB} tag={match.teamBTag} name={match.teamBName} />
+            <span
+              className={`truncate font-heading text-xs tracking-tight ${
+                bWon ? 'font-black text-white' : 'font-bold text-zinc-200'
+              }`}
+            >
+              {match.teamBName ?? match.fixture?.teamBTbdLabel ?? 'TBD'}
+            </span>
+            {bQual && (
+              <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
+                Q
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {bWon && (
+              <CheckCircle2
+                className={`h-3 w-3 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
+                aria-hidden="true"
+              />
+            )}
+            <span
+              className={`min-w-[18px] text-right font-mono text-sm font-black tabular-nums ${
+                bWon
+                  ? isGrandFinal
+                    ? 'text-amber-300'
+                    : 'text-emerald-400'
+                  : 'text-[#9CA3AF]'
+              }`}
+            >
+              {isCompleted || isLive ? sB : '–'}
+            </span>
+          </div>
+        </div>
+
+        {/* Per-map score strip */}
+        {match.seriesMaps.length > 0 && (
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-white/[0.06] bg-[#141219] px-2.5 py-1 font-mono text-[9px] text-[#9CA3AF]">
+            {match.seriesMaps.slice(0, 5).map((mp, idx) => (
+              <span key={idx} className="shrink-0 whitespace-nowrap">
+                {mp.map}{' '}
+                <strong className="text-zinc-200 tabular-nums">
+                  {mp.teamA}-{mp.teamB}
+                </strong>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       <span className="sr-only">{gameSlug}</span>
     </button>

@@ -75,7 +75,7 @@ export default async function ArticleDetailPage({
   }
 
   return (
-    <article className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+    <article className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/Esports Arena Collage Banner.png" />
 
       <script
@@ -192,7 +192,7 @@ export default async function ArticleDetailPage({
                     <span className="font-mono text-[10px] font-bold tracking-wider text-[#5B2FA3] uppercase">
                       {r.category}
                     </span>
-                    <h3 className="mt-1 line-clamp-2 font-heading text-sm font-extrabold leading-snug text-[#190D33] group-hover:text-[#5B2FA3]">
+                    <h3 className="mt-1 line-clamp-2 font-heading text-sm font-extrabold leading-snug text-white group-hover:text-[#C4B5FD]">
                       {r.title}
                     </h3>
                   </div>

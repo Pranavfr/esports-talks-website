@@ -10,8 +10,8 @@ export default function NotFound() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(142,92,246,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(91,47,163,0.18),transparent_50%)]"
       />
 
-      <div className="relative z-10 w-full max-w-lg rounded-3xl border border-white/15 bg-[#0B0814]/80 p-8 text-center shadow-[0_24px_64px_-24px_rgba(142,92,246,0.35)] backdrop-blur-xl sm:p-10">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#8E5CF6]/40 bg-[#8E5CF6]/15 px-3 py-1 font-mono text-[11px] font-bold tracking-widest text-[#C4A8FF] uppercase">
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#111115] p-8 text-center shadow-[0_24px_64px_-24px_rgba(142,92,246,0.35)] sm:p-10">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#C4B5FD]/30 bg-[#8E5CF6]/15 px-3 py-1 font-mono text-[11px] font-bold tracking-widest text-[#C4A8FF] uppercase">
           Signal Lost · 404
         </span>
 
@@ -37,21 +37,21 @@ export default function NotFound() {
           </Link>
           <Link
             href="/tournaments"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/90 transition hover:border-[#8E5CF6]/60 hover:bg-white/10"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/5 px-4 py-2.5 text-sm font-bold text-white/90 transition hover:border-[#C4B5FD]/30 hover:bg-white/10"
           >
             <Trophy className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
             Tournaments
           </Link>
           <Link
             href="/orgs"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/90 transition hover:border-[#8E5CF6]/60 hover:bg-white/10"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/5 px-4 py-2.5 text-sm font-bold text-white/90 transition hover:border-[#C4B5FD]/30 hover:bg-white/10"
           >
             <Shield className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
             Orgs
           </Link>
           <Link
             href="/players"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/90 transition hover:border-[#8E5CF6]/60 hover:bg-white/10"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/5 px-4 py-2.5 text-sm font-bold text-white/90 transition hover:border-[#C4B5FD]/30 hover:bg-white/10"
           >
             <Users className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
             Players

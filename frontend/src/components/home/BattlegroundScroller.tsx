@@ -45,7 +45,7 @@ export function BattlegroundScroller({ games }: { games: ScrollerGameItem[] }) {
         onClick={() => scrollByAmount(-1)}
         disabled={!canPrev}
         aria-label="Scroll games left"
-        className={`hidden sm:flex absolute top-1/2 -left-4 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#120926]/95 text-white shadow-xl backdrop-blur-md transition ${
+        className={`hidden sm:flex absolute top-1/2 -left-4 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#15151A] text-white shadow-xl transition ${
           canPrev
             ? 'opacity-100 hover:border-[#C4A8FF] hover:bg-[#5B2FA3]'
             : 'pointer-events-none opacity-0'
@@ -59,7 +59,7 @@ export function BattlegroundScroller({ games }: { games: ScrollerGameItem[] }) {
         onClick={() => scrollByAmount(1)}
         disabled={!canNext}
         aria-label="Scroll games right"
-        className={`hidden sm:flex absolute top-1/2 -right-4 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#120926]/95 text-white shadow-xl backdrop-blur-md transition ${
+        className={`hidden sm:flex absolute top-1/2 -right-4 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#15151A] text-white shadow-xl transition ${
           canNext
             ? 'opacity-100 hover:border-[#C4A8FF] hover:bg-[#5B2FA3]'
             : 'pointer-events-none opacity-0'
@@ -72,13 +72,13 @@ export function BattlegroundScroller({ games }: { games: ScrollerGameItem[] }) {
       {canPrev && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 bottom-0 left-0 z-10 w-10 bg-gradient-to-r from-[#0B0814]/80 to-transparent"
+          className="pointer-events-none absolute top-0 bottom-0 left-0 z-10 w-10 bg-gradient-to-r from-[#0B0B10]/90 to-transparent"
         />
       )}
       {canNext && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 bottom-0 z-10 w-10 bg-gradient-to-l from-[#0B0814]/80 to-transparent"
+          className="pointer-events-none absolute top-0 right-0 bottom-0 z-10 w-10 bg-gradient-to-l from-[#0B0B10]/90 to-transparent"
         />
       )}
 

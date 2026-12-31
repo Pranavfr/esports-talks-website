@@ -17,7 +17,7 @@ export default function GlossaryPage() {
         <Breadcrumbs items={[{ label: 'Glossary' }]} />
       </div>
 
-      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
           Esports Dictionary
         </p>

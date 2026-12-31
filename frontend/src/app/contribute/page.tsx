@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 }
 
 const RANK_TIERS = [
-  { lvl: 'LV.1', label: 'Newcomer', color: 'text-slate-300 border-white/15 bg-white/[0.04]' },
+  { lvl: 'LV.1', label: 'Newcomer', color: 'text-slate-300 border-white/[0.08] bg-white/[0.04]' },
   { lvl: 'LV.3', label: 'Verified', color: 'text-emerald-300 border-emerald-400/35 bg-emerald-500/12' },
-  { lvl: 'LV.5', label: 'Elite', color: 'text-[#C4A8FF] border-[#8E5CF6]/45 bg-[#5B2FA3]/25' },
+  { lvl: 'LV.5', label: 'Elite', color: 'text-[#C4A8FF] border-[#C4B5FD]/30 bg-[#15151A]' },
   { lvl: 'LV.6', label: 'Mythic', color: 'text-amber-300 border-amber-400/40 bg-amber-500/15' },
 ]
 
@@ -45,10 +45,10 @@ export default async function ContributePage() {
       </nav>
 
       {/* Editorial Hero */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C4B5FD]/30 bg-[#15151A] px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               Founding Contributor Program
             </span>
@@ -75,22 +75,22 @@ export default async function ContributePage() {
 
           {/* 4 Compact Benefits Grid */}
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3.5">
               <Award className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
               <p className="mt-2 font-heading text-xs font-bold text-white">Public Profile</p>
               <p className="mt-0.5 text-[11px] text-white/55">Custom banner, avatar &amp; bio</p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3.5">
               <Megaphone className="h-4 w-4 text-amber-300" aria-hidden="true" />
               <p className="mt-2 font-heading text-xs font-bold text-white">Direct Socials</p>
               <p className="mt-0.5 text-[11px] text-white/55">X, IG, YouTube &amp; Discord</p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3.5">
               <Zap className="h-4 w-4 text-emerald-300" aria-hidden="true" />
               <p className="mt-2 font-heading text-xs font-bold text-white">Zero-Code CMS</p>
               <p className="mt-0.5 text-[11px] text-white/55">Forms + AI MCP connectors</p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3.5">
               <Globe2 className="h-4 w-4 text-sky-300" aria-hidden="true" />
               <p className="mt-2 font-heading text-xs font-bold text-white">Live Credits</p>
               <p className="mt-0.5 text-[11px] text-white/55">Shown on every page you edit</p>

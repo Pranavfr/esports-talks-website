@@ -124,7 +124,7 @@ const ApplicationSchema = z.object({
 type FieldErrors = Partial<Record<keyof z.infer<typeof ApplicationSchema>, string>>
 
 const INPUT_CLASS =
-  'mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#120926] px-3.5 text-sm text-white placeholder:text-white/35 transition focus:border-[#8E5CF6] focus:ring-2 focus:ring-[#8E5CF6]/20 focus:outline-none'
+  'mt-1.5 h-11 w-full rounded-xl border border-white/[0.08] bg-[#120926] px-3.5 text-sm text-white placeholder:text-white/35 transition focus:border-[#8E5CF6] focus:ring-2 focus:ring-[#8E5CF6]/20 focus:outline-none'
 
 export function ContributeForm({ games }: { games: GameData[] }) {
   const [fullName, setFullName] = useState('')
@@ -307,7 +307,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
 
   if (submitted) {
     return (
-      <section className="rounded-3xl border border-emerald-400/35 bg-[#0B0814]/88 p-8 text-center text-white shadow-2xl backdrop-blur-xl sm:p-12">
+      <section className="rounded-2xl border border-emerald-400/35 bg-[#111115] p-8 text-center text-white shadow-2xl sm:p-12">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/20 text-emerald-300">
           <CheckCircle2 className="h-8 w-8" />
         </div>
@@ -326,7 +326,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
           </a>
           <a
             href="/contributors"
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-5 text-sm font-semibold text-white/85 hover:bg-white/10"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.06] px-5 text-sm font-semibold text-white/85 hover:bg-white/10"
           >
             View Contributors
           </a>
@@ -355,7 +355,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
       {/* Left: Clean 3-Section Form */}
       <div className="space-y-5">
         {/* Section 1: About You */}
-        <section className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6">
           <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B2FA3] font-mono text-xs font-extrabold text-white">
               1
@@ -453,7 +453,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
         </section>
 
         {/* Section 2: Games & What You Track */}
-        <section className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6">
           <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B2FA3] font-mono text-xs font-extrabold text-white">
               2
@@ -478,8 +478,8 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                   onClick={() => setShowAllGamesMenu((v) => !v)}
                   className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
                     showAllGamesMenu
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3]/40 text-white'
-                      : 'border-white/15 bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
+                      ? 'border-[#8E5CF6] bg-[#15151A] text-white'
+                      : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
                   }`}
                 >
                   <span>
@@ -498,7 +498,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                   className={`rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition ${
                     allGamesRequested
                       ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                      : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
+                      : 'border-white/[0.08] bg-white/[0.04] text-white/70 hover:text-white'
                   }`}
                 >
                   {allGamesRequested ? '✓ All Games Selected' : 'Apply for All Games'}
@@ -514,7 +514,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                 onChange={(e) => setGameQuery(e.target.value)}
                 onFocus={() => setShowAllGamesMenu(true)}
                 placeholder="Search any game (BGMI, Valorant, CS2, Delta Force, MLBB, Free Fire…)"
-                className="h-10 w-full rounded-xl border border-white/15 bg-[#120926] pr-9 pl-10 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#120926] pr-9 pl-10 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
               />
               {gameQuery && (
                 <button
@@ -529,7 +529,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
 
             {/* Full Expandable All-Games Dropdown Menu */}
             {showAllGamesMenu && (
-              <div className="mt-2 overflow-hidden rounded-2xl border border-[#8E5CF6]/40 bg-[#120926] shadow-2xl">
+              <div className="mt-2 overflow-hidden rounded-2xl border border-[#C4B5FD]/30 bg-[#120926] shadow-2xl">
                 <div className="flex items-center justify-between border-b border-white/10 px-3 py-2 text-[11px] text-white/65">
                   <span>
                     Showing <strong className="text-white">{dropdownGames.length}</strong> of{' '}
@@ -553,7 +553,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                     className={`mb-1.5 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
                       allGamesRequested
                         ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                        : 'border-white/10 bg-white/[0.04] text-white hover:border-[#8E5CF6]/60'
+                        : 'border-white/10 bg-white/[0.04] text-white hover:border-[#C4B5FD]/30'
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -572,7 +572,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                           onClick={() => toggleGame(g.id)}
                           className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
                             active
-                              ? 'border-[#8E5CF6] bg-[#5B2FA3]/55 text-white'
+                              ? 'border-[#8E5CF6] bg-[#15151A] text-white'
                               : 'border-transparent bg-white/[0.03] text-white/80 hover:border-white/20 hover:bg-white/[0.07] hover:text-white'
                           }`}
                         >
@@ -612,7 +612,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                     className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                       active
                         ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow'
-                        : 'border-white/12 bg-white/[0.04] text-white/80 hover:border-white/30 hover:text-white'
+                        : 'border-white/[0.08] bg-white/[0.04] text-white/80 hover:border-white/30 hover:text-white'
                     }`}
                   >
                     {g.logoUrl && (
@@ -645,8 +645,8 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                     onClick={() => toggleArea(area.id)}
                     className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                       active
-                        ? 'border-[#8E5CF6]/80 bg-[#5B2FA3]/55 text-white'
-                        : 'border-white/12 bg-white/[0.03] text-white/75 hover:border-white/25 hover:text-white'
+                        ? 'border-[#C4B5FD]/30 bg-[#15151A] text-white'
+                        : 'border-white/[0.08] bg-white/[0.03] text-white/75 hover:border-white/25 hover:text-white'
                     }`}
                   >
                     {active && <Check className="h-3.5 w-3.5 text-[#C4A8FF]" />}
@@ -676,7 +676,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
         </section>
 
         {/* Section 3: Role & Short Intro */}
-        <section className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl sm:p-6">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6">
           <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B2FA3] font-mono text-xs font-extrabold text-white">
               3
@@ -699,8 +699,8 @@ export function ContributeForm({ games }: { games: GameData[] }) {
                   onClick={() => setRequestedRole(r.value)}
                   className={`flex flex-col rounded-2xl border p-3.5 text-left transition ${
                     active
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3]/30 shadow-md'
-                      : 'border-white/12 bg-white/[0.03] hover:border-white/25'
+                      ? 'border-[#8E5CF6] bg-[#15151A] shadow-md'
+                      : 'border-white/[0.08] bg-white/[0.03] hover:border-white/25'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -758,7 +758,7 @@ export function ContributeForm({ games }: { games: GameData[] }) {
               value={pitchSummary}
               onChange={(e) => setPitchSummary(e.target.value)}
               placeholder="Tell us which scene you follow, any past wiki/tournament work, or how you'd like to help…"
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#120926] p-3.5 text-sm text-white placeholder:text-white/35 focus:border-[#8E5CF6] focus:ring-2 focus:ring-[#8E5CF6]/20 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[#120926] p-3.5 text-sm text-white placeholder:text-white/35 focus:border-[#8E5CF6] focus:ring-2 focus:ring-[#8E5CF6]/20 focus:outline-none"
             />
             <div className="mt-1 flex items-center justify-between text-[11px]">
               {errors.pitchSummary ? (
@@ -780,14 +780,14 @@ export function ContributeForm({ games }: { games: GameData[] }) {
               value={sampleProofRaw}
               onChange={(e) => setSampleProofRaw(e.target.value)}
               placeholder="https://liquipedia.net/..."
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#120926] p-3 text-xs text-white placeholder:text-white/35 focus:border-[#8E5CF6] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[#120926] p-3 text-xs text-white placeholder:text-white/35 focus:border-[#8E5CF6] focus:outline-none"
             />
           </div>
         </section>
       </div>
 
       {/* Right: Sticky Live Checklist & Submit Card */}
-      <aside className="rounded-3xl border border-white/15 bg-[#0B0814]/88 p-5 text-white shadow-2xl backdrop-blur-xl lg:sticky lg:top-20">
+      <aside className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl lg:sticky lg:top-20">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
             <Sparkles className="h-3.5 w-3.5" />

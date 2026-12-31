@@ -38,7 +38,7 @@ export default async function LivePage() {
       </div>
 
       {/* HERO HEADER */}
-      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -56,7 +56,7 @@ export default async function LivePage() {
             </p>
           </div>
 
-          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white/90">
+          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white/90">
             <Tv className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
             <span className="tabular-nums">{liveStreams.length}</span>
             <span>{liveStreams.length === 1 ? 'Live Feed' : 'Live Feeds'}</span>
@@ -67,7 +67,7 @@ export default async function LivePage() {
       {liveStreams.length > 0 ? (
         <LivePlayerClient streams={liveStreams} />
       ) : (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-8 text-center text-white backdrop-blur-xl sm:p-10">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-8 text-center text-white sm:p-10">
           <Radio className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-white">
             No live streams right now
@@ -88,7 +88,7 @@ export default async function LivePage() {
       {liveTournaments.length > 0 && (
         <section
           aria-label="Live tournaments"
-          className="mt-8 rounded-3xl border border-rose-400/25 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl sm:p-6"
+          className="mt-8 rounded-2xl border border-rose-400/25 bg-[#111115] p-5 text-white sm:p-6"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
@@ -117,7 +117,7 @@ export default async function LivePage() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <StatusPill status="live" />
-                    <span className="rounded-md border border-white/15 bg-black/30 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                    <span className="rounded-md border border-white/[0.08] bg-black/30 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                       {t.gameSlug}
                     </span>
                   </div>
@@ -138,7 +138,7 @@ export default async function LivePage() {
       {upcoming.length > 0 && (
         <section
           aria-label="Starting soon"
-          className="mt-8 rounded-3xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl sm:p-6"
+          className="mt-8 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
@@ -163,12 +163,12 @@ export default async function LivePage() {
               <Link
                 key={t.id}
                 href={tournamentProfileHref(t.gameSlug, t.slug)}
-                className="group flex flex-col justify-between rounded-2xl border border-white/12 bg-white/[0.04] p-5 transition hover:-translate-y-0.5 hover:border-[#8E5CF6]/60 hover:bg-white/[0.08]"
+                className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-white/[0.04] p-5 transition hover:-translate-y-0.5 hover:border-[#C4B5FD]/30 hover:bg-white/[0.08]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <StatusPill status={t.status} />
-                    <span className="rounded-md border border-white/15 bg-black/30 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                    <span className="rounded-md border border-white/[0.08] bg-black/30 px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                       {t.gameSlug}
                     </span>
                   </div>

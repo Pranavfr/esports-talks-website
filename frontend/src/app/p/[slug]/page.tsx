@@ -76,7 +76,7 @@ export default async function CmsPage({
         <Breadcrumbs items={[{ label: page.title }]} />
       </div>
 
-      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
           EsportsTalks Info
         </p>
@@ -90,7 +90,7 @@ export default async function CmsPage({
         )}
       </header>
 
-      <div className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-6 text-white/90 shadow-xl backdrop-blur-xl sm:p-8 [&_a]:text-[#C4A8FF] [&_blockquote]:border-[#8E5CF6] [&_blockquote]:text-white/75 [&_code]:bg-white/10 [&_code]:text-[#C4A8FF] [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_hr]:border-white/15 [&_li]:text-white/85 [&_p]:text-white/85 [&_strong]:text-white">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white/90 shadow-xl sm:p-8 [&_a]:text-[#C4A8FF] [&_blockquote]:border-[#8E5CF6] [&_blockquote]:text-white/75 [&_code]:bg-white/10 [&_code]:text-[#C4A8FF] [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_hr]:border-white/[0.08] [&_li]:text-white/85 [&_p]:text-white/85 [&_strong]:text-white">
         <MarkdownBody content={page.bodyMarkdown} />
       </div>
     </article>

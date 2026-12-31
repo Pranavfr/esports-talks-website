@@ -102,7 +102,7 @@ export function MarkdownBody({
             <div
               className={`overflow-x-auto rounded-xl border ${
                 isDark
-                  ? 'border-white/15 bg-[#120D21]'
+                  ? 'border-white/[0.08] bg-[#120D21]'
                   : 'border-[#E4DCF4] bg-white'
               }`}
             >
@@ -125,7 +125,7 @@ export function MarkdownBody({
           th: ({ children }) => (
             <th
               className={`border-b px-4 py-2.5 ${
-                isDark ? 'border-white/15' : 'border-[#E4DCF4]'
+                isDark ? 'border-white/[0.08]' : 'border-[#E4DCF4]'
               }`}
             >
               {children}
@@ -146,7 +146,7 @@ export function MarkdownBody({
             <figure
               className={`my-4 overflow-hidden rounded-2xl border ${
                 isDark
-                  ? 'border-white/15 bg-[#120D21]'
+                  ? 'border-white/[0.08] bg-[#120D21]'
                   : 'border-[#E4DCF4] bg-white'
               }`}
             >

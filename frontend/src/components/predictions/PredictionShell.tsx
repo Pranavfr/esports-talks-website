@@ -189,7 +189,7 @@ export function PredictionShell({
               <button
                 type="button"
                 onClick={() => openAuth('login')}
-                className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] font-bold text-white/85"
+                className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] font-bold text-white/85"
               >
                 Sign In
               </button>
@@ -386,7 +386,7 @@ export function PredictionShell({
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <nav
         aria-label="Predictions navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0D0F17]/95 px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0D0F17]/95 px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {navItems.map((item) => {
@@ -420,7 +420,7 @@ export function PredictionShell({
       {/* MOBILE WALLET SHEET */}
       {walletDrawerOpen && user && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-xs lg:hidden">
-          <div className="w-full rounded-t-2xl border-t border-white/15 bg-[#11131C] p-5 text-white">
+          <div className="w-full rounded-t-2xl border-t border-white/[0.08] bg-[#11131C] p-5 text-white">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-heading text-base font-extrabold">{user.name}</p>
@@ -468,7 +468,7 @@ export function PredictionShell({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-bold text-white/80"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/5 py-2.5 text-xs font-bold text-white/80"
               >
                 <LogOut className="h-4 w-4" />
                 Sign Out
@@ -481,7 +481,7 @@ export function PredictionShell({
       {/* AUTH MODAL */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#11131C] p-5 text-white shadow-2xl sm:p-6">
+          <div className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#11131C] p-5 text-white shadow-2xl sm:p-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-mono text-[10px] font-bold tracking-wider text-violet-300 uppercase">
@@ -554,7 +554,7 @@ export function PredictionShell({
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="User ID (e.g. mortal_fan)"
-                    className="w-full rounded-xl border border-white/12 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
                   />
                   <input
                     type="text"
@@ -562,7 +562,7 @@ export function PredictionShell({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full rounded-xl border border-white/12 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
                   />
                   <input
                     type="email"
@@ -570,7 +570,7 @@ export function PredictionShell({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email (for voucher delivery)"
-                    className="w-full rounded-xl border border-white/12 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
                   />
                 </>
               ) : (
@@ -580,7 +580,7 @@ export function PredictionShell({
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="User ID or Email"
-                  className="w-full rounded-xl border border-white/12 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
                 />
               )}
               <input
@@ -590,7 +590,7 @@ export function PredictionShell({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password (min 6 characters)"
-                className="w-full rounded-xl border border-white/12 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#090A0F] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-violet-500 focus:outline-none"
               />
               {authMode === 'register' && (
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-[#090A0F] p-3 text-[11px] leading-relaxed text-white/75">

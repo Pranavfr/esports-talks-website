@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Radio } from 'lucide-react'
+import { ExternalLink, Radio, Tv } from 'lucide-react'
 import type { LiveStreamData } from '@esportstalks/backend'
 import { toEmbedUrl } from '@/lib/format'
 
@@ -17,9 +17,9 @@ export function LivePlayerClient({ streams }: LivePlayerClientProps) {
   const embedUrl = toEmbedUrl(active.streamUrl, active.platform)
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_270px] lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-2xl backdrop-blur-xl">
-        <div className="aspect-video w-full border-b border-white/10 bg-[#120926]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] border-t-emerald-400 bg-[#111115] text-white">
+        <div className="aspect-video w-full border-b border-white/[0.08] bg-[#0B0B10]">
           {embedUrl ? (
             <iframe
               src={embedUrl}
@@ -31,33 +31,34 @@ export function LivePlayerClient({ streams }: LivePlayerClientProps) {
               className="h-full w-full border-0"
             />
           ) : (
-            <div className="flex h-full items-center justify-center p-6 text-center text-sm text-white/80">
+            <div className="flex h-full items-center justify-center p-6 text-center text-sm text-[#D4D4D8]">
               <a
                 href={active.streamUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl bg-[#5B2FA3] px-5 py-3 font-semibold text-white transition hover:bg-[#6E3BC2]"
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-5 py-3 font-mono text-xs font-bold text-emerald-300 uppercase transition hover:bg-emerald-500/25"
               >
-                Watch on {active.platform} →
+                Watch on {active.platform}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div>
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-rose-300 uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#FF5A52]/35 bg-[#3C1E21] px-2.5 py-0.5 font-mono text-[10px] font-black text-[#FF5A52] uppercase">
                 <Radio className="h-3 w-3 animate-pulse" aria-hidden="true" />
                 LIVE
               </span>
-              <span className="rounded-full border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C4A8FF] uppercase">
+              <span className="rounded-md border border-white/[0.08] bg-[#15151A] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4B5FD] uppercase">
                 {active.platform}
               </span>
             </div>
-            <h2 className="mt-2.5 font-heading text-lg font-extrabold text-white sm:text-xl">
+            <h2 className="mt-2.5 truncate font-heading text-lg font-black tracking-tight text-white uppercase sm:text-xl">
               {active.title}
             </h2>
-            <p className="mt-1 text-xs text-white/65">
+            <p className="mt-0.5 font-mono text-xs text-[#9CA3AF]">
               {active.tournamentName} · {active.channelName}
             </p>
           </div>
@@ -65,24 +66,28 @@ export function LivePlayerClient({ streams }: LivePlayerClientProps) {
             href={active.streamUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-bold text-white transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/40"
+            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#15151A] px-4 py-2 font-mono text-[11px] font-bold text-white uppercase transition hover:border-white/[0.25] hover:bg-white/[0.06]"
           >
-            Open on {active.platform} ↗
+            Open {active.platform}
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
       </div>
 
       <aside
         aria-label="Now streaming"
-        className="rounded-3xl border border-white/15 bg-[#0B0814]/80 p-4 text-white shadow-xl backdrop-blur-xl sm:p-5"
+        className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white"
       >
-        <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
-          Channels
-        </p>
-        <h2 className="mb-3 mt-1 font-heading text-base font-bold text-white">
-          Now Streaming
-        </h2>
-        <ul className="space-y-2">
+        <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#15151A] px-4 py-3">
+          <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-emerald-400 uppercase">
+            <Tv className="h-3.5 w-3.5" aria-hidden="true" />
+            Now Streaming
+          </span>
+          <span className="font-mono text-[10px] font-bold text-[#9CA3AF] tabular-nums">
+            {streams.length} Live
+          </span>
+        </div>
+        <ul className="space-y-2 p-3.5 sm:p-4">
           {streams.map((s) => {
             const isSelected = s.id === active.id
             return (
@@ -91,21 +96,21 @@ export function LivePlayerClient({ streams }: LivePlayerClientProps) {
                   type="button"
                   onClick={() => setSelectedId(s.id)}
                   aria-pressed={isSelected}
-                  className={`flex min-h-[44px] w-full flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                  className={`flex min-h-[48px] w-full flex-col items-start rounded-xl border p-3 text-left transition ${
                     isSelected
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3]/30'
-                      : 'border-white/12 bg-white/[0.04] hover:border-[#8E5CF6]/60 hover:bg-white/[0.08]'
+                      ? 'border-emerald-400/45 bg-emerald-500/10'
+                      : 'border-white/[0.07] bg-[#0B0B10] hover:border-white/[0.2] hover:bg-[#15151A]'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="truncate font-heading text-sm font-bold text-white">
                       {s.title}
                     </span>
-                    <span className="shrink-0 rounded-full border border-[#8E5CF6]/35 bg-[#5B2FA3]/25 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#C4A8FF] uppercase">
+                    <span className="shrink-0 rounded border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
                       {s.platform}
                     </span>
                   </div>
-                  <span className="mt-1 truncate text-xs text-white/60">
+                  <span className="mt-1 truncate font-mono text-[10px] text-[#9CA3AF]">
                     {s.channelName}
                   </span>
                 </button>

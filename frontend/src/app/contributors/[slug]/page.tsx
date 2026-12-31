@@ -107,7 +107,7 @@ export default async function ContributorProfilePage({
   )
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
       <PageBackdrop src="/Moody Purple Esports Arena Background.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -122,7 +122,7 @@ export default async function ContributorProfilePage({
       {/* PROFILE CARD — Real Artwork Banner + Clean Editorial Layout */}
       <section
         aria-label="Contributor profile"
-        className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/90 text-white shadow-2xl backdrop-blur-xl"
+        className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl"
       >
         {/* Full-bleed high-tier banner (custom uploaded image/GIF or real arena artwork) */}
         <div className="relative h-40 w-full overflow-hidden bg-[#120926] sm:h-52">
@@ -254,7 +254,7 @@ export default async function ContributorProfilePage({
                       key={g.id}
                       href={`/${g.slug}`}
                       prefetch={false}
-                      className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/90 transition hover:border-[#8E5CF6]"
+                      className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/90 transition hover:border-[#8E5CF6]"
                     >
                       {g.shortName || g.name}
                     </Link>
@@ -292,14 +292,14 @@ export default async function ContributorProfilePage({
                         href={value}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#8E5CF6] hover:bg-white/[0.08]"
+                        className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#8E5CF6] hover:bg-white/[0.08]"
                       >
                         {inner}
                       </a>
                     ) : (
                       <span
                         key={key}
-                        className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/85"
+                        className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/85"
                       >
                         {inner}
                         <span className="font-mono text-[11px] text-white/55">{value}</span>
@@ -345,7 +345,7 @@ export default async function ContributorProfilePage({
       {/* PORTFOLIO */}
       <section
         id="portfolio"
-        className="scroll-mt-24 rounded-3xl border border-white/15 bg-[#0B0814]/80 p-5 text-white backdrop-blur-xl sm:p-6"
+        className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading text-xl font-bold text-white">
@@ -361,7 +361,7 @@ export default async function ContributorProfilePage({
         </div>
 
         {contributor.recentActivity.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] p-8 text-center">
             <FileCheck2 className="mx-auto h-8 w-8 text-white/35" aria-hidden="true" />
             <p className="mt-3 text-sm font-semibold text-white">
               No recent edits recorded

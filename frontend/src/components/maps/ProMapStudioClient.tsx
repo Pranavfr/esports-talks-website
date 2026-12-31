@@ -878,7 +878,7 @@ export function ProMapStudioClient({
       className={
         fullscreen
           ? 'fixed inset-0 z-[9999] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#07050E] p-2.5 text-white sm:p-3'
-          : 'flex flex-col gap-2.5 rounded-3xl border border-white/15 bg-[#0B0814]/88 p-2.5 text-white shadow-2xl backdrop-blur-xl sm:p-3'
+          : 'flex flex-col gap-2.5 rounded-2xl border border-white/[0.08] bg-[#111115] p-2.5 text-white shadow-2xl sm:p-3'
       }
     >
       {/* Top Bar: Map Switcher + Saved Boards + Fullscreen */}
@@ -908,7 +908,7 @@ export function ProMapStudioClient({
               className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                 activeMapSlug === m.slug
                   ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow'
-                  : 'border-white/12 bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
+                  : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
               }`}
             >
               {m.name}
@@ -925,7 +925,7 @@ export function ProMapStudioClient({
             value={boardName}
             onChange={(e) => setBoardName(e.target.value)}
             aria-label="Saved analysis board"
-            className="h-8 rounded-lg border border-white/15 bg-[#120926] px-2.5 text-xs font-semibold text-white focus:border-[#8E5CF6] focus:outline-none"
+            className="h-8 rounded-lg border border-white/[0.08] bg-[#120926] px-2.5 text-xs font-semibold text-white focus:border-[#8E5CF6] focus:outline-none"
           >
             {boardsList.map((b) => (
               <option key={b} value={b}>
@@ -937,7 +937,7 @@ export function ProMapStudioClient({
             type="button"
             title="New saved board (e.g. Grand Finals M1)"
             onClick={() => setShowNewBoard((v) => !v)}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2 text-xs font-semibold text-white/80 hover:text-white"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2 text-xs font-semibold text-white/80 hover:text-white"
           >
             <FolderPlus className="h-3.5 w-3.5" />
           </button>
@@ -968,7 +968,7 @@ export function ProMapStudioClient({
             onClick={() => setShowRightPanel((v) => !v)}
             title={showRightPanel ? 'Hide right inspector sidebar' : 'Show right inspector sidebar'}
             aria-label={showRightPanel ? 'Hide sidebar' : 'Show sidebar'}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 text-xs font-semibold text-white/85 hover:bg-white/12 hover:text-white"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.06] px-2.5 text-xs font-semibold text-white/85 hover:bg-white/12 hover:text-white"
           >
             {showRightPanel ? (
               <PanelRightClose className="h-3.5 w-3.5" />
@@ -980,7 +980,7 @@ export function ProMapStudioClient({
           <button
             type="button"
             onClick={() => setFullscreen((v) => !v)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#8E5CF6]/50 bg-[#5B2FA3]/40 px-2.5 text-xs font-bold text-white hover:bg-[#5B2FA3]/70"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#C4B5FD]/30 bg-[#15151A] px-2.5 text-xs font-bold text-white hover:bg-[#15151A]"
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span>{fullscreen ? 'Exit' : 'Stream Fullscreen'}</span>
@@ -989,14 +989,14 @@ export function ProMapStudioClient({
       </div>
 
       {showNewBoard && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#8E5CF6]/35 bg-[#120926] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C4B5FD]/30 bg-[#120926] px-3 py-2">
           <input
             type="text"
             value={newBoardName}
             onChange={(e) => setNewBoardName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleCreateBoard()}
             placeholder="Board name (e.g. Grand Finals M1, Scrims Day 2)"
-            className="h-8 flex-1 rounded-lg border border-white/15 bg-[#0B0814] px-2.5 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+            className="h-8 flex-1 rounded-lg border border-white/[0.08] bg-[#0B0814] px-2.5 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
           />
           <button
             type="button"
@@ -1017,7 +1017,7 @@ export function ProMapStudioClient({
         }`}
       >
         {/* Left Vertical Telestrator Tool Rail */}
-        <div className="flex flex-row flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.03] p-1.5 lg:flex-col lg:justify-start">
+        <div className="flex flex-row flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1.5 lg:flex-col lg:justify-start">
           {[
             { id: 'pan' as ToolMode, icon: Move, label: 'Pan / Zoom (V)' },
             { id: 'pin' as ToolMode, icon: MapPin, label: 'Pin Team (P)' },
@@ -1096,7 +1096,7 @@ export function ProMapStudioClient({
           onDoubleClick={(e) => zoomAt(scale < 2 ? 2.5 : scale < 5 ? 5 : 1, e.clientX, e.clientY)}
           role="application"
           aria-label={`${activeMap.name} 8K analyst map`}
-          className={`relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[#06040D] select-none touch-none ${
+          className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#06040D] select-none touch-none ${
             fullscreen || studioHeight ? 'h-full min-h-[300px]' : 'aspect-square'
           } ${
             tool === 'pan'
@@ -1284,7 +1284,7 @@ export function ProMapStudioClient({
                   {pin.logoUrl ? (
                     <div className="flex flex-col items-center">
                       <div
-                        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#0B0814]/95 p-1 shadow-xl"
+                        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#111115] p-1 shadow-xl"
                         style={{ borderColor: pin.color }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1321,14 +1321,14 @@ export function ProMapStudioClient({
 
           {/* Floating Tool Hint Banner */}
           {pendingStart && (
-            <div className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 rounded-full border border-amber-400/50 bg-[#0B0814]/92 px-3.5 py-1 font-mono text-[11px] font-bold text-amber-200 shadow-xl backdrop-blur-md">
+            <div className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2 rounded-full border border-amber-400/50 bg-[#111115] px-3.5 py-1 font-mono text-[11px] font-bold text-amber-200 shadow-xl">
               {tool === 'arrow' ? 'Click destination point for route…' : `Click edge to size Safe Zone P${zonePhase}…`}
             </div>
           )}
 
           {/* Measured Distance Pill */}
           {measuredMeters !== null && (
-            <div className="pointer-events-none absolute top-3 right-3 z-20 rounded-xl border border-yellow-300/45 bg-[#0B0814]/92 px-3 py-1.5 font-mono text-xs font-extrabold text-yellow-200 shadow-xl backdrop-blur-md">
+            <div className="pointer-events-none absolute top-3 right-3 z-20 rounded-xl border border-yellow-300/45 bg-[#111115] px-3 py-1.5 font-mono text-xs font-extrabold text-yellow-200 shadow-xl">
               📏 {measuredMeters.toLocaleString()}m
               <span className="ml-2 text-[10px] font-semibold text-white/60">
                 ~{Math.max(1, Math.round(measuredMeters / 25))}s car · ~{Math.max(1, Math.round(measuredMeters / 6.3))}s sprint
@@ -1337,7 +1337,7 @@ export function ProMapStudioClient({
           )}
 
           {/* Floating Live Coordinates + Zoom Pill */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-[#0B0814]/88 px-2.5 py-1 font-mono text-[10px] font-bold text-white/85 backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-1 font-mono text-[10px] font-bold text-white/85">
             <span className="text-emerald-300">8K · z{tileZoom}</span>
             <span>{scale.toFixed(1)}×</span>
             {cursorPct && (
@@ -1351,7 +1351,7 @@ export function ProMapStudioClient({
           {/* Floating Zoom Controls */}
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="absolute right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/15 bg-[#0B0814]/90 p-1 shadow-xl backdrop-blur-md"
+            className="absolute right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/[0.08] bg-[#111115] p-1 shadow-xl"
           >
             <button
               type="button"
@@ -1385,7 +1385,7 @@ export function ProMapStudioClient({
 
         {/* Right Analyst Inspector Panel (collapsible for clean stream broadcasts!) */}
         {showRightPanel && (
-        <aside className="flex min-h-0 flex-col gap-3 rounded-2xl border border-white/12 bg-white/[0.03] p-3">
+        <aside className="flex min-h-0 flex-col gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
           {/* Team Search + Pin Controls */}
           <div className="space-y-2 border-b border-white/10 pb-3">
             <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
@@ -1398,7 +1398,7 @@ export function ProMapStudioClient({
                   <img
                     src={selectedTeam.logoUrl}
                     alt=""
-                    className="pointer-events-none absolute left-2 h-5 w-5 rounded bg-white/95 object-contain p-0.5"
+                    className="pointer-events-none absolute left-2 h-5 w-5 rounded bg-transparent object-contain p-0.5"
                   />
                 ) : (
                   <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-white/45" />
@@ -1413,7 +1413,7 @@ export function ProMapStudioClient({
                     if (availableTeams.length > 0) setTeamMenuOpen(true)
                   }}
                   placeholder={`Search ${gameName} team or custom…`}
-                  className="h-9 w-full rounded-xl border border-white/15 bg-[#120926] pr-7 pl-8 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-white/[0.08] bg-[#120926] pr-7 pl-8 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                 />
                 {teamInput && (
                   <button
@@ -1430,7 +1430,7 @@ export function ProMapStudioClient({
               </div>
 
               {teamMenuOpen && availableTeams.length > 0 && (
-                <div className="absolute right-0 left-0 z-50 mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/15 bg-[#100A1F]/98 p-1 shadow-2xl">
+                <div className="absolute right-0 left-0 z-50 mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#100A1F]/98 p-1 shadow-2xl">
                   {filteredTeams.length === 0 ? (
                     <p className="px-2.5 py-2 text-[11px] text-white/55">
                       No match — will pin custom tag.
@@ -1446,15 +1446,15 @@ export function ProMapStudioClient({
                           setTeamMenuOpen(false)
                           setTool('pin')
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-white/85 hover:bg-[#5B2FA3]/40 hover:text-white"
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-white/85 hover:bg-[#15151A] hover:text-white"
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded bg-white/95 p-0.5">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded bg-transparent p-0.5">
                             {tm.logoUrl ? (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img src={tm.logoUrl} alt="" className="h-full w-full object-contain" />
                             ) : (
-                              <span className="font-mono text-[8px] font-extrabold text-[#190D33]">
+                              <span className="font-mono text-[8px] font-extrabold text-[#C4B5FD]">
                                 {tm.tag.slice(0, 2)}
                               </span>
                             )}
@@ -1478,7 +1478,7 @@ export function ProMapStudioClient({
                   const matched = PIN_KINDS.find((k) => k.key === next)
                   if (matched) setColor(matched.color)
                 }}
-                className="h-8 rounded-lg border border-white/15 bg-[#120926] px-2 text-[11px] text-white focus:outline-none"
+                className="h-8 rounded-lg border border-white/[0.08] bg-[#120926] px-2 text-[11px] text-white focus:outline-none"
               >
                 {PIN_KINDS.map((k) => (
                   <option key={k.key} value={k.key}>
@@ -1489,7 +1489,7 @@ export function ProMapStudioClient({
               <select
                 value={zonePhase}
                 onChange={(e) => setZonePhase(Number(e.target.value))}
-                className="h-8 rounded-lg border border-white/15 bg-[#120926] px-2 text-[11px] text-white focus:outline-none"
+                className="h-8 rounded-lg border border-white/[0.08] bg-[#120926] px-2 text-[11px] text-white focus:outline-none"
               >
                 {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => (
                   <option key={p} value={p}>
@@ -1504,7 +1504,7 @@ export function ProMapStudioClient({
               value={noteInput}
               onChange={(e) => setNoteInput(e.target.value)}
               placeholder="Caster note (optional)"
-              className="h-8 w-full rounded-lg border border-white/15 bg-[#120926] px-2.5 text-[11px] text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+              className="h-8 w-full rounded-lg border border-white/[0.08] bg-[#120926] px-2.5 text-[11px] text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
             />
 
             <div className="flex items-center justify-between gap-1.5 pt-0.5">
@@ -1558,14 +1558,14 @@ export function ProMapStudioClient({
             </p>
             <div className="min-h-[100px] flex-1 space-y-1.5 overflow-y-auto pr-1">
               {board.pins.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/12 p-3 text-center text-[11px] text-white/50">
+                <p className="rounded-xl border border-dashed border-white/[0.08] p-3 text-center text-[11px] text-white/50">
                   Press <strong className="text-white/80">P</strong> to pin a team, <strong className="text-white/80">R</strong> for routes, <strong className="text-white/80">D</strong> to draw, <strong className="text-white/80">C</strong> for safe zones, <strong className="text-white/80">M</strong> to measure meters.
                 </p>
               ) : (
                 board.pins.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0814]/80 px-2.5 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111115] px-2.5 py-2 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {p.logoUrl ? (
@@ -1573,7 +1573,7 @@ export function ProMapStudioClient({
                         <img
                           src={p.logoUrl}
                           alt=""
-                          className="h-6 w-6 shrink-0 rounded-full border bg-white/95 object-contain p-0.5"
+                          className="h-6 w-6 shrink-0 rounded-full border bg-transparent object-contain p-0.5"
                           style={{ borderColor: p.color }}
                         />
                       ) : (

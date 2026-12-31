@@ -157,7 +157,7 @@ export function RulesPageClient({
         <div className="flex gap-2">
           <Link
             href="/privacy"
-            className="rounded-lg border border-white/12 bg-white/5 px-3 py-1.5 font-mono text-[11px] font-bold text-white/80 hover:text-white"
+            className="rounded-lg border border-white/[0.08] bg-white/5 px-3 py-1.5 font-mono text-[11px] font-bold text-white/80 hover:text-white"
           >
             Privacy Policy
           </Link>

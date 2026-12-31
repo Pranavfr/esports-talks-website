@@ -264,7 +264,7 @@ export function RewardsStoreClient({
 
       {target && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#11131C] p-5 text-white shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#11131C] p-5 text-white shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-heading text-lg font-extrabold">{target.title}</h3>
               <button
@@ -286,7 +286,7 @@ export function RewardsStoreClient({
                 value={deliveryDetail}
                 onChange={(e) => setDeliveryDetail(e.target.value)}
                 placeholder="Gmail, UPI ID, or BGMI UID..."
-                className="w-full rounded-xl border border-white/15 bg-[#090A0F] px-3.5 py-2.5 text-sm text-white"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#090A0F] px-3.5 py-2.5 text-sm text-white"
               />
               <button
                 type="submit"

@@ -63,7 +63,7 @@ function PlayerAvatar({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 font-mono font-bold text-[#C4A8FF] ${cls}`}
+      className={`flex shrink-0 items-center justify-center border border-[#C4B5FD]/30 bg-[#15151A] font-mono font-bold text-[#C4A8FF] ${cls}`}
     >
       {initials || 'ET'}
     </span>
@@ -92,7 +92,7 @@ function MiniLogo({
   if (logoUrl) {
     return (
       <span
-        className={`flex shrink-0 items-center justify-center overflow-hidden border border-white/15 bg-[#120926] p-1 ${cls}`}
+        className={`flex shrink-0 items-center justify-center overflow-hidden border border-white/[0.08] bg-[#120926] p-1 ${cls}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoUrl} alt={name} className="h-full w-full object-contain" />
@@ -102,7 +102,7 @@ function MiniLogo({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 font-mono font-bold text-[#C4A8FF] ${cls}`}
+      className={`flex shrink-0 items-center justify-center border border-[#C4B5FD]/30 bg-[#15151A] font-mono font-bold text-[#C4A8FF] ${cls}`}
     >
       {initials || 'ET'}
     </span>
@@ -160,7 +160,7 @@ export function PowerIndexCard({
       isPreview={isPreview}
       rightSlot={
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-white/15 bg-white/[0.04] p-1">
+          <div className="inline-flex rounded-xl border border-white/[0.08] bg-white/[0.04] p-1">
             <button
               type="button"
               onClick={() => setTab('squads')}
@@ -206,7 +206,7 @@ export function PowerIndexCard({
                 ? `/${gameSlug}/teams/${topSquad.teamSlug}`
                 : `/${gameSlug}/rankings`
             }
-            className="group flex items-center justify-between gap-4 rounded-2xl border border-[#8E5CF6]/45 bg-gradient-to-r from-[#2D145E] via-[#411E85] to-[#5B2FA3]/80 p-4 text-white shadow-lg transition hover:brightness-110"
+            className="group flex items-center justify-between gap-4 rounded-2xl border border-[#C4B5FD]/30 bg-gradient-to-r from-[#2D145E] via-[#411E85] to-[#5B2FA3]/80 p-4 text-white shadow-lg transition hover:brightness-110"
           >
             <div className="flex min-w-0 items-center gap-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-mono text-sm font-extrabold text-[#190D33]">
@@ -288,7 +288,7 @@ export function PowerIndexCard({
                 ? `/${gameSlug}/players/${topFragger.playerSlug}`
                 : `/${gameSlug}/rankings`
             }
-            className="group flex items-center justify-between gap-3 rounded-2xl border border-[#8E5CF6]/45 bg-gradient-to-r from-[#2D145E] via-[#411E85] to-[#5B2FA3]/80 p-3.5 text-white shadow-lg transition hover:brightness-110 sm:gap-4 sm:p-4"
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-[#C4B5FD]/30 bg-gradient-to-r from-[#2D145E] via-[#411E85] to-[#5B2FA3]/80 p-3.5 text-white shadow-lg transition hover:brightness-110 sm:gap-4 sm:p-4"
           >
             <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-mono text-xs font-extrabold text-[#190D33] sm:h-10 sm:w-10 sm:text-sm">

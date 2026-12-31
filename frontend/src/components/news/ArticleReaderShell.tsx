@@ -33,7 +33,7 @@ export function ArticleReaderShell({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/45 text-[#F4F1FA] shadow-2xl backdrop-blur-xl">
+    <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-[#F4F1FA] shadow-2xl">
       {/* Unified Cover Image inside the Article Card */}
       {coverImageUrl && (
         <div className="border-b border-white/10">

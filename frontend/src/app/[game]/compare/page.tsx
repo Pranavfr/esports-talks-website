@@ -65,7 +65,7 @@ export default async function GameComparePage({
       : null
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
       <PageBackdrop src="/Purple Esports Arena Showdown.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -78,7 +78,7 @@ export default async function GameComparePage({
       </div>
 
       {/* HERO + SEARCHABLE SELECTORS */}
-      <header className="relative z-20 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="relative z-20 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
@@ -94,7 +94,7 @@ export default async function GameComparePage({
           </div>
           <Link
             href="/compare"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-white/85 transition hover:border-[#8E5CF6]/60 hover:bg-[#5B2FA3]/30 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-white/85 transition hover:border-[#C4B5FD]/30 hover:bg-[#15151A] hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             All Games
@@ -118,7 +118,7 @@ export default async function GameComparePage({
       </header>
 
       {!playerA || !playerB || !comparison ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-10 text-center text-white">
           <ArrowLeftRight className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-white">
             Choose two players to compare
@@ -144,10 +144,10 @@ export default async function GameComparePage({
                 <Link
                   key={p.id}
                   href={playerProfileHref(gameSlug, p.slug)}
-                  className={`group flex items-center gap-4 rounded-3xl border p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 ${
+                  className={`group flex items-center gap-4 rounded-2xl border p-5 text-white transition hover:-translate-y-0.5 ${
                     isOverallLeader
                       ? 'border-emerald-400/45 bg-emerald-500/[0.08] hover:border-emerald-300/70'
-                      : 'border-white/15 bg-[#0B0814]/70 hover:border-[#8E5CF6]/60'
+                      : 'border-white/[0.08] bg-[#111115] hover:border-[#C4B5FD]/30'
                   }`}
                 >
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926]">
@@ -186,7 +186,7 @@ export default async function GameComparePage({
 
           <section
             aria-label="Head to head"
-            className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/70 text-white backdrop-blur-xl"
+            className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white"
           >
             <table className="w-full border-collapse text-sm">
               <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/65 uppercase">

@@ -144,7 +144,7 @@ function PlayerCombobox({
               setQuery(selectedPlayer?.ign ?? '')
             }
           }}
-          className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-9 pl-10 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+          className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
         />
         {(query || selectedSlug) && (
           <button
@@ -162,7 +162,7 @@ function PlayerCombobox({
         <ul
           id={`${id}-listbox`}
           role="listbox"
-          className="absolute z-50 mt-1.5 max-h-72 w-full overflow-y-auto rounded-2xl border border-white/15 bg-[#120926]/98 p-1.5 shadow-2xl backdrop-blur-xl"
+          className="absolute z-50 mt-1.5 max-h-72 w-full overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#15151A] p-1.5 shadow-2xl"
         >
           {filtered.length === 0 ? (
             <li className="px-3 py-4 text-center text-xs text-white/55">
@@ -184,13 +184,13 @@ function PlayerCombobox({
                   }}
                   className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
                     active
-                      ? 'bg-[#5B2FA3]/45 text-white'
+                      ? 'bg-[#15151A] text-white'
                       : isSelected
                         ? 'bg-white/10 text-white'
                         : 'text-white/85 hover:bg-white/10'
                   }`}
                 >
-                  <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#0B0814]">
+                  <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#0B0814]">
                     <Media
                       src={p.photoUrl}
                       alt={p.ign}
@@ -285,7 +285,7 @@ export function PlayerCompareForm({
           onClick={handleSwap}
           title="Swap Player A and Player B"
           aria-label="Swap Player A and Player B"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white/75 transition hover:border-[#8E5CF6]/60 hover:bg-[#5B2FA3]/30 hover:text-white"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/5 text-white/75 transition hover:border-[#C4B5FD]/30 hover:bg-[#15151A] hover:text-white"
         >
           <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
         </button>

@@ -48,14 +48,14 @@ export default async function GlobalRankingsPage({
   // LANDING VIEW: No game selected -> Explain how rankings work + Missing Data CTA + Game Picker
   if (!selectedGame) {
     return (
-      <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+      <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
         <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
         <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
           <Breadcrumbs items={[{ label: 'Rankings' }]} />
         </div>
 
         {/* HERO + HOW IT WORKS */}
-        <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+        <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -76,7 +76,7 @@ export default async function GlobalRankingsPage({
 
             <Link
               href="/submit"
-              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-[#8E5CF6]/55 bg-[#5B2FA3]/70 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
+              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
             >
               <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
               Suggest Missing Data / Update
@@ -84,7 +84,7 @@ export default async function GlobalRankingsPage({
           </div>
 
           <div className="relative mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
                 <Shield className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
                 How Team Rankings Work
@@ -94,7 +94,7 @@ export default async function GlobalRankingsPage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
                 <Users className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                 How Player Rankings Work
@@ -104,7 +104,7 @@ export default async function GlobalRankingsPage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
                 <Database className="h-4 w-4 text-amber-300" aria-hidden="true" />
                 Where Data Comes From
@@ -166,7 +166,7 @@ export default async function GlobalRankingsPage({
   const updatedOn = formatDateShort(new Date()) ?? 'Today'
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
       <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs

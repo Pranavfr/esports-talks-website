@@ -60,7 +60,7 @@ export default async function NewsPage({
   const gridArticles = showLeadFeature ? items.slice(1) : items
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/Esports Arena Collage Banner.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -150,7 +150,7 @@ export default async function NewsPage({
           {leadArticle && (
             <Link
               href={`/news/${leadArticle.slug}`}
-              className="group relative grid grid-cols-1 overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-[#8E5CF6]/70 hover:bg-[#120926]/90 lg:grid-cols-[1.25fr_1fr]"
+              className="group relative grid grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl transition duration-300 hover:-translate-y-1 hover:border-[#C4B5FD]/30 hover:bg-[#15151A] lg:grid-cols-[1.25fr_1fr]"
             >
               <div className="aspect-video w-full overflow-hidden bg-[#120926] lg:aspect-auto lg:min-h-[320px]">
                 <Media

@@ -109,7 +109,7 @@ export default async function GlobalTransfersPage({
   }
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
       <PageBackdrop src="/Futuristic Purple Esports Arena (1).png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -126,14 +126,14 @@ export default async function GlobalTransfersPage({
       </div>
 
       {shell.games.length > 0 && (
-        <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/75 p-4 text-white shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white shadow-xl">
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <Link
               href={buildFilterHref('')}
               className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-wider uppercase transition ${
                 !activeGameSlug
                   ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                  : 'border-white/12 bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
+                  : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
               }`}
             >
               <span>All Games</span>
@@ -151,7 +151,7 @@ export default async function GlobalTransfersPage({
                   className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-wider uppercase transition ${
                     isActive
                       ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                      : 'border-white/12 bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
+                      : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
                   }`}
                 >
                   <span>{g.shortName || g.name}</span>

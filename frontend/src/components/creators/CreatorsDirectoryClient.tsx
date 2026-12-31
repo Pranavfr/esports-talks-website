@@ -46,28 +46,32 @@ function getCategoryStyle(category: string) {
   const c = category.toLowerCase()
   if (c.includes('caster')) {
     return {
-      gradient: 'from-amber-500/25 via-[#22103D] to-[#0B0814]',
-      pill: 'border-amber-400/35 bg-amber-500/20 text-amber-200',
+      topRail: 'border-t-amber-400/80',
+      text: 'text-amber-300',
+      pill: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
       icon: Mic,
     }
   }
   if (c.includes('coach')) {
     return {
-      gradient: 'from-emerald-500/25 via-[#181633] to-[#0B0814]',
-      pill: 'border-emerald-400/35 bg-emerald-500/20 text-emerald-200',
+      topRail: 'border-t-emerald-400/80',
+      text: 'text-emerald-400',
+      pill: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-400',
       icon: ClipboardList,
     }
   }
   if (c.includes('analyst')) {
     return {
-      gradient: 'from-cyan-500/25 via-[#151836] to-[#0B0814]',
-      pill: 'border-cyan-400/35 bg-cyan-500/20 text-cyan-200',
+      topRail: 'border-t-sky-400/80',
+      text: 'text-sky-300',
+      pill: 'border-sky-400/30 bg-sky-500/10 text-sky-300',
       icon: BarChart3,
     }
   }
   return {
-    gradient: 'from-[#8E5CF6]/30 via-[#241046] to-[#0B0814]',
-    pill: 'border-[#C4A8FF]/35 bg-[#5B2FA3]/70 text-white',
+    topRail: 'border-t-[#C4B5FD]/80',
+    text: 'text-[#C4B5FD]',
+    pill: 'border-[#C4B5FD]/30 bg-[#C4B5FD]/10 text-[#C4B5FD]',
     icon: Video,
   }
 }
@@ -107,49 +111,49 @@ export function CreatorsDirectoryClient({
   }, [items, categoryFilter, query])
 
   return (
-    <div className="space-y-6">
-      {/* HERO */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+    <div className="space-y-5">
+      {/* MATTE EDITORIAL HERO */}
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-5 text-white sm:p-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/60 to-transparent"
         />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#5B2FA3] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Talent &amp; Broadcast Studio
-            </span>
-            <h1 className="mt-2.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Talent &amp; Broadcast Directory
+            </p>
+            <h1 className="mt-1 font-heading text-2xl font-black tracking-tight text-white uppercase sm:text-4xl">
               Creators &amp; Talent
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-white/70">
+            <p className="mt-1.5 max-w-2xl text-xs text-[#9CA3AF] sm:text-sm">
               Streamers, casters, coaches, and analysts powering the esports ecosystem.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5">
-              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+            <div className="rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2.5">
+              <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                 Total
               </p>
-              <p className="mt-0.5 font-heading text-lg font-extrabold text-white sm:text-xl">
+              <p className="mt-0.5 font-mono text-lg font-black text-white tabular-nums sm:text-xl">
                 {counts.total}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5">
-              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+            <div className="rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2.5">
+              <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                 Org Signed
               </p>
-              <p className="mt-0.5 font-heading text-lg font-extrabold text-[#C4A8FF] sm:text-xl">
+              <p className="mt-0.5 font-mono text-lg font-black text-[#C4B5FD] tabular-nums sm:text-xl">
                 {counts.signed}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5">
-              <p className="font-mono text-[10px] font-bold tracking-wider text-white/50 uppercase">
+            <div className="rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2.5">
+              <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                 Independent
               </p>
-              <p className="mt-0.5 font-heading text-lg font-extrabold text-emerald-300 sm:text-xl">
+              <p className="mt-0.5 font-mono text-lg font-black text-emerald-400 tabular-nums sm:text-xl">
                 {counts.independent}
               </p>
             </div>
@@ -158,10 +162,10 @@ export function CreatorsDirectoryClient({
       </header>
 
       {/* SEARCH & CATEGORY PILLS */}
-      <section className="flex flex-col gap-3 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-4 text-white backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-3.5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="relative flex-1 sm:max-w-sm">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/45"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
             aria-hidden="true"
           />
           <input
@@ -169,21 +173,21 @@ export function CreatorsDirectoryClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search creator, org, or game..."
-            className="w-full rounded-xl border border-white/15 bg-white/[0.05] py-2.5 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-[#71717A] focus:border-[#C4B5FD]/60 focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-white/50 hover:bg-white/10 hover:text-white"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {CATEGORIES.map((cat) => {
             const active = categoryFilter === cat.value
             return (
@@ -191,10 +195,10 @@ export function CreatorsDirectoryClient({
                 key={cat.label}
                 type="button"
                 onClick={() => setCategoryFilter(cat.value)}
-                className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex h-9 shrink-0 items-center rounded-lg border px-3.5 font-mono text-[11px] font-bold uppercase transition ${
                   active
-                    ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                    : 'border-white/15 bg-white/[0.05] text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white'
+                    ? 'border-white/30 bg-white text-[#07060B]'
+                    : 'border-white/[0.08] bg-[#15151A] text-[#9CA3AF] hover:border-white/20 hover:text-white'
                 }`}
               >
                 {cat.label}
@@ -204,14 +208,14 @@ export function CreatorsDirectoryClient({
         </div>
       </section>
 
-      {/* STUDIO TALENT CARDS */}
+      {/* CLEAN MATTE TALENT CARDS (Zero awkward text tags over portraits!) */}
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-10 text-center text-white backdrop-blur-xl">
-          <Sparkles className="mx-auto h-9 w-9 text-[#C4A8FF]/70" aria-hidden="true" />
-          <h2 className="mt-3 font-heading text-lg font-extrabold text-white">
+        <div className="rounded-2xl border border-dashed border-white/[0.12] bg-[#111115] p-10 text-center text-white">
+          <Sparkles className="mx-auto h-9 w-9 text-[#C4B5FD]/60" aria-hidden="true" />
+          <h2 className="mt-3 font-heading text-lg font-black text-white uppercase">
             No creators match these filters
           </h2>
-          <p className="mt-1 text-sm text-white/65">
+          <p className="mt-1 text-sm text-[#9CA3AF]">
             Reset the category or search query to view all creators.
           </p>
           <button
@@ -220,13 +224,13 @@ export function CreatorsDirectoryClient({
               setCategoryFilter('')
               setQuery('')
             }}
-            className="mt-4 inline-flex items-center rounded-xl bg-[#5B2FA3] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#6E3BC2]"
+            className="mt-4 inline-flex items-center rounded-xl border border-white/[0.12] bg-[#15151A] px-4 py-2 font-mono text-xs font-bold text-white uppercase transition hover:border-white/[0.25]"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((creator) => {
             const style = getCategoryStyle(creator.category)
             const CatIcon = style.icon
@@ -235,82 +239,78 @@ export function CreatorsDirectoryClient({
               <Link
                 key={creator.id}
                 href={`/creators/${creator.slug}`}
-                className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 text-white shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:border-[#8E5CF6] hover:bg-[#110A20]/95"
+                className={`group flex flex-col justify-between overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#111115] text-white transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.2] hover:bg-[#15151A] ${style.topRail}`}
               >
                 <div>
-                  {/* Top Studio Stage */}
-                  <div className={`relative h-24 bg-gradient-to-br p-3.5 ${style.gradient}`}>
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0B0B10]">
+                    <Media
+                      src={creator.photoUrl}
+                      alt={creator.name}
+                      fallbackText={creator.name}
+                      className="h-full w-full"
+                      imgClassName="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                      rounded="none"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/15 to-transparent"
+                    />
+                  </div>
+
+                  <div className="px-3.5 pt-2">
                     <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h2 className="truncate font-heading text-sm font-black tracking-tight text-white uppercase group-hover:text-[#C4B5FD] sm:text-base">
+                          {creator.name}
+                        </h2>
+                        {creator.realName && (
+                          <p className="truncate text-[11px] text-[#9CA3AF]">
+                            {creator.realName}
+                          </p>
+                        )}
+                      </div>
+                      <ArrowUpRight
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[#9CA3AF] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold capitalize backdrop-blur-md ${style.pill}`}
+                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${style.pill}`}
                       >
-                        <CatIcon className="h-3 w-3" aria-hidden="true" />
+                        <CatIcon className="h-2.5 w-2.5" aria-hidden="true" />
                         {creator.category}
                       </span>
-
                       {creator.gameName && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-[#0B0814]/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white/85 backdrop-blur-md">
+                        <span className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#0B0B10] px-1.5 py-0.5 font-mono text-[9px] font-bold text-zinc-300 uppercase">
                           {creator.gameLogoUrl && (
                             /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={creator.gameLogoUrl}
-                              alt=""
-                              className="h-3 w-3 rounded-xs object-contain"
-                            />
+                            <img src={creator.gameLogoUrl} alt="" className="h-2.5 w-2.5 object-contain" />
                           )}
                           {creator.gameName}
                         </span>
                       )}
                     </div>
                   </div>
-
-                  {/* Floating Portrait + Embedded Org Emblem */}
-                  <div className="relative -mt-10 px-5">
-                    <div className="relative inline-block">
-                      <div className="h-20 w-20 overflow-hidden rounded-2xl border-2 border-white/25 bg-[#120926] shadow-2xl transition group-hover:border-[#C4A8FF]">
-                        <Media
-                          src={creator.photoUrl}
-                          alt={creator.name}
-                          fallbackText={creator.name}
-                          className="h-full w-full"
-                          imgClassName="h-full w-full object-cover object-top"
-                          rounded="none"
-                        />
-                      </div>
-                      {creator.orgLogoUrl && (
-                        <div className="absolute -right-1.5 -bottom-1.5 h-7 w-7 overflow-hidden rounded-lg border border-white/25 bg-[#0B0814] p-0.5 shadow-lg">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={creator.orgLogoUrl}
-                            alt={creator.orgName ?? ''}
-                            className="h-full w-full object-contain"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <h2 className="mt-3 truncate font-heading text-lg font-extrabold text-white transition group-hover:text-[#C4A8FF]">
-                      {creator.name}
-                    </h2>
-                    {creator.realName && (
-                      <p className="truncate text-xs text-white/55">
-                        {creator.realName}
-                      </p>
-                    )}
-                  </div>
                 </div>
 
-                {/* Footer Affiliation Strip */}
-                <div className="mx-5 mt-4 mb-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
-                  <span className="truncate font-mono text-[11px] font-semibold text-white/75">
+                {/* Org Affiliation Strip */}
+                <div className="mt-3 flex items-center gap-2 border-t border-white/[0.07] bg-[#0B0B10]/60 px-3.5 py-2.5">
+                  {creator.orgLogoUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={creator.orgLogoUrl}
+                      alt={creator.orgName ?? ''}
+                      className="h-4 w-4 shrink-0 object-contain"
+                    />
+                  )}
+                  <span className="truncate font-mono text-[10px] font-semibold text-[#9CA3AF]">
                     {creator.orgName
                       ? creator.orgShortCode
                         ? `${creator.orgName} [${creator.orgShortCode}]`
                         : creator.orgName
                       : 'Independent'}
-                  </span>
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/70 transition group-hover:border-[#8E5CF6] group-hover:bg-[#5B2FA3] group-hover:text-white">
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </div>
               </Link>

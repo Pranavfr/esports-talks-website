@@ -76,7 +76,7 @@ export default async function GameRankingsPage({
   const updatedOn = formatDateShort(new Date()) ?? 'Today'
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
       <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs

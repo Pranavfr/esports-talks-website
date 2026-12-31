@@ -25,7 +25,7 @@ export default async function GamesPage() {
       </div>
 
       {/* HERO HEADER */}
-      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
@@ -38,7 +38,7 @@ export default async function GamesPage() {
               Browse players, teams, tournaments, power rankings, and game codex hubs by title.
             </p>
           </div>
-          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90">
+          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90">
             <Gamepad2 className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
             <span className="tabular-nums">{shell.games.length}</span>
             <span>{shell.games.length === 1 ? 'Title' : 'Titles'}</span>
@@ -47,7 +47,7 @@ export default async function GamesPage() {
       </header>
 
       {shell.games.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-10 text-center text-white">
           <Gamepad2 className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-white">
             No active games yet

@@ -18,7 +18,7 @@ export default async function CompareLandingPage() {
   const games = shell.games
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
       <PageBackdrop src="/Purple Esports Arena Showdown.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -26,7 +26,7 @@ export default async function CompareLandingPage() {
       </div>
 
       {/* HERO */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -45,7 +45,7 @@ export default async function CompareLandingPage() {
         </div>
 
         <div className="relative mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
             <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
               <Swords className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
               Battle Royale &amp; Shooters
@@ -54,7 +54,7 @@ export default async function CompareLandingPage() {
               Eliminations, finishes per match, damage, matches played, and lobby placements.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
             <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
               <Trophy className="h-4 w-4 text-amber-300" aria-hidden="true" />
               MOBA Titles
@@ -63,7 +63,7 @@ export default async function CompareLandingPage() {
               MVPs, MVP rate, tournament titles, podium finishes, and playmaking assists.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
             <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
               <Shield className="h-4 w-4 text-emerald-300" aria-hidden="true" />
               Fighting, Sports &amp; Strategy
@@ -86,7 +86,7 @@ export default async function CompareLandingPage() {
               Choose any title below to search and compare its players.
             </p>
           </div>
-          <span className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[11px] font-bold text-[#C4A8FF]">
+          <span className="rounded-full border border-white/[0.08] bg-white/[0.05] px-3 py-1 font-mono text-[11px] font-bold text-[#C4A8FF]">
             {games.length} Titles
           </span>
         </div>
@@ -96,10 +96,10 @@ export default async function CompareLandingPage() {
             <Link
               key={g.id}
               href={`/${g.slug}/compare`}
-              className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/75 p-4 text-white shadow-lg backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#120926]/90 sm:p-5"
+              className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white shadow-lg transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#15151A] sm:p-5"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white/95 p-1.5 shadow-md sm:h-14 sm:w-14">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-transparent p-1.5 shadow-md sm:h-14 sm:w-14">
                   {g.logoUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -108,7 +108,7 @@ export default async function CompareLandingPage() {
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="font-mono text-xs font-extrabold text-[#190D33]">
+                    <span className="font-mono text-xs font-extrabold text-[#C4B5FD]">
                       {(g.shortName || g.name).slice(0, 3).toUpperCase()}
                     </span>
                   )}

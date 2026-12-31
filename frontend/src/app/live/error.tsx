@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 export default function LiveError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-[1600px] px-4 py-12 sm:px-6">
       <div className="et-card p-8 text-center">
         <h1 className="text-xl font-bold text-[#2A1556]">Could not load live streams</h1>
         <div className="mt-5 flex justify-center gap-3">

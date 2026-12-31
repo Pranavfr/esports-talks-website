@@ -217,8 +217,8 @@ export function SuggestDataButton({
         }}
         className={
           variant === 'compact'
-            ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-[#C4A8FF] transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3] hover:text-white'
-            : 'inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/30'
+            ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-[#C4A8FF] transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3] hover:text-white'
+            : 'inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.06] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:border-[#8E5CF6] hover:bg-[#15151A]'
         }
       >
         {effectiveAction === 'create' ? (
@@ -238,7 +238,7 @@ export function SuggestDataButton({
             aria-label={label}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           >
-          <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0B0814]/95 p-6 text-white shadow-2xl backdrop-blur-2xl">
+          <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl backdrop-blur-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div>
                 <span className="font-mono text-[10px] font-bold tracking-widest text-[#C4A8FF] uppercase">
@@ -272,7 +272,7 @@ export function SuggestDataButton({
                   <p className="mt-1 text-sm text-white/70">
                     Your edit is in the CMS Review Queue. Save your tracking code:
                   </p>
-                  <p className="mx-auto mt-3 inline-block rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/30 px-5 py-2.5 font-mono text-lg font-extrabold text-[#C4A8FF]">
+                  <p className="mx-auto mt-3 inline-block rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] px-5 py-2.5 font-mono text-lg font-extrabold text-[#C4A8FF]">
                     {trackingCode}
                   </p>
                 </div>
@@ -288,7 +288,7 @@ export function SuggestDataButton({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-bold text-white hover:bg-white/10"
+                    className="rounded-xl border border-white/[0.08] bg-white/[0.05] px-4 py-2 text-xs font-bold text-white hover:bg-white/10"
                   >
                     Done
                   </button>
@@ -307,7 +307,7 @@ export function SuggestDataButton({
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
                       placeholder={`Enter ${entityType} name`}
-                      className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                     />
                     {duplicates.length > 0 && (
                       <div className="mt-2 rounded-xl border border-amber-400/35 bg-amber-500/15 p-3 text-xs text-amber-200">
@@ -341,7 +341,7 @@ export function SuggestDataButton({
                           setValues((prev) => ({ ...prev, [f.key]: e.target.value }))
                         }
                         placeholder={f.placeholder}
-                        className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#15151A] px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                       />
                     </div>
                   ))}
@@ -357,7 +357,7 @@ export function SuggestDataButton({
                     value={proofUrl}
                     onChange={(e) => setProofUrl(e.target.value)}
                     placeholder="https://youtube.com/... or https://instagram.com/..."
-                    className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                   />
                   <p className="mt-1 text-[11px] text-white/55">
                     Required to prevent spam. Link an official post, Liquipedia page, or stream.
@@ -375,7 +375,7 @@ export function SuggestDataButton({
                       value={handle}
                       onChange={(e) => setHandle(e.target.value)}
                       placeholder="@yourhandle"
-                      className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -387,7 +387,7 @@ export function SuggestDataButton({
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
                       placeholder="For CMS editor invite"
-                      className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -401,7 +401,7 @@ export function SuggestDataButton({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Anything reviewers should know..."
-                    className="w-full rounded-xl border border-white/15 bg-[#120926]/85 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#15151A] px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
                   />
                 </div>
 
@@ -426,7 +426,7 @@ export function SuggestDataButton({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-bold text-white/75 hover:bg-white/10 hover:text-white"
+                    className="rounded-xl border border-white/[0.08] bg-white/[0.05] px-4 py-2 text-xs font-bold text-white/75 hover:bg-white/10 hover:text-white"
                   >
                     Cancel
                   </button>

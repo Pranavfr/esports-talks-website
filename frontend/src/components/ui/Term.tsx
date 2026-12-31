@@ -42,7 +42,7 @@ export function Term({ term, children }: TermProps) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="cursor-help border-b border-dotted border-[#C4A8FF]/70 font-medium text-[#C4A8FF] hover:text-white"
+        className="cursor-help border-b border-dotted border-[#C4B5FD]/70 font-medium text-[#C4B5FD] hover:text-white"
       >
         {children ?? term}
       </button>
@@ -50,15 +50,17 @@ export function Term({ term, children }: TermProps) {
         <span
           role="dialog"
           aria-label={`Definition of ${entry.term}`}
-          className="absolute bottom-full left-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-white/15 bg-[#120926]/95 p-3.5 text-left text-xs text-white shadow-2xl backdrop-blur-xl sm:left-1/2 sm:-translate-x-1/2"
+          className="absolute bottom-full left-0 z-50 mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-white/[0.12] bg-[#15151A] p-3.5 text-left text-xs text-white shadow-2xl sm:left-1/2 sm:-translate-x-1/2"
         >
-          <span className="block font-bold text-[#C4A8FF]">{entry.term}</span>
-          <span className="mt-1 block leading-relaxed text-white/85">
+          <span className="block font-heading font-black text-[#C4B5FD] uppercase">
+            {entry.term}
+          </span>
+          <span className="mt-1 block leading-relaxed text-[#D4D4D8]">
             {entry.definition}
           </span>
           <Link
             href="/glossary"
-            className="mt-2 inline-block font-semibold text-[#C4A8FF] hover:text-white hover:underline"
+            className="mt-2 inline-block font-mono text-[10px] font-bold text-[#C4B5FD] uppercase hover:text-white hover:underline"
           >
             See full glossary →
           </Link>

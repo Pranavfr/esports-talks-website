@@ -15,15 +15,17 @@ export function EmptyState({
   actionHref = '/',
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 px-6 py-12 text-center text-white backdrop-blur-xl">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#8E5CF6]/35 bg-[#5B2FA3]/25 text-[#C4A8FF]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.12] bg-[#111115] px-6 py-12 text-center text-white">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.1] bg-[#15151A] text-[#C4B5FD]">
         <Inbox className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h3 className="font-heading text-base font-bold text-white">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-white/65">{description}</p>
+      <h3 className="font-heading text-base font-black tracking-tight text-white uppercase">
+        {title}
+      </h3>
+      <p className="mt-1 max-w-md text-sm text-[#9CA3AF]">{description}</p>
       <Link
         href={actionHref}
-        className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#5B2FA3] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E3BC2]"
+        className="mt-4 inline-flex min-h-[42px] items-center justify-center rounded-xl border border-white/[0.12] bg-[#15151A] px-5 py-2 font-mono text-xs font-bold tracking-wider text-white uppercase transition hover:border-white/[0.25] hover:bg-white/[0.06]"
       >
         {actionLabel}
       </Link>

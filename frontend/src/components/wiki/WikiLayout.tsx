@@ -23,22 +23,18 @@ export function WikiLayout({
 }: WikiLayoutProps) {
   const isDark = variant === 'dark'
   const cardCls = isDark
-    ? 'rounded-2xl border border-white/15 bg-[#0B0814]/55 text-white backdrop-blur-xl shadow-lg'
+    ? 'rounded-2xl border border-white/[0.08] bg-[#111115] text-white'
     : 'et-card'
-  const labelCls = isDark ? 'text-[#C4A8FF]' : 'text-[#5F5875]'
+  const labelCls = isDark ? 'text-[#C4B5FD]' : 'text-[#5F5875]'
   const linkCls = isDark
-    ? 'text-white/80 hover:bg-white/10 hover:text-white'
+    ? 'text-[#A1A1AA] hover:bg-[#15151A] hover:text-white'
     : 'text-[#5F5875] hover:bg-[#F6F3FC] hover:text-[#5B2FA3]'
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_270px] md:items-start lg:grid-cols-[190px_minmax(0,1fr)_290px] xl:grid-cols-[200px_minmax(0,1fr)_320px]">
-      {/* Desktop Left Rail: On this page */}
-      <aside
-        aria-label="On this page"
-        className="hidden lg:sticky lg:top-24 lg:block"
-      >
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_270px] md:items-start lg:grid-cols-[200px_minmax(0,1fr)_300px] xl:grid-cols-[210px_minmax(0,1fr)_330px]">
+      <aside aria-label="On this page" className="hidden lg:sticky lg:top-24 lg:block">
         <div className={`${cardCls} p-4`}>
-          <p className={`font-mono text-[11px] font-bold uppercase tracking-wider ${labelCls}`}>
+          <p className={`font-mono text-[10px] font-bold uppercase tracking-[0.18em] ${labelCls}`}>
             On this page
           </p>
           <nav className="mt-3">
@@ -58,11 +54,9 @@ export function WikiLayout({
         </div>
       </aside>
 
-      {/* Main Content Column */}
       <div className="min-w-0 space-y-6">
         {inShort}
 
-        {/* Mobile & Tablet: collapsible "On this page" */}
         {toc.length > 0 && (
           <details className={`${cardCls} p-4 lg:hidden`}>
             <summary
@@ -72,13 +66,13 @@ export function WikiLayout({
             >
               <span>On this page</span>
               <ChevronDown
-                className={`h-4 w-4 ${isDark ? 'text-[#C4A8FF]' : 'text-[#5F5875]'}`}
+                className={`h-4 w-4 ${isDark ? 'text-[#C4B5FD]' : 'text-[#5F5875]'}`}
                 aria-hidden="true"
               />
             </summary>
             <nav
               className={`mt-2 border-t pt-2 ${
-                isDark ? 'border-white/10' : 'border-[#E4DCF4]'
+                isDark ? 'border-white/[0.08]' : 'border-[#E4DCF4]'
               }`}
             >
               <ul className="space-y-1 sm:grid sm:grid-cols-2 sm:gap-1 sm:space-y-0">
@@ -97,17 +91,12 @@ export function WikiLayout({
           </details>
         )}
 
-        {/* Mobile: Infobox right after InShort */}
         <div className="md:hidden">{infobox}</div>
 
         {children}
       </div>
 
-      {/* Tablet & Desktop Right Rail: Sticky Infobox "Quick facts" */}
-      <aside
-        aria-label="Quick facts"
-        className="hidden md:sticky md:top-24 md:block"
-      >
+      <aside aria-label="Quick facts" className="hidden md:sticky md:top-24 md:block">
         {infobox}
       </aside>
     </div>

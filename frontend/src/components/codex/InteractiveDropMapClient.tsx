@@ -427,7 +427,7 @@ export function InteractiveDropMapClient({
       className={
         fullscreen
           ? 'fixed inset-0 z-[9999] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#07050E] p-3 text-white sm:p-4'
-          : 'mt-5 rounded-3xl border border-white/15 bg-[#0B0814]/85 p-4 text-white backdrop-blur-xl sm:p-5'
+          : 'mt-5 rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white sm:p-5'
       }
     >
       {/* Header */}
@@ -470,7 +470,7 @@ export function InteractiveDropMapClient({
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
               tool === 'pan'
                 ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
-                : 'border-white/15 bg-white/[0.04] text-white/75 hover:text-white'
+                : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:text-white'
             }`}
           >
             <Move className="h-3.5 w-3.5" />
@@ -485,7 +485,7 @@ export function InteractiveDropMapClient({
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
               tool === 'pin'
                 ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
-                : 'border-white/15 bg-white/[0.04] text-white/75 hover:text-white'
+                : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:text-white'
             }`}
           >
             <MapPin className="h-3.5 w-3.5" />
@@ -500,7 +500,7 @@ export function InteractiveDropMapClient({
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
               tool === 'arrow'
                 ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white'
-                : 'border-white/15 bg-white/[0.04] text-white/75 hover:text-white'
+                : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:text-white'
             }`}
           >
             <MoveRight className="h-3.5 w-3.5" />
@@ -512,7 +512,7 @@ export function InteractiveDropMapClient({
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
               showGrid
                 ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
-                : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
+                : 'border-white/[0.08] bg-white/[0.04] text-white/70 hover:text-white'
             }`}
           >
             <Grid3X3 className="h-3.5 w-3.5" />
@@ -539,7 +539,7 @@ export function InteractiveDropMapClient({
               <img
                 src={selectedTeam.logoUrl}
                 alt=""
-                className="pointer-events-none absolute left-2.5 h-5 w-5 rounded bg-white/95 object-contain p-0.5"
+                className="pointer-events-none absolute left-2.5 h-5 w-5 rounded bg-transparent object-contain p-0.5"
               />
             ) : (
               <Search
@@ -561,7 +561,7 @@ export function InteractiveDropMapClient({
                   ? `Search ${gameName} team or type custom…`
                   : 'Team name / tag (e.g. GODL, SouL)'
               }
-              className="h-10 w-full rounded-xl border border-white/15 bg-[#120926] pr-8 pl-9 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#120926] pr-8 pl-9 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
             />
             {teamInput && (
               <button
@@ -579,7 +579,7 @@ export function InteractiveDropMapClient({
           </div>
 
           {teamMenuOpen && availableTeams.length > 0 && (
-            <div className="absolute right-0 left-0 z-50 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-white/15 bg-[#100A1F]/98 p-1 shadow-2xl backdrop-blur-xl">
+            <div className="absolute right-0 left-0 z-50 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#100A1F]/98 p-1 shadow-2xl">
               {filteredTeams.length === 0 ? (
                 <div className="px-3 py-2.5 text-[11px] text-white/60">
                   No matching {gameName} team. Pinning <strong className="text-white">&ldquo;{teamInput}&rdquo;</strong> as a custom tag.
@@ -595,15 +595,15 @@ export function InteractiveDropMapClient({
                       setTeamMenuOpen(false)
                       setTool('pin')
                     }}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-white/85 transition hover:bg-[#5B2FA3]/40 hover:text-white"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-white/85 transition hover:bg-[#15151A] hover:text-white"
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded bg-white/95 p-0.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded bg-transparent p-0.5">
                         {tm.logoUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img src={tm.logoUrl} alt="" className="h-full w-full object-contain" />
                         ) : (
-                          <span className="font-mono text-[8px] font-extrabold text-[#190D33]">
+                          <span className="font-mono text-[8px] font-extrabold text-[#C4B5FD]">
                             {tm.tag.slice(0, 3)}
                           </span>
                         )}
@@ -629,7 +629,7 @@ export function InteractiveDropMapClient({
             if (matched) setColor(matched.color)
           }}
           aria-label="Drop type"
-          className="h-10 rounded-xl border border-white/15 bg-[#120926] px-3 text-xs text-white focus:border-[#8E5CF6] focus:outline-none sm:col-span-3"
+          className="h-10 rounded-xl border border-white/[0.08] bg-[#120926] px-3 text-xs text-white focus:border-[#8E5CF6] focus:outline-none sm:col-span-3"
         >
           {PIN_KINDS.map((k) => (
             <option key={k.key} value={k.key}>
@@ -643,7 +643,7 @@ export function InteractiveDropMapClient({
           value={noteInput}
           onChange={(e) => setNoteInput(e.target.value)}
           placeholder="Caster note (optional)"
-          className="h-10 rounded-xl border border-white/15 bg-[#120926] px-3 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none sm:col-span-3"
+          className="h-10 rounded-xl border border-white/[0.08] bg-[#120926] px-3 text-xs text-white placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none sm:col-span-3"
         />
 
         <div className="flex items-center justify-end gap-1.5 sm:col-span-2">
@@ -677,7 +677,7 @@ export function InteractiveDropMapClient({
           onDoubleClick={(e) => zoomAt(scale < 2 ? 2.5 : scale < 5 ? 5 : 1, e.clientX, e.clientY)}
           role="application"
           aria-label={`${mapName} deep-zoom map. Scroll to zoom, drag to pan.`}
-          className={`relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[#090611] select-none touch-none ${
+          className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#090611] select-none touch-none ${
             fullscreen ? 'h-full min-h-[300px]' : 'aspect-square'
           } ${tool === 'arrow' ? 'cursor-crosshair' : tool === 'pin' ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
         >
@@ -812,7 +812,7 @@ export function InteractiveDropMapClient({
                 {pin.logoUrl ? (
                   <div className="flex flex-col items-center">
                     <div
-                      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#0B0814]/95 p-1 shadow-xl"
+                      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#111115] p-1 shadow-xl"
                       style={{ borderColor: pin.color }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -850,7 +850,7 @@ export function InteractiveDropMapClient({
           {/* Floating Zoom Controls */}
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="absolute right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/15 bg-[#0B0814]/90 p-1 shadow-xl backdrop-blur-md"
+            className="absolute right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/[0.08] bg-[#111115] p-1 shadow-xl"
           >
             <button
               type="button"
@@ -882,14 +882,14 @@ export function InteractiveDropMapClient({
           </div>
 
           {/* Live Zoom Badge */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-lg border border-white/15 bg-[#0B0814]/85 px-2.5 py-1 font-mono text-[10px] font-bold text-white/80 backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-lg border border-white/[0.08] bg-[#111115] px-2.5 py-1 font-mono text-[10px] font-bold text-white/80">
             {scale.toFixed(1)}× {useTiles ? '· 8K Tiled' : ''}
             <span className="ml-2 hidden text-white/45 sm:inline">Scroll to zoom · Drag to pan · Esc to exit</span>
           </div>
         </div>
 
         {/* Side Panel: Pinned Callouts */}
-        <aside className="flex min-h-0 flex-col justify-between rounded-2xl border border-white/12 bg-white/[0.03] p-3.5">
+        <aside className="flex min-h-0 flex-col justify-between rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
           <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-[10px] font-bold tracking-wider text-white/60 uppercase">
@@ -927,14 +927,14 @@ export function InteractiveDropMapClient({
 
             <div className={`space-y-2 overflow-y-auto pr-1 ${fullscreen ? 'flex-1' : 'max-h-[340px]'}`}>
               {pins.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/12 p-4 text-center text-xs text-white/50">
+                <p className="rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-xs text-white/50">
                   Search a <strong className="text-white/80">{gameName}</strong> team above or type a custom tag, select <strong className="text-white/80">Pin Team</strong>, and click on {mapName}.
                 </p>
               ) : (
                 pins.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0814]/80 p-2.5 text-xs"
+                    className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-[#111115] p-2.5 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {p.logoUrl ? (
@@ -942,7 +942,7 @@ export function InteractiveDropMapClient({
                         <img
                           src={p.logoUrl}
                           alt=""
-                          className="h-6 w-6 shrink-0 rounded-full border bg-white/95 object-contain p-0.5"
+                          className="h-6 w-6 shrink-0 rounded-full border bg-transparent object-contain p-0.5"
                           style={{ borderColor: p.color }}
                         />
                       ) : (

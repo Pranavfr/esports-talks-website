@@ -111,7 +111,7 @@ export function OrgSearchBar({
         aria-label="Search organisations"
         aria-expanded={open}
         aria-autocomplete="list"
-        className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+        className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
       />
       {query && (
         <button
@@ -128,7 +128,7 @@ export function OrgSearchBar({
       )}
 
       {open && (
-        <div className="absolute right-0 left-0 z-40 mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/95 shadow-2xl backdrop-blur-2xl">
+        <div className="absolute right-0 left-0 z-40 mt-2 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] shadow-2xl backdrop-blur-2xl">
           <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2">
             <span className="font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
               {query.trim() ? 'Matching Organisations' : 'Recommended Clubs'}
@@ -157,12 +157,12 @@ export function OrgSearchBar({
                       }}
                       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition ${
                         isActive
-                          ? 'bg-[#5B2FA3]/40 text-white'
+                          ? 'bg-[#15151A] text-white'
                           : 'text-white/85 hover:bg-white/[0.06]'
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#120926] p-1">
+                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#120926] p-1">
                           <Media
                             src={org.logoUrl}
                             alt={org.name}
@@ -178,7 +178,7 @@ export function OrgSearchBar({
                               {org.name}
                             </span>
                             {org.shortCode && (
-                              <span className="shrink-0 rounded bg-[#5B2FA3]/35 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                              <span className="shrink-0 rounded bg-[#15151A] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                                 {org.shortCode}
                               </span>
                             )}

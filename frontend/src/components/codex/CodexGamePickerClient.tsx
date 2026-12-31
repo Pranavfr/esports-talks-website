@@ -40,7 +40,7 @@ export function CodexGamePickerClient({ games }: { games: CodexGameItem[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search games (BGMI, PUBG, MLBB, Valorant…)"
             aria-label="Search games in Codex"
-            className="h-11 w-full rounded-xl border border-white/15 bg-[#0B0814]/85 pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+            className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#111115] pr-9 pl-10 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
           />
           {query && (
             <button
@@ -59,7 +59,7 @@ export function CodexGamePickerClient({ games }: { games: CodexGameItem[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-[#0B0814]/65 p-8 text-center text-sm text-white/65">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-8 text-center text-sm text-white/65">
           No games match &ldquo;{query}&rdquo;.
         </div>
       ) : (
@@ -69,10 +69,10 @@ export function CodexGamePickerClient({ games }: { games: CodexGameItem[] }) {
               key={g.id}
               href={`/codex?game=${g.slug}`}
               prefetch={false}
-              className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/75 p-4 text-white shadow-lg backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#120926]/90 sm:p-5"
+              className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white shadow-lg transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#15151A] sm:p-5"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white/95 p-1.5 shadow-md sm:h-14 sm:w-14">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-transparent p-1.5 shadow-md sm:h-14 sm:w-14">
                   {g.logoUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -81,12 +81,12 @@ export function CodexGamePickerClient({ games }: { games: CodexGameItem[] }) {
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="font-mono text-xs font-extrabold text-[#190D33]">
+                    <span className="font-mono text-xs font-extrabold text-[#C4B5FD]">
                       {g.shortName || g.name.slice(0, 3).toUpperCase()}
                     </span>
                   )}
                 </div>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/65 transition group-hover:border-[#8E5CF6] group-hover:bg-[#5B2FA3] group-hover:text-white">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/65 transition group-hover:border-[#8E5CF6] group-hover:bg-[#5B2FA3] group-hover:text-white">
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>

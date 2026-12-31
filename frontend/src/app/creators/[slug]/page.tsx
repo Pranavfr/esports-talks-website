@@ -60,7 +60,7 @@ export default async function CreatorDetailPage({
     : []
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/Moody Purple Esports Arena Background.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -75,7 +75,7 @@ export default async function CreatorDetailPage({
       {/* HERO DOSSIER */}
       <section
         aria-label="Creator dossier"
-        className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-8"
+        className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-8"
       >
         <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:text-left">
           <div className="relative h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926] shadow-xl sm:h-44 sm:w-44">
@@ -120,7 +120,7 @@ export default async function CreatorDetailPage({
                 {creator.org && (
                   <Link
                     href={`/orgs/${creator.org.slug}`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#8E5CF6]/45 bg-[#5B2FA3]/25 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C4A8FF] hover:bg-[#5B2FA3]/45"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C4A8FF] hover:bg-[#15151A]"
                   >
                     <Building2 className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
                     <span>{creator.org.name}</span>
@@ -167,7 +167,7 @@ export default async function CreatorDetailPage({
           {/* About */}
           <section
             id="about"
-            className="scroll-mt-24 rounded-3xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl sm:p-6"
+            className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6"
           >
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
               Creator Profile
@@ -183,7 +183,7 @@ export default async function CreatorDetailPage({
           {/* Channels */}
           <section
             id="channels"
-            className="scroll-mt-24 rounded-3xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl sm:p-6"
+            className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6"
           >
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
               Official Links
@@ -200,7 +200,7 @@ export default async function CreatorDetailPage({
                     href={url!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-sm font-semibold capitalize text-white transition hover:border-[#8E5CF6] hover:bg-[#5B2FA3]/30"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.05] px-4 py-2 text-sm font-semibold capitalize text-white transition hover:border-[#8E5CF6] hover:bg-[#15151A]"
                   >
                     <span>{platform}</span>
                     <ExternalLink className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
@@ -217,7 +217,7 @@ export default async function CreatorDetailPage({
           {/* Career */}
           <section
             id="career"
-            className="scroll-mt-24 rounded-3xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl sm:p-6"
+            className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6"
           >
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
               Affiliation
@@ -226,7 +226,7 @@ export default async function CreatorDetailPage({
               Career & Tenure
             </h2>
 
-            <div className="mt-4 rounded-2xl border border-white/12 bg-white/[0.04] p-4 sm:p-5">
+            <div className="mt-4 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4 sm:p-5">
               {creator.org ? (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -240,7 +240,7 @@ export default async function CreatorDetailPage({
                       {creator.category}
                     </p>
                   </div>
-                  <span className="inline-flex w-fit items-center rounded-lg border border-white/12 bg-black/30 px-3 py-1 font-mono text-xs text-white/75">
+                  <span className="inline-flex w-fit items-center rounded-lg border border-white/[0.08] bg-black/30 px-3 py-1 font-mono text-xs text-white/75">
                     {creator.joinedAt ? formatDateShort(creator.joinedAt) : '—'} –{' '}
                     {creator.leftAt ? formatDateShort(creator.leftAt) : 'Present'}
                   </span>
@@ -257,7 +257,7 @@ export default async function CreatorDetailPage({
 
         {/* Sidebar */}
         <aside className="space-y-6 lg:col-span-4">
-          <div className="rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white backdrop-blur-xl sm:p-6">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6">
             <div className="flex items-center gap-2 border-b border-white/10 pb-3">
               <UserCheck className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
               <h2 className="font-mono text-xs font-bold tracking-[0.18em] text-[#C4A8FF] uppercase">

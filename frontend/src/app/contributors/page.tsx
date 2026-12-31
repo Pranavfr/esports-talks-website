@@ -17,7 +17,7 @@ export default async function ContributorsPage() {
   const contributors = await cachedContributorsList()
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/EsportsTalks Admin Studio Dusk.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -25,7 +25,7 @@ export default async function ContributorsPage() {
       </div>
 
       {/* HERO */}
-      <header className="mb-6 rounded-3xl border border-white/15 bg-[#0B0814]/70 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
+      <header className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
@@ -49,7 +49,7 @@ export default async function ContributorsPage() {
       </header>
 
       {contributors.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-10 text-center text-white">
           <Award className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
           <h2 className="mt-3 font-heading text-lg font-bold text-white">
             No contributors listed yet
@@ -72,13 +72,13 @@ export default async function ContributorsPage() {
               <Link
                 key={c.id}
                 href={`/contributors/${encodeURIComponent(c.handle)}`}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#0B0814]/70 p-4 text-white backdrop-blur-xl transition hover:border-[#8E5CF6]/60"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white transition hover:border-[#C4B5FD]/30"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="w-6 shrink-0 font-mono text-xs font-bold tabular-nums text-white/50">
                     #{idx + 1}
                   </span>
-                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/[0.08] bg-[#120926]">
                     <Media
                       src={c.avatarUrl}
                       alt={c.displayName}
@@ -95,7 +95,7 @@ export default async function ContributorsPage() {
                     <p className="truncate text-xs text-white/60">{c.roleLabel}</p>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-lg border border-[#8E5CF6]/40 bg-[#5B2FA3]/25 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#C4A8FF]">
+                <span className="shrink-0 rounded-lg border border-[#C4B5FD]/30 bg-[#15151A] px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#C4A8FF]">
                   {c.totalEdits}
                 </span>
               </Link>
@@ -103,7 +103,7 @@ export default async function ContributorsPage() {
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden overflow-x-auto rounded-3xl border border-white/15 bg-[#0B0814]/70 text-white backdrop-blur-xl sm:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#111115] text-white sm:block">
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-white/10 bg-white/[0.04] font-mono text-[11px] font-bold tracking-wider text-white/60 uppercase">
                 <tr>
@@ -124,7 +124,7 @@ export default async function ContributorsPage() {
                         href={`/contributors/${encodeURIComponent(c.handle)}`}
                         className="flex items-center gap-3 font-heading font-bold text-white hover:text-[#C4A8FF]"
                       >
-                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#120926]">
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/[0.08] bg-[#120926]">
                           <Media
                             src={c.avatarUrl}
                             alt={c.displayName}

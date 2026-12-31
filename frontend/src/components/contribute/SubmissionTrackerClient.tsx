@@ -52,7 +52,7 @@ export function SubmissionTrackerClient({
   }
 
   return (
-    <section className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-xl backdrop-blur-xl sm:p-6">
+    <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-xl sm:p-6">
       <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
         Live Review Queue
       </p>
@@ -73,7 +73,7 @@ export function SubmissionTrackerClient({
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="ET-123456"
-          className="h-11 flex-1 rounded-xl border border-white/15 bg-[#120926]/85 px-4 font-mono text-sm text-white uppercase placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
+          className="h-11 flex-1 rounded-xl border border-white/[0.08] bg-[#15151A] px-4 font-mono text-sm text-white uppercase placeholder:text-white/40 focus:border-[#8E5CF6] focus:outline-none"
         />
         <button
           type="submit"
@@ -92,7 +92,7 @@ export function SubmissionTrackerClient({
       )}
 
       {result && (
-        <div className="mt-5 rounded-2xl border border-white/15 bg-white/[0.04] p-5">
+        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="font-mono text-xs font-bold text-[#C4A8FF]">
@@ -134,7 +134,7 @@ export function SubmissionTrackerClient({
           </div>
 
           {result.reviewNote && (
-            <p className="mt-3 rounded-xl border border-white/12 bg-black/30 px-3.5 py-2.5 text-xs text-white/85">
+            <p className="mt-3 rounded-xl border border-white/[0.08] bg-black/30 px-3.5 py-2.5 text-xs text-white/85">
               <strong className="text-[#C4A8FF]">Reviewer Note:</strong> {result.reviewNote}
             </p>
           )}

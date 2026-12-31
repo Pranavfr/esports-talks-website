@@ -1,5 +1,5 @@
+import { Swords, Trophy } from 'lucide-react'
 import { StatusPill } from '@/components/ui/StatusPill'
-import { siteBgUrl } from '@/lib/media-url'
 
 interface MatchVersusCardProps {
   title: string
@@ -17,10 +17,12 @@ interface MatchVersusCardProps {
 function TeamSlot({
   name,
   logoUrl,
+  isWinner,
   align = 'left',
 }: {
   name: string
   logoUrl?: string | null
+  isWinner?: boolean
   align?: 'left' | 'right'
 }) {
   const initials = name
@@ -33,26 +35,40 @@ function TeamSlot({
   return (
     <div
       className={`flex min-w-0 flex-1 flex-col items-center gap-2.5 text-center ${
-        align === 'left' ? 'sm:items-start sm:text-left' : 'sm:items-end sm:text-right'
+        align === 'left'
+          ? 'sm:flex-row sm:items-center sm:text-left'
+          : 'sm:flex-row-reverse sm:items-center sm:text-right'
       }`}
     >
-      <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-white/95 p-2 shadow-lg sm:h-20 sm:w-20">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center sm:h-16 sm:w-16">
         {logoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={logoUrl}
             alt={name}
-            className="h-full w-full object-contain"
+            className="h-full w-full object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.65)]"
           />
         ) : (
-          <span className="font-mono text-base font-extrabold text-[#190D33]">
+          <span className="flex h-full w-full items-center justify-center rounded-xl border border-white/[0.1] bg-[#15151A] font-mono text-sm font-black text-[#C4B5FD]">
             {initials || 'TBD'}
           </span>
         )}
       </div>
-      <p className="w-full truncate font-heading text-base font-extrabold text-white drop-shadow-sm sm:text-lg">
-        {name}
-      </p>
+      <div className="min-w-0">
+        {isWinner && (
+          <span className="mb-1 inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400 uppercase">
+            <Trophy className="h-2.5 w-2.5" aria-hidden="true" />
+            Winner
+          </span>
+        )}
+        <p
+          className={`truncate font-heading text-base font-black tracking-tight uppercase sm:text-lg ${
+            isWinner ? 'text-white' : 'text-zinc-200'
+          }`}
+        >
+          {name}
+        </p>
+      </div>
     </div>
   )
 }
@@ -67,55 +83,76 @@ export function MatchVersusCard({
   teamBLogoUrl,
   teamAScore,
   teamBScore,
-  matchLabel = 'Matchup',
+  matchLabel = 'Featured Match',
 }: MatchVersusCardProps) {
+  const s = status.toLowerCase()
+  const isLive = s === 'live' || s === 'ongoing'
+  const isCompleted = s === 'completed'
+  const aWon = isCompleted && teamAScore > teamBScore
+  const bWon = isCompleted && teamBScore > teamAScore
+
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#120926] p-5 text-white shadow-xl sm:p-7">
-      {/* 1v1 Arena Showdown Backdrop */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={siteBgUrl('/Purple Esports Arena Showdown.png')}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0814]/70 via-[#120926]/55 to-[#0B0814]/85"
-      />
+    <div
+      className={`overflow-hidden rounded-2xl border border-t-2 bg-[#111115] text-white ${
+        isLive
+          ? 'border-emerald-500/30 border-t-emerald-400'
+          : 'border-white/[0.09] border-t-[#C4B5FD]/70'
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <Swords
+            className={`h-3.5 w-3.5 shrink-0 ${
+              isLive ? 'text-emerald-400' : 'text-[#C4B5FD]'
+            }`}
+            aria-hidden="true"
+          />
+          <span className="truncate font-mono text-[10px] font-bold tracking-[0.16em] text-zinc-200 uppercase">
+            {stageName || title}
+          </span>
+        </div>
+        <StatusPill status={status} />
+      </div>
 
-      <div className="relative z-10">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] font-bold tracking-wider text-[#C4A8FF] uppercase">
-              {stageName || title}
+      <div className="flex flex-col items-center justify-between gap-5 px-4 py-5 sm:flex-row sm:gap-6 sm:px-6 sm:py-6">
+        <TeamSlot
+          name={teamAName}
+          logoUrl={teamALogoUrl}
+          isWinner={aWon}
+          align="left"
+        />
+
+        <div className="flex shrink-0 flex-col items-center gap-1.5">
+          <div className="flex items-center gap-3 rounded-xl border border-white/[0.1] bg-[#0B0B10] px-5 py-2.5">
+            <span
+              className={`font-mono text-2xl font-black tabular-nums sm:text-3xl ${
+                aWon ? 'text-emerald-400' : 'text-white'
+              }`}
+            >
+              {isCompleted || isLive ? teamAScore : '–'}
+            </span>
+            <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#9CA3AF] uppercase">
+              VS
+            </span>
+            <span
+              className={`font-mono text-2xl font-black tabular-nums sm:text-3xl ${
+                bWon ? 'text-emerald-400' : 'text-white'
+              }`}
+            >
+              {isCompleted || isLive ? teamBScore : '–'}
             </span>
           </div>
-          <StatusPill status={status} />
+          <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
+            {matchLabel}
+          </span>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-5 sm:flex-row sm:gap-6">
-          <TeamSlot name={teamAName} logoUrl={teamALogoUrl} align="left" />
-
-          <div className="flex shrink-0 flex-col items-center gap-1">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-[#0B0814]/75 px-5 py-2.5 backdrop-blur-md">
-              <span className="font-mono text-2xl font-extrabold text-white tabular-nums sm:text-3xl">
-                {teamAScore}
-              </span>
-              <span className="font-mono text-xs font-bold tracking-widest text-[#C4A8FF] uppercase">
-                VS
-              </span>
-              <span className="font-mono text-2xl font-extrabold text-white tabular-nums sm:text-3xl">
-                {teamBScore}
-              </span>
-            </div>
-            <span className="font-mono text-[10px] tracking-wider text-white/65 uppercase">
-              {matchLabel}
-            </span>
-          </div>
-
-          <TeamSlot name={teamBName} logoUrl={teamBLogoUrl} align="right" />
-        </div>
+        <TeamSlot
+          name={teamBName}
+          logoUrl={teamBLogoUrl}
+          isWinner={bWon}
+          align="right"
+        />
       </div>
     </div>
   )

@@ -49,7 +49,7 @@ export function AboutUsView() {
       </div>
 
       {/* HERO */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -68,7 +68,7 @@ export function AboutUsView() {
         </div>
 
         <div className="relative mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
             <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
               <Database className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
               Structured Records
@@ -77,7 +77,7 @@ export function AboutUsView() {
               Every team, player, creator, and tournament is organized into connected profiles rather than scattered social posts.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
             <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
               <CheckCircle2 className="h-4 w-4 text-emerald-300" aria-hidden="true" />
               Editor-Reviewed Accuracy
@@ -86,7 +86,7 @@ export function AboutUsView() {
               Community suggestions and roster updates pass through our CMS review queue before going live.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
             <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
               <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
               Built for Fans &amp; Brands
@@ -106,9 +106,9 @@ export function AboutUsView() {
             <Link
               key={item.title}
               href={item.href}
-              className="group rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-lg backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#120926]/90 sm:p-6"
+              className="group rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-lg transition hover:-translate-y-0.5 hover:border-[#8E5CF6] hover:bg-[#15151A] sm:p-6"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 text-[#C4A8FF]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] text-[#C4A8FF]">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
               <h2 className="mt-3.5 font-heading text-lg font-extrabold text-white group-hover:text-[#C4A8FF]">
@@ -123,7 +123,7 @@ export function AboutUsView() {
       </section>
 
       {/* CTA */}
-      <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:flex-row sm:items-center sm:p-6">
         <div>
           <h2 className="font-heading text-base font-extrabold text-white">
             Want to partner, sponsor, or contribute?
@@ -141,7 +141,7 @@ export function AboutUsView() {
           </Link>
           <Link
             href="/contribute"
-            className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
+            className="inline-flex items-center rounded-xl border border-white/[0.08] bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
           >
             Become a Contributor
           </Link>

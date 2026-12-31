@@ -40,7 +40,7 @@ export default async function GamePatchesPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#0B0814]/80 p-5 text-white backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
         <div>
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#C4A8FF] uppercase">
             <Sparkles className="h-3.5 w-3.5" />
@@ -53,13 +53,13 @@ export default async function GamePatchesPage({
             All official balance changes, weapon buffs/nerfs, and seasonal updates for {gameName}.
           </p>
         </div>
-        <span className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 font-mono text-xs font-bold text-[#C4A8FF]">
+        <span className="rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 py-1.5 font-mono text-xs font-bold text-[#C4A8FF]">
           {patches.length} {patches.length === 1 ? 'Patch' : 'Patches'}
         </span>
       </div>
 
       {patches.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-10 text-center text-white">
           <FileText className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
           <h3 className="mt-3 font-heading text-base font-bold text-white">
             No {gameName} patch notes published yet
@@ -74,7 +74,7 @@ export default async function GamePatchesPage({
             <Link
               key={art.id}
               href={`/news/${art.slug}`}
-              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/80 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#8E5CF6]"
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:-translate-y-0.5 hover:border-[#8E5CF6]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase text-[#C4A8FF]">

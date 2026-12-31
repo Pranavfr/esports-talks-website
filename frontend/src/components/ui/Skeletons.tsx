@@ -1,19 +1,19 @@
-export function PageSkeleton({ cards = 6 }: { cards?: number }) {
+export function PageSkeleton({ cards = 8 }: { cards?: number }) {
   return (
-    <div className="mx-auto max-w-[1240px] animate-pulse px-4 py-8 sm:px-6">
-      <div className="h-4 w-40 rounded bg-white/10" />
-      <div className="mt-4 h-9 w-72 rounded-xl bg-white/10" />
-      <div className="mt-2 h-4 w-96 max-w-full rounded bg-white/5" />
+    <div className="mx-auto w-full max-w-[1600px] animate-pulse px-3.5 py-6 sm:px-6 lg:px-8">
+      <div className="h-3.5 w-36 rounded bg-white/[0.06]" />
+      <div className="mt-4 h-9 w-72 max-w-full rounded-xl bg-white/[0.08]" />
+      <div className="mt-2 h-4 w-96 max-w-full rounded bg-white/[0.05]" />
 
-      <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: cards }).map((_, i) => (
           <div
             key={i}
-            className="h-56 rounded-2xl border border-white/10 bg-[#0B0814]/70 p-5"
+            className="h-56 rounded-2xl border border-white/[0.07] bg-[#111115] p-4"
           >
-            <div className="h-28 rounded-xl bg-white/10" />
-            <div className="mt-4 h-5 w-3/4 rounded bg-white/10" />
-            <div className="mt-2 h-4 w-1/2 rounded bg-white/5" />
+            <div className="h-28 rounded-xl bg-[#15151A]" />
+            <div className="mt-4 h-4 w-3/4 rounded bg-white/[0.08]" />
+            <div className="mt-2 h-3.5 w-1/2 rounded bg-white/[0.05]" />
           </div>
         ))}
       </div>
@@ -23,17 +23,17 @@ export function PageSkeleton({ cards = 6 }: { cards?: number }) {
 
 export function WikiSkeleton() {
   return (
-    <div className="mx-auto max-w-[1240px] animate-pulse px-4 py-8 sm:px-6">
-      <div className="h-4 w-48 rounded bg-white/10" />
-      <div className="mt-4 h-10 w-64 rounded-xl bg-white/10" />
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[200px_minmax(0,1fr)_320px]">
-        <div className="hidden h-56 rounded-2xl bg-white/10 lg:block" />
-        <div className="space-y-5">
-          <div className="h-24 rounded-2xl bg-white/10" />
-          <div className="h-64 rounded-2xl border border-white/10 bg-[#0B0814]/70" />
-          <div className="h-64 rounded-2xl border border-white/10 bg-[#0B0814]/70" />
+    <div className="mx-auto w-full max-w-[1600px] animate-pulse px-3.5 py-6 sm:px-6 lg:px-8">
+      <div className="h-3.5 w-44 rounded bg-white/[0.06]" />
+      <div className="mt-4 h-10 w-64 max-w-full rounded-xl bg-white/[0.08]" />
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[200px_minmax(0,1fr)_320px]">
+        <div className="hidden h-56 rounded-2xl border border-white/[0.07] bg-[#111115] lg:block" />
+        <div className="space-y-4">
+          <div className="h-24 rounded-2xl border border-white/[0.07] bg-[#111115]" />
+          <div className="h-64 rounded-2xl border border-white/[0.07] bg-[#111115]" />
+          <div className="h-64 rounded-2xl border border-white/[0.07] bg-[#111115]" />
         </div>
-        <div className="h-96 rounded-2xl border border-white/10 bg-[#0B0814]/70" />
+        <div className="h-96 rounded-2xl border border-white/[0.07] bg-[#111115]" />
       </div>
     </div>
   )

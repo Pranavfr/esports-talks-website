@@ -147,7 +147,7 @@ export default async function GlobalCodexPage({
         </div>
 
         {/* HERO EXPLAINER */}
-        <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/80 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+        <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -166,7 +166,7 @@ export default async function GlobalCodexPage({
           </div>
 
           <div className="relative mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
                 <Crosshair className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
                 Weapons &amp; Gear
@@ -175,7 +175,7 @@ export default async function GlobalCodexPage({
                 Damage profiles, fire rates, recoil behaviour, attachments, and meta loadouts.
               </p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
                 <MapIcon className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                 Maps &amp; Zones
@@ -184,7 +184,7 @@ export default async function GlobalCodexPage({
                 Drop spots, rotation routes, bombsites, and competitive map pool details.
               </p>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
               <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
                 <Shield className="h-4 w-4 text-amber-300" aria-hidden="true" />
                 Agents, Roles &amp; Rules
@@ -207,7 +207,7 @@ export default async function GlobalCodexPage({
                 Choose any title below to browse its categories and stats.
               </p>
             </div>
-            <span className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[11px] font-bold text-[#C4A8FF]">
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.05] px-3 py-1 font-mono text-[11px] font-bold text-[#C4A8FF]">
               {games.length} Titles
             </span>
           </div>
@@ -298,10 +298,10 @@ export default async function GlobalCodexPage({
       </div>
 
       {/* HERO + GAME SWITCHER */}
-      <header className="rounded-2xl border border-white/15 bg-[#0B0814]/80 p-4 text-white shadow-2xl backdrop-blur-xl sm:p-5">
+      <header className="rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white shadow-2xl sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 p-1.5 shadow-lg sm:h-16 sm:w-16">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-transparent p-1.5 shadow-lg sm:h-16 sm:w-16">
               {selectedGame.logoUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -310,7 +310,7 @@ export default async function GlobalCodexPage({
                   className="h-full w-full object-contain"
                 />
               ) : (
-                <span className="font-mono text-xs font-extrabold text-[#190D33]">
+                <span className="font-mono text-xs font-extrabold text-[#C4B5FD]">
                   {gameName}
                 </span>
               )}
@@ -328,14 +328,14 @@ export default async function GlobalCodexPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/codex"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               All Games
             </Link>
             <Link
               href={`/${gameSlug}`}
-              className="inline-flex items-center rounded-xl border border-[#8E5CF6]/50 bg-[#5B2FA3]/60 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
+              className="inline-flex items-center rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
             >
               {gameName} Hub →
             </Link>
@@ -358,7 +358,7 @@ export default async function GlobalCodexPage({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[256px_minmax(0,1fr)] lg:items-start">
         {/* Left: search + category list */}
-        <aside className="space-y-3 rounded-2xl border border-white/15 bg-[#0B0814]/75 p-3.5 text-white backdrop-blur-xl lg:sticky lg:top-20">
+        <aside className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-3.5 text-white lg:sticky lg:top-20">
           <form method="GET" action="/codex" className="relative">
             <input type="hidden" name="game" value={gameSlug} />
             {category && <input type="hidden" name="category" value={category} />}
@@ -372,7 +372,7 @@ export default async function GlobalCodexPage({
               defaultValue={q ?? ''}
               placeholder={`Search ${gameName} Codex…`}
               aria-label="Search Codex entries"
-              className="h-11 w-full rounded-xl border border-white/15 bg-[#120926]/85 pr-3 pl-9 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#15151A] pr-3 pl-9 text-sm text-white placeholder:text-white/45 focus:border-[#8E5CF6] focus:outline-none"
             />
           </form>
 
@@ -420,7 +420,7 @@ export default async function GlobalCodexPage({
         {/* Right: detail panel + entry grid */}
         <div className="space-y-6">
           {filteredEntries.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-white/15 bg-[#0B0814]/65 p-10 text-center text-white backdrop-blur-xl">
+            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-10 text-center text-white">
               <BookOpen className="mx-auto h-9 w-9 text-white/35" aria-hidden="true" />
               <h2 className="mt-3 font-heading text-lg font-bold text-white">
                 No Codex entries for {gameName} yet
@@ -461,7 +461,7 @@ export default async function GlobalCodexPage({
                 return (
                 <section
                   aria-label={selectedEntry.name}
-                  className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-xl backdrop-blur-xl sm:p-6"
+                  className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-xl sm:p-6"
                 >
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-start gap-4">
@@ -526,7 +526,7 @@ export default async function GlobalCodexPage({
                               title={tooltip}
                               className="flex flex-col items-center gap-1"
                             >
-                              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-[#8E5CF6]/45 bg-[#120926] shadow-md">
+                              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-[#C4B5FD]/30 bg-[#120926] shadow-md">
                                 {sk.iconUrl ? (
                                   /* eslint-disable-next-line @next/next/no-img-element */
                                   <img
@@ -665,13 +665,13 @@ export default async function GlobalCodexPage({
                     <Link
                       key={entry.id}
                       href={buildHref({ g: gameSlug, cat: category, entry: entry.slug })}
-                      className={`flex items-center gap-3 rounded-2xl border p-4 text-white backdrop-blur-xl transition ${
+                      className={`flex items-center gap-3 rounded-2xl border p-4 text-white transition ${
                         isSelected
-                          ? 'border-[#8E5CF6] bg-[#5B2FA3]/30'
-                          : 'border-white/12 bg-[#0B0814]/65 hover:border-[#8E5CF6]/60 hover:bg-[#120926]/80'
+                          ? 'border-[#8E5CF6] bg-[#15151A]'
+                          : 'border-white/[0.08] bg-[#111115] hover:border-[#C4B5FD]/30 hover:bg-[#15151A]'
                       }`}
                     >
-                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#120926] p-1">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#120926] p-1">
                         <Media
                           src={entry.imageUrl}
                           alt={entry.name}

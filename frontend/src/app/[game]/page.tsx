@@ -10,7 +10,9 @@ import {
   cachedPublishedArticles,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
+import { GameArsenalStrip } from '@/components/game/GameArsenalStrip'
+import { GameAtmosphere } from '@/components/game/GameAtmosphere'
+import { getGameCardTheme } from '@/lib/game-theme'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort, formatPrizePool } from '@/lib/format'
@@ -70,21 +72,26 @@ export default async function GameOverviewPage({
   const moreTournaments = featuredTournaments.slice(1, 4)
 
   const maxTeamPoints = rankings[0]?.points ? Math.max(rankings[0].points, 1) : 1
+  const theme = getGameCardTheme(gameSlug)
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-8 px-4 py-6 sm:px-6">
-      <PageBackdrop src="/Futuristic Purple Esports Arena.png" />
-
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-3.5 py-6 sm:px-6 lg:px-8">
+      <div className="[&_a]:text-[#C4B5FD] [&_span]:text-[#9CA3AF]">
         <Breadcrumbs items={[{ label: game.shortName || game.name }]} />
       </div>
+
+      {/* Real In-Game Weapons / Agents / Heroes / Legends Showcase Strip (from D1 Codex) */}
+      <GameArsenalStrip
+        gameSlug={gameSlug}
+        gameName={game.shortName || game.name}
+      />
 
       {/* 1. Asymmetric Spotlight Row: Lead Tournament (Left) + 2x2 Game Command Tiles (Right) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
         {leadTournament ? (
           <Link
             href={tournamentProfileHref(gameSlug, leadTournament.slug)}
-            className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white shadow-xl backdrop-blur-xl transition hover:border-[#A855F7]"
+            className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-xl transition hover:border-[#A855F7]"
           >
             {leadTournament.bannerUrl &&
             leadTournament.bannerUrl !== '/hero-banner.png' ? (
@@ -98,12 +105,27 @@ export default async function GameOverviewPage({
                 rounded="none"
               />
             ) : leadTournament.logoUrl ? (
-              <div className="flex aspect-[16/7] w-full items-center justify-center border-b border-white/10 bg-[#120926] p-6">
+              <div className="relative flex aspect-[16/7] w-full items-center justify-center overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] p-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={theme.backdrop}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background: `linear-gradient(120deg, rgba(11,11,16,0.85) 0%, ${theme.washRgba} 100%)`,
+                  }}
+                />
+                <GameAtmosphere gameSlug={gameSlug} intensity="bold" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={leadTournament.logoUrl}
                   alt={leadTournament.name}
-                  className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                  className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)] transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
             ) : (
@@ -150,7 +172,7 @@ export default async function GameOverviewPage({
             </div>
           </Link>
         ) : (
-          <div className="flex flex-col justify-center rounded-2xl border border-white/15 bg-[#0B0814]/65 p-8 text-white backdrop-blur-xl">
+          <div className="flex flex-col justify-center rounded-2xl border border-white/[0.08] bg-[#111115] p-8 text-white">
             <span className="font-mono text-xs font-bold tracking-widest text-[#C4A8FF] uppercase">
               {game.shortName} Hub
             </span>
@@ -167,10 +189,10 @@ export default async function GameOverviewPage({
         <div className="grid grid-cols-2 gap-3.5">
           <Link
             href={`/${gameSlug}/tournaments`}
-            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#111115]"
           >
             <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5B2FA3]/30 text-[#C4A8FF]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#15151A] text-[#C4A8FF]">
                 <Trophy className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="font-mono text-xs font-bold text-white/60 tabular-nums">
@@ -189,10 +211,10 @@ export default async function GameOverviewPage({
 
           <Link
             href={`/${gameSlug}/rankings`}
-            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#111115]"
           >
             <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5B2FA3]/30 text-[#C4A8FF]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#15151A] text-[#C4A8FF]">
                 <BarChart3 className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="font-mono text-xs font-bold text-white/60 tabular-nums">
@@ -211,7 +233,7 @@ export default async function GameOverviewPage({
 
           <Link
             href={`/${gameSlug}/codex`}
-            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#111115]"
           >
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
@@ -231,10 +253,10 @@ export default async function GameOverviewPage({
 
           <Link
             href={`/${gameSlug}/compare`}
-            className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#0B0814]/80"
+            className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white transition hover:-translate-y-0.5 hover:border-[#A855F7] hover:bg-[#111115]"
           >
             <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5B2FA3]/30 text-[#C4A8FF]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#15151A] text-[#C4A8FF]">
                 <GitCompare className="h-5 w-5" aria-hidden="true" />
               </span>
               <ArrowUpRight className="h-4 w-4 text-white/40 group-hover:text-white" />
@@ -274,7 +296,7 @@ export default async function GameOverviewPage({
                 <Link
                   key={t.id}
                   href={tournamentProfileHref(gameSlug, t.slug)}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-[#A855F7]"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white transition hover:-translate-y-0.5 hover:border-[#A855F7]"
                 >
                   {hasRealBanner ? (
                     <Media
@@ -331,7 +353,7 @@ export default async function GameOverviewPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section
           aria-label="Top ranked teams"
-          className="rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl"
+          className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white"
         >
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-heading text-lg font-extrabold text-white">
@@ -390,7 +412,7 @@ export default async function GameOverviewPage({
 
         <section
           aria-label="Recent transfers"
-          className="rounded-2xl border border-white/15 bg-[#0B0814]/65 p-5 text-white backdrop-blur-xl"
+          className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white"
         >
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-heading text-lg font-extrabold text-white">
@@ -447,7 +469,7 @@ export default async function GameOverviewPage({
               <Link
                 key={a.id}
                 href={`/news/${a.slug}`}
-                className="group overflow-hidden rounded-2xl border border-white/15 bg-[#0B0814]/65 text-white backdrop-blur-xl transition hover:border-[#A855F7]"
+                className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white transition hover:border-[#A855F7]"
               >
                 <Media
                   src={a.coverImageUrl}

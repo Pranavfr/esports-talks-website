@@ -352,7 +352,7 @@ export function FantasyLobbyClient({
                 max={queued.contest.maxStake}
                 value={stakeInput}
                 onChange={(e) => setStakeInput(Number(e.target.value))}
-                className="w-full rounded-lg border border-white/12 bg-[#090A0F] px-3 py-2 font-mono text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-lg border border-white/[0.08] bg-[#090A0F] px-3 py-2 font-mono text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none"
               />
             </div>
           )}
@@ -460,7 +460,7 @@ export function FantasyLobbyClient({
                   setAuthMode('login')
                   setAuthOpen(true)
                 }}
-                className="rounded-lg border border-white/12 bg-white/[0.04] py-2 text-[11px] font-bold text-white/85 hover:bg-white/[0.08]"
+                className="rounded-lg border border-white/[0.08] bg-white/[0.04] py-2 text-[11px] font-bold text-white/85 hover:bg-white/[0.08]"
               >
                 Sign In
               </button>
@@ -847,7 +847,7 @@ export function FantasyLobbyClient({
       {/* MOBILE / TABLET FLOATING PICK SLIP SHEET (when option is queued) */}
       {queued && (
         <div className="fixed inset-x-0 bottom-[62px] z-40 px-3 pb-2 xl:hidden">
-          <div className="mx-auto max-w-lg rounded-2xl border border-violet-500/50 bg-[#141622]/98 p-4 shadow-2xl backdrop-blur-xl">
+          <div className="mx-auto max-w-lg rounded-2xl border border-violet-500/50 bg-[#141622]/98 p-4 shadow-2xl">
             {renderSlipCard(true)}
           </div>
         </div>
@@ -1082,7 +1082,7 @@ function MarketCard({
           )
         })()}
         {contest.status === 'void' && (
-          <div className="mt-3 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 font-mono text-[11px] font-semibold text-white/70">
+          <div className="mt-3 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 font-mono text-[11px] font-semibold text-white/70">
             Market Voided · Any staked ET Coins were refunded.
           </div>
         )}

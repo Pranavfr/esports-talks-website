@@ -45,7 +45,7 @@ export default async function EwcGamePage({
   const isBr = ['bgmi', 'pubg', 'pubgm', 'free-fire', 'apex'].includes(game.slug.toLowerCase())
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1240px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
       <PageBackdrop src="/Triumphant Purple Esports Arena.png" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -58,10 +58,10 @@ export default async function EwcGamePage({
       </div>
 
       {/* HERO */}
-      <header className="rounded-3xl border border-amber-400/25 bg-[#0B0814]/88 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="rounded-2xl border border-amber-400/25 bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex items-start gap-4">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-amber-400/30 bg-white/95 p-1.5 shadow-lg">
+            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-amber-400/30 bg-transparent p-1.5 shadow-lg">
               <Media
                 src={tournament.logoUrl || game.logoUrl}
                 alt={tournament.name}
@@ -98,7 +98,7 @@ export default async function EwcGamePage({
                   className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-bold ${
                     y === seasonYear
                       ? 'border-amber-400 bg-amber-400 text-[#0B0814]'
-                      : 'border-white/15 bg-white/[0.04] text-white/75'
+                      : 'border-white/[0.08] bg-white/[0.04] text-white/75'
                   }`}
                 >
                   {y}
@@ -107,7 +107,7 @@ export default async function EwcGamePage({
             <Link
               href={`/ewc?year=${seasonYear}`}
               prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-bold text-white hover:border-white/30"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2 text-xs font-bold text-white hover:border-white/30"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               EWC Hub
@@ -115,7 +115,7 @@ export default async function EwcGamePage({
             <Link
               href={tournamentProfileHref(game.slug, tournament.slug)}
               prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#8E5CF6]/50 bg-[#5B2FA3]/50 px-3.5 py-2 text-xs font-bold text-white hover:bg-[#5B2FA3]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#5B2FA3]"
             >
               Full Tournament Page
               <ExternalLink className="h-3.5 w-3.5" />
@@ -146,7 +146,7 @@ export default async function EwcGamePage({
             Qualified Teams &amp; Paths
           </h2>
           {tournament.participants.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-[#0B0814]/70 p-8 text-center text-sm text-white/60">
+            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#111115] p-8 text-center text-sm text-white/60">
               Qualified teams will appear here as qualifiers conclude.
             </div>
           ) : (
@@ -158,10 +158,10 @@ export default async function EwcGamePage({
                     key={p.id}
                     href={p.teamSlug ? teamProfileHref(game.slug, p.teamSlug) : `/${game.slug}/teams`}
                     prefetch={false}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#0B0814]/80 p-3.5 text-white transition hover:border-amber-400/50"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-3.5 text-white transition hover:border-amber-400/50"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#120926] p-0.5">
+                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#120926] p-0.5">
                         <Media
                           src={p.teamLogoUrl}
                           alt={p.teamName}
@@ -192,7 +192,7 @@ export default async function EwcGamePage({
           )}
         </section>
 
-        <aside className="rounded-3xl border border-white/15 bg-[#0B0814]/82 p-5 text-white backdrop-blur-xl">
+        <aside className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
           <h3 className="flex items-center gap-2 font-heading text-base font-extrabold text-white">
             <Trophy className="h-4 w-4 text-amber-300" aria-hidden="true" />
             Club Points Table

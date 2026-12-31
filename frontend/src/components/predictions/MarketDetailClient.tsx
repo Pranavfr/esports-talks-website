@@ -166,7 +166,7 @@ export function MarketDetailClient({
                   max={contest.maxStake}
                   value={stakeCoins}
                   onChange={(e) => setStakeCoins(Number(e.target.value))}
-                  className="w-full rounded-lg border border-white/12 bg-[#090A0F] px-3 py-2 font-mono text-xs font-bold text-amber-300"
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#090A0F] px-3 py-2 font-mono text-xs font-bold text-amber-300"
                 />
               </div>
             )}
@@ -415,7 +415,7 @@ export function MarketDetailClient({
       })()}
 
       {contest.status === 'void' && (
-        <section className="rounded-xl border border-white/15 bg-white/[0.04] p-4 font-mono text-xs font-semibold text-white/75">
+        <section className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-4 font-mono text-xs font-semibold text-white/75">
           This prediction market was voided. Any staked virtual ET Coins were automatically refunded to wallets.
         </section>
       )}
@@ -532,7 +532,7 @@ export function MarketDetailClient({
                   max={contest.maxStake}
                   value={stakeCoins}
                   onChange={(e) => setStakeCoins(Number(e.target.value))}
-                  className="w-28 rounded-lg border border-white/15 bg-[#090A0F] px-2.5 py-1.5 text-right font-mono text-xs font-bold text-amber-300"
+                  className="w-28 rounded-lg border border-white/[0.08] bg-[#090A0F] px-2.5 py-1.5 text-right font-mono text-xs font-bold text-amber-300"
                 />
               </div>
             )}

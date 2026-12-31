@@ -52,7 +52,7 @@ export function SponsorSlot({
     return (
       <Link
         href="/contact"
-        className="group flex flex-col justify-between gap-3 rounded-xl border border-dashed border-white/15 bg-[#11131C] px-4 py-3.5 transition hover:border-violet-400/50 hover:bg-[#161826] sm:flex-row sm:items-center"
+        className="group flex flex-col justify-between gap-3 rounded-xl border border-dashed border-white/[0.08] bg-[#11131C] px-4 py-3.5 transition hover:border-violet-400/50 hover:bg-[#161826] sm:flex-row sm:items-center"
       >
         <div className="min-w-0">
           <span className="font-mono text-[10px] font-bold tracking-wider text-violet-300 uppercase">

@@ -116,7 +116,7 @@ export function ContactPartnershipsView() {
       </div>
 
       {/* HERO WITH SPONSOR ILLUSTRATION */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0B0814]/85 p-6 text-white shadow-2xl backdrop-blur-xl sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -145,7 +145,7 @@ export function ContactPartnershipsView() {
               </a>
               <a
                 href="mailto:esportstalkks@gmail.com?subject=EsportsTalks%20General%20Inquiry"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
               >
                 General &amp; Press Inquiries
               </a>
@@ -181,13 +181,13 @@ export function ContactPartnershipsView() {
             return (
               <div
                 key={item.title}
-                className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white shadow-lg backdrop-blur-xl sm:p-6"
+                className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-lg sm:p-6"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#8E5CF6]/40 bg-[#5B2FA3]/30 text-[#C4A8FF]">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] text-[#C4A8FF]">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className="rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                  <span className="rounded-full border border-white/[0.08] bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
                     {item.tag}
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export function ContactPartnershipsView() {
 
       {/* OTHER CONTACT DESKS */}
       <section aria-label="Direct contact channels" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
           <Award className="h-5 w-5 text-amber-300" aria-hidden="true" />
           <h3 className="mt-3 font-heading text-base font-extrabold text-white">
             Sponsorships &amp; Ads
@@ -221,7 +221,7 @@ export function ContactPartnershipsView() {
           </a>
         </div>
 
-        <div className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
           <Newspaper className="h-5 w-5 text-[#C4A8FF]" aria-hidden="true" />
           <h3 className="mt-3 font-heading text-base font-extrabold text-white">
             Editorial &amp; Press Releases
@@ -237,7 +237,7 @@ export function ContactPartnershipsView() {
           </a>
         </div>
 
-        <div className="rounded-3xl border border-white/15 bg-[#0B0814]/75 p-5 text-white backdrop-blur-xl">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
           <Users className="h-5 w-5 text-emerald-300" aria-hidden="true" />
           <h3 className="mt-3 font-heading text-base font-extrabold text-white">
             Data Corrections &amp; Contributors

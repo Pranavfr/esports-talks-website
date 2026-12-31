@@ -9,7 +9,7 @@ export default function TournamentError({
   reset: () => void
 }) {
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-[1600px] px-4 py-12 sm:px-6">
       <div className="et-card p-8 text-center">
         <h1 className="text-xl font-bold text-[#2A1556]">
           Could not load tournament
