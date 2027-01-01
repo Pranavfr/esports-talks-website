@@ -16,6 +16,7 @@
     "@esportstalks/backend": "*",
     "@opennextjs/cloudflare": "^1.21.2",
     "d3-geo": "^3.1.2",
+    "firebase": "^13.5.1",
     "gsap": "^3.15.1",
     "lucide-react": "1.88.0",
     "next": "^16.5.3",

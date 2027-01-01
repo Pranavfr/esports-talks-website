@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { SplashLoader } from '@/components/layout/SplashLoader'
+import { FirebaseAnalytics } from '@/components/analytics/FirebaseAnalytics'
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -79,6 +80,7 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SplashLoader />
+        <FirebaseAnalytics />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#2A1556] focus:shadow"
