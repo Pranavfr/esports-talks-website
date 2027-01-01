@@ -229,7 +229,7 @@ export default async function ContributorProfilePage({
       </div>
 
       {/* TRUE DISCORD-STYLE TWO-COLUMN LAYOUT */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[460px_minmax(0,1fr)] lg:items-start">
         {/* LEFT COLUMN: Compact Sticky Discord Profile Card */}
         <aside
           aria-label="Contributor profile"
@@ -249,7 +249,7 @@ export default async function ContributorProfilePage({
             />
           </div>
 
-          <div className="px-5 pb-5">
+          <div className="px-4 pb-4">
             {/* Overlapping Avatar + Right-Aligned Discord Badge Pill Tray */}
             <div className="relative z-10 flex items-end justify-between gap-3">
               <div className="relative -mt-12 shrink-0">
@@ -269,18 +269,18 @@ export default async function ContributorProfilePage({
                 />
               </div>
               {contributor.customStatus && (
-                <div className="mb-1 max-w-[205px] rounded-2xl border border-white/10 bg-[#09090D] px-3 py-1.5 text-[11px] leading-snug text-white/90 shadow-lg">
+                <div className="mb-1 max-w-[280px] rounded-2xl border border-white/10 bg-[#09090D] px-3.5 py-1.5 text-xs leading-snug text-white/90 shadow-lg">
                   <span className="line-clamp-2">{contributor.customStatus}</span>
                 </div>
               )}
             </div>
 
-            {/* Inner Discord-style dark panel */}
-            <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4">
+            {/* Inner Discord-style dark panel (expanded width & breathing room) */}
+            <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-5">
               {/* Name & Role */}
               <div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h1 className="font-heading text-2xl font-extrabold tracking-tight text-white">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <h1 className="shrink-0 font-heading text-xl font-extrabold tracking-tight text-white sm:text-2xl">
                     @{contributor.handle}
                   </h1>
                   <BadgeCheck
@@ -290,19 +290,19 @@ export default async function ContributorProfilePage({
                   {earnedBadges.length > 0 && (
                     <div
                       aria-label="Earned badges"
-                      className="ml-0.5 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090D] px-2 py-1"
+                      className="ml-0.5 inline-flex shrink-0 flex-nowrap items-center gap-1 rounded-xl border border-white/10 bg-[#09090D] px-1.5 py-1"
                     >
                       {earnedBadges.map((badge) => (
-                        <div key={badge.id} className="group relative">
+                        <div key={badge.id} className="group relative shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={badge.image}
                             alt={badge.name}
-                            width={28}
-                            height={28}
-                            className="h-7 w-7 rounded-md object-cover transition-transform duration-150 group-hover:scale-125"
+                            width={26}
+                            height={26}
+                            className="h-[26px] w-[26px] rounded-md object-cover transition-transform duration-150 group-hover:scale-125"
                           />
-                          <div className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-44 -translate-x-1/2 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
+                          <div className="pointer-events-none absolute right-0 bottom-full z-40 mb-2 hidden w-44 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
                             <p className="text-[11px] font-bold text-white">{badge.name}</p>
                             <p className="mt-0.5 text-[10px] leading-snug text-white/60">
                               {badge.description}

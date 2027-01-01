@@ -128,6 +128,8 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
             <img
               src={settings.logoUrl || '/logo.png'}
               alt={settings.siteName || 'EsportsTalks'}
+              width={36}
+              height={36}
               className="h-8 w-8 shrink-0 rounded-lg border border-white/25 object-cover sm:h-9 sm:w-9"
             />
             <span className="whitespace-nowrap font-heading text-base font-extrabold tracking-tight text-white sm:text-lg">

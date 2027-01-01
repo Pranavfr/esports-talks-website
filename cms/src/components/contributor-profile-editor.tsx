@@ -342,7 +342,7 @@ export function ContributorProfileEditor({
 
         <div>
           <label className="mb-1 block text-xs font-medium text-[#A79EC2]">
-            Custom Status (Discord-style · shown on your profile)
+            Custom Status (shown on your profile)
           </label>
           <input
             type="text"
