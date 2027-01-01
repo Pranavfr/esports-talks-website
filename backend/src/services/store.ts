@@ -1848,21 +1848,21 @@ export async function getPublicCreatorBySlug(slug: string) {
   const rawLinkedPlayer = linkedPlayerRows[0] ?? null
   const linkedPlayerGame = rawLinkedPlayer
     ? (
-        await db
-          .select()
-          .from(games)
-          .where(eq(games.id, rawLinkedPlayer.gameId))
-          .limit(1)
-      )[0] ?? null
+      await db
+        .select()
+        .from(games)
+        .where(eq(games.id, rawLinkedPlayer.gameId))
+        .limit(1)
+    )[0] ?? null
     : null
   const linkedPlayerTeam = rawLinkedPlayer?.currentTeamId
     ? (
-        await db
-          .select()
-          .from(teams)
-          .where(eq(teams.id, rawLinkedPlayer.currentTeamId))
-          .limit(1)
-      )[0] ?? null
+      await db
+        .select()
+        .from(teams)
+        .where(eq(teams.id, rawLinkedPlayer.currentTeamId))
+        .limit(1)
+    )[0] ?? null
     : null
 
   const otherOrgCreators = siblingRows
@@ -2043,18 +2043,18 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     linkedCreatorById ??
     (player.currentOrgId
       ? (
-          await db
-            .select()
-            .from(orgCreators)
-            .where(
-              and(
-                eq(orgCreators.orgId, player.currentOrgId),
-                ciLike(orgCreators.name, player.ign),
-                isNull(orgCreators.archivedAt)
-              )
+        await db
+          .select()
+          .from(orgCreators)
+          .where(
+            and(
+              eq(orgCreators.orgId, player.currentOrgId),
+              ciLike(orgCreators.name, player.ign),
+              isNull(orgCreators.archivedAt)
             )
-            .limit(1)
-        )[0] ?? null
+          )
+          .limit(1)
+      )[0] ?? null
       : null)
 
   const leadershipRoles = findLeadershipRolesForNames(orgRows, [
@@ -3350,15 +3350,15 @@ export async function getLiveMatchesGlobal(limit = 6) {
   const [teamRows, gameRows] = await Promise.all([
     allTeamIds.length
       ? db
-          .select({ id: teams.id, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl })
-          .from(teams)
-          .where(inArray(teams.id, allTeamIds))
+        .select({ id: teams.id, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl })
+        .from(teams)
+        .where(inArray(teams.id, allTeamIds))
       : Promise.resolve([]),
     allGameIds.length
       ? db
-          .select({ id: games.id, slug: games.slug, name: games.name, logoUrl: games.logoUrl })
-          .from(games)
-          .where(inArray(games.id, allGameIds))
+        .select({ id: games.id, slug: games.slug, name: games.name, logoUrl: games.logoUrl })
+        .from(games)
+        .where(inArray(games.id, allGameIds))
       : Promise.resolve([]),
   ])
 

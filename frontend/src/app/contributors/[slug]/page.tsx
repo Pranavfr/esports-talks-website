@@ -5,6 +5,8 @@ import {
   BadgeCheck,
   ExternalLink,
   FileCheck2,
+  Lock,
+  Sparkles,
 } from 'lucide-react'
 import { cachedContributorByHandle } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
@@ -22,20 +24,110 @@ const LEVELS = [
   { level: 4, title: 'Veteran', min: 300, max: 800 },
   { level: 5, title: 'Legend', min: 800, max: 2000 },
   { level: 6, title: 'Mythic', min: 2000, max: 5000 },
+  { level: 7, title: 'Immortal', min: 5000, max: 10000 },
+  { level: 8, title: 'Celestial', min: 10000, max: 25000 },
+  { level: 9, title: 'Eternal', min: 25000, max: 50000 },
 ] as const
+
+interface ProfileBadge {
+  id: string
+  name: string
+  description: string
+  rarity: 'Limited' | 'Core' | 'Apex' | 'Rank' | 'Special'
+  image: string
+  earned: boolean
+}
+
+const RARITY_STYLES: Record<ProfileBadge['rarity'], string> = {
+  Limited: 'border-sky-400/35 bg-sky-500/15 text-sky-200',
+  Core: 'border-amber-400/35 bg-amber-500/15 text-amber-200',
+  Apex: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200',
+  Rank: 'border-violet-400/35 bg-violet-500/15 text-violet-200',
+  Special: 'border-teal-400/35 bg-teal-500/15 text-teal-200',
+}
 
 function getContributorLevel(totalEdits: number) {
   let current: (typeof LEVELS)[number] = LEVELS[0]
   for (const lvl of LEVELS) {
     if (totalEdits >= lvl.min) current = lvl
   }
+  const isMax = current.level === LEVELS.length
   const span = Math.max(1, current.max - current.min)
-  const pct =
-    current.level === 6
-      ? 100
-      : Math.min(100, Math.max(4, Math.round(((totalEdits - current.min) / span) * 100)))
-  const nextAt = current.level === 6 ? null : current.max
-  return { ...current, pct, nextAt }
+  const pct = isMax
+    ? 100
+    : Math.min(100, Math.max(4, Math.round(((totalEdits - current.min) / span) * 100)))
+  const nextAt = isMax ? null : current.max
+  const nextTitle = isMax
+    ? null
+    : (LEVELS as ReadonlyArray<{ level: number; title: string; min: number; max: number }>)[
+        current.level
+      ]?.title ?? null
+  return { ...current, pct, nextAt, nextTitle }
+}
+
+function buildContributorBadges(contributor: {
+  totalEdits: number
+  roleLabel: string
+}): ProfileBadge[] {
+  const roleText = contributor.roleLabel.toLowerCase()
+  const isFounder = roleText.includes('super admin') || roleText.includes('founder')
+  const isLead =
+    isFounder ||
+    roleText.includes('lead') ||
+    roleText.includes('director') ||
+    roleText.includes('managing')
+  const isEarlySupporter = isFounder || isLead || contributor.totalEdits >= 10
+
+  return [
+    {
+      id: 'early-supporter',
+      name: 'Early Contributor',
+      description: 'Limited founding-era badge awarded to early EsportsTalks builders.',
+      rarity: 'Limited',
+      image: '/badges/early-supporter.webp',
+      earned: isEarlySupporter,
+    },
+    {
+      id: 'founder-crest',
+      name: 'Founder / Core Team',
+      description: 'Core architect keeping EsportsTalks live 24/7.',
+      rarity: 'Core',
+      image: '/badges/founder-crest.webp',
+      earned: isFounder,
+    },
+    {
+      id: 'bug-hunter',
+      name: 'Bug Hunter',
+      description: 'Verified data & QA guardian keeping records accurate.',
+      rarity: 'Special',
+      image: '/badges/bug-hunter.webp',
+      earned: isLead || contributor.totalEdits >= 500,
+    },
+    {
+      id: 'mythic-tier',
+      name: 'Mythic Rank',
+      description: 'Reached 2,000+ verified EsportsTalks credits.',
+      rarity: 'Rank',
+      image: '/badges/mythic-tier.webp',
+      earned: contributor.totalEdits >= 2000,
+    },
+    {
+      id: 'immortal-tier',
+      name: 'Immortal Rank',
+      description: 'Surpassed Mythic — 5,000+ verified credits.',
+      rarity: 'Apex',
+      image: '/badges/immortal-tier.webp',
+      earned: contributor.totalEdits >= 5000,
+    },
+    {
+      id: 'celestial-tier',
+      name: 'Celestial Apex',
+      description: 'Ultra-rare apex rank unlocked at 10,000+ verified credits.',
+      rarity: 'Apex',
+      image: '/badges/celestial-tier.webp',
+      earned: contributor.totalEdits >= 10000,
+    },
+  ]
 }
 
 const SOCIAL_LABELS: Record<string, string> = {
@@ -91,6 +183,8 @@ export default async function ContributorProfilePage({
 
   const pagesCount = new Set(contributor.recentActivity.map((a) => a.label)).size
   const lvl = getContributorLevel(contributor.totalEdits)
+  const badges = buildContributorBadges(contributor)
+  const earnedBadges = badges.filter((b) => b.earned)
   const bannerSrc =
     contributor.bannerUrl || siteBgUrl('/Futuristic Purple Esports Arena.webp')
 
@@ -139,7 +233,7 @@ export default async function ContributorProfilePage({
               <img
                 src={bannerSrc}
                 alt={`${contributor.displayName} profile banner`}
-                className="relative z-10 h-full w-full object-contain object-center px-3 pt-3 pb-10 sm:px-6 sm:py-4"
+                className="relative z-10 h-full w-full object-cover object-center"
               />
               <div
                 aria-hidden="true"
@@ -189,6 +283,31 @@ export default async function ContributorProfilePage({
                     className="h-6 w-6 shrink-0 text-[#C4A8FF]"
                     aria-label="Verified contributor"
                   />
+                  {earnedBadges.length > 0 && (
+                    <div
+                      aria-label="Earned contributor badges"
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[#0A0A0E] px-2 py-1"
+                    >
+                      {earnedBadges.map((badge) => (
+                        <div key={badge.id} className="group relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={badge.image}
+                            alt={badge.name}
+                            width={24}
+                            height={24}
+                            className="h-6 w-6 rounded-md object-cover transition-transform duration-150 group-hover:scale-125"
+                          />
+                          <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-44 -translate-x-1/2 rounded-lg border border-white/15 bg-[#0A0A0E] px-2.5 py-1.5 text-center shadow-xl group-hover:block">
+                            <p className="text-[11px] font-bold text-white">{badge.name}</p>
+                            <p className="mt-0.5 text-[10px] leading-snug text-white/60">
+                              {badge.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <p className="mt-1 text-sm text-white/70">
                   {contributor.displayName}
@@ -249,7 +368,7 @@ export default async function ContributorProfilePage({
               </span>
               <span className="font-mono text-[11px] tabular-nums text-white/55">
                 {lvl.nextAt
-                  ? `${contributor.totalEdits.toLocaleString()} / ${lvl.nextAt.toLocaleString()}`
+                  ? `${contributor.totalEdits.toLocaleString()} / ${lvl.nextAt.toLocaleString()} → ${lvl.nextTitle}`
                   : 'Max rank'}
               </span>
             </div>
@@ -363,6 +482,57 @@ export default async function ContributorProfilePage({
               })}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 3D BADGES SHOWCASE */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-heading text-xl font-bold text-white">
+              Badges &amp; Honors
+            </h2>
+            <p className="mt-0.5 text-xs text-white/55">
+              {earnedBadges.length} of {badges.length} unlocked · Limited edition 3D EsportsTalks badges
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {badges.map((badge) => (
+            <div
+              key={badge.id}
+              className={`flex flex-col items-center rounded-xl border p-3.5 text-center transition ${
+                badge.earned
+                  ? 'border-white/10 bg-[#0B0B10] hover:border-white/25'
+                  : 'border-white/[0.05] bg-[#0B0B10]/50 opacity-45 grayscale'
+              }`}
+            >
+              <div className="relative h-16 w-16 overflow-hidden rounded-xl bg-[#111115]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={badge.image}
+                  alt={badge.name}
+                  width={64}
+                  height={64}
+                  className="h-full w-full object-cover"
+                />
+                {!badge.earned && (
+                  <span className="absolute right-1 bottom-1 rounded-full bg-[#0A0A0E] p-1 text-white/70">
+                    <Lock className="h-3 w-3" />
+                  </span>
+                )}
+              </div>
+              <span
+                className={`mt-2.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${RARITY_STYLES[badge.rarity]}`}
+              >
+                {badge.rarity}
+              </span>
+              <p className="mt-1.5 text-xs font-bold text-white">{badge.name}</p>
+              <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-white/55">
+                {badge.description}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
