@@ -2039,13 +2039,33 @@ cmsApi.post('/community-submissions/:id/review', async (c) => {
   }
 })
 
+function isValidCronSecret(c: Context): boolean {
+  const expected = process.env.CRON_SECRET?.trim()
+  if (!expected) return false
+  const auth = c.req.header('authorization')?.trim() ?? ''
+  const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : ''
+  const header = c.req.header('x-cron-secret')?.trim() ?? ''
+  return bearer === expected || header === expected
+}
+
 cmsApi.post('/sync-stream-telemetry', async (c) => {
-  const actor = await requireActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const isCron = isValidCronSecret(c)
+  if (!isCron) {
+    const actor = await requireActor(c)
+    if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+    try {
+      assertPermission(actor, 'manage_creators')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Forbidden'
+      return c.json({ error: msg }, errStatus(msg))
+    }
+  }
   try {
-    assertPermission(actor, 'manage_creators')
     const { syncCreatorStreamTelemetry } = await import('../../services/stream-telemetry')
     const summary = await syncCreatorStreamTelemetry()
+    if (summary.totalUpdated > 0) {
+      await triggerFrontendRevalidate(['/', '/creators'])
+    }
     return c.json({ ok: true, ...summary })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to sync stream telemetry'
@@ -2134,10 +2154,18 @@ cmsApi.get('/creator-audience/oauth/:platform/callback', async (c) => {
 })
 
 cmsApi.post('/sync-creator-audience', async (c) => {
-  const actor = await requireActor(c)
-  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  const isCron = isValidCronSecret(c)
+  if (!isCron) {
+    const actor = await requireActor(c)
+    if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+    try {
+      assertPermission(actor, 'manage_creators')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Forbidden'
+      return c.json({ error: msg }, errStatus(msg))
+    }
+  }
   try {
-    assertPermission(actor, 'manage_creators')
     const result = await syncCreatorAudienceCounts()
     await triggerFrontendRevalidate(['/', '/creators'])
     return c.json({ ok: true, ...result })

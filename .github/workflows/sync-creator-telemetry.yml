@@ -1,0 +1,42 @@
+name: Sync Creator Telemetry & Audience
+
+on:
+  schedule:
+    # Live peak viewers (YouTube, Twitch, Kick) every 30 minutes
+    - cron: '*/30 * * * *'
+    # Audience counts (subscribers / followers / paid subs) every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync live stream telemetry (YT / Twitch / Kick)
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL || 'https://api.esportstalks.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret is not set in GitHub repo settings. Skipping."
+            exit 0
+          fi
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-stream-telemetry" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -w "\nHTTP %{http_code}\n"
+
+      - name: Sync creator audience counts (runs on 6-hour schedule or manual trigger)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */6 * * *'
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL || 'https://api.esportstalks.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            exit 0
+          fi
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-creator-audience" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -w "\nHTTP %{http_code}\n"
