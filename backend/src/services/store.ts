@@ -2666,6 +2666,9 @@ const PUBLIC_ACTIVITY_ENTITY_TYPES = new Set([
 const SENSITIVE_ACTION_REGEX =
   /password|totp|2fa|login|logout|invite|api_key|ai_key|alert|permission|admin_user|review_queue|site_setting|audit|role|oauth|secret|token|session|security|ban|lock|suspend/i
 
+const CONTRIBUTOR_PAGES_CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6 hours
+const contributorPagesCountCache = new Map<string, { count: number; expiresAt: number }>()
+
 export async function getPublicContributorByHandle(handle: string) {
   if (!isDatabaseConfigured()) return null
   const all = await getPublicContributorsList()
@@ -2710,6 +2713,9 @@ export async function getPublicContributorByHandle(handle: string) {
     .filter((l) => l.entityType === 'tournament' && l.entityId && isUuid(l.entityId))
     .map((l) => l.entityId!)
 
+  const cachedPages = contributorPagesCountCache.get(adminRow.email.toLowerCase())
+  const needsPagesQuery = !cachedPages || cachedPages.expiresAt <= Date.now()
+
   const [orgRows, playerRows, tourneyRows, gameRows, uniqueCountRows] = await Promise.all([
     orgIds.length > 0
       ? db.select({ id: orgs.id, name: orgs.name, slug: orgs.slug }).from(orgs).where(inArray(orgs.id, orgIds))
@@ -2727,18 +2733,31 @@ export async function getPublicContributorByHandle(handle: string) {
         .where(inArray(tournaments.id, tourneyIds))
       : Promise.resolve([]),
     db.select({ id: games.id, slug: games.slug, shortName: games.shortName }).from(games),
-    db
-      .select({ n: sql<number>`count(distinct (${auditLogs.entityType} || ':' || coalesce(${auditLogs.entityId}, '')))` })
-      .from(auditLogs)
-      .where(
-        and(
-          eq(auditLogs.actorEmail, adminRow.email),
-          inArray(auditLogs.entityType, Array.from(PUBLIC_ACTIVITY_ENTITY_TYPES))
-        )
-      ),
+    needsPagesQuery
+      ? db
+          .select({ n: sql<number>`count(distinct (${auditLogs.entityType} || ':' || coalesce(${auditLogs.entityId}, '')))` })
+          .from(auditLogs)
+          .where(
+            and(
+              eq(auditLogs.actorEmail, adminRow.email),
+              inArray(auditLogs.entityType, Array.from(PUBLIC_ACTIVITY_ENTITY_TYPES))
+            )
+          )
+      : Promise.resolve(null),
   ])
 
-  const totalPagesCount = Number(uniqueCountRows[0]?.n ?? 0)
+  let totalPagesCount = cachedPages?.count ?? 0
+  if (uniqueCountRows) {
+    totalPagesCount = Number(uniqueCountRows[0]?.n ?? 0)
+    if (contributorPagesCountCache.size >= 200) {
+      const oldest = contributorPagesCountCache.keys().next().value
+      if (oldest) contributorPagesCountCache.delete(oldest)
+    }
+    contributorPagesCountCache.set(adminRow.email.toLowerCase(), {
+      count: totalPagesCount,
+      expiresAt: Date.now() + CONTRIBUTOR_PAGES_CACHE_TTL_MS,
+    })
+  }
 
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
   const playerMap = new Map(playerRows.map((p) => [p.id, p]))

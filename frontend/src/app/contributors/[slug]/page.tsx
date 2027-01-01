@@ -16,7 +16,7 @@ import { Media } from '@/components/ui/Media'
 import { formatDateShort } from '@/lib/format'
 import { siteBgUrl } from '@/lib/media-url'
 
-export const revalidate = 300
+export const revalidate = 21600 // 6 hours — protects D1 audit_logs reads
 
 const LEVELS = [
   { level: 1, title: 'Rookie', min: 0, max: 25 },
