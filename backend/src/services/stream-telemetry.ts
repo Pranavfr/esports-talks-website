@@ -62,6 +62,7 @@ async function recordLivePeak(params: {
   source: string
   currentWeekPeak: number
   currentMonthPeak: number
+  currentPrimaryPlatform?: string | null
 }) {
   if (params.liveViewers <= 0) return false
   const db = getDb()
@@ -74,7 +75,7 @@ async function recordLivePeak(params: {
   await db
     .update(orgCreators)
     .set({
-      primaryPlatform: params.platform,
+      ...(params.currentPrimaryPlatform ? {} : { primaryPlatform: params.platform }),
       peakViewersWeek: newWeekPeak,
       peakViewersMonth: newMonthPeak,
     })
@@ -247,6 +248,7 @@ export async function syncCreatorStreamTelemetry(
             source: 'twitch_api',
             currentWeekPeak: creator.peakViewersWeek ?? 0,
             currentMonthPeak: creator.peakViewersMonth ?? 0,
+            currentPrimaryPlatform: creator.primaryPlatform,
           })
           if (ok) {
             updated++
@@ -326,6 +328,7 @@ export async function syncCreatorStreamTelemetry(
         source: 'youtube_api',
         currentWeekPeak: item.creator.peakViewersWeek ?? 0,
         currentMonthPeak: item.creator.peakViewersMonth ?? 0,
+        currentPrimaryPlatform: item.creator.primaryPlatform,
       })
       if (ok) {
         updated++
@@ -366,47 +369,47 @@ export async function syncCreatorStreamTelemetry(
     const kickTargets = creators
       .map((c) => ({ creator: c, slug: extractKickSlug(c.socials?.kick) }))
       .filter((x): x is { creator: (typeof creators)[number]; slug: string } => Boolean(x.slug))
-      .slice(0, 60)
 
     let liveNow = 0
     let updated = 0
-    for (let i = 0; i < kickTargets.length; i += 8) {
-      const batch = kickTargets.slice(i, i + 8)
-      await Promise.all(
-        batch.map(async (item) => {
-          const res = await fetch(
-            `https://api.kick.com/public/v1/channels?slug=${encodeURIComponent(item.slug)}`,
-            {
-              headers: {
-                Authorization: `Bearer ${resolvedKickToken}`,
-                Accept: 'application/json',
-              },
-            }
-          )
-          if (!res.ok) return
-          const json = (await res.json()) as {
-            data?: { stream?: { is_live?: boolean; viewer_count?: number } }[]
-          }
-          const stream = json.data?.[0]?.stream
-          if (!stream?.is_live) return
-          const viewers = Number(stream.viewer_count ?? 0)
-          if (viewers <= 0) return
+    const bySlug = new Map(kickTargets.map((t) => [t.slug, t.creator]))
+    const slugs = Array.from(bySlug.keys())
+    for (let i = 0; i < slugs.length; i += 50) {
+      const chunk = slugs.slice(i, i + 50)
+      const qs = chunk.map((s) => `slug=${encodeURIComponent(s)}`).join('&')
+      const res = await fetch(`https://api.kick.com/public/v1/channels?${qs}`, {
+        headers: {
+          Authorization: `Bearer ${resolvedKickToken}`,
+          Accept: 'application/json',
+        },
+      })
+      if (!res.ok) continue
+      const json = (await res.json()) as {
+        data?: { slug?: string; stream?: { is_live?: boolean; viewer_count?: number } }[]
+      }
+      for (const ch of json.data ?? []) {
+        const slug = ch.slug?.toLowerCase()
+        if (!slug) continue
+        const creator = bySlug.get(slug)
+        if (!creator || !ch.stream?.is_live) continue
+        const viewers = Number(ch.stream.viewer_count ?? 0)
+        if (viewers <= 0) continue
 
-          liveNow++
-          const ok = await recordLivePeak({
-            creatorId: item.creator.id,
-            platform: 'kick',
-            liveViewers: viewers,
-            source: 'kick_api',
-            currentWeekPeak: item.creator.peakViewersWeek ?? 0,
-            currentMonthPeak: item.creator.peakViewersMonth ?? 0,
-          })
-          if (ok) {
-            updated++
-            totalUpdated++
-          }
+        liveNow++
+        const ok = await recordLivePeak({
+          creatorId: creator.id,
+          platform: 'kick',
+          liveViewers: viewers,
+          source: 'kick_api',
+          currentWeekPeak: creator.peakViewersWeek ?? 0,
+          currentMonthPeak: creator.peakViewersMonth ?? 0,
+          currentPrimaryPlatform: creator.primaryPlatform,
         })
-      )
+        if (ok) {
+          updated++
+          totalUpdated++
+        }
+      }
     }
     platforms.push({
       platform: 'kick',

@@ -524,24 +524,14 @@ export function CreatorsManager({
 
               <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
                 <SocialIconsRow socials={c.socials} />
-                {(c.socials?.twitch || c.socials?.kick) && (
+                {c.socials?.twitch && (
                   <div className="flex flex-wrap gap-2">
-                    {c.socials.twitch && (
-                      <a
-                        href={`/api/creators/${encodeURIComponent(c.id)}/connect/twitch`}
-                        className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#C4B5FD] transition hover:border-[#9146FF]"
-                      >
-                        Connect Twitch
-                      </a>
-                    )}
-                    {c.socials.kick && (
-                      <a
-                        href={`/api/creators/${encodeURIComponent(c.id)}/connect/kick`}
-                        className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#A7F3D0] transition hover:border-[#53FC18]"
-                      >
-                        Connect Kick
-                      </a>
-                    )}
+                    <a
+                      href={`/api/creators/${encodeURIComponent(c.id)}/connect/twitch`}
+                      className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#C4B5FD] transition hover:border-[#9146FF]"
+                    >
+                      Connect Twitch
+                    </a>
                   </div>
                 )}
                 <div className="flex items-center gap-2">
