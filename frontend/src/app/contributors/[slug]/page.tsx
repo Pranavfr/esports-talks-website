@@ -510,17 +510,17 @@ export default async function ContributorProfilePage({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {badges.map((badge) => (
                 <div
                   key={badge.id}
-                  className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+                  className={`group flex items-start gap-3.5 rounded-xl border p-3.5 transition ${
                     badge.earned
-                      ? 'border-white/10 bg-[#0B0B10] hover:border-white/25'
-                      : 'border-white/[0.05] bg-[#0B0B10]/50 opacity-45 grayscale'
+                      ? 'border-white/10 bg-[#0B0B10] hover:border-white/30 hover:bg-[#14141B]'
+                      : 'border-white/[0.05] bg-[#0B0B10]/50 opacity-50 grayscale'
                   }`}
                 >
-                  <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-[#111115]">
+                  <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-[#111115] transition-transform duration-150 group-hover:scale-105">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={badge.image}
@@ -535,14 +535,16 @@ export default async function ContributorProfilePage({
                       </span>
                     )}
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <span
                       className={`inline-block rounded-full border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider ${RARITY_STYLES[badge.rarity]}`}
                     >
                       {badge.rarity}
                     </span>
-                    <p className="mt-1 truncate text-xs font-bold text-white">{badge.name}</p>
-                    <p className="truncate text-[10px] text-white/50">{badge.description}</p>
+                    <p className="mt-1 text-xs font-bold leading-snug text-white">{badge.name}</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-white/60 transition-colors group-hover:text-white/85">
+                      {badge.description}
+                    </p>
                   </div>
                 </div>
               ))}
