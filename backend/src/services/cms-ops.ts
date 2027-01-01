@@ -921,7 +921,32 @@ export async function deleteTeam(actor: AdminActor, teamId: string) {
     .limit(1)
   if (!existing) throw new Error('Team not found')
 
-  assertPermission(actor, 'hard_delete')
+  if (!hasPermission(actor, 'hard_delete')) {
+    if (!hasPermission(actor, 'archive_entity')) {
+      assertPermission(actor, 'hard_delete')
+    }
+    assertPermission(actor, 'manage_teams', existing.gameId)
+    const archivedAt = new Date()
+    await db
+      .update(teams)
+      .set({ archivedAt })
+      .where(eq(teams.id, teamId))
+    await writeAudit({
+      actor,
+      action: 'archive_team',
+      entityType: 'team',
+      entityId: teamId,
+      beforeData: { name: existing.name, tag: existing.tag, gameId: existing.gameId },
+      afterData: { archivedAt: archivedAt.toISOString(), softDeleted: true },
+    })
+    return {
+      ok: true,
+      id: teamId,
+      softDeleted: true,
+      archivedAt,
+      message: 'Team soft-deleted (archived). Super Admin can restore or permanently delete it.',
+    }
+  }
   assertPermission(actor, 'manage_teams', existing.gameId)
   await db.delete(teams).where(eq(teams.id, teamId))
 
@@ -5937,19 +5962,93 @@ export async function deleteTournamentTier(actor: AdminActor, id: string) {
   return hardDeleteEntity<{ id: string; slug: string }>(actor, tournamentTiers, id, 'tournament_tier')
 }
 
+async function softDeleteForArchiveRole<
+  TTable extends
+    | typeof orgs
+    | typeof players
+    | typeof orgCreators
+    | typeof tournaments
+>(
+  actor: AdminActor,
+  table: TTable,
+  id: string,
+  entityType: 'org' | 'player' | 'creator' | 'tournament',
+  gameId?: string | null
+) {
+  assertPermission(actor, 'archive_entity', gameId)
+  const db = getDb()
+  const archivedAt = new Date()
+  const [updated] = await db
+    .update(table)
+    .set({ archivedAt } as never)
+    .where(eq(table.id, id))
+    .returning()
+  if (!updated) throw new Error(`${entityType} record not found`)
+  await writeAudit({
+    actor,
+    action: `archive_${entityType}`,
+    entityType,
+    entityId: id,
+    afterData: { archivedAt: archivedAt.toISOString(), softDeleted: true },
+  })
+  return {
+    id,
+    slug: (updated as { slug?: string }).slug ?? id,
+    softDeleted: true,
+    archivedAt,
+    message: `${entityType} soft-deleted (archived). It is hidden from the site and can be restored anytime.`,
+  }
+}
+
 export async function deleteOrg(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    return softDeleteForArchiveRole(actor, orgs, id, 'org')
+  }
   return hardDeleteEntity<{ id: string; slug: string }>(actor, orgs, id, 'org')
 }
 
 export async function deletePlayer(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    const db = getDb()
+    const [existing] = await db
+      .select({ gameId: players.gameId })
+      .from(players)
+      .where(eq(players.id, id))
+      .limit(1)
+    if (!existing) throw new Error('Player not found')
+    return softDeleteForArchiveRole(actor, players, id, 'player', existing.gameId)
+  }
   return hardDeleteEntity<{ id: string; slug: string }>(actor, players, id, 'player')
 }
 
 export async function deleteCreator(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    const db = getDb()
+    const [existing] = await db
+      .select({ primaryGameId: orgCreators.primaryGameId })
+      .from(orgCreators)
+      .where(eq(orgCreators.id, id))
+      .limit(1)
+    if (!existing) throw new Error('Creator not found')
+    return softDeleteForArchiveRole(actor, orgCreators, id, 'creator', existing.primaryGameId)
+  }
   return hardDeleteEntity<{ id: string }>(actor, orgCreators, id, 'org_creator')
 }
 
 export async function deleteTournament(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    const db = getDb()
+    const [existing] = await db
+      .select({ gameId: tournaments.gameId, verifiedLocked: tournaments.verifiedLocked })
+      .from(tournaments)
+      .where(eq(tournaments.id, id))
+      .limit(1)
+    if (!existing) throw new Error('Tournament not found')
+    if (existing.verifiedLocked && actor.role !== 'super_admin') {
+      throw new Error('Tournament is verified & locked by Super Admin.')
+    }
+    return softDeleteForArchiveRole(actor, tournaments, id, 'tournament', existing.gameId)
+  }
   assertPermission(actor, 'hard_delete')
   const db = getDb()
   const [tStats, mRows] = await Promise.all([
