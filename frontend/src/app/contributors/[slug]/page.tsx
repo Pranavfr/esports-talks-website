@@ -268,30 +268,9 @@ export default async function ContributorProfilePage({
                   className="absolute right-1.5 bottom-1.5 h-5 w-5 rounded-full border-[4px] border-[#111115] bg-emerald-400"
                 />
               </div>
-
-              {earnedBadges.length > 0 && (
-                <div
-                  aria-label="Earned badges"
-                  className="mb-1 inline-flex flex-wrap items-center justify-end gap-1 rounded-xl border border-white/10 bg-[#09090D] px-2 py-1.5"
-                >
-                  {earnedBadges.map((badge) => (
-                    <div key={badge.id} className="group relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={badge.image}
-                        alt={badge.name}
-                        width={22}
-                        height={22}
-                        className="h-[22px] w-[22px] rounded object-cover transition-transform duration-150 group-hover:scale-125"
-                      />
-                      <div className="pointer-events-none absolute right-0 bottom-full z-40 mb-2 hidden w-44 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
-                        <p className="text-[11px] font-bold text-white">{badge.name}</p>
-                        <p className="mt-0.5 text-[10px] leading-snug text-white/60">
-                          {badge.description}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+              {contributor.customStatus && (
+                <div className="mb-1 max-w-[205px] rounded-2xl border border-white/10 bg-[#09090D] px-3 py-1.5 text-[11px] leading-snug text-white/90 shadow-lg">
+                  <span className="line-clamp-2">{contributor.customStatus}</span>
                 </div>
               )}
             </div>
@@ -300,7 +279,7 @@ export default async function ContributorProfilePage({
             <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4">
               {/* Name & Role */}
               <div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <h1 className="font-heading text-2xl font-extrabold tracking-tight text-white">
                     @{contributor.handle}
                   </h1>
@@ -308,9 +287,37 @@ export default async function ContributorProfilePage({
                     className="h-5 w-5 shrink-0 text-[#C4A8FF]"
                     aria-label="Verified contributor"
                   />
+                  {earnedBadges.length > 0 && (
+                    <div
+                      aria-label="Earned badges"
+                      className="ml-0.5 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090D] px-2 py-1"
+                    >
+                      {earnedBadges.map((badge) => (
+                        <div key={badge.id} className="group relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={badge.image}
+                            alt={badge.name}
+                            width={28}
+                            height={28}
+                            className="h-7 w-7 rounded-md object-cover transition-transform duration-150 group-hover:scale-125"
+                          />
+                          <div className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-44 -translate-x-1/2 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
+                            <p className="text-[11px] font-bold text-white">{badge.name}</p>
+                            <p className="mt-0.5 text-[10px] leading-snug text-white/60">
+                              {badge.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <p className="mt-0.5 text-xs font-semibold text-white/75">
                   {contributor.displayName}
+                  {contributor.pronouns && (
+                    <span className="ml-1.5 font-normal text-white/45">· {contributor.pronouns}</span>
+                  )}
                 </p>
                 <p className="mt-1 text-[11px] text-white/50">
                   {contributor.roleLabel} · {contributor.country}
@@ -371,10 +378,10 @@ export default async function ContributorProfilePage({
                 </div>
                 <div>
                   <p className="font-mono text-[9px] font-bold tracking-wider text-white/45 uppercase">
-                    Badges
+                    Member Since
                   </p>
                   <p className="mt-0.5 text-xs font-semibold text-white/90">
-                    {earnedBadges.length} / {badges.length} Unlocked
+                    {formatDateShort(contributor.joinedAt) ?? '—'}
                   </p>
                 </div>
               </div>
@@ -500,18 +507,18 @@ export default async function ContributorProfilePage({
                       : 'border-white/[0.05] bg-[#0B0B10]/50 opacity-45 grayscale'
                   }`}
                 >
-                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#111115]">
+                  <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-[#111115]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={badge.image}
                       alt={badge.name}
-                      width={48}
-                      height={48}
+                      width={72}
+                      height={72}
                       className="h-full w-full object-cover"
                     />
                     {!badge.earned && (
-                      <span className="absolute right-0.5 bottom-0.5 rounded-full bg-[#09090D] p-0.5 text-white/70">
-                        <Lock className="h-2.5 w-2.5" />
+                      <span className="absolute right-1 bottom-1 rounded-full bg-[#09090D] p-1 text-white/70">
+                        <Lock className="h-3 w-3" />
                       </span>
                     )}
                   </div>

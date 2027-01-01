@@ -27,6 +27,8 @@ export default async function CmsMyProfilePage() {
   let avatarUrl: string | null = null
   let bannerUrl: string | null = null
   let bio: string | null = null
+  let pronouns: string | null = null
+  let customStatus: string | null = null
   let socials: Record<string, string> = {}
   let allGames: { id: string; name: string; shortName: string }[] = []
   let pendingRequests: {
@@ -47,6 +49,8 @@ export default async function CmsMyProfilePage() {
           avatarUrl: adminUsers.avatarUrl,
           bannerUrl: adminUsers.bannerUrl,
           bio: adminUsers.bio,
+          pronouns: adminUsers.pronouns,
+          customStatus: adminUsers.customStatus,
           socials: adminUsers.socials,
         })
         .from(adminUsers)
@@ -76,6 +80,8 @@ export default async function CmsMyProfilePage() {
     avatarUrl = row?.avatarUrl ?? null
     bannerUrl = row?.bannerUrl ?? null
     bio = row?.bio ?? null
+    pronouns = row?.pronouns ?? null
+    customStatus = row?.customStatus ?? null
     socials = row?.socials ?? {}
     allGames = gameRows
     pendingRequests = reqRows.map((r) => {
@@ -165,6 +171,8 @@ export default async function CmsMyProfilePage() {
         initialAvatarUrl={avatarUrl}
         initialBannerUrl={bannerUrl}
         initialBio={bio}
+        initialPronouns={pronouns}
+        initialCustomStatus={customStatus}
         initialSocials={socials}
       />
     </div>

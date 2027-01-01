@@ -18,6 +18,8 @@ export function ContributorProfileEditor({
   initialAvatarUrl,
   initialBannerUrl = null,
   initialBio,
+  initialPronouns = null,
+  initialCustomStatus = null,
   initialSocials,
   isOnboarding = false,
   onSaved,
@@ -28,6 +30,8 @@ export function ContributorProfileEditor({
   initialAvatarUrl: string | null
   initialBannerUrl?: string | null
   initialBio: string | null
+  initialPronouns?: string | null
+  initialCustomStatus?: string | null
   initialSocials: Record<string, string>
   isOnboarding?: boolean
   onSaved?: () => void
@@ -37,6 +41,8 @@ export function ContributorProfileEditor({
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? '')
   const [bannerUrl, setBannerUrl] = useState(initialBannerUrl ?? '')
   const [bio, setBio] = useState(initialBio ?? '')
+  const [pronouns, setPronouns] = useState(initialPronouns ?? '')
+  const [customStatus, setCustomStatus] = useState(initialCustomStatus ?? '')
   const [socials, setSocials] = useState<Record<string, string>>(initialSocials ?? {})
   const [uploading, setUploading] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
@@ -118,6 +124,8 @@ export function ContributorProfileEditor({
           avatarUrl: avatarUrl.trim() || null,
           bannerUrl: bannerUrl.trim() || null,
           bio: bio.trim() || null,
+          pronouns: pronouns.trim() || null,
+          customStatus: customStatus.trim() || null,
           socials,
         }),
       })
@@ -314,6 +322,34 @@ export function ContributorProfileEditor({
             value={publicName}
             onChange={(e) => setPublicName(e.target.value)}
             placeholder="e.g. Pranav Rathore"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#0D0917] px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-[#8E5CF6] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#A79EC2]">
+            Pronouns (optional · e.g. he/him, she/her, they/them)
+          </label>
+          <input
+            type="text"
+            maxLength={32}
+            value={pronouns}
+            onChange={(e) => setPronouns(e.target.value)}
+            placeholder="e.g. he/him"
+            className="w-full rounded-lg border border-[#3B315E] bg-[#0D0917] px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-[#8E5CF6] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#A79EC2]">
+            Custom Status (Discord-style · shown on your profile)
+          </label>
+          <input
+            type="text"
+            maxLength={100}
+            value={customStatus}
+            onChange={(e) => setCustomStatus(e.target.value)}
+            placeholder="e.g. Grinding BGIS 2027 stats"
             className="w-full rounded-lg border border-[#3B315E] bg-[#0D0917] px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-[#8E5CF6] focus:outline-none"
           />
         </div>

@@ -2472,6 +2472,9 @@ export interface PublicContributorSummary {
   avatarUrl: string | null
   bannerUrl: string | null
   bio: string | null
+  pronouns: string | null
+  customStatus: string | null
+  joinedAt: string | null
   socials: Record<string, string>
   country: string
   socialOrPortfolioUrl: string | null
@@ -2529,6 +2532,8 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
         avatarUrl: adminUsers.avatarUrl,
         bannerUrl: adminUsers.bannerUrl,
         bio: adminUsers.bio,
+        pronouns: adminUsers.pronouns,
+        customStatus: adminUsers.customStatus,
         socials: adminUsers.socials,
         assignedGameIds: adminUsers.assignedGameIds,
         allGamesAccess: adminUsers.allGamesAccess,
@@ -2621,6 +2626,9 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
       avatarUrl: u.avatarUrl ?? null,
       bannerUrl: u.bannerUrl ?? null,
       bio: u.bio ?? null,
+      pronouns: u.pronouns ?? null,
+      customStatus: u.customStatus ?? null,
+      joinedAt: u.createdAt ? new Date(u.createdAt).toISOString() : null,
       socials: u.socials ?? {},
       country: appMeta?.country ?? 'India',
       socialOrPortfolioUrl: appMeta?.socialOrPortfolioUrl ?? null,
