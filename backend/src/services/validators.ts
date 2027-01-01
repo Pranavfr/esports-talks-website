@@ -488,6 +488,7 @@ export const adminUserUpsertSchema = z.object({
     'team_coordinator',
     'managing_editor',
     'stats_lead',
+    'game_lead',
     'game_reviewer',
     'game_editor',
     'tournament_scorer',
@@ -943,9 +944,21 @@ export const withdrawReviewItemSchema = z.object({
 })
 
 export const sendCmsAlertSchema = z.object({
-  audienceType: z.enum(['all', 'users', 'role']),
+  audienceType: z.enum([
+    'all',
+    'users',
+    'role',
+    'roles',
+    'approval_mode',
+    'direct_publish',
+    'game',
+  ]),
   targetEmails: z.array(z.string().trim().email()).default([]),
   targetRole: z.string().trim().max(50).optional().nullable(),
+  targetRoles: z.array(z.string().trim().max(50)).default([]),
+  targetGameId: z.string().trim().max(120).optional().nullable(),
+  excludeEmails: z.array(z.string().trim().email()).default([]),
+  includeSelf: z.boolean().default(true),
   category: z.string().trim().min(2).max(50).default('announcement'),
   severity: z.enum(['info', 'success', 'warning', 'critical']).default('info'),
   title: z.string().trim().min(2, 'Title is required').max(140),
@@ -1123,6 +1136,7 @@ export const processContributorApplicationSchema = z.object({
       'team_coordinator',
       'managing_editor',
       'stats_lead',
+      'game_lead',
       'game_reviewer',
       'game_editor',
       'tournament_scorer',

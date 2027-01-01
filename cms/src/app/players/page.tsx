@@ -51,13 +51,13 @@ export default async function CmsPlayersPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
           Content / Players
         </p>
         <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
           Players &amp; Career Lab
         </h1>
-        <p className="mt-1 text-sm text-[#A79EC2]">
+        <p className="mt-1 text-sm text-[#9A96A8]">
           Assign players to any Game and Organization, track career tenures, and
           manage verified kills &amp; tournament stats.
         </p>
@@ -78,7 +78,8 @@ export default async function CmsPlayersPage({
         canEdit={hasPermission(actor, 'manage_players')}
         canVerify={hasPermission(actor, 'lock_verified')}
         canArchive={hasPermission(actor, 'archive_entity')}
-        canDelete={hasPermission(actor, 'hard_delete')}
+        canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
+        isSuperAdmin={actor.role === 'super_admin'}
       />
     </div>
   )

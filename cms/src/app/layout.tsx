@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Outfit, Inter, JetBrains_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from 'next/font/google'
 import { eq } from 'drizzle-orm'
 import { adminUsers, getDb, isDatabaseConfigured } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
@@ -10,22 +10,25 @@ import {
 import { CmsLayoutFrame } from '@/components/cms-layout-frame'
 import './globals.css'
 
-const outfit = Outfit({
+const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
-  variable: '--font-outfit',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-bricolage',
+  display: 'swap',
 })
 
-const inter = Inter({
+const dmSans = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-dm-sans',
+  display: 'swap',
 })
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
 })
 
 export const metadata: Metadata = {
@@ -62,11 +65,13 @@ export default async function CmsRootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${bricolage.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      style={{ backgroundColor: '#08070D', color: '#F4F1FA' }}
       suppressHydrationWarning
     >
       <body
-        className="min-h-screen bg-[#090710] text-[14px] text-[#F4F1FA] antialiased"
+        className="min-h-screen bg-[#08070D] text-[14px] text-[#F4F1FA] antialiased"
+        style={{ backgroundColor: '#08070D', color: '#F4F1FA' }}
         suppressHydrationWarning
       >
         <CmsLayoutFrame

@@ -76,7 +76,7 @@ export function ArchivedEntitiesButton({
       <button
         type="button"
         onClick={openDrawer}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+        className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#16161F] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
       >
         <Archive className="h-3.5 w-3.5" />
         <span>{label}</span>
@@ -92,7 +92,7 @@ export function ArchivedEntitiesButton({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="h-10 rounded-lg border border-[#3B315E] px-4 text-xs font-semibold text-[#A79EC2]"
+            className="h-10 rounded-lg border border-[#24242F] px-4 text-xs font-semibold text-[#9A96A8]"
           >
             Close
           </button>
@@ -105,11 +105,11 @@ export function ArchivedEntitiesButton({
             </p>
           )}
           {loading ? (
-            <p className="py-8 text-center text-xs text-[#A79EC2]">
+            <p className="py-8 text-center text-xs text-[#9A96A8]">
               Loading archived records...
             </p>
           ) : items.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#A79EC2]">
+            <p className="py-8 text-center text-xs text-[#9A96A8]">
               Archive bin is empty for this category.
             </p>
           ) : (
@@ -117,13 +117,13 @@ export function ArchivedEntitiesButton({
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] px-4 py-3"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-[#F4F1FA]">
                       {item.name}
                     </p>
-                    <p className="text-[11px] text-[#A79EC2]">
+                    <p className="text-[11px] text-[#9A96A8]">
                       {item.subtitle} · Archived{' '}
                       {formatIstDate(item.archivedAt)}
                     </p>

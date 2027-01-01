@@ -17,6 +17,7 @@ import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { VideoCollectionField } from '@/components/video-upload-field'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import { SocialIdentityAuditButton } from '@/components/social-identity-audit-button'
 import {
   clearReturnedReviewQueryParam,
   fetchReturnedTaskForPage,
@@ -99,6 +100,7 @@ export function PlayersManager({
   canVerify = false,
   canArchive = false,
   canDelete = false,
+  isSuperAdmin = false,
   serverPagination,
 }: {
   initialPlayers: PlayerSummary[]
@@ -110,6 +112,7 @@ export function PlayersManager({
   canVerify?: boolean
   canArchive?: boolean
   canDelete?: boolean
+  isSuperAdmin?: boolean
   serverPagination?: {
     page: number
     totalPages: number
@@ -127,6 +130,7 @@ export function PlayersManager({
     serverPagination?.gameId ?? defaultGameId ?? (allowedGameIds ? (editableGames[0]?.id ?? 'all') : 'all')
   )
   const [search, setSearch] = useState(serverPagination?.q ?? '')
+  const [healthFilter, setHealthFilter] = useState<'all' | 'missing_photo' | 'free_agent'>('all')
   const [page, setPage] = useState(serverPagination?.page ?? 1)
   const pageSize = 24
 
@@ -499,14 +503,23 @@ export function PlayersManager({
         return matchesGame && matchesQuery
       })
 
-  const totalCount = serverPagination ? serverPagination.totalCount : filtered.length
+  const healthFiltered = useMemo(() => {
+    if (healthFilter === 'all') return filtered
+    if (healthFilter === 'missing_photo') return filtered.filter((p) => !p.photoUrl?.trim())
+    return filtered.filter((p) => !p.orgName && !p.currentOrgId)
+  }, [filtered, healthFilter])
+
+  const totalCount = serverPagination ? serverPagination.totalCount : healthFiltered.length
   const totalPages = serverPagination
     ? serverPagination.totalPages
-    : Math.max(1, Math.ceil(filtered.length / pageSize))
+    : Math.max(1, Math.ceil(healthFiltered.length / pageSize))
   const safePage = serverPagination ? serverPagination.page : Math.min(page, totalPages)
   const paged = useMemo(
-    () => (serverPagination ? players : filtered.slice((safePage - 1) * pageSize, safePage * pageSize)),
-    [serverPagination, players, filtered, safePage]
+    () =>
+      serverPagination
+        ? healthFiltered
+        : healthFiltered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [serverPagination, healthFiltered, safePage]
   )
 
   async function toggleVerifyPlayer(p: PlayerSummary) {
@@ -529,12 +542,12 @@ export function PlayersManager({
   return (
     <div className="space-y-6">
       {bannerMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#16161F] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
           <span>{bannerMsg}</span>
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-[#A79EC2] hover:text-white"
+            className="text-[#9A96A8] hover:text-white"
           >
             Dismiss
           </button>
@@ -542,10 +555,10 @@ export function PlayersManager({
       )}
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
             <input
               type="search"
               value={search}
@@ -554,7 +567,7 @@ export function PlayersManager({
                 setPage(1)
               }}
               placeholder="Search player IGN, real name, or org..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-4 text-sm text-[#F4F1FA]"
             />
           </div>
 
@@ -570,7 +583,7 @@ export function PlayersManager({
               }}
               ariaLabel="Filter players by game"
               searchPlaceholder="Search game..."
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               options={[
                 ...(!allowedGameIds ? [{ value: 'all', label: 'All Games' }] : []),
                 ...editableGames.map((g) => ({
@@ -585,16 +598,40 @@ export function PlayersManager({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
+          <span className="rounded-md bg-[#16161F] px-3 py-2 font-mono text-xs font-semibold text-[#9A96A8]">
             {totalCount} players
           </span>
+          {(
+            [
+              ['all', 'All'],
+              ['missing_photo', 'Missing Photo'],
+              ['free_agent', 'Free Agents'],
+            ] as const
+          ).map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => {
+                setHealthFilter(k)
+                setPage(1)
+              }}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                healthFilter === k
+                  ? 'bg-amber-500 text-black'
+                  : 'border border-[#24242F] bg-[#0A0A0F] text-slate-300 hover:border-amber-400/50'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+          {isSuperAdmin && <SocialIdentityAuditButton scope="player" />}
           {canArchive && <ArchivedEntitiesButton entityType="player" />}
           {canEdit && (
             <>
               <button
                 type="button"
                 onClick={() => setBulkOpen(true)}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 <span>Bulk Import</span>
@@ -617,7 +654,7 @@ export function PlayersManager({
         {paged.map((p) => (
           <div
             key={p.id}
-            className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+            className="flex flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
           >
             <div>
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -647,10 +684,10 @@ export function PlayersManager({
                     <img
                       src={p.photoUrl}
                       alt={p.ign}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] font-display text-sm font-bold text-[#C4B5FD]">
                       {p.ign.slice(0, 2).toUpperCase()}
                     </div>
                   )}
@@ -658,7 +695,7 @@ export function PlayersManager({
                     <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA] group-hover:text-[#D8B4FE]">
                       {p.ign}
                     </h2>
-                    <p className="truncate text-xs text-[#A79EC2]">
+                    <p className="truncate text-xs text-[#9A96A8]">
                       {p.realName ?? '—'} · {p.orgName ?? 'Free Agent'}
                     </p>
                   </div>
@@ -675,8 +712,8 @@ export function PlayersManager({
                           title={`${tn.orgName} · ${tn.tenureType} (${tn.rosterStatus})`}
                           className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px] transition hover:border-[#6B2CD9] ${
                             tn.rosterStatus === 'loaned_out' || tn.rosterStatus === 'benched'
-                              ? 'border-[#3B315E]/80 bg-[#0B0816]/70 text-[#A79EC2]'
-                              : 'border-[#3B315E] bg-[#0B0816] text-[#C4B5FD]'
+                              ? 'border-[#24242F]/80 bg-[#0A0A0F]/70 text-[#9A96A8]'
+                              : 'border-[#24242F] bg-[#0A0A0F] text-[#C4B5FD]'
                           }`}
                         >
                           {tn.orgLogoUrl && (
@@ -693,7 +730,7 @@ export function PlayersManager({
                             tn.tenureType === 'stand_in' ||
                             tn.rosterStatus === 'loaned_out' ||
                             tn.rosterStatus === 'benched') && (
-                            <span className="rounded bg-[#1A142D] px-1 py-0.5 text-[8px] font-bold uppercase text-[#FDE68A]">
+                            <span className="rounded bg-[#16161F] px-1 py-0.5 text-[8px] font-bold uppercase text-[#FDE68A]">
                               {tn.rosterStatus === 'loaned_out'
                                 ? 'Parent'
                                 : tn.rosterStatus === 'benched'
@@ -711,7 +748,7 @@ export function PlayersManager({
                           prefetch={false}
                           href={p.orgSlug ? `/orgs/${p.orgSlug}` : '/orgs'}
                           title={p.orgName}
-                          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2 py-1.5 transition hover:border-[#6B2CD9]"
+                          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-2 py-1.5 transition hover:border-[#6B2CD9]"
                         >
                           {p.orgLogoUrl && (
                             <img
@@ -733,7 +770,7 @@ export function PlayersManager({
               </div>
             </div>
 
-            <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
+            <div className="mt-4 space-y-3 border-t border-[#24242F] pt-3.5">
               <SocialIconsRow socials={p.socials} />
               {(p.updatedByEmail || p.createdByEmail) && (
                 <p className="truncate text-[10px] text-[#8B82A8]">
@@ -741,7 +778,7 @@ export function PlayersManager({
                 </p>
               )}
               <div className="flex items-center justify-between">
-                <span className="rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#A79EC2]">
+                <span className="rounded-full border border-[#24242F] bg-[#16161F] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#9A96A8]">
                   {p.status.replace('_', ' ')}
                 </span>
                 <div className="flex items-center gap-2">
@@ -753,7 +790,7 @@ export function PlayersManager({
                       className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs transition ${
                         p.isVerified
                           ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
-                          : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                          : 'border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white'
                       }`}
                     >
                       {p.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
@@ -763,7 +800,7 @@ export function PlayersManager({
                     <button
                       type="button"
                       onClick={() => openEditModal(p)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-2.5 text-[11px] font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                     >
                       <Pencil className="h-3 w-3 text-[#C4B5FD]" />
                       <span>Edit</span>
@@ -805,7 +842,7 @@ export function PlayersManager({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
+        <div className="flex items-center justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 py-3 text-xs text-[#9A96A8]">
           <span>
             Page {safePage} of {totalPages} ({totalCount} total)
           </span>
@@ -818,7 +855,7 @@ export function PlayersManager({
                 if (serverPagination) navigateServerPlayers({ page: next })
                 else setPage(next)
               }}
-              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+              className="h-8 rounded-lg border border-[#24242F] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
             >
               Prev
             </button>
@@ -830,7 +867,7 @@ export function PlayersManager({
                 if (serverPagination) navigateServerPlayers({ page: next })
                 else setPage(next)
               }}
-              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+              className="h-8 rounded-lg border border-[#24242F] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
             >
               Next
             </button>
@@ -874,7 +911,7 @@ export function PlayersManager({
                 setReturnedTask(null)
                 clearReturnedReviewQueryParam()
               }}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -913,7 +950,7 @@ export function PlayersManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Game
               </label>
               <SearchableSelect
@@ -926,7 +963,7 @@ export function PlayersManager({
                 }}
                 ariaLabel="Player game"
                 searchPlaceholder="Search game..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={editableGames.map((g) => ({
                   value: g.id,
                   label: g.shortName,
@@ -936,7 +973,7 @@ export function PlayersManager({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Organization
               </label>
               <SearchableSelect
@@ -944,7 +981,7 @@ export function PlayersManager({
                 onChange={setCurrentOrgId}
                 ariaLabel="Player organization"
                 searchPlaceholder="Search org name or tag..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={[
                   { value: '', label: 'Free Agent' },
                   ...orgs.map((o) => ({
@@ -963,7 +1000,7 @@ export function PlayersManager({
                     <img
                       src={chosenOrg.logoUrl}
                       alt={chosenOrg.name}
-                      className="h-5 w-5 rounded border border-[#3B315E] bg-[#0B0816] object-cover"
+                      className="h-5 w-5 rounded border border-[#24242F] bg-[#0A0A0F] object-cover"
                     />
                     <span className="truncate">{chosenOrg.name}</span>
                   </div>
@@ -974,7 +1011,7 @@ export function PlayersManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Player IGN
               </label>
               <input
@@ -982,28 +1019,28 @@ export function PlayersManager({
                 placeholder="e.g. Jonathan"
                 value={ign}
                 onChange={(e) => setIgn(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Real Name
               </label>
               <input
                 placeholder="Full name"
                 value={realName}
                 onChange={(e) => setRealName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Role ({selectedGame?.shortName ?? 'Game'})
               </label>
               <select
                 value={roles.includes(role) ? role : roles[0]}
                 onChange={(e) => setRole(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 {roles.map((r) => (
                   <option key={r} value={r}>
@@ -1018,24 +1055,24 @@ export function PlayersManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Nationality
               </label>
               <input
                 placeholder="India"
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="active">Active</option>
                 <option value="benched">Benched</option>
@@ -1070,7 +1107,7 @@ export function PlayersManager({
 
           <SocialLinksFields socials={socials} onChange={setSocials} />
 
-          <div className="space-y-3 rounded-lg border border-[#3B315E] bg-[#1A142D] p-4">
+          <div className="space-y-3 rounded-lg border border-[#24242F] bg-[#16161F] p-4">
             <p className="text-xs font-semibold text-[#C4B5FD]">
               Optional Direct Finishes Baseline (Requires Proof if &gt; 0)
             </p>
@@ -1081,7 +1118,7 @@ export function PlayersManager({
                 placeholder="Total Finishes"
                 value={baselineElims}
                 onChange={(e) => setBaselineElims(Number(e.target.value))}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               />
               <input
                 type="number"
@@ -1089,20 +1126,20 @@ export function PlayersManager({
                 placeholder="Matches Played"
                 value={baselineMatches}
                 onChange={(e) => setBaselineMatches(Number(e.target.value))}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
             <input
               placeholder="Source justification note (e.g. KRAFTON BMPS + Liquipedia)"
               value={statsSourceNote}
               onChange={(e) => setStatsSourceNote(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Proof URLs (https://..., comma-separated)"
               value={statsSourceUrl}
               onChange={(e) => setStatsSourceUrl(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
 

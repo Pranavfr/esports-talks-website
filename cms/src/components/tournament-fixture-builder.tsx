@@ -456,20 +456,20 @@ export function TournamentFixtureBuilder({
   }, [drafts])
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+    <div className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#231B3B] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E1E29] pb-4">
         <div>
           <div className="flex items-center gap-2">
             <GitBranch className="h-4 w-4 text-[#C4B5FD]" />
             <h3 className="text-sm font-bold text-[#F4F1FA]">
               Tournament Fixture / Bracket Skeleton Builder
             </h3>
-            <span className="rounded bg-[#231B3B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4B5FD]">
+            <span className="rounded bg-[#1E1E29] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4B5FD]">
               {drafts.length} matches
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 text-[11px] text-[#9A96A8]">
             Generate a bracket skeleton or click any match node to edit teams,
             scores, maps, VODs, and advance winners from start to finish.
           </p>
@@ -479,7 +479,7 @@ export function TournamentFixtureBuilder({
           <select
             value={templateKey}
             onChange={(e) => setTemplateKey(e.target.value)}
-            className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-1.5 text-xs text-[#F4F1FA]"
+            className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-1.5 text-xs text-[#F4F1FA]"
           >
             <option value="de8">8-Team Double Elim</option>
             <option value="de4">4-Team Double Elim</option>
@@ -487,7 +487,7 @@ export function TournamentFixtureBuilder({
             <option value="se16">16-Team Single Elim</option>
             <option value="gsl4">4-Team GSL Group (A)</option>
           </select>
-          <label className="flex items-center gap-1.5 text-[11px] text-[#A79EC2]">
+          <label className="flex items-center gap-1.5 text-[11px] text-[#9A96A8]">
             <input
               type="checkbox"
               checked={replaceOnSave}
@@ -498,7 +498,7 @@ export function TournamentFixtureBuilder({
           <button
             type="button"
             onClick={applyTemplate}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#6B2CD9] bg-[#231B3B] px-3 py-1.5 text-xs font-bold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#6B2CD9] bg-[#1E1E29] px-3 py-1.5 text-xs font-bold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Generate Skeleton
@@ -506,7 +506,7 @@ export function TournamentFixtureBuilder({
           <button
             type="button"
             onClick={addCustomSlot}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Slot
@@ -536,14 +536,14 @@ export function TournamentFixtureBuilder({
 
       {/* Visual Skeleton Bracket Canvas */}
       {drafts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#3B315E] bg-[#0D0A18] p-8 text-center text-xs text-[#A79EC2]">
+        <div className="rounded-xl border border-dashed border-[#24242F] bg-[#0B0B10] p-8 text-center text-xs text-[#9A96A8]">
           No bracket fixture slots yet. Pick a template above and click{' '}
           <strong className="text-[#F4F1FA]">Generate Skeleton</strong> (or{' '}
           <strong className="text-[#F4F1FA]">Add Slot</strong>).
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="space-y-5 overflow-x-auto rounded-xl border border-[#2A2244] bg-[#0D0A18] p-4">
+          <div className="space-y-5 overflow-x-auto rounded-xl border border-[#22222E] bg-[#0B0B10] p-4">
             {sections.map((sec) => (
               <div key={sec.side} className="space-y-2.5">
                 <p
@@ -554,7 +554,7 @@ export function TournamentFixtureBuilder({
                 <div className="flex min-w-max items-stretch gap-5">
                   {sec.cols.map((col, ci) => (
                     <div key={`${col.label}-${ci}`} className="w-[210px] space-y-2">
-                      <p className="rounded bg-[#1A142D] px-2 py-1 text-center font-mono text-[9px] font-bold tracking-wider text-[#A79EC2] uppercase">
+                      <p className="rounded bg-[#16161F] px-2 py-1 text-center font-mono text-[9px] font-bold tracking-wider text-[#9A96A8] uppercase">
                         {col.label}
                       </p>
                       <div className="flex flex-col justify-around gap-2">
@@ -574,10 +574,10 @@ export function TournamentFixtureBuilder({
                                   ? 'border-[#A78BFA] bg-[#211542] ring-1 ring-[#A78BFA]'
                                   : d.bracketSide === 'grand_final'
                                     ? 'border-[#B45309]/60 bg-[#1B1228] hover:border-[#F59E0B]'
-                                    : 'border-[#3B315E] bg-[#130F21] hover:border-[#6B2CD9]'
+                                    : 'border-[#24242F] bg-[#0F0F15] hover:border-[#6B2CD9]'
                               }`}
                             >
-                              <div className="flex items-center justify-between border-b border-[#231B3B] px-2 py-1 font-mono text-[9px] text-[#A79EC2]">
+                              <div className="flex items-center justify-between border-b border-[#1E1E29] px-2 py-1 font-mono text-[9px] text-[#9A96A8]">
                                 <span className="flex items-center gap-1 truncate">
                                   {d.bracketSide === 'grand_final' && (
                                     <Trophy className="h-2.5 w-2.5 text-[#FBBF24]" />
@@ -615,8 +615,8 @@ export function TournamentFixtureBuilder({
 
           {/* Right Inspector Editor for Selected Match Slot */}
           {selected && (
-            <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4 text-xs">
-              <div className="flex items-center justify-between border-b border-[#2A2244] pb-2">
+            <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#16161F] p-4 text-xs">
+              <div className="flex items-center justify-between border-b border-[#22222E] pb-2">
                 <h4 className="font-bold text-[#F4F1FA]">Edit Slot: {selected.title}</h4>
                 <button
                   type="button"
@@ -635,7 +635,7 @@ export function TournamentFixtureBuilder({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Stage Name
                   </label>
                   <input
@@ -643,11 +643,11 @@ export function TournamentFixtureBuilder({
                     onChange={(e) =>
                       updateDraft(selected.localKey, { stageName: e.target.value })
                     }
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-[#F4F1FA]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Section
                   </label>
                   <select
@@ -657,7 +657,7 @@ export function TournamentFixtureBuilder({
                         bracketSide: e.target.value as FixtureBracketSide,
                       })
                     }
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1.5 text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1.5 text-[#F4F1FA]"
                   >
                     {SIDE_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -670,7 +670,7 @@ export function TournamentFixtureBuilder({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Match Title
                   </label>
                   <input
@@ -678,11 +678,11 @@ export function TournamentFixtureBuilder({
                     onChange={(e) =>
                       updateDraft(selected.localKey, { title: e.target.value })
                     }
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-[#F4F1FA]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Round Header
                   </label>
                   <input
@@ -690,14 +690,14 @@ export function TournamentFixtureBuilder({
                     onChange={(e) =>
                       updateDraft(selected.localKey, { round: e.target.value })
                     }
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-[#F4F1FA]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Round #
                   </label>
                   <input
@@ -709,11 +709,11 @@ export function TournamentFixtureBuilder({
                         roundOrder: Number(e.target.value) || 0,
                       })
                     }
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1.5 font-mono text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1.5 font-mono text-[#F4F1FA]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Slot #
                   </label>
                   <input
@@ -725,11 +725,11 @@ export function TournamentFixtureBuilder({
                         slotOrder: Number(e.target.value) || 0,
                       })
                     }
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1.5 font-mono text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1.5 font-mono text-[#F4F1FA]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold text-[#A79EC2] uppercase">
+                  <label className="mb-1 block text-[10px] font-bold text-[#9A96A8] uppercase">
                     Group
                   </label>
                   <input
@@ -738,14 +738,14 @@ export function TournamentFixtureBuilder({
                       updateDraft(selected.localKey, { groupName: e.target.value })
                     }
                     placeholder="A / B"
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1.5 text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1.5 text-[#F4F1FA]"
                   />
                 </div>
               </div>
 
               {/* Team A */}
-              <div className="space-y-1.5 rounded-lg border border-[#2A2244] bg-[#130F21] p-2.5">
-                <label className="block text-[10px] font-bold text-[#A79EC2] uppercase">
+              <div className="space-y-1.5 rounded-lg border border-[#22222E] bg-[#0F0F15] p-2.5">
+                <label className="block text-[10px] font-bold text-[#9A96A8] uppercase">
                   Team A &amp; Score
                 </label>
                 <div className="grid grid-cols-[minmax(0,1fr)_62px] gap-2">
@@ -757,7 +757,7 @@ export function TournamentFixtureBuilder({
                       })
                     }
                     placeholder="— TBD —"
-                    className="h-9 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 text-xs text-[#F4F1FA]"
+                    className="h-9 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 text-xs text-[#F4F1FA]"
                     options={[
                       { value: '', label: '— TBD / Label —' },
                       ...participatingTeams.map((t) => ({
@@ -778,7 +778,7 @@ export function TournamentFixtureBuilder({
                         teamAScore: Number(e.target.value) || 0,
                       })
                     }
-                    className="rounded-lg border border-[#6B2CD9] bg-[#0D0A18] px-2 text-center font-mono font-bold text-[#F4F1FA]"
+                    className="rounded-lg border border-[#6B2CD9] bg-[#0B0B10] px-2 text-center font-mono font-bold text-[#F4F1FA]"
                   />
                 </div>
                 {!selected.teamAId && (
@@ -790,14 +790,14 @@ export function TournamentFixtureBuilder({
                       })
                     }
                     placeholder="Placeholder label (e.g. Winner UQF1)"
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-[11px] text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 text-[11px] text-[#F4F1FA]"
                   />
                 )}
               </div>
 
               {/* Team B */}
-              <div className="space-y-1.5 rounded-lg border border-[#2A2244] bg-[#130F21] p-2.5">
-                <label className="block text-[10px] font-bold text-[#A79EC2] uppercase">
+              <div className="space-y-1.5 rounded-lg border border-[#22222E] bg-[#0F0F15] p-2.5">
+                <label className="block text-[10px] font-bold text-[#9A96A8] uppercase">
                   Team B &amp; Score
                 </label>
                 <div className="grid grid-cols-[minmax(0,1fr)_62px] gap-2">
@@ -809,7 +809,7 @@ export function TournamentFixtureBuilder({
                       })
                     }
                     placeholder="— TBD —"
-                    className="h-9 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 text-xs text-[#F4F1FA]"
+                    className="h-9 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 text-xs text-[#F4F1FA]"
                     options={[
                       { value: '', label: '— TBD / Label —' },
                       ...participatingTeams.map((t) => ({
@@ -830,7 +830,7 @@ export function TournamentFixtureBuilder({
                         teamBScore: Number(e.target.value) || 0,
                       })
                     }
-                    className="rounded-lg border border-[#6B2CD9] bg-[#0D0A18] px-2 text-center font-mono font-bold text-[#F4F1FA]"
+                    className="rounded-lg border border-[#6B2CD9] bg-[#0B0B10] px-2 text-center font-mono font-bold text-[#F4F1FA]"
                   />
                 </div>
                 {!selected.teamBId && (
@@ -842,7 +842,7 @@ export function TournamentFixtureBuilder({
                       })
                     }
                     placeholder="Placeholder label (e.g. Winner UQF2)"
-                    className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-[11px] text-[#F4F1FA]"
+                    className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 text-[11px] text-[#F4F1FA]"
                   />
                 )}
               </div>
@@ -855,7 +855,7 @@ export function TournamentFixtureBuilder({
                       status: e.target.value as 'scheduled' | 'live' | 'completed',
                     })
                   }
-                  className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-[#F4F1FA]"
+                  className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-[#F4F1FA]"
                 >
                   <option value="scheduled">Scheduled</option>
                   <option value="live">Live</option>
@@ -877,11 +877,11 @@ export function TournamentFixtureBuilder({
                   updateDraft(selected.localKey, { streamUrl: e.target.value })
                 }
                 placeholder="YouTube VOD URL (optional)"
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-[11px] text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-[11px] text-[#F4F1FA]"
               />
 
               {/* Quick Per-Map Scores */}
-              <div className="space-y-1.5 border-t border-[#2A2244] pt-2">
+              <div className="space-y-1.5 border-t border-[#22222E] pt-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-[#C4B5FD] uppercase">
                     Map Scores ({selected.maps.length})
@@ -903,7 +903,7 @@ export function TournamentFixtureBuilder({
                         ],
                       })
                     }
-                    className="rounded border border-[#3B305E] bg-[#130F21] px-2 py-0.5 text-[10px] font-bold text-[#F4F1FA]"
+                    className="rounded border border-[#24242F] bg-[#0F0F15] px-2 py-0.5 text-[10px] font-bold text-[#F4F1FA]"
                   >
                     + Map
                   </button>
@@ -917,7 +917,7 @@ export function TournamentFixtureBuilder({
                         next[idx] = { ...mp, map: e.target.value }
                         updateDraft(selected.localKey, { maps: next })
                       }}
-                      className="rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 text-[11px] text-[#F4F1FA]"
+                      className="rounded border border-[#24242F] bg-[#0B0B10] px-2 py-1 text-[11px] text-[#F4F1FA]"
                     />
                     <input
                       type="number"
@@ -928,7 +928,7 @@ export function TournamentFixtureBuilder({
                         next[idx] = { ...mp, teamA: Number(e.target.value) || 0 }
                         updateDraft(selected.localKey, { maps: next })
                       }}
-                      className="rounded border border-[#3B305E] bg-[#0D0A18] px-1 text-center font-mono text-[11px] text-[#F4F1FA]"
+                      className="rounded border border-[#24242F] bg-[#0B0B10] px-1 text-center font-mono text-[11px] text-[#F4F1FA]"
                     />
                     <input
                       type="number"
@@ -939,7 +939,7 @@ export function TournamentFixtureBuilder({
                         next[idx] = { ...mp, teamB: Number(e.target.value) || 0 }
                         updateDraft(selected.localKey, { maps: next })
                       }}
-                      className="rounded border border-[#3B305E] bg-[#0D0A18] px-1 text-center font-mono text-[11px] text-[#F4F1FA]"
+                      className="rounded border border-[#24242F] bg-[#0B0B10] px-1 text-center font-mono text-[11px] text-[#F4F1FA]"
                     />
                     <button
                       type="button"

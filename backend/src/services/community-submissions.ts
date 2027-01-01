@@ -7,6 +7,7 @@ import { tournaments } from '../db/schema/tournaments'
 import { auditLogs, communitySubmissions } from '../db/schema/editorial'
 import { assertPermission, canAccessGame, type AdminActor } from './rbac'
 import { triggerFrontendRevalidate } from './revalidation'
+import { reserveSocialIdentityClaims, type SocialEntityType } from './social-identity'
 
 const BLOCKED_URL_HOSTS = new Set([
   'bit.ly',
@@ -52,6 +53,29 @@ function sanitizeSafeHttpUrl(raw: unknown): string | undefined {
     return parsed.toString()
   } catch {
     return undefined
+  }
+}
+
+async function updateWithSocialIdentityClaims<T>(
+  entityType: SocialEntityType,
+  entityId: string,
+  socials: Record<string, string>,
+  isActive: boolean,
+  update: () => Promise<T>
+): Promise<T> {
+  if (!isActive) return update()
+  const reservation = await reserveSocialIdentityClaims(
+    entityType,
+    entityId,
+    socials
+  )
+  try {
+    const result = await update()
+    await reservation.commit()
+    return result
+  } catch (error) {
+    await reservation.rollback()
+    throw error
   }
 }
 
@@ -517,29 +541,35 @@ export async function reviewCommunitySubmission(
         if (typeof p.dpi === 'string' || typeof p.dpi === 'number')
           nextGear.dpi = String(p.dpi)
 
-        await db
-          .update(players)
-          .set({
-            ...(typeof p.realName === 'string' && p.realName.trim()
-              ? { realName: p.realName.trim() }
-              : {}),
-            ...(typeof p.nationality === 'string' && p.nationality.trim()
-              ? { nationality: p.nationality.trim() }
-              : {}),
-            ...(typeof p.dateOfBirth === 'string' && p.dateOfBirth.trim()
-              ? { dateOfBirth: p.dateOfBirth.trim() }
-              : {}),
-            ...(typeof p.role === 'string' && p.role.trim()
-              ? { role: p.role.trim() }
-              : {}),
-            ...(typeof p.bio === 'string' && p.bio.trim()
-              ? { bio: p.bio.trim() }
-              : {}),
-            socials: nextSocials,
-            gearConfig: nextGear,
-            updatedByEmail: actor.email,
-          })
-          .where(eq(players.id, sub.entityId))
+        await updateWithSocialIdentityClaims(
+          'player',
+          existing.id,
+          nextSocials,
+          !existing.archivedAt,
+          () => db
+            .update(players)
+            .set({
+              ...(typeof p.realName === 'string' && p.realName.trim()
+                ? { realName: p.realName.trim() }
+                : {}),
+              ...(typeof p.nationality === 'string' && p.nationality.trim()
+                ? { nationality: p.nationality.trim() }
+                : {}),
+              ...(typeof p.dateOfBirth === 'string' && p.dateOfBirth.trim()
+                ? { dateOfBirth: p.dateOfBirth.trim() }
+                : {}),
+              ...(typeof p.role === 'string' && p.role.trim()
+                ? { role: p.role.trim() }
+                : {}),
+              ...(typeof p.bio === 'string' && p.bio.trim()
+                ? { bio: p.bio.trim() }
+                : {}),
+              socials: nextSocials,
+              gearConfig: nextGear,
+              updatedByEmail: actor.email,
+            })
+            .where(eq(players.id, existing.id))
+        )
       }
     } else if (sub.entityType === 'org') {
       const [existing] = await db
@@ -560,32 +590,38 @@ export async function reviewCommunitySubmission(
         if (safeX) nextSocials.x = safeX
         const safeWebsite = sanitizeSafeHttpUrl(p.websiteUrl)
 
-        await db
-          .update(orgs)
-          .set({
-            ...(typeof p.country === 'string' && p.country.trim()
-              ? { country: p.country.trim() }
-              : {}),
-            ...(typeof p.region === 'string' && p.region.trim()
-              ? { region: p.region.trim() }
-              : {}),
-            ...(typeof p.headquarters === 'string' && p.headquarters.trim()
-              ? { headquarters: p.headquarters.trim() }
-              : {}),
-            ...(typeof p.ceo === 'string' && p.ceo.trim()
-              ? { ceo: p.ceo.trim() }
-              : {}),
-            ...(typeof p.bio === 'string' && p.bio.trim()
-              ? { bio: p.bio.trim() }
-              : {}),
-            ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
-            ...(p.foundedYear && !Number.isNaN(Number(p.foundedYear))
-              ? { foundedYear: Number(p.foundedYear) }
-              : {}),
-            socials: nextSocials,
-            updatedByEmail: actor.email,
-          })
-          .where(eq(orgs.id, sub.entityId))
+        await updateWithSocialIdentityClaims(
+          'org',
+          existing.id,
+          nextSocials,
+          !existing.archivedAt,
+          () => db
+            .update(orgs)
+            .set({
+              ...(typeof p.country === 'string' && p.country.trim()
+                ? { country: p.country.trim() }
+                : {}),
+              ...(typeof p.region === 'string' && p.region.trim()
+                ? { region: p.region.trim() }
+                : {}),
+              ...(typeof p.headquarters === 'string' && p.headquarters.trim()
+                ? { headquarters: p.headquarters.trim() }
+                : {}),
+              ...(typeof p.ceo === 'string' && p.ceo.trim()
+                ? { ceo: p.ceo.trim() }
+                : {}),
+              ...(typeof p.bio === 'string' && p.bio.trim()
+                ? { bio: p.bio.trim() }
+                : {}),
+              ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
+              ...(p.foundedYear && !Number.isNaN(Number(p.foundedYear))
+                ? { foundedYear: Number(p.foundedYear) }
+                : {}),
+              socials: nextSocials,
+              updatedByEmail: actor.email,
+            })
+            .where(eq(orgs.id, existing.id))
+        )
       }
     } else if (sub.entityType === 'tournament') {
       const [existing] = await db

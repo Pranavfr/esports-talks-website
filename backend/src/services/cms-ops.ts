@@ -1,6 +1,7 @@
 import { eq, ne, asc, desc, isNull, isNotNull, and, inArray, gte, or, sql } from 'drizzle-orm'
 import { ciLike, getDb, insertInChunks, isDatabaseConfigured, queryInChunks } from '../db/client'
 import { mediaAssets, tournamentTiers, navigationItems, pages } from '../db/schema/cms'
+import { defaultUuid } from '../db/schema/helpers'
 import {
   games,
   orgs,
@@ -11,6 +12,10 @@ import {
   transfers,
   orgCreators,
   creatorViewershipSnapshots,
+  creatorAudienceMetrics,
+  creatorPlatformConnections,
+  creatorPlatformOAuthStates,
+  type SocialProfiles,
 } from '../db/schema/esports'
 import {
   tournaments,
@@ -23,6 +28,7 @@ import {
   playerMatchStats,
   earningsLedger,
 } from '../db/schema/tournaments'
+import { predictionOptions } from '../db/schema/pickem'
 import {
   adminUsers,
   auditLogs,
@@ -31,7 +37,9 @@ import {
   rankingsSnapshots,
   rankingEntries,
   liveStreams,
+  pickemPicks,
   contributorApplications,
+  communitySubmissions,
 } from '../db/schema/editorial'
 import { gameCodexEntries } from '../db/schema/codex'
 import { dispatchReviewQueueLifecycleNotifications } from './activity-alerts'
@@ -41,6 +49,8 @@ import {
   canAccessGame,
   COORDINATOR_FORBIDDEN_PERMISSIONS,
   COORDINATOR_MANAGED_ROLES,
+  GAME_LEAD_FORBIDDEN_PERMISSIONS,
+  GAME_LEAD_MANAGED_ROLES,
   hasPermission,
   isGameScopedRole,
   requiresApprovalQueue,
@@ -51,6 +61,15 @@ import {
 import { scoreBrEntry, computeBrStandings } from './points'
 import { isHeadToHeadEngine } from './game-engines'
 import { hashAdminPassword, verifyAdminPasswordHash } from './password'
+import {
+  assertSocialIdentitiesAvailable,
+  assertSuperAdmin,
+  getSharedSocialIdentities,
+  mergeSocialIdentityClaims,
+  mergeSocialProfiles,
+  reserveSocialIdentityClaims,
+  setSocialIdentityClaimsActive,
+} from './social-identity'
 import {
   createGameSchema,
   createTierSchema,
@@ -818,25 +837,31 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     throw new Error('Organization slug is invalid')
   }
 
+  const [slugOwner] = await db
+    .select({ id: orgs.id, isVerified: orgs.isVerified })
+    .from(orgs)
+    .where(eq(orgs.slug, cleanSlug))
+    .limit(1)
+  const targetId = input.id ?? slugOwner?.id ?? null
   let existingVerified = false
-  if (input.id) {
+  if (targetId) {
     const [existingRow] = await db
       .select({ isVerified: orgs.isVerified })
       .from(orgs)
-      .where(eq(orgs.id, input.id))
+      .where(eq(orgs.id, targetId))
       .limit(1)
     existingVerified = Boolean(existingRow?.isVerified)
 
-    const [slugOwner] = await db
-      .select({ id: orgs.id })
-      .from(orgs)
-      .where(eq(orgs.slug, cleanSlug))
-      .limit(1)
-    if (slugOwner && slugOwner.id !== input.id) {
+    if (slugOwner && slugOwner.id !== targetId) {
       throw new Error(`Slug "${cleanSlug}" is already used by another organization.`)
     }
   }
 
+  const socialWarnings = await assertSocialIdentitiesAvailable(
+    'org',
+    targetId,
+    input.socials
+  )
   if (
     requiresApprovalQueue(actor) ||
     (existingVerified && !hasPermission(actor, 'lock_verified'))
@@ -844,8 +869,8 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     return queueReviewSubmission({
       actor,
       entityType: 'org',
-      entityId: input.id ?? null,
-      action: input.id ? 'update' : 'create',
+      entityId: targetId,
+      action: targetId ? 'update' : 'create',
       payload: rawInput as Record<string, unknown>,
       sourceUrl: input.websiteUrl ?? null,
       verifiedLockedReason: !requiresApprovalQueue(actor) && existingVerified,
@@ -874,13 +899,30 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     updatedByEmail: actor.email,
   }
 
-  const [saved] = input.id
-    ? await db.update(orgs).set(values).where(eq(orgs.id, input.id)).returning()
-    : await db
-        .insert(orgs)
-        .values({ ...values, createdByEmail: actor.email })
-        .onConflictDoUpdate({ target: orgs.slug, set: values })
-        .returning()
+  const savedId = targetId ?? defaultUuid()
+  const claimReservation = await reserveSocialIdentityClaims(
+    'org',
+    savedId,
+    input.socials
+  )
+  let saved: typeof orgs.$inferSelect | undefined
+  try {
+    const [row] = targetId
+      ? await db
+          .update(orgs)
+          .set(values)
+          .where(eq(orgs.id, targetId))
+          .returning()
+      : await db
+          .insert(orgs)
+          .values({ ...values, id: savedId, createdByEmail: actor.email })
+          .returning()
+    saved = row
+  } catch (error) {
+    await claimReservation.rollback()
+    throw error
+  }
+  await claimReservation.commit()
 
   if (saved && input.aliases.length > 0) {
     await db.delete(orgAliases).where(eq(orgAliases.orgId, saved.id))
@@ -908,6 +950,8 @@ export async function upsertOrg(actor: AdminActor, rawInput: unknown) {
     afterData: { ...values, aliases: input.aliases },
   })
   return saved
+    ? { ...saved, socialIdentityWarnings: socialWarnings }
+    : saved
 }
 
 export async function deleteTeam(actor: AdminActor, teamId: string) {
@@ -919,7 +963,32 @@ export async function deleteTeam(actor: AdminActor, teamId: string) {
     .limit(1)
   if (!existing) throw new Error('Team not found')
 
-  assertPermission(actor, 'hard_delete')
+  if (!hasPermission(actor, 'hard_delete')) {
+    if (!hasPermission(actor, 'archive_entity')) {
+      assertPermission(actor, 'hard_delete')
+    }
+    assertPermission(actor, 'manage_teams', existing.gameId)
+    const archivedAt = new Date()
+    await db
+      .update(teams)
+      .set({ archivedAt })
+      .where(eq(teams.id, teamId))
+    await writeAudit({
+      actor,
+      action: 'archive_team',
+      entityType: 'team',
+      entityId: teamId,
+      beforeData: { name: existing.name, tag: existing.tag, gameId: existing.gameId },
+      afterData: { archivedAt: archivedAt.toISOString(), softDeleted: true },
+    })
+    return {
+      ok: true,
+      id: teamId,
+      softDeleted: true,
+      archivedAt,
+      message: 'Team soft-deleted (archived). Super Admin can restore or permanently delete it.',
+    }
+  }
   assertPermission(actor, 'manage_teams', existing.gameId)
   await db.delete(teams).where(eq(teams.id, teamId))
 
@@ -1300,6 +1369,11 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
 
   const db = getDb()
   const cleanSlug = slugify(input.slug || input.ign)
+  const socialWarnings = await assertSocialIdentitiesAvailable(
+    'player',
+    input.id ?? null,
+    input.socials
+  )
 
   let existingVerified = false
   if (input.id) {
@@ -1326,6 +1400,7 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
     })
   }
 
+  const savedId = input.id ?? defaultUuid()
   let resolvedOrgId = input.currentOrgId ?? null
   let resolvedTeamId = input.currentTeamId ?? null
 
@@ -1381,50 +1456,58 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
     updatedByEmail: actor.email,
   }
 
+  const claimReservation = await reserveSocialIdentityClaims(
+    'player',
+    savedId,
+    input.socials
+  )
   let saved
-  if (input.id) {
-    const [updated] = await db
-      .update(players)
-      .set(values)
-      .where(eq(players.id, input.id))
-      .returning()
-    saved = updated
-  } else {
-    const [inserted] = await db
-      .insert(players)
-      .values({ ...values, createdByEmail: actor.email })
-      .returning()
-    saved = inserted
+  try {
+    const [row] = input.id
+      ? await db
+          .update(players)
+          .set(values)
+          .where(eq(players.id, input.id))
+          .returning()
+      : await db
+          .insert(players)
+          .values({ ...values, id: savedId, createdByEmail: actor.email })
+          .returning()
+    saved = row
+  } catch (error) {
+    await claimReservation.rollback()
+    throw error
+  }
+  await claimReservation.commit()
 
-    // Create initial tenure if created directly under an Org/Team
-    if (saved && (resolvedOrgId || resolvedTeamId)) {
-      let orgSnapshot = 'Assigned Roster'
-      if (resolvedOrgId) {
-        const [o] = await db
-          .select()
-          .from(orgs)
-          .where(eq(orgs.id, resolvedOrgId))
-          .limit(1)
-        if (o) orgSnapshot = o.name
-      } else if (resolvedTeamId) {
-        const [t] = await db
-          .select()
-          .from(teams)
-          .where(eq(teams.id, resolvedTeamId))
-          .limit(1)
-        if (t) orgSnapshot = t.name
-      }
-      await db.insert(rosterTenures).values({
-        playerId: saved.id,
-        orgId: resolvedOrgId,
-        teamId: resolvedTeamId,
-        orgNameSnapshot: orgSnapshot,
-        role: input.role,
-        tenureType: 'permanent',
-        joinedAt: new Date(),
-        isCurrent: true,
-      })
+  // Create initial tenure if created directly under an Org/Team
+  if (!input.id && saved && (resolvedOrgId || resolvedTeamId)) {
+    let orgSnapshot = 'Assigned Roster'
+    if (resolvedOrgId) {
+      const [o] = await db
+        .select()
+        .from(orgs)
+        .where(eq(orgs.id, resolvedOrgId))
+        .limit(1)
+      if (o) orgSnapshot = o.name
+    } else if (resolvedTeamId) {
+      const [t] = await db
+        .select()
+        .from(teams)
+        .where(eq(teams.id, resolvedTeamId))
+        .limit(1)
+      if (t) orgSnapshot = t.name
     }
+    await db.insert(rosterTenures).values({
+      playerId: saved.id,
+      orgId: resolvedOrgId,
+      teamId: resolvedTeamId,
+      orgNameSnapshot: orgSnapshot,
+      role: input.role,
+      tenureType: 'permanent',
+      joinedAt: new Date(),
+      isCurrent: true,
+    })
   }
 
   if (saved) {
@@ -1439,6 +1522,8 @@ export async function upsertPlayer(actor: AdminActor, rawInput: unknown) {
     afterData: values,
   })
   return saved
+    ? { ...saved, socialIdentityWarnings: socialWarnings }
+    : saved
 }
 
 /**
@@ -3272,6 +3357,49 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
       )
     }
   }
+  if (actor.role === 'game_lead') {
+    if (!GAME_LEAD_MANAGED_ROLES.includes(input.role as AdminRole)) {
+      throw new Error(
+        'Game Leads can only create or manage roles below them (Reviewers, Editors, Scorers, Roster Editors, Codex Editors, Media Curators, Contributors, and Writers).'
+      )
+    }
+    if (input.allGamesAccess) {
+      throw new Error(
+        'Game Leads cannot grant All Games access. Assign only your own game(s).'
+      )
+    }
+    const forbidden = input.customPermissions.filter((p) =>
+      GAME_LEAD_FORBIDDEN_PERMISSIONS.includes(p)
+    )
+    if (forbidden.length > 0) {
+      throw new Error(
+        `Game Leads cannot grant restricted permissions: ${forbidden.join(', ')}`
+      )
+    }
+    const allowedGames = new Set(actor.assignedGameIds ?? [])
+    if (!actor.allGamesAccess && input.assignedGameIds.length === 0) {
+      throw new Error(
+        'Game Leads must assign at least one of their allocated games to team members.'
+      )
+    }
+    if (!actor.allGamesAccess) {
+      const outside = input.assignedGameIds.filter((gid) => !allowedGames.has(gid))
+      if (outside.length > 0) {
+        throw new Error(
+          'Game Leads can only assign team members to their own allocated game(s).'
+        )
+      }
+    }
+  }
+  if (
+    input.role === 'game_lead' &&
+    !input.allGamesAccess &&
+    input.assignedGameIds.length === 0
+  ) {
+    throw new Error(
+      'Please assign at least one specific game when creating or updating a Game Lead.'
+    )
+  }
 
   const newHash = input.password ? hashAdminPassword(input.password) : undefined
 
@@ -3295,6 +3423,24 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
     throw new Error(
       'Team Coordinators cannot modify Lead, Reviewer, Coordinator, or Super Admin accounts.'
     )
+  }
+  if (existing && actor.role === 'game_lead') {
+    if (!GAME_LEAD_MANAGED_ROLES.includes(existing.role as AdminRole)) {
+      throw new Error(
+        'Game Leads cannot modify Game Lead, Coordinator, Managing Editor, Stats Lead, or Super Admin accounts.'
+      )
+    }
+    if (!actor.allGamesAccess) {
+      const allowedGames = new Set(actor.assignedGameIds ?? [])
+      const sharesGame =
+        !existing.allGamesAccess &&
+        (existing.assignedGameIds ?? []).some((gid) => allowedGames.has(gid))
+      if (!sharesGame) {
+        throw new Error(
+          'Game Leads can only manage team members assigned to their own game(s).'
+        )
+      }
+    }
   }
   if (existing && existing.email !== cleanEmail) {
     actorCache.delete(existing.email)
@@ -3381,6 +3527,24 @@ export async function deleteAdminUser(actor: AdminActor, id: string) {
       'Team Coordinators cannot delete Lead, Reviewer, Coordinator, or Super Admin accounts.'
     )
   }
+  if (actor.role === 'game_lead') {
+    if (!GAME_LEAD_MANAGED_ROLES.includes(target.role as AdminRole)) {
+      throw new Error(
+        'Game Leads cannot delete Game Lead, Coordinator, Managing Editor, Stats Lead, or Super Admin accounts.'
+      )
+    }
+    if (!actor.allGamesAccess) {
+      const allowedGames = new Set(actor.assignedGameIds ?? [])
+      const sharesGame =
+        !target.allGamesAccess &&
+        (target.assignedGameIds ?? []).some((gid) => allowedGames.has(gid))
+      if (!sharesGame) {
+        throw new Error(
+          'Game Leads can only remove team members assigned to their own game(s).'
+        )
+      }
+    }
+  }
   await db.delete(adminUsers).where(eq(adminUsers.id, id))
   actorCache.delete(target.email)
   await writeAudit({
@@ -3437,6 +3601,7 @@ export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
     })
   }
   const db = getDb()
+  const savedId = input.id ?? defaultUuid()
   const cleanSlug = slugify(input.slug || input.name)
   const linkedPlayer = input.linkedPlayerId
     ? (
@@ -3476,13 +3641,30 @@ export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
     sourceUrl: input.sourceUrl ?? null,
   }
 
-  const [saved] = input.id
-    ? await db
-        .update(orgCreators)
-        .set(values)
-        .where(eq(orgCreators.id, input.id))
-        .returning()
-    : await db.insert(orgCreators).values(values).returning()
+  const claimReservation = await reserveSocialIdentityClaims(
+    'creator',
+    savedId,
+    values.socials
+  )
+  const socialWarnings = claimReservation.crossTypeMatches
+  let saved: typeof orgCreators.$inferSelect | undefined
+  try {
+    const [row] = input.id
+      ? await db
+          .update(orgCreators)
+          .set(values)
+          .where(eq(orgCreators.id, input.id))
+          .returning()
+      : await db
+          .insert(orgCreators)
+          .values({ ...values, id: savedId })
+          .returning()
+    saved = row
+  } catch (error) {
+    await claimReservation.rollback()
+    throw error
+  }
+  await claimReservation.commit()
 
   await writeAudit({
     actor,
@@ -3491,7 +3673,7 @@ export async function upsertCreator(actor: AdminActor, rawInput: unknown) {
     entityId: saved.id,
     afterData: values,
   })
-  return saved
+  return { ...saved, socialIdentityWarnings: socialWarnings }
 }
 
 export async function removeCreatorFromOrg(
@@ -3581,13 +3763,72 @@ export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
     codex_entry: gameCodexEntries,
   } as const
   const table = tableMap[input.entityType]
-  const [updated] = await db
-    .update(table)
-    .set({ archivedAt })
-    .where(eq(table.id, input.id))
-    .returning()
+  const identityType =
+    input.entityType === 'org' ||
+    input.entityType === 'player' ||
+    input.entityType === 'creator'
+      ? input.entityType
+      : null
+  let claimReservation:
+    | Awaited<ReturnType<typeof reserveSocialIdentityClaims>>
+    | null = null
+  let socials: SocialProfiles | null = null
 
-  if (!updated) throw new Error(`${input.entityType} record not found`)
+  if (identityType === 'org') {
+    const [row] = await db
+      .select({ socials: orgs.socials })
+      .from(orgs)
+      .where(eq(orgs.id, input.id))
+      .limit(1)
+    if (!row) throw new Error('org record not found')
+    socials = row.socials
+  } else if (identityType === 'player') {
+    const [row] = await db
+      .select({ socials: players.socials })
+      .from(players)
+      .where(eq(players.id, input.id))
+      .limit(1)
+    if (!row) throw new Error('player record not found')
+    socials = row.socials
+  } else if (identityType === 'creator') {
+    const [row] = await db
+      .select({ socials: orgCreators.socials })
+      .from(orgCreators)
+      .where(eq(orgCreators.id, input.id))
+      .limit(1)
+    if (!row) throw new Error('creator record not found')
+    socials = row.socials
+  }
+
+  if (input.restore && identityType) {
+    claimReservation = await reserveSocialIdentityClaims(
+      identityType,
+      input.id,
+      socials
+    )
+  }
+
+  let updated
+  try {
+    ;[updated] = await db
+      .update(table)
+      .set({ archivedAt })
+      .where(eq(table.id, input.id))
+      .returning()
+  } catch (error) {
+    if (claimReservation) await claimReservation.rollback()
+    throw error
+  }
+
+  if (!updated) {
+    if (claimReservation) await claimReservation.rollback()
+    throw new Error(`${input.entityType} record not found`)
+  }
+  if (claimReservation) {
+    await claimReservation.commit()
+  } else if (identityType) {
+    await setSocialIdentityClaimsActive(identityType, input.id, false, socials)
+  }
 
   await writeAudit({
     actor,
@@ -3596,6 +3837,315 @@ export async function archiveEntity(actor: AdminActor, rawInput: unknown) {
     entityId: input.id,
   })
   return { ok: true, archivedAt }
+}
+
+function mergeUniqueStrings(primary: string[] | null | undefined, duplicate: string[] | null | undefined) {
+  return Array.from(new Set([...(primary ?? []), ...(duplicate ?? [])].filter(Boolean)))
+}
+
+export async function mergeSocialIdentityEntities(
+  actor: AdminActor,
+  rawInput: {
+    entityType?: unknown
+    primaryId?: unknown
+    duplicateId?: unknown
+    confirmed?: unknown
+  }
+) {
+  assertSuperAdmin(actor)
+  const { entityType, primaryId, duplicateId, confirmed } = rawInput
+  if (confirmed !== true) throw new Error('Explicit merge confirmation is required.')
+  if (entityType !== 'org' && entityType !== 'player' && entityType !== 'creator') {
+    throw new Error('Choose an organization, player, or creator merge.')
+  }
+  if (
+    typeof primaryId !== 'string' ||
+    typeof duplicateId !== 'string' ||
+    !primaryId ||
+    !duplicateId ||
+    primaryId === duplicateId
+  ) {
+    throw new Error('Provide distinct primary and duplicate record IDs.')
+  }
+
+  const db = getDb()
+  if (entityType === 'org') {
+    const [primary, duplicate] = await Promise.all([
+      db.select().from(orgs).where(and(eq(orgs.id, primaryId), isNull(orgs.archivedAt))).limit(1),
+      db.select().from(orgs).where(and(eq(orgs.id, duplicateId), isNull(orgs.archivedAt))).limit(1),
+    ])
+    const keep = primary[0]
+    const merge = duplicate[0]
+    if (!keep || !merge) throw new Error('Both organizations must be active.')
+    if (getSharedSocialIdentities(keep.socials, merge.socials).length === 0) {
+      throw new Error('These organizations do not share a normalized social account.')
+    }
+
+    const mergedSocials = mergeSocialProfiles(keep.socials, merge.socials)
+    const [keepTeams, duplicateTeams] = await Promise.all([
+      db.select({ gameId: teams.gameId, slug: teams.slug }).from(teams)
+        .where(and(eq(teams.orgId, keep.id), isNull(teams.archivedAt))),
+      db.select({ gameId: teams.gameId, slug: teams.slug }).from(teams)
+        .where(and(eq(teams.orgId, merge.id), isNull(teams.archivedAt))),
+    ])
+    const keptTeamKeys = new Set(keepTeams.map((team) => `${team.gameId}:${team.slug.toLowerCase()}`))
+    if (duplicateTeams.some((team) => keptTeamKeys.has(`${team.gameId}:${team.slug.toLowerCase()}`))) {
+      throw new Error('Resolve same-game duplicate team divisions before merging these organizations.')
+    }
+
+    await mergeSocialIdentityClaims('org', keep.id, merge.id)
+    await db.update(orgAliases).set({ orgId: keep.id }).where(eq(orgAliases.orgId, merge.id))
+    await db.update(teams).set({ orgId: keep.id }).where(eq(teams.orgId, merge.id))
+    await db.update(players).set({ currentOrgId: keep.id }).where(eq(players.currentOrgId, merge.id))
+    await db.update(rosterTenures).set({ orgId: keep.id }).where(eq(rosterTenures.orgId, merge.id))
+    await db.update(transfers).set({ fromOrgId: keep.id }).where(eq(transfers.fromOrgId, merge.id))
+    await db.update(transfers).set({ toOrgId: keep.id }).where(eq(transfers.toOrgId, merge.id))
+    await db.update(orgCreators).set({ orgId: keep.id }).where(eq(orgCreators.orgId, merge.id))
+    await db.update(tournamentParticipants).set({ orgId: keep.id }).where(eq(tournamentParticipants.orgId, merge.id))
+    await db.update(playerTournamentStats).set({ orgId: keep.id }).where(eq(playerTournamentStats.orgId, merge.id))
+    await db.update(earningsLedger).set({ orgId: keep.id }).where(eq(earningsLedger.orgId, merge.id))
+    await db.update(communitySubmissions).set({ entityId: keep.id, entityName: keep.name })
+      .where(and(eq(communitySubmissions.entityType, 'org'), eq(communitySubmissions.entityId, merge.id)))
+    await db.update(reviewQueue).set({ entityId: keep.id })
+      .where(and(eq(reviewQueue.entityType, 'org'), eq(reviewQueue.entityId, merge.id)))
+
+    const aliasExists = await db.select({ id: orgAliases.id }).from(orgAliases)
+      .where(and(eq(orgAliases.orgId, keep.id), eq(orgAliases.aliasName, merge.name))).limit(1)
+    if (!aliasExists[0] && keep.name.toLowerCase() !== merge.name.toLowerCase()) {
+      await db.insert(orgAliases).values({ orgId: keep.id, aliasName: merge.name })
+    }
+    await db.update(orgs).set({
+      country: keep.country || merge.country,
+      foundedYear: keep.foundedYear ?? merge.foundedYear,
+      disbandedYear: keep.disbandedYear ?? merge.disbandedYear,
+      headquarters: keep.headquarters || merge.headquarters,
+      ceo: keep.ceo || merge.ceo,
+      founders: mergeUniqueStrings(keep.founders, merge.founders),
+      sponsors: mergeUniqueStrings(keep.sponsors, merge.sponsors),
+      logoUrl: keep.logoUrl || merge.logoUrl,
+      bannerUrl: keep.bannerUrl || merge.bannerUrl,
+      galleryUrls: [...keep.galleryUrls, ...merge.galleryUrls.filter((item) =>
+        !keep.galleryUrls.some((existing) => existing.url === item.url)
+      )],
+      websiteUrl: keep.websiteUrl || merge.websiteUrl,
+      bio: keep.bio || merge.bio,
+      socials: mergedSocials,
+      isVerified: keep.isVerified || merge.isVerified,
+      isEwcPartner: keep.isEwcPartner || merge.isEwcPartner,
+      ewcPartnerYear: keep.ewcPartnerYear ?? merge.ewcPartnerYear,
+      updatedByEmail: actor.email,
+    }).where(eq(orgs.id, keep.id))
+    await db.update(orgs).set({ archivedAt: new Date() }).where(eq(orgs.id, merge.id))
+    await setSocialIdentityClaimsActive('org', merge.id, false, merge.socials)
+    await writeAudit({
+      actor,
+      action: 'merge_social_duplicate_org',
+      entityType: 'org',
+      entityId: keep.id,
+      beforeData: { duplicateId: merge.id, duplicateName: merge.name },
+      afterData: { primaryId: keep.id, primaryName: keep.name },
+    })
+    return { ok: true, entityType, primaryId: keep.id, archivedDuplicateId: merge.id }
+  }
+
+  if (entityType === 'player') {
+    const [primary, duplicate] = await Promise.all([
+      db.select().from(players).where(and(eq(players.id, primaryId), isNull(players.archivedAt))).limit(1),
+      db.select().from(players).where(and(eq(players.id, duplicateId), isNull(players.archivedAt))).limit(1),
+    ])
+    const keep = primary[0]
+    const merge = duplicate[0]
+    if (!keep || !merge) throw new Error('Both players must be active.')
+    if (keep.gameId !== merge.gameId) throw new Error('Player profiles from different games cannot be merged.')
+    if (getSharedSocialIdentities(keep.socials, merge.socials).length === 0) {
+      throw new Error('These players do not share a normalized social account.')
+    }
+
+    const [keepTournamentStats, duplicateTournamentStats, keepMatchStats, duplicateMatchStats] =
+      await Promise.all([
+        db.select({ tournamentId: playerTournamentStats.tournamentId }).from(playerTournamentStats)
+          .where(eq(playerTournamentStats.playerId, keep.id)),
+        db.select({ tournamentId: playerTournamentStats.tournamentId }).from(playerTournamentStats)
+          .where(eq(playerTournamentStats.playerId, merge.id)),
+        db.select({ matchId: playerMatchStats.matchId }).from(playerMatchStats)
+          .where(eq(playerMatchStats.playerId, keep.id)),
+        db.select({ matchId: playerMatchStats.matchId }).from(playerMatchStats)
+          .where(eq(playerMatchStats.playerId, merge.id)),
+      ])
+    const keptTournaments = new Set(keepTournamentStats.map((row) => row.tournamentId))
+    const keptMatches = new Set(keepMatchStats.map((row) => row.matchId))
+    if (duplicateTournamentStats.some((row) => keptTournaments.has(row.tournamentId)) ||
+        duplicateMatchStats.some((row) => keptMatches.has(row.matchId))) {
+      throw new Error('Resolve overlapping match or tournament stats before merging these players.')
+    }
+
+    const mergedSocials = mergeSocialProfiles(keep.socials, merge.socials)
+    const mergedAchievements = [
+      ...keep.achievements,
+      ...merge.achievements.filter((item) =>
+        !keep.achievements.some((existing) =>
+          existing.title.toLowerCase() === item.title.toLowerCase() &&
+          existing.year === item.year
+        )
+      ),
+    ]
+    await mergeSocialIdentityClaims('player', keep.id, merge.id)
+    await db.update(rosterTenures).set({ playerId: keep.id }).where(eq(rosterTenures.playerId, merge.id))
+    await db.update(transfers).set({ playerId: keep.id }).where(eq(transfers.playerId, merge.id))
+    await db.update(playerTournamentStats).set({ playerId: keep.id }).where(eq(playerTournamentStats.playerId, merge.id))
+    await db.update(playerMatchStats).set({ playerId: keep.id }).where(eq(playerMatchStats.playerId, merge.id))
+    await db.update(rankingEntries).set({ playerId: keep.id }).where(eq(rankingEntries.playerId, merge.id))
+    await db.update(earningsLedger).set({ playerId: keep.id }).where(eq(earningsLedger.playerId, merge.id))
+    await db.update(orgCreators).set({ linkedPlayerId: keep.id }).where(eq(orgCreators.linkedPlayerId, merge.id))
+    await db.update(pickemPicks).set({ predictedMvpPlayerId: keep.id })
+      .where(eq(pickemPicks.predictedMvpPlayerId, merge.id))
+    await db.update(predictionOptions).set({ playerId: keep.id })
+      .where(eq(predictionOptions.playerId, merge.id))
+    await db.update(communitySubmissions).set({ entityId: keep.id, entityName: keep.ign })
+      .where(and(eq(communitySubmissions.entityType, 'player'), eq(communitySubmissions.entityId, merge.id)))
+    await db.update(reviewQueue).set({ entityId: keep.id })
+      .where(and(eq(reviewQueue.entityType, 'player'), eq(reviewQueue.entityId, merge.id)))
+    await db.update(players).set({
+      realName: keep.realName || merge.realName,
+      nationality: keep.nationality || merge.nationality,
+      dateOfBirth: keep.dateOfBirth || merge.dateOfBirth,
+      currentOrgId: keep.currentOrgId ?? merge.currentOrgId,
+      currentTeamId: keep.currentTeamId ?? merge.currentTeamId,
+      photoUrl: keep.photoUrl || merge.photoUrl,
+      galleryUrls: [...keep.galleryUrls, ...merge.galleryUrls.filter((item) =>
+        !keep.galleryUrls.some((existing) => existing.url === item.url)
+      )],
+      videoUrls: [...keep.videoUrls, ...merge.videoUrls.filter((item) =>
+        !keep.videoUrls.some((existing) => existing.url === item.url)
+      )],
+      bio: keep.bio || merge.bio,
+      socials: mergedSocials,
+      achievements: mergedAchievements,
+      gearConfig: { ...merge.gearConfig, ...keep.gearConfig },
+      baselineElims: keep.baselineElims || merge.baselineElims,
+      baselineMatches: keep.baselineMatches || merge.baselineMatches,
+      statsSourceNote: keep.statsSourceNote || merge.statsSourceNote,
+      statsSourceUrls: mergeUniqueStrings(keep.statsSourceUrls, merge.statsSourceUrls),
+      updatedByEmail: actor.email,
+    }).where(eq(players.id, keep.id))
+    await db.update(players).set({ archivedAt: new Date(), status: 'retired' }).where(eq(players.id, merge.id))
+    await setSocialIdentityClaimsActive('player', merge.id, false, merge.socials)
+    await recalculatePlayerStats(keep.id)
+    await writeAudit({
+      actor,
+      action: 'merge_social_duplicate_player',
+      entityType: 'player',
+      entityId: keep.id,
+      beforeData: { duplicateId: merge.id, duplicateIgn: merge.ign },
+      afterData: { primaryId: keep.id, primaryIgn: keep.ign },
+    })
+    return { ok: true, entityType, primaryId: keep.id, archivedDuplicateId: merge.id }
+  }
+
+  const [primary, duplicate] = await Promise.all([
+    db.select().from(orgCreators).where(and(eq(orgCreators.id, primaryId), isNull(orgCreators.archivedAt))).limit(1),
+    db.select().from(orgCreators).where(and(eq(orgCreators.id, duplicateId), isNull(orgCreators.archivedAt))).limit(1),
+  ])
+  const keep = primary[0]
+  const merge = duplicate[0]
+  if (!keep || !merge) throw new Error('Both creators must be active.')
+  if (getSharedSocialIdentities(keep.socials, merge.socials).length === 0) {
+    throw new Error('These creators do not share a normalized social account.')
+  }
+  if (keep.orgId && merge.orgId && keep.orgId !== merge.orgId) {
+    throw new Error('Resolve the different organization links before merging these creators.')
+  }
+  if (keep.primaryGameId && merge.primaryGameId && keep.primaryGameId !== merge.primaryGameId) {
+    throw new Error('Resolve the different primary games before merging these creators.')
+  }
+  if (keep.linkedPlayerId && merge.linkedPlayerId && keep.linkedPlayerId !== merge.linkedPlayerId) {
+    throw new Error('Resolve the different linked players before merging these creators.')
+  }
+
+  const mergedSocials = mergeSocialProfiles(keep.socials, merge.socials)
+  const [keepAudience, duplicateAudience, keepConnections, duplicateConnections] =
+    await Promise.all([
+      db.select().from(creatorAudienceMetrics).where(eq(creatorAudienceMetrics.creatorId, keep.id)),
+      db.select().from(creatorAudienceMetrics).where(eq(creatorAudienceMetrics.creatorId, merge.id)),
+      db.select().from(creatorPlatformConnections).where(eq(creatorPlatformConnections.creatorId, keep.id)),
+      db.select().from(creatorPlatformConnections).where(eq(creatorPlatformConnections.creatorId, merge.id)),
+    ])
+  const keepAudienceByPlatform = new Map(keepAudience.map((row) => [row.platform, row]))
+  const keepConnectionsByPlatform = new Map(keepConnections.map((row) => [row.platform, row]))
+  for (const row of duplicateAudience) {
+    const existing = keepAudienceByPlatform.get(row.platform)
+    if (!existing) {
+      await db.update(creatorAudienceMetrics).set({ creatorId: keep.id })
+        .where(eq(creatorAudienceMetrics.id, row.id))
+    } else {
+      const newest = row.updatedAt > existing.updatedAt ? row : existing
+      await db.update(creatorAudienceMetrics).set({
+        count: newest.count,
+        source: newest.source,
+        updatedAt: newest.updatedAt,
+      }).where(eq(creatorAudienceMetrics.id, existing.id))
+      await db.delete(creatorAudienceMetrics).where(eq(creatorAudienceMetrics.id, row.id))
+    }
+  }
+  for (const row of duplicateConnections) {
+    const existing = keepConnectionsByPlatform.get(row.platform)
+    if (!existing) {
+      await db.update(creatorPlatformConnections).set({ creatorId: keep.id })
+        .where(eq(creatorPlatformConnections.id, row.id))
+    } else if (row.updatedAt > existing.updatedAt) {
+      await db.update(creatorPlatformConnections).set({
+        providerUserId: row.providerUserId,
+        accessTokenEncrypted: row.accessTokenEncrypted,
+        refreshTokenEncrypted: row.refreshTokenEncrypted,
+        tokenExpiresAt: row.tokenExpiresAt,
+        updatedAt: row.updatedAt,
+      }).where(eq(creatorPlatformConnections.id, existing.id))
+      await db.delete(creatorPlatformConnections).where(eq(creatorPlatformConnections.id, row.id))
+    } else {
+      await db.delete(creatorPlatformConnections).where(eq(creatorPlatformConnections.id, row.id))
+    }
+  }
+  await mergeSocialIdentityClaims('creator', keep.id, merge.id)
+  await db.update(creatorViewershipSnapshots).set({ creatorId: keep.id })
+    .where(eq(creatorViewershipSnapshots.creatorId, merge.id))
+  await db.update(creatorPlatformOAuthStates).set({ creatorId: keep.id })
+    .where(eq(creatorPlatformOAuthStates.creatorId, merge.id))
+  await db.update(reviewQueue).set({ entityId: keep.id })
+    .where(and(eq(reviewQueue.entityType, 'creator'), eq(reviewQueue.entityId, merge.id)))
+  await db.update(orgCreators).set({
+    orgId: keep.orgId ?? merge.orgId,
+    primaryGameId: keep.primaryGameId ?? merge.primaryGameId,
+    linkedPlayerId: keep.linkedPlayerId ?? merge.linkedPlayerId,
+    realName: keep.realName || merge.realName,
+    nationality: keep.nationality || merge.nationality,
+    photoUrl: keep.photoUrl || merge.photoUrl,
+    galleryUrls: [...keep.galleryUrls, ...merge.galleryUrls.filter((item) =>
+      !keep.galleryUrls.some((existing) => existing.url === item.url)
+    )],
+    bio: keep.bio || merge.bio,
+    socials: mergedSocials,
+    primaryPlatform: keep.primaryPlatform || merge.primaryPlatform,
+    peakViewersWeek: Math.max(keep.peakViewersWeek, merge.peakViewersWeek),
+    peakViewersMonth: Math.max(keep.peakViewersMonth, merge.peakViewersMonth),
+    avgViewersWeek: Math.max(keep.avgViewersWeek, merge.avgViewersWeek),
+    avgViewersMonth: Math.max(keep.avgViewersMonth, merge.avgViewersMonth),
+    hoursWatchedWeek: Math.max(keep.hoursWatchedWeek, merge.hoursWatchedWeek),
+    hoursWatchedMonth: Math.max(keep.hoursWatchedMonth, merge.hoursWatchedMonth),
+    isFeaturedTrending: keep.isFeaturedTrending || merge.isFeaturedTrending,
+    sourceUrl: keep.sourceUrl || merge.sourceUrl,
+  }).where(eq(orgCreators.id, keep.id))
+  await db.update(orgCreators).set({ archivedAt: new Date(), status: 'former' })
+    .where(eq(orgCreators.id, merge.id))
+  await setSocialIdentityClaimsActive('creator', merge.id, false, merge.socials)
+  await writeAudit({
+    actor,
+    action: 'merge_social_duplicate_creator',
+    entityType: 'creator',
+    entityId: keep.id,
+    beforeData: { duplicateId: merge.id, duplicateName: merge.name },
+    afterData: { primaryId: keep.id, primaryName: keep.name },
+  })
+  return { ok: true, entityType, primaryId: keep.id, archivedDuplicateId: merge.id }
 }
 
 export async function listArchivedEntities(
@@ -5829,6 +6379,15 @@ async function hardDeleteEntity<T extends { id: any }>(
     .returning()) as T[]
   const deleted = deletedRows[0]
   if (!deleted) throw new Error(`${entityType} record not found`)
+  if (
+    entityType === 'org' ||
+    entityType === 'player' ||
+    entityType === 'creator' ||
+    entityType === 'org_creator'
+  ) {
+    const identityType = entityType === 'org_creator' ? 'creator' : entityType
+    await setSocialIdentityClaimsActive(identityType, id, false, null)
+  }
 
   await writeAudit({
     actor,
@@ -5856,19 +6415,96 @@ export async function deleteTournamentTier(actor: AdminActor, id: string) {
   return hardDeleteEntity<{ id: string; slug: string }>(actor, tournamentTiers, id, 'tournament_tier')
 }
 
+async function softDeleteForArchiveRole<
+  TTable extends
+    | typeof orgs
+    | typeof players
+    | typeof orgCreators
+    | typeof tournaments
+>(
+  actor: AdminActor,
+  table: TTable,
+  id: string,
+  entityType: 'org' | 'player' | 'creator' | 'tournament',
+  gameId?: string | null
+) {
+  assertPermission(actor, 'archive_entity', gameId)
+  const db = getDb()
+  const archivedAt = new Date()
+  const [updated] = await db
+    .update(table)
+    .set({ archivedAt } as never)
+    .where(eq(table.id, id))
+    .returning()
+  if (!updated) throw new Error(`${entityType} record not found`)
+  if (entityType === 'org' || entityType === 'player' || entityType === 'creator') {
+    await setSocialIdentityClaimsActive(entityType, id, false, null)
+  }
+  await writeAudit({
+    actor,
+    action: `archive_${entityType}`,
+    entityType,
+    entityId: id,
+    afterData: { archivedAt: archivedAt.toISOString(), softDeleted: true },
+  })
+  return {
+    id,
+    slug: (updated as { slug?: string }).slug ?? id,
+    softDeleted: true,
+    archivedAt,
+    message: `${entityType} soft-deleted (archived). It is hidden from the site and can be restored anytime.`,
+  }
+}
+
 export async function deleteOrg(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    return softDeleteForArchiveRole(actor, orgs, id, 'org')
+  }
   return hardDeleteEntity<{ id: string; slug: string }>(actor, orgs, id, 'org')
 }
 
 export async function deletePlayer(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    const db = getDb()
+    const [existing] = await db
+      .select({ gameId: players.gameId })
+      .from(players)
+      .where(eq(players.id, id))
+      .limit(1)
+    if (!existing) throw new Error('Player not found')
+    return softDeleteForArchiveRole(actor, players, id, 'player', existing.gameId)
+  }
   return hardDeleteEntity<{ id: string; slug: string }>(actor, players, id, 'player')
 }
 
 export async function deleteCreator(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    const db = getDb()
+    const [existing] = await db
+      .select({ primaryGameId: orgCreators.primaryGameId })
+      .from(orgCreators)
+      .where(eq(orgCreators.id, id))
+      .limit(1)
+    if (!existing) throw new Error('Creator not found')
+    return softDeleteForArchiveRole(actor, orgCreators, id, 'creator', existing.primaryGameId)
+  }
   return hardDeleteEntity<{ id: string }>(actor, orgCreators, id, 'org_creator')
 }
 
 export async function deleteTournament(actor: AdminActor, id: string) {
+  if (!hasPermission(actor, 'hard_delete') && hasPermission(actor, 'archive_entity')) {
+    const db = getDb()
+    const [existing] = await db
+      .select({ gameId: tournaments.gameId, verifiedLocked: tournaments.verifiedLocked })
+      .from(tournaments)
+      .where(eq(tournaments.id, id))
+      .limit(1)
+    if (!existing) throw new Error('Tournament not found')
+    if (existing.verifiedLocked && actor.role !== 'super_admin') {
+      throw new Error('Tournament is verified & locked by Super Admin.')
+    }
+    return softDeleteForArchiveRole(actor, tournaments, id, 'tournament', existing.gameId)
+  }
   assertPermission(actor, 'hard_delete')
   const db = getDb()
   const [tStats, mRows] = await Promise.all([

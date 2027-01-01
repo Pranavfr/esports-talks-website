@@ -455,12 +455,12 @@ export function GamesManager({
   return (
     <div className="space-y-6">
       {bannerMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#16161F] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
           <span>{bannerMsg}</span>
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-[#A79EC2] hover:text-white"
+            className="text-[#9A96A8] hover:text-white"
           >
             Dismiss
           </button>
@@ -468,7 +468,7 @@ export function GamesManager({
       )}
 
       {/* Tab Bar + Action CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] px-6 py-2">
         <div className="flex items-center gap-6">
           <button
             type="button"
@@ -476,7 +476,7 @@ export function GamesManager({
             className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
               activeTab === 'games'
                 ? 'text-[#F4F1FA]'
-                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+                : 'text-[#9A96A8] hover:text-[#F4F1FA]'
             }`}
           >
             <span>Games Registry</span>
@@ -484,7 +484,7 @@ export function GamesManager({
               className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                 activeTab === 'games'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'bg-[#1A142D] text-[#A79EC2]'
+                  : 'bg-[#16161F] text-[#9A96A8]'
               }`}
             >
               {games.length}
@@ -500,7 +500,7 @@ export function GamesManager({
             className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
               activeTab === 'tiers'
                 ? 'text-[#F4F1FA]'
-                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+                : 'text-[#9A96A8] hover:text-[#F4F1FA]'
             }`}
           >
             <span>Tournament Tiers</span>
@@ -508,7 +508,7 @@ export function GamesManager({
               className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                 activeTab === 'tiers'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'bg-[#1A142D] text-[#A79EC2]'
+                  : 'bg-[#16161F] text-[#9A96A8]'
               }`}
             >
               {tiers.length}
@@ -553,7 +553,7 @@ export function GamesManager({
       {/* Games Registry Grid */}
       {activeTab === 'games' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -561,7 +561,7 @@ export function GamesManager({
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   platformFilter === 'all'
                     ? 'bg-[#6B2CD9] text-white'
-                    : 'bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                    : 'bg-[#16161F] text-[#9A96A8] hover:text-white'
                 }`}
               >
                 All ({games.length})
@@ -578,7 +578,7 @@ export function GamesManager({
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       platformFilter === opt.value
                         ? 'bg-[#6B2CD9] text-white'
-                        : 'bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                        : 'bg-[#16161F] text-[#9A96A8] hover:text-white'
                     }`}
                   >
                     {opt.shortLabel} ({count})
@@ -587,13 +587,13 @@ export function GamesManager({
               })}
             </div>
             <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9A96A8]" />
               <input
                 type="search"
                 value={gameSearch}
                 onChange={(e) => setGameSearch(e.target.value)}
                 placeholder="Search games or tags..."
-                className="h-9 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#A79EC2]/60"
+                className="h-9 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#9A96A8]/60"
               />
             </div>
           </div>
@@ -604,7 +604,7 @@ export function GamesManager({
               return (
             <div
               key={g.id}
-              className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+              className="flex flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -613,10 +613,10 @@ export function GamesManager({
                       <img
                         src={g.logoUrl}
                         alt={g.name}
-                        className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                        className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] font-display text-sm font-bold text-[#C4B5FD]">
                         {g.shortName}
                       </div>
                     )}
@@ -625,7 +625,7 @@ export function GamesManager({
                         {g.name}
                       </h2>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#1A142D] px-2 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#16161F] px-2 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
                           <span
                             className="h-2 w-2 rounded-full"
                             style={{ backgroundColor: g.accentColor }}
@@ -635,7 +635,7 @@ export function GamesManager({
                         <span className="rounded bg-[#22193E] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#DDD6FE]">
                           {platformMeta.shortLabel}
                         </span>
-                        <span className="text-[11px] font-medium text-[#A79EC2]">
+                        <span className="text-[11px] font-medium text-[#9A96A8]">
                           {g.regionFocus}
                         </span>
                         {g.isVerified && (
@@ -648,23 +648,23 @@ export function GamesManager({
                     </div>
                   </div>
 
-                  <span className="shrink-0 rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 text-[11px] font-semibold text-[#A79EC2]">
+                  <span className="shrink-0 rounded-full border border-[#24242F] bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-[#9A96A8]">
                     {getGameEngineMeta(g.engineType).shortLabel}
                   </span>
                 </div>
 
                 {/* Mini Stats Strip */}
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 text-center">
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3 text-center">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                       Teams
                     </p>
                     <p className="mt-0.5 font-mono text-base font-bold text-[#F4F1FA]">
                       {g.teamCount}
                     </p>
                   </div>
-                  <div className="border-x border-[#3B315E]">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                  <div className="border-x border-[#24242F]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                       Players
                     </p>
                     <p className="mt-0.5 font-mono text-base font-bold text-[#F4F1FA]">
@@ -672,7 +672,7 @@ export function GamesManager({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                       Events
                     </p>
                     <p className="mt-0.5 font-mono text-base font-bold text-[#F4F1FA]">
@@ -686,7 +686,7 @@ export function GamesManager({
                   {(g.rolesSchema ?? []).map((role) => (
                     <span
                       key={role}
-                      className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2 py-0.5 text-[11px] font-medium text-[#A79EC2]"
+                      className="rounded-md border border-[#24242F] bg-[#16161F] px-2 py-0.5 text-[11px] font-medium text-[#9A96A8]"
                     >
                       {role}
                     </span>
@@ -700,12 +700,12 @@ export function GamesManager({
                 </p>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#3B315E] pt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#24242F] pt-4">
                 {canManageGames && (
                   <button
                     type="button"
                     onClick={() => loadGameForEdit(g)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                   >
                     <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
                     <span>Edit</span>
@@ -719,7 +719,7 @@ export function GamesManager({
                     className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                       g.isVerified
                         ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
-                        : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                        : 'border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white'
                     }`}
                   >
                     {g.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
@@ -733,13 +733,13 @@ export function GamesManager({
                 </Link>
                 <Link
                   href={`/tournaments?gameId=${g.id}`}
-                  className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                  className="inline-flex h-10 items-center rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                 >
                   + Tournament
                 </Link>
                 <Link
                   href={`/codex?gameId=${g.id}`}
-                  className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                  className="inline-flex h-10 items-center rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                 >
                   Codex
                 </Link>
@@ -769,7 +769,7 @@ export function GamesManager({
             })}
           </div>
           {filteredGames.length === 0 && (
-            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] px-6 py-10 text-center text-sm text-[#A79EC2]">
+            <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] px-6 py-10 text-center text-sm text-[#9A96A8]">
               No games match your current search or game type filter.
             </div>
           )}
@@ -778,11 +778,11 @@ export function GamesManager({
 
       {/* Tournament Tiers Table */}
       {activeTab === 'tiers' && (
-        <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21]">
+        <div className="overflow-hidden rounded-xl border border-[#24242F] bg-[#0F0F15]">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="border-b border-[#3B315E] bg-[#1A142D]">
-                <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <thead className="border-b border-[#24242F] bg-[#16161F]">
+                <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                   <th className="w-24 px-6 py-3.5">Order</th>
                   <th className="px-4 py-3.5">Badge</th>
                   <th className="px-4 py-3.5">Tier Name</th>
@@ -792,14 +792,14 @@ export function GamesManager({
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#3B315E]">
+              <tbody className="divide-y divide-[#24242F]">
                 {sortedTiers.map((t) => (
-                  <tr key={t.id} className="transition hover:bg-[#1A142D]">
-                    <td className="px-6 py-4 font-mono text-xs font-semibold text-[#A79EC2]">
+                  <tr key={t.id} className="transition hover:bg-[#16161F]">
+                    <td className="px-6 py-4 font-mono text-xs font-semibold text-[#9A96A8]">
                       #{t.sortOrder}
                     </td>
                     <td className="px-4 py-4">
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-[#1A142D] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-[#16161F] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
                         <span
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: t.badgeColor }}
@@ -810,7 +810,7 @@ export function GamesManager({
                     <td className="px-4 py-4 font-semibold text-[#F4F1FA]">
                       {t.name}
                     </td>
-                    <td className="px-6 py-4 text-sm text-[#A79EC2]">
+                    <td className="px-6 py-4 text-sm text-[#9A96A8]">
                       {t.description || '—'}
                     </td>
                     {canDelete && (
@@ -863,7 +863,7 @@ export function GamesManager({
                 setReturnedTask(null)
                 clearReturnedReviewQueryParam()
               }}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -897,7 +897,7 @@ export function GamesManager({
           />
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Full Game Name
             </label>
             <input
@@ -905,13 +905,13 @@ export function GamesManager({
               placeholder="e.g. Valorant"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Short Tag
               </label>
               <input
@@ -919,25 +919,25 @@ export function GamesManager({
                 placeholder="e.g. VAL"
                 value={shortName}
                 onChange={(e) => setShortName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Accent Color
               </label>
               <input
                 type="color"
                 value={accentColor}
                 onChange={(e) => setAccentColor(e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-lg border border-[#4C4075] bg-[#0B0816] p-1"
+                className="h-11 w-full cursor-pointer rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-1"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Game Type (Platform)
               </label>
               <select
@@ -946,7 +946,7 @@ export function GamesManager({
                 onChange={(e) =>
                   setPlatformType((e.target.value || '') as GamePlatformType | '')
                 }
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="">Select game type (PC / Mobile)...</option>
                 {GAME_PLATFORM_OPTIONS.map((opt) => (
@@ -955,14 +955,14 @@ export function GamesManager({
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[11px] text-[#A79EC2]">
+              <p className="mt-1 text-[11px] text-[#9A96A8]">
                 {platformType
                   ? getGamePlatformMeta(platformType).description
                   : 'Specify whether this esports title is Mobile-oriented, PC-oriented, Console, or Cross-Platform.'}
               </p>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Region
               </label>
               <select
@@ -970,7 +970,7 @@ export function GamesManager({
                 onChange={(e) =>
                   setRegionFocus(e.target.value as 'IN' | 'GLOBAL' | 'BOTH')
                 }
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="IN">India Focus</option>
                 <option value="BOTH">India + Global</option>
@@ -980,7 +980,7 @@ export function GamesManager({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Engine
             </label>
             <select
@@ -994,7 +994,7 @@ export function GamesManager({
                   setMapsText(meta.defaultMaps.join(', '))
                 }
               }}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             >
               {GAME_ENGINE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -1002,7 +1002,7 @@ export function GamesManager({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-[#A79EC2]">
+            <p className="mt-1 text-[11px] text-[#9A96A8]">
               {getGameEngineMeta(engineType).description}
             </p>
           </div>
@@ -1135,32 +1135,32 @@ export function GamesManager({
           />
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Valid Player Roles (comma-separated)
             </label>
             <input
               required
               value={rolesText}
               onChange={(e) => setRolesText(e.target.value)}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Map Pool (comma-separated)
             </label>
             <input
               value={mapsText}
               onChange={(e) => setMapsText(e.target.value)}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 
           {isLobbyPointsEngine(engineType) && (
-            <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#3B315E] bg-[#1A142D] p-3.5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#24242F] bg-[#16161F] p-3.5 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                   Points / Finish
                 </label>
                 <input
@@ -1168,17 +1168,17 @@ export function GamesManager({
                   min={0}
                   value={elimPoints}
                   onChange={(e) => setElimPoints(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                   Placement Points (rank:pts)
                 </label>
                 <input
                   value={placementPtsText}
                   onChange={(e) => setPlacementPtsText(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
                 />
               </div>
             </div>
@@ -1203,7 +1203,7 @@ export function GamesManager({
             <button
               type="button"
               onClick={() => setTierModalOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1221,7 +1221,7 @@ export function GamesManager({
         <form id="tier-form" onSubmit={submitTier} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Tier Name
               </label>
               <input
@@ -1229,55 +1229,55 @@ export function GamesManager({
                 placeholder="e.g. Tier 1"
                 value={tierName}
                 onChange={(e) => setTierName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Badge Label
               </label>
               <input
                 placeholder="e.g. T1"
                 value={tierShort}
                 onChange={(e) => setTierShort(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Description
             </label>
             <input
               placeholder="Official circuit or prize tier details"
               value={tierDesc}
               onChange={(e) => setTierDesc(e.target.value)}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Badge Color
               </label>
               <input
                 type="color"
                 value={tierColor}
                 onChange={(e) => setTierColor(e.target.value)}
-                className="h-11 w-full cursor-pointer rounded-lg border border-[#4C4075] bg-[#0B0816] p-1"
+                className="h-11 w-full cursor-pointer rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-1"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Sort Order
               </label>
               <input
                 type="number"
                 value={tierOrder}
                 onChange={(e) => setTierOrder(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>

@@ -46,6 +46,8 @@ export async function GET() {
       avatarUrl: adminUsers.avatarUrl,
       bannerUrl: adminUsers.bannerUrl,
       bio: adminUsers.bio,
+      pronouns: adminUsers.pronouns,
+      customStatus: adminUsers.customStatus,
       socials: adminUsers.socials,
     })
     .from(adminUsers)
@@ -56,6 +58,8 @@ export async function GET() {
     avatarUrl: row?.avatarUrl ?? null,
     bannerUrl: row?.bannerUrl ?? null,
     bio: row?.bio ?? null,
+    pronouns: row?.pronouns ?? null,
+    customStatus: row?.customStatus ?? null,
     socials: row?.socials ?? {},
   })
 }
@@ -71,6 +75,8 @@ export async function PATCH(req: NextRequest) {
     avatarUrl?: string | null
     bannerUrl?: string | null
     bio?: string | null
+    pronouns?: string | null
+    customStatus?: string | null
     socials?: Record<string, unknown>
   }
 
@@ -82,6 +88,10 @@ export async function PATCH(req: NextRequest) {
   const bannerUrl = cleanSafeUrl(body.bannerUrl)
   const bio =
     typeof body.bio === 'string' ? body.bio.trim().slice(0, 400) || null : null
+  const pronouns =
+    typeof body.pronouns === 'string' ? body.pronouns.trim().slice(0, 32) || null : null
+  const customStatus =
+    typeof body.customStatus === 'string' ? body.customStatus.trim().slice(0, 100) || null : null
 
   const socials: Record<string, string> = {}
   if (body.socials && typeof body.socials === 'object') {
@@ -100,10 +110,10 @@ export async function PATCH(req: NextRequest) {
   const db = getDb()
   await db
     .update(adminUsers)
-    .set({ publicName, avatarUrl, bannerUrl, bio, socials })
+    .set({ publicName, avatarUrl, bannerUrl, bio, pronouns, customStatus, socials })
     .where(eq(adminUsers.email, actor.email.toLowerCase()))
 
   triggerFrontendRevalidate(['/contributors'], ['contributors']).catch(() => {})
 
-  return NextResponse.json({ ok: true, publicName, avatarUrl, bannerUrl, bio, socials })
+  return NextResponse.json({ ok: true, publicName, avatarUrl, bannerUrl, bio, pronouns, customStatus, socials })
 }

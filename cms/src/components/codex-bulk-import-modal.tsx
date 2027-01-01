@@ -268,7 +268,7 @@ export function CodexBulkImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 text-xs font-semibold text-[#F4F1FA]"
+            className="h-10 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-4 text-xs font-semibold text-[#F4F1FA]"
           >
             Close
           </button>
@@ -286,13 +286,13 @@ export function CodexBulkImportModal({
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Target Category
             </label>
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -302,7 +302,7 @@ export function CodexBulkImportModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Default Source URL (optional)
             </label>
             <input
@@ -310,13 +310,13 @@ export function CodexBulkImportModal({
               placeholder="https://liquipedia.net/..."
               value={defaultSourceUrl}
               onChange={(e) => setDefaultSourceUrl(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 py-2">
-          <div className="flex items-center gap-2 text-xs text-[#A79EC2]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 py-2">
+          <div className="flex items-center gap-2 text-xs text-[#9A96A8]">
             <FileSpreadsheet className="h-4 w-4 text-[#C4B5FD]" />
             <span>
               Available spec keys:{' '}
@@ -330,7 +330,7 @@ export function CodexBulkImportModal({
           <button
             type="button"
             onClick={() => setRawText(sampleCsv)}
-            className="inline-flex h-7 items-center gap-1 rounded border border-[#4C4075] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+            className="inline-flex h-7 items-center gap-1 rounded border border-[#2E2E3D] bg-[#16161F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
           >
             <Sparkles className="h-3 w-3" />
             <span>Insert Sample CSV</span>
@@ -342,7 +342,7 @@ export function CodexBulkImportModal({
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
           placeholder="Paste CSV or JSON array here..."
-          className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
+          className="w-full rounded-xl border border-[#2E2E3D] bg-[#0A0A0F] p-3 font-mono text-xs text-[#F4F1FA]"
         />
 
         <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#C4B5FD]">

@@ -98,7 +98,7 @@ export function TwoFactorPanel() {
   }
 
   return (
-    <section className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+    <section className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -107,7 +107,7 @@ export function TwoFactorPanel() {
               Security &amp; Two-Factor Auth (2FA)
             </h2>
           </div>
-          <p className="mt-1 text-xs text-[#A79EC2]">
+          <p className="mt-1 text-xs text-[#9A96A8]">
             Free TOTP protection via Google Authenticator, Authy, or 1Password — plus automatic 5-strike login lockout.
           </p>
         </div>
@@ -149,7 +149,7 @@ export function TwoFactorPanel() {
       )}
 
       {secret && !enabled && (
-        <form onSubmit={verifyAndEnable} className="mt-4 space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <form onSubmit={verifyAndEnable} className="mt-4 space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <p className="text-xs font-semibold text-[#E8DEFF]">
             1. Add this key in Google Authenticator / Authy (Manual entry or scan QR):
           </p>
@@ -163,7 +163,7 @@ export function TwoFactorPanel() {
               />
             )}
             <div className="space-y-2">
-              <div className="flex items-center gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 font-mono text-xs text-white">
+              <div className="flex items-center gap-2 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 py-2 font-mono text-xs text-white">
                 <span>{secret}</span>
                 <button
                   type="button"
@@ -187,7 +187,7 @@ export function TwoFactorPanel() {
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="123456"
-                  className="h-10 w-32 rounded-lg border border-[#4C4075] bg-[#130F21] px-3 font-mono text-sm tracking-widest text-white"
+                  className="h-10 w-32 rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 font-mono text-sm tracking-widest text-white"
                 />
                 <button
                   type="submit"
@@ -209,7 +209,7 @@ export function TwoFactorPanel() {
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-xs text-white sm:grid-cols-4">
             {backupCodes.map((bc) => (
-              <span key={bc} className="rounded border border-white/10 bg-[#0B0816] px-2.5 py-1 text-center">
+              <span key={bc} className="rounded border border-white/10 bg-[#0A0A0F] px-2.5 py-1 text-center">
                 {bc}
               </span>
             ))}
@@ -226,7 +226,7 @@ export function TwoFactorPanel() {
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             placeholder="6-digit code to disable"
-            className="h-9 w-44 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 font-mono text-xs text-white"
+            className="h-9 w-44 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 font-mono text-xs text-white"
           />
           <button
             type="button"

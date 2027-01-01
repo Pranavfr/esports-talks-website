@@ -5,6 +5,7 @@ export type AdminRole =
   | 'stats_lead'
   | 'predictions_manager'
   | 'ewc_director'
+  | 'game_lead'
   | 'game_reviewer'
   | 'game_editor'
   | 'tournament_scorer'
@@ -19,6 +20,7 @@ export const ROLE_LEVELS: Record<AdminRole, number> = {
   managing_editor: 80,
   stats_lead: 80,
   team_coordinator: 80,
+  game_lead: 70,
   game_reviewer: 60,
   predictions_manager: 60,
   ewc_director: 60,
@@ -41,6 +43,7 @@ export function canManageRole(actorRole: string, targetRole: string): boolean {
 }
 
 export const GAME_SCOPED_ROLES: AdminRole[] = [
+  'game_lead',
   'game_reviewer',
   'game_editor',
   'tournament_scorer',
@@ -56,6 +59,26 @@ export const COORDINATOR_MANAGED_ROLES: AdminRole[] = [
   'codex_editor',
   'media_curator',
   'writer',
+]
+
+export const GAME_LEAD_MANAGED_ROLES: AdminRole[] = [
+  'game_reviewer',
+  'game_editor',
+  'tournament_scorer',
+  'rostermania_editor',
+  'codex_editor',
+  'media_curator',
+  'contributor',
+  'writer',
+]
+
+export const GAME_LEAD_FORBIDDEN_PERMISSIONS: CmsPermission[] = [
+  'hard_delete',
+  'manage_site',
+  'manage_pages',
+  'manage_ai_keys',
+  'manage_games',
+  'manage_applications',
 ]
 
 export const COORDINATOR_FORBIDDEN_PERMISSIONS: CmsPermission[] = [
@@ -367,6 +390,30 @@ export const ROLE_PERMISSIONS: Record<AdminRole, CmsPermission[]> = {
     'manage_media',
     'view_audit',
   ],
+  game_lead: [
+    'manage_codex',
+    'manage_tiers',
+    'manage_orgs',
+    'manage_teams',
+    'manage_players',
+    'manage_creators',
+    'manage_tournaments',
+    'manage_player_stats',
+    'manage_rankings',
+    'manage_ewc',
+    'manage_streams',
+    'manage_media',
+    'manage_articles',
+    'publish_articles',
+    'lock_verified',
+    'archive_entity',
+    'review_queue',
+    'review_community_edits',
+    'manage_users',
+    'view_audit',
+    'view_team_analytics',
+    'send_alerts',
+  ],
   game_reviewer: [
     'manage_codex',
     'manage_orgs',
@@ -511,6 +558,11 @@ export const ROLE_DESCRIPTIONS: Record<
     label: 'EWC Director',
     summary:
       'Cross-game Esports World Cup lead: tags EWC tournaments, qualification paths, and Club Championship point overrides.',
+  },
+  game_lead: {
+    label: 'Game Lead (Full Game Owner)',
+    summary:
+      'Runs an entire assigned game autonomously: all game data, tournaments, rankings, EWC, articles, review queue, verified locks, alerts, and managing sub-team members below them for that game (no permanent delete or global site settings).',
   },
   game_reviewer: {
     label: 'Game Reviewer (Game Moderator)',

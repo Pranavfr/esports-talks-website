@@ -91,7 +91,7 @@ export function CommunitySubmissionsReviewer({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-[#2C2444] bg-[#130F21] p-5">
+    <section className="space-y-4 rounded-2xl border border-[#2C2444] bg-[#0F0F15] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2444] pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -118,7 +118,7 @@ export function CommunitySubmissionsReviewer({
               className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition ${
                 filter === tab
                   ? 'bg-[#7C3AED] text-white'
-                  : 'bg-[#1D1730] text-[#A79EC2] hover:text-white'
+                  : 'bg-[#1D1730] text-[#9A96A8] hover:text-white'
               }`}
             >
               {tab}
@@ -134,7 +134,7 @@ export function CommunitySubmissionsReviewer({
       )}
 
       {visible.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[#A79EC2]">
+        <p className="py-6 text-center text-sm text-[#9A96A8]">
           No {filter === 'all' ? '' : filter} community submissions right now.
         </p>
       ) : (
@@ -144,7 +144,7 @@ export function CommunitySubmissionsReviewer({
             return (
               <div
                 key={sub.id}
-                className="rounded-xl border border-[#2C2444] bg-[#0D0A18] p-4"
+                className="rounded-xl border border-[#2C2444] bg-[#0B0B10] p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -171,7 +171,7 @@ export function CommunitySubmissionsReviewer({
                     <h3 className="mt-1.5 text-base font-bold text-white">
                       {sub.entityName}
                     </h3>
-                    <p className="mt-0.5 text-xs text-[#A79EC2]">
+                    <p className="mt-0.5 text-xs text-[#9A96A8]">
                       Submitted by <strong className="text-white">@{sub.submitterHandle}</strong>
                       {sub.submitterContact ? ` (${sub.submitterContact})` : ''} ·{' '}
                       {formatIstDateTime(sub.createdAt)}
@@ -192,7 +192,7 @@ export function CommunitySubmissionsReviewer({
                 {/* Side-by-side Diff Table */}
                 <div className="mt-3 overflow-x-auto rounded-lg border border-[#241D3A]">
                   <table className="w-full border-collapse text-left text-xs">
-                    <thead className="bg-[#171229] text-[10px] font-bold tracking-wider text-[#A79EC2] uppercase">
+                    <thead className="bg-[#171229] text-[10px] font-bold tracking-wider text-[#9A96A8] uppercase">
                       <tr>
                         <th className="px-3 py-2">Field</th>
                         <th className="px-3 py-2">Current Live Value</th>
@@ -214,7 +214,7 @@ export function CommunitySubmissionsReviewer({
                                 </span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-[#A79EC2]">
+                            <td className="px-3 py-2 text-[#9A96A8]">
                               {curr !== undefined && curr !== '' ? String(curr) : '—'}
                             </td>
                             <td className="px-3 py-2 font-semibold text-emerald-300">
@@ -229,7 +229,7 @@ export function CommunitySubmissionsReviewer({
 
                 {sub.note && (
                   <p className="mt-2.5 text-xs text-[#D4CEE6]">
-                    <strong className="text-[#A79EC2]">Note:</strong> {sub.note}
+                    <strong className="text-[#9A96A8]">Note:</strong> {sub.note}
                   </p>
                 )}
 
@@ -242,7 +242,7 @@ export function CommunitySubmissionsReviewer({
                         setNotes((prev) => ({ ...prev, [sub.id]: e.target.value }))
                       }
                       placeholder="Optional reviewer note (visible on tracking code)..."
-                      className="min-w-[220px] flex-1 rounded-lg border border-[#2C2444] bg-[#130F21] px-3 py-1.5 text-xs text-white placeholder-[#70678D] focus:border-[#7C3AED] focus:outline-none"
+                      className="min-w-[220px] flex-1 rounded-lg border border-[#2C2444] bg-[#0F0F15] px-3 py-1.5 text-xs text-white placeholder-[#70678D] focus:border-[#7C3AED] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -264,7 +264,7 @@ export function CommunitySubmissionsReviewer({
                     </button>
                   </div>
                 ) : (
-                  <p className="mt-2.5 text-xs font-semibold text-[#A79EC2]">
+                  <p className="mt-2.5 text-xs font-semibold text-[#9A96A8]">
                     Status:{' '}
                     <span
                       className={

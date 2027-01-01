@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: monorepoRoot,
   },
+  experimental: {
+    inlineCss: true,
+  },
   transpilePackages: ['@esportstalks/backend'],
   serverExternalPackages: ['pg', '@aws-sdk/client-s3'],
   images: {

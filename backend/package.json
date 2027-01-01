@@ -21,6 +21,7 @@
     "start": "tsx src/api/server.ts",
     "build": "tsc && node scripts/build-vercel.mjs",
     "typecheck": "tsc --noEmit",
+    "test:social-identity": "tsx --test tests/social-identity.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",

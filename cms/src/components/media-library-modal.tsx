@@ -193,13 +193,13 @@ export function MediaLibraryModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search photos by name..."
-              className="h-9 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-8 pr-3 text-xs text-[#F4F1FA]"
+              className="h-9 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-8 pr-3 text-xs text-[#F4F1FA]"
             />
           </div>
           <select
             value={folderFilter}
             onChange={(e) => setFolderFilter(e.target.value)}
-            className="h-9 rounded-lg border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+            className="h-9 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA]"
           >
             <option value="all">All Folders</option>
             <option value="players">players</option>
@@ -225,7 +225,7 @@ export function MediaLibraryModal({
 
         {/* Pending Rename-Before-Upload Bar */}
         {pendingFile && (
-          <div className="space-y-2 rounded-xl border border-[#6B2CD9] bg-[#1A142D] p-3">
+          <div className="space-y-2 rounded-xl border border-[#6B2CD9] bg-[#16161F] p-3">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
               Name This Photo Before Uploading ({pendingFile.name})
             </p>
@@ -234,7 +234,7 @@ export function MediaLibraryModal({
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="e.g. Jonathan Portrait"
-                className="h-9 min-w-[200px] flex-1 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA]"
+                className="h-9 min-w-[200px] flex-1 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#F4F1FA]"
               />
               <button
                 type="button"
@@ -247,7 +247,7 @@ export function MediaLibraryModal({
               <button
                 type="button"
                 onClick={() => setPendingFile(null)}
-                className="h-9 rounded-lg border border-[#3B315E] px-3 text-xs text-[#A79EC2] hover:text-white"
+                className="h-9 rounded-lg border border-[#24242F] px-3 text-xs text-[#9A96A8] hover:text-white"
               >
                 Cancel
               </button>
@@ -261,11 +261,11 @@ export function MediaLibraryModal({
         )}
 
         {loading ? (
-          <p className="py-10 text-center text-xs text-[#A79EC2]">
+          <p className="py-10 text-center text-xs text-[#9A96A8]">
             Loading R2 Media Library...
           </p>
         ) : filteredAssets.length === 0 ? (
-          <p className="py-10 text-center text-xs text-[#A79EC2]">
+          <p className="py-10 text-center text-xs text-[#9A96A8]">
             No matching images in Media Library. Click &ldquo;Import &amp; Name&rdquo; to upload one!
           </p>
         ) : (
@@ -279,7 +279,7 @@ export function MediaLibraryModal({
                   className={`group relative overflow-hidden rounded-xl border text-left transition ${
                     selected
                       ? 'border-[#6B2CD9] bg-[#231048] ring-2 ring-[#6B2CD9]'
-                      : 'border-[#3B315E] bg-[#0B0816] hover:border-[#6B2CD9]'
+                      : 'border-[#24242F] bg-[#0A0A0F] hover:border-[#6B2CD9]'
                   }`}
                 >
                   <button
@@ -294,7 +294,7 @@ export function MediaLibraryModal({
                     }}
                     className="block w-full"
                   >
-                    <div className="aspect-square w-full overflow-hidden bg-[#1A142D]">
+                    <div className="aspect-square w-full overflow-hidden bg-[#16161F]">
                       <img
                         src={asset.url}
                         alt={asset.filename}
@@ -324,7 +324,7 @@ export function MediaLibraryModal({
                               setRenamingId(null)
                             }
                           }}
-                          className="h-7 min-w-0 flex-1 rounded border border-[#6B2CD9] bg-[#130F21] px-1.5 text-[11px] text-[#F4F1FA]"
+                          className="h-7 min-w-0 flex-1 rounded border border-[#6B2CD9] bg-[#0F0F15] px-1.5 text-[11px] text-[#F4F1FA]"
                         />
                         <button
                           type="button"
@@ -337,7 +337,7 @@ export function MediaLibraryModal({
                         <button
                           type="button"
                           onClick={() => setRenamingId(null)}
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#3B315E] text-[#A79EC2]"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#24242F] text-[#9A96A8]"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -362,7 +362,7 @@ export function MediaLibraryModal({
                           >
                             {asset.filename}
                           </p>
-                          <p className="text-[10px] uppercase text-[#A79EC2]">
+                          <p className="text-[10px] uppercase text-[#9A96A8]">
                             {asset.folder}
                           </p>
                         </button>
@@ -373,7 +373,7 @@ export function MediaLibraryModal({
                             setRenameText(asset.filename)
                           }}
                           title="Rename photo"
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#3B315E] bg-[#130F21] text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#24242F] bg-[#0F0F15] text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                         >
                           <Pencil className="h-3 w-3" />
                         </button>

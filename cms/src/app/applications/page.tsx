@@ -36,13 +36,13 @@ export default async function CmsApplicationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
             Audience / Contributor Applications
           </p>
           <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
             Contributor Applications Inbox
           </h1>
-          <p className="mt-1 text-sm text-[#A79EC2]">
+          <p className="mt-1 text-sm text-[#9A96A8]">
             Review public applications from{' '}
             <a
               href={`${siteUrl.replace(/\/$/, '')}/contribute`}
@@ -59,7 +59,7 @@ export default async function CmsApplicationsPage() {
         {hasPermission(actor, 'manage_users') && (
           <Link
             href="/team"
-            className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+            className="inline-flex h-11 items-center rounded-lg border border-[#24242F] bg-[#0F0F15] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
           >
             Team &amp; Roles →
           </Link>

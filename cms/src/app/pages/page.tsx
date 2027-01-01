@@ -26,7 +26,7 @@ export default async function CmsPagesManager() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-black text-[#F4F1FA]">Dynamic Pages</h1>
-          <p className="text-xs text-[#A79EC2]">
+          <p className="text-xs text-[#9A96A8]">
             Create or edit any page served at /p/[slug] on the public frontend.
           </p>
         </div>

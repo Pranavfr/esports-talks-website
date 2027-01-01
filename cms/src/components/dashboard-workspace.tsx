@@ -238,21 +238,21 @@ export function DashboardWorkspace({
   return (
     <div className="space-y-6">
       {/* Studio Command Header */}
-      <header className="flex flex-col gap-4 border-b border-[#3B315E] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 border-b border-[#24242F] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4C4075] bg-[#1A142D] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#C4B5FD]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E2E3D] bg-[#16161F] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#C4B5FD]">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Command Center
             </span>
-            <span className="rounded-full bg-[#231B3B] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            <span className="rounded-full bg-[#1E1E29] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
               {actor.role.replace(/_/g, ' ')}
             </span>
           </div>
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white">
             Welcome back, {actor.displayName}
           </h1>
-          <p className="mt-1 text-sm text-[#A79EC2]">
+          <p className="mt-1 text-sm text-[#9A96A8]">
             Live overview of newsroom stories, tournaments, rosters, and R2 media.
           </p>
         </div>
@@ -261,9 +261,9 @@ export function DashboardWorkspace({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#16161F]"
           >
-            <Download className="h-3.5 w-3.5 text-[#A79EC2]" />
+            <Download className="h-3.5 w-3.5 text-[#9A96A8]" />
             <span>Export CSV</span>
           </button>
           {canManageArticles && (
@@ -279,15 +279,77 @@ export function DashboardWorkspace({
         </div>
       </header>
 
+      {/* Actionable Needs Attention Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#24242F] bg-[#0F0F15] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Needs Attention
+          </span>
+          {counts.pendingReviews > 0 && canReview && (
+            <Link
+              href="/reviews"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-300 transition hover:bg-amber-500/20"
+            >
+              <CheckSquare className="h-3.5 w-3.5" />
+              {counts.pendingReviews} pending review{counts.pendingReviews === 1 ? '' : 's'}
+            </Link>
+          )}
+          {draftCount > 0 && canManageArticles && (
+            <Link
+              href="/news"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-[#8B5CF6]/50 hover:text-white"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#C4B5FD]" />
+              {draftCount} draft stor{draftCount === 1 ? 'y' : 'ies'}
+            </Link>
+          )}
+          {liveTourneyCount > 0 && canManageTournaments && (
+            <Link
+              href="/tournaments"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+            >
+              <Radio className="h-3.5 w-3.5" />
+              {liveTourneyCount} live tournament{liveTourneyCount === 1 ? '' : 's'}
+            </Link>
+          )}
+          {counts.pendingReviews === 0 && draftCount === 0 && liveTourneyCount === 0 && (
+            <span className="text-xs text-emerald-400">Everything is clear right now.</span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Link
+            href="/ewc"
+            className="rounded-lg border border-[#24242F] bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-amber-300 transition hover:border-amber-400/40"
+          >
+            EWC Hub
+          </Link>
+          <Link
+            href="/ai-connect"
+            className="rounded-lg border border-[#24242F] bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#8B5CF6]/50"
+          >
+            AI Connect
+          </Link>
+          {actor.role === 'super_admin' && (
+            <Link
+              href="/alerts"
+              className="rounded-lg border border-[#24242F] bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-white/25"
+            >
+              Send Alert
+            </Link>
+          )}
+        </div>
+      </section>
+
       {/* 4 Domain Pillar Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           prefetch={false}
           href={canManageArticles ? '/news' : '#'}
           aria-disabled={!canManageArticles}
-          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+          className={`group relative overflow-hidden rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5 transition ${
             canManageArticles
-              ? 'hover:-translate-y-0.5 hover:border-[#8B5CF6] hover:bg-[#1A142D]'
+              ? 'hover:-translate-y-0.5 hover:border-[#8B5CF6] hover:bg-[#16161F]'
               : 'pointer-events-none opacity-80'
           }`}
         >
@@ -296,17 +358,17 @@ export function DashboardWorkspace({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-500/30 bg-violet-500/15 text-violet-300">
               <Newspaper className="h-5 w-5" />
             </div>
-            <ArrowUpRight className="h-4 w-4 text-[#A79EC2] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+            <ArrowUpRight className="h-4 w-4 text-[#9A96A8] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
           </div>
           <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
               Newsroom Stories
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold tabular-nums text-white">
               {counts.articles}
             </p>
           </div>
-          <div className="mt-3 flex items-center gap-2 border-t border-[#3B315E]/70 pt-3 text-[11px] text-[#A79EC2]">
+          <div className="mt-3 flex items-center gap-2 border-t border-[#24242F]/70 pt-3 text-[11px] text-[#9A96A8]">
             <span>{publishedCount} published</span>
             {canReview && (
               <>
@@ -323,9 +385,9 @@ export function DashboardWorkspace({
           prefetch={false}
           href={canManageTournaments ? '/tournaments' : '#'}
           aria-disabled={!canManageTournaments}
-          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+          className={`group relative overflow-hidden rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5 transition ${
             canManageTournaments
-              ? 'hover:-translate-y-0.5 hover:border-amber-400/70 hover:bg-[#1A142D]'
+              ? 'hover:-translate-y-0.5 hover:border-amber-400/70 hover:bg-[#16161F]'
               : 'pointer-events-none opacity-80'
           }`}
         >
@@ -334,17 +396,17 @@ export function DashboardWorkspace({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-300">
               <Trophy className="h-5 w-5" />
             </div>
-            <ArrowUpRight className="h-4 w-4 text-[#A79EC2] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+            <ArrowUpRight className="h-4 w-4 text-[#9A96A8] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
           </div>
           <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
               Tournaments
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold tabular-nums text-white">
               {counts.tournaments}
             </p>
           </div>
-          <div className="mt-3 flex items-center gap-2 border-t border-[#3B315E]/70 pt-3 text-[11px] text-[#A79EC2]">
+          <div className="mt-3 flex items-center gap-2 border-t border-[#24242F]/70 pt-3 text-[11px] text-[#9A96A8]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               {liveTourneyCount} live events
@@ -358,9 +420,9 @@ export function DashboardWorkspace({
           prefetch={false}
           href={canManagePlayers ? '/players' : '#'}
           aria-disabled={!canManagePlayers}
-          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+          className={`group relative overflow-hidden rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5 transition ${
             canManagePlayers
-              ? 'hover:-translate-y-0.5 hover:border-sky-400/70 hover:bg-[#1A142D]'
+              ? 'hover:-translate-y-0.5 hover:border-sky-400/70 hover:bg-[#16161F]'
               : 'pointer-events-none opacity-80'
           }`}
         >
@@ -369,17 +431,17 @@ export function DashboardWorkspace({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/15 text-sky-300">
               <Users className="h-5 w-5" />
             </div>
-            <ArrowUpRight className="h-4 w-4 text-[#A79EC2] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+            <ArrowUpRight className="h-4 w-4 text-[#9A96A8] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
           </div>
           <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
               Pro Players
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold tabular-nums text-white">
               {counts.players}
             </p>
           </div>
-          <div className="mt-3 flex items-center gap-2 border-t border-[#3B315E]/70 pt-3 text-[11px] text-[#A79EC2]">
+          <div className="mt-3 flex items-center gap-2 border-t border-[#24242F]/70 pt-3 text-[11px] text-[#9A96A8]">
             <span>{counts.orgs} organizations</span>
             <span>·</span>
             <span>{counts.creators} creators</span>
@@ -390,9 +452,9 @@ export function DashboardWorkspace({
           prefetch={false}
           href={canManageGames ? '/games' : '#'}
           aria-disabled={!canManageGames}
-          className={`group relative overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] p-5 transition ${
+          className={`group relative overflow-hidden rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5 transition ${
             canManageGames
-              ? 'hover:-translate-y-0.5 hover:border-emerald-400/70 hover:bg-[#1A142D]'
+              ? 'hover:-translate-y-0.5 hover:border-emerald-400/70 hover:bg-[#16161F]'
               : 'pointer-events-none opacity-80'
           }`}
         >
@@ -401,17 +463,17 @@ export function DashboardWorkspace({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
               <Gamepad2 className="h-5 w-5" />
             </div>
-            <ArrowUpRight className="h-4 w-4 text-[#A79EC2] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+            <ArrowUpRight className="h-4 w-4 text-[#9A96A8] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
           </div>
           <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
               Active Titles
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold tabular-nums text-white">
               {counts.games}
             </p>
           </div>
-          <div className="mt-3 flex items-center gap-2 border-t border-[#3B315E]/70 pt-3 text-[11px] text-[#A79EC2]">
+          <div className="mt-3 flex items-center gap-2 border-t border-[#24242F]/70 pt-3 text-[11px] text-[#9A96A8]">
             <span>{counts.media} R2 media assets</span>
           </div>
         </Link>
@@ -420,10 +482,10 @@ export function DashboardWorkspace({
       {/* Asymmetric 12-Col Workspace */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left 8 Cols: Editorial Feed */}
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21] xl:col-span-8">
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#24242F] bg-[#0F0F15] xl:col-span-8">
           {/* Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B315E] px-5 py-4">
-            <div className="inline-flex rounded-xl border border-[#3B315E] bg-[#0B0816] p-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24242F] px-5 py-4">
+            <div className="inline-flex rounded-xl border border-[#24242F] bg-[#0A0A0F] p-1">
               {tabs.map((tab) => {
                 const active = activeTab === tab.key
                 return (
@@ -437,13 +499,13 @@ export function DashboardWorkspace({
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       active
                         ? 'bg-[#6B2CD9] text-white shadow-sm'
-                        : 'text-[#A79EC2] hover:text-white'
+                        : 'text-[#9A96A8] hover:text-white'
                     }`}
                   >
                     <span>{tab.label}</span>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[10px] ${
-                        active ? 'bg-white/20 text-white' : 'bg-[#1A142D]'
+                        active ? 'bg-white/20 text-white' : 'bg-[#16161F]'
                       }`}
                     >
                       {tab.count}
@@ -466,9 +528,9 @@ export function DashboardWorkspace({
           </div>
 
           {/* Search + Filters */}
-          <div className="flex flex-wrap items-center gap-2.5 border-b border-[#3B315E] bg-[#1A142D] px-5 py-3">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-[#24242F] bg-[#16161F] px-5 py-3">
             <div className="relative min-w-[200px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9A96A8]" />
               <input
                 type="search"
                 value={search}
@@ -477,7 +539,7 @@ export function DashboardWorkspace({
                   setPage(1)
                 }}
                 placeholder="Search headline, author, or game..."
-                className="h-9 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-9 pr-3 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-9 pr-3 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
               />
             </div>
 
@@ -490,7 +552,7 @@ export function DashboardWorkspace({
                   setPage(1)
                 }}
                 searchPlaceholder="Search game..."
-                className="h-9 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-medium text-[#F4F1FA]"
+                className="h-9 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs font-medium text-[#F4F1FA]"
                 options={[
                   { value: 'all', label: 'All games' },
                   ...games.map((g) => ({
@@ -510,7 +572,7 @@ export function DashboardWorkspace({
                 setCategoryFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-9 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-medium text-[#F4F1FA]"
+              className="h-9 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs font-medium text-[#F4F1FA]"
             >
               <option value="all">All categories</option>
               {categories.map((cat) => (
@@ -522,9 +584,9 @@ export function DashboardWorkspace({
           </div>
 
           {/* Story Rows */}
-          <div className="flex-1 divide-y divide-[#3B315E]/70">
+          <div className="flex-1 divide-y divide-[#24242F]/70">
             {paginated.length === 0 ? (
-              <div className="px-6 py-14 text-center text-sm text-[#A79EC2]">
+              <div className="px-6 py-14 text-center text-sm text-[#9A96A8]">
                 No stories match the current filters.
               </div>
             ) : (
@@ -534,17 +596,17 @@ export function DashboardWorkspace({
                 return (
                   <div
                     key={article.id}
-                    className="flex flex-col gap-3 px-5 py-4 transition hover:bg-[#1A142D] sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 px-5 py-4 transition hover:bg-[#16161F] sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       {article.coverImageUrl ? (
                         <img
                           src={article.coverImageUrl}
                           alt={article.title}
-                          className="h-12 w-16 shrink-0 rounded-lg border border-[#3B315E] object-cover"
+                          className="h-12 w-16 shrink-0 rounded-lg border border-[#24242F] object-cover"
                         />
                       ) : (
-                        <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#0B0816] text-[#A79EC2]">
+                        <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#0A0A0F] text-[#9A96A8]">
                           <FileText className="h-4 w-4" />
                         </div>
                       )}
@@ -556,7 +618,7 @@ export function DashboardWorkspace({
                         >
                           {article.title}
                         </Link>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#A79EC2]">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#9A96A8]">
                           <span>
                             {article.authorName || 'Esports Talks Editorial'}
                           </span>
@@ -575,7 +637,7 @@ export function DashboardWorkspace({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2.5 self-end sm:self-center">
-                      <span className="rounded-md bg-[#231B3B] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD]">
+                      <span className="rounded-md bg-[#1E1E29] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD]">
                         {article.category}
                       </span>
                       {isPublished ? (
@@ -595,7 +657,7 @@ export function DashboardWorkspace({
                       <Link
                         prefetch={false}
                         href="/news"
-                        className="inline-flex h-8 items-center rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-[11px] font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#231B3B]"
+                        className="inline-flex h-8 items-center rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-[11px] font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#1E1E29]"
                       >
                         Edit
                       </Link>
@@ -607,7 +669,7 @@ export function DashboardWorkspace({
           </div>
 
           {/* Footer Pagination */}
-          <div className="flex items-center justify-between border-t border-[#3B315E] px-5 py-3.5 text-xs text-[#A79EC2]">
+          <div className="flex items-center justify-between border-t border-[#24242F] px-5 py-3.5 text-xs text-[#9A96A8]">
             <span>
               {paginated.length} of {filtered.length} stories
             </span>
@@ -616,7 +678,7 @@ export function DashboardWorkspace({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-8 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#1A142D] disabled:opacity-40"
+                className="h-8 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#16161F] disabled:opacity-40"
               >
                 Prev
               </button>
@@ -627,7 +689,7 @@ export function DashboardWorkspace({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-8 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#1A142D] disabled:opacity-40"
+                className="h-8 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#16161F] disabled:opacity-40"
               >
                 Next
               </button>
@@ -638,12 +700,12 @@ export function DashboardWorkspace({
         {/* Right 4 Cols: Operations Pulse + Quick Draft + Shortcuts */}
         <aside className="space-y-5 xl:col-span-4">
           {/* Unified Operations Pulse (Tabbed) */}
-          <div className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
-            <div className="flex items-center justify-between gap-2 border-b border-[#3B315E] pb-3.5">
+          <div className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#24242F] pb-3.5">
               <h2 className="font-display text-sm font-bold text-white">
                 Operations Pulse
               </h2>
-              <div className="inline-flex rounded-lg border border-[#3B315E] bg-[#0B0816] p-0.5">
+              <div className="inline-flex rounded-lg border border-[#24242F] bg-[#0A0A0F] p-0.5">
                 {(
                   [
                     { key: 'events', label: 'Events', icon: Trophy },
@@ -660,7 +722,7 @@ export function DashboardWorkspace({
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                         active
                           ? 'bg-[#6B2CD9] text-white'
-                          : 'text-[#A79EC2] hover:text-white'
+                          : 'text-[#9A96A8] hover:text-white'
                       }`}
                     >
                       {t.label}
@@ -673,7 +735,7 @@ export function DashboardWorkspace({
             <div className="mt-3.5 space-y-2.5">
               {pulseTab === 'events' &&
                 (tournaments.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[#A79EC2]">
+                  <p className="py-6 text-center text-xs text-[#9A96A8]">
                     No tournaments yet.
                   </p>
                 ) : (
@@ -682,13 +744,13 @@ export function DashboardWorkspace({
                       prefetch={false}
                       key={t.id}
                       href={`/tournaments/${t.id}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#16161F]"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-white">
                           {t.name}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+                        <p className="mt-0.5 text-[11px] text-[#9A96A8]">
                           {t.gameName} · {t.participantCount} teams
                         </p>
                       </div>
@@ -698,7 +760,7 @@ export function DashboardWorkspace({
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : t.status === 'upcoming'
                               ? 'bg-amber-500/20 text-amber-300'
-                              : 'bg-[#231B3B] text-[#A79EC2]'
+                              : 'bg-[#1E1E29] text-[#9A96A8]'
                         }`}
                       >
                         {t.status}
@@ -709,7 +771,7 @@ export function DashboardWorkspace({
 
               {pulseTab === 'transfers' &&
                 (transfers.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[#A79EC2]">
+                  <p className="py-6 text-center text-xs text-[#9A96A8]">
                     No transfers recorded yet.
                   </p>
                 ) : (
@@ -718,18 +780,18 @@ export function DashboardWorkspace({
                       prefetch={false}
                       key={tr.id}
                       href="/transfers"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#16161F]"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-white">
                           {tr.playerIgn}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#A79EC2]">
+                        <p className="mt-0.5 truncate text-[11px] text-[#9A96A8]">
                           {tr.fromOrgName ?? 'Free Agent'} →{' '}
                           {tr.toOrgName ?? 'Free Agent'}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
+                      <span className="shrink-0 rounded bg-[#1E1E29] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
                         {tr.gameName}
                       </span>
                     </Link>
@@ -738,7 +800,7 @@ export function DashboardWorkspace({
 
               {pulseTab === 'streams' &&
                 (liveStreams.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[#A79EC2]">
+                  <p className="py-6 text-center text-xs text-[#9A96A8]">
                     No streams configured.
                   </p>
                 ) : (
@@ -747,13 +809,13 @@ export function DashboardWorkspace({
                       prefetch={false}
                       key={s.id}
                       href="/rankings"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] px-3.5 py-2.5 transition hover:border-[#6B2CD9] hover:bg-[#16161F]"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-white">
                           {s.title}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#A79EC2]">
+                        <p className="mt-0.5 truncate text-[11px] text-[#9A96A8]">
                           {s.platform}
                           {s.tournamentName ? ` · ${s.tournamentName}` : ''}
                         </p>
@@ -762,7 +824,7 @@ export function DashboardWorkspace({
                         className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                           s.isLive
                             ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-[#231B3B] text-[#A79EC2]'
+                            : 'bg-[#1E1E29] text-[#9A96A8]'
                         }`}
                       >
                         {s.isLive ? 'Live' : 'Offline'}
@@ -772,7 +834,7 @@ export function DashboardWorkspace({
                 ))}
             </div>
 
-            <div className="mt-3.5 border-t border-[#3B315E]/70 pt-3 text-right">
+            <div className="mt-3.5 border-t border-[#24242F]/70 pt-3 text-right">
               <Link
                 prefetch={false}
                 href={pulseFooterLink.href}
@@ -788,13 +850,13 @@ export function DashboardWorkspace({
           {canManageArticles && (
             <form
               onSubmit={handleQuickDraft}
-              className="space-y-3.5 rounded-2xl border border-[#3B315E] bg-[#130F21] p-5"
+              className="space-y-3.5 rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5"
             >
-              <div className="flex items-center justify-between border-b border-[#3B315E] pb-3">
+              <div className="flex items-center justify-between border-b border-[#24242F] pb-3">
                 <h2 className="font-display text-sm font-bold text-white">
                   Quick Draft
                 </h2>
-                <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+                <span className="rounded bg-[#1E1E29] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
                   Instant Save
                 </span>
               </div>
@@ -805,7 +867,7 @@ export function DashboardWorkspace({
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
                 placeholder="Headline (e.g. BGIS Finals Recap)..."
-                className="h-10 w-full rounded-xl border border-[#4C4075] bg-[#0B0816] px-3.5 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
               />
 
               <SearchableSelect
@@ -814,7 +876,7 @@ export function DashboardWorkspace({
                 value={draftGame}
                 onChange={setDraftGame}
                 searchPlaceholder="Search game..."
-                className="h-10 rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-white"
+                className="h-10 rounded-xl border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-white"
                 options={games.map((g) => ({
                   value: g.slug,
                   label: g.name,
@@ -829,7 +891,7 @@ export function DashboardWorkspace({
                 value={draftExcerpt}
                 onChange={(e) => setDraftExcerpt(e.target.value)}
                 placeholder="Short summary or key bullet..."
-                className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
+                className="w-full rounded-xl border border-[#2E2E3D] bg-[#0A0A0F] p-3 text-xs text-white placeholder-[#9F95BC] focus:border-[#8B5CF6] focus:outline-none"
               />
 
               {draftNotice && (
@@ -915,7 +977,7 @@ export function DashboardWorkspace({
                     prefetch={false}
                     key={s.href}
                     href={s.href}
-                    className="flex items-center gap-2.5 rounded-xl border border-[#3B315E] bg-[#130F21] px-3.5 py-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#1A142D]"
+                    className="flex items-center gap-2.5 rounded-xl border border-[#24242F] bg-[#0F0F15] px-3.5 py-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9] hover:bg-[#16161F]"
                   >
                     <Icon className="h-4 w-4 shrink-0 text-[#C4B5FD]" />
                     <span className="truncate">{s.label}</span>
@@ -924,7 +986,7 @@ export function DashboardWorkspace({
               })}
           </div>
           {/* Team Output Tracker (Last 7 Days) */}
-          <div className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+          <div className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
                 Team Activity (7d)
@@ -933,14 +995,14 @@ export function DashboardWorkspace({
                 <Link
                   prefetch={false}
                   href="/reviews"
-                  className="rounded-md bg-[#1A142D] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
+                  className="rounded-md bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
                 >
                   {counts.pendingReviews ?? 0} pending
                 </Link>
               )}
             </div>
             {contributors.length === 0 ? (
-              <p className="mt-3 text-xs text-[#A79EC2]">
+              <p className="mt-3 text-xs text-[#9A96A8]">
                 No logged CMS edits in the last 7 days.
               </p>
             ) : (
@@ -948,12 +1010,12 @@ export function DashboardWorkspace({
                 {contributors.slice(0, 6).map((c) => (
                   <div
                     key={c.email}
-                    className="flex items-center justify-between rounded-xl border border-[#3B315E]/70 bg-[#0B0816] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-[#24242F]/70 bg-[#0A0A0F] px-3 py-2 text-xs"
                   >
                     <span className="truncate font-medium text-[#F4F1FA]">
                       {c.email}
                     </span>
-                    <span className="ml-2 shrink-0 rounded bg-[#1A142D] px-2 py-0.5 font-mono font-bold text-[#C4B5FD]">
+                    <span className="ml-2 shrink-0 rounded bg-[#16161F] px-2 py-0.5 font-mono font-bold text-[#C4B5FD]">
                       {c.actions}
                     </span>
                   </div>

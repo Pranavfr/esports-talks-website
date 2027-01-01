@@ -59,7 +59,7 @@ export default async function CmsPlayerDetailPage({
               ({player.game?.shortName ?? 'Game'} · {player.role})
             </span>
           </h1>
-          <p className="text-xs text-[#A79EC2]">
+          <p className="text-xs text-[#9A96A8]">
             {player.realName ?? '—'} · {player.nationality} · Career History,
             Org Switching &amp; Verified Finishes
           </p>
@@ -68,7 +68,7 @@ export default async function CmsPlayerDetailPage({
           player={player}
           orgs={orgs}
           tournaments={tournaments}
-          canDelete={hasPermission(actor, 'hard_delete')}
+          canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
         />
       </div>
     </>

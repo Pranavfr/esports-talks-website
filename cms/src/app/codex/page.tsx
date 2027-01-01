@@ -49,13 +49,13 @@ export default async function CmsCodexPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
           Content / Game Codex &amp; Wiki
         </p>
         <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
           Centralized Game Codex
         </h1>
-        <p className="mt-1 text-sm text-[#A79EC2]">
+        <p className="mt-1 text-sm text-[#9A96A8]">
           Manage weapons, ammo, attachments, vehicles, throwables, agents, items, maps, and custom schemas across every game in one place.
         </p>
       </div>

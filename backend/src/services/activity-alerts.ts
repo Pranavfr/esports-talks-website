@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, inArray, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, or, sql } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import { cmsAiKeys } from '../db/schema/cms'
+import { games } from '../db/schema/index'
 import {
   adminUsers,
   articles,
@@ -906,12 +907,12 @@ export async function getAlertsAdminDashboard(actor: AdminActor) {
     throw new Error('Permission denied: requires send_alerts or super_admin.')
   }
   if (!isDatabaseConfigured()) {
-    return { rules: DEFAULT_ALERT_RULES, campaigns: [], recipients: [] }
+    return { rules: DEFAULT_ALERT_RULES, campaigns: [], recipients: [], games: [] }
   }
   await ensureDefaultAlertRules()
   const db = getDb()
 
-  const [rules, campaigns, notifStats, recipients] = await Promise.all([
+  const [rules, campaigns, notifStats, recipients, gameRows] = await Promise.all([
     db.select().from(cmsAlertRules),
     db
       .select()
@@ -931,10 +932,17 @@ export async function getAlertsAdminDashboard(actor: AdminActor) {
         displayName: adminUsers.displayName,
         role: adminUsers.role,
         requireApproval: adminUsers.requireApproval,
+        canPublishDirectly: adminUsers.canPublishDirectly,
+        assignedGameIds: adminUsers.assignedGameIds,
+        allGamesAccess: adminUsers.allGamesAccess,
         isActive: adminUsers.isActive,
       })
       .from(adminUsers)
       .where(eq(adminUsers.isActive, true)),
+    db
+      .select({ id: games.id, name: games.name, shortName: games.shortName })
+      .from(games)
+      .orderBy(asc(games.name)),
   ])
 
   const readByCampaign = new Map<string, { total: number; read: number }>()
@@ -959,6 +967,7 @@ export async function getAlertsAdminDashboard(actor: AdminActor) {
       readCount: readByCampaign.get(c.id)?.read ?? 0,
     })),
     recipients,
+    games: gameRows,
   }
 }
 
@@ -973,6 +982,10 @@ export async function sendCmsAlertCampaign(actor: AdminActor, rawInput: unknown)
       email: adminUsers.email,
       displayName: adminUsers.displayName,
       role: adminUsers.role,
+      requireApproval: adminUsers.requireApproval,
+      canPublishDirectly: adminUsers.canPublishDirectly,
+      assignedGameIds: adminUsers.assignedGameIds,
+      allGamesAccess: adminUsers.allGamesAccess,
     })
     .from(adminUsers)
     .where(eq(adminUsers.isActive, true))
@@ -995,6 +1008,48 @@ export async function sendCmsAlertCampaign(actor: AdminActor, rawInput: unknown)
     if (targets.length === 0) {
       throw new Error(`No active users currently hold role "${input.targetRole}".`)
     }
+  } else if (input.audienceType === 'roles') {
+    const roleSet = new Set(input.targetRoles.map((r) => r.trim()).filter(Boolean))
+    if (roleSet.size === 0) {
+      throw new Error('Select at least one target role.')
+    }
+    targets = activeUsers.filter((u) => roleSet.has(u.role))
+    if (targets.length === 0) {
+      throw new Error('No active users matched the selected roles.')
+    }
+  } else if (input.audienceType === 'approval_mode') {
+    targets = activeUsers.filter((u) => Boolean(u.requireApproval) || u.role === 'contributor')
+    if (targets.length === 0) {
+      throw new Error('No active approval-mode users found.')
+    }
+  } else if (input.audienceType === 'direct_publish') {
+    targets = activeUsers.filter((u) => Boolean(u.canPublishDirectly) && u.role !== 'contributor')
+    if (targets.length === 0) {
+      throw new Error('No active direct-publish users found.')
+    }
+  } else if (input.audienceType === 'game') {
+    const gid = input.targetGameId?.trim()
+    if (!gid) {
+      throw new Error('Select a target game.')
+    }
+    targets = activeUsers.filter(
+      (u) => Boolean(u.allGamesAccess) || (u.assignedGameIds ?? []).includes(gid)
+    )
+    if (targets.length === 0) {
+      throw new Error('No active users are assigned to that game.')
+    }
+  }
+
+  // Apply exclusions and optional self-exclusion
+  const excludedSet = new Set((input.excludeEmails ?? []).map((e) => e.toLowerCase()))
+  if (!input.includeSelf) {
+    excludedSet.add(actor.email.toLowerCase())
+  }
+  if (excludedSet.size > 0) {
+    targets = targets.filter((u) => !excludedSet.has(u.email.toLowerCase()))
+    if (targets.length === 0) {
+      throw new Error('All matching recipients were excluded. Adjust your filters and try again.')
+    }
   }
 
   const [campaign] = await db
@@ -1006,7 +1061,14 @@ export async function sendCmsAlertCampaign(actor: AdminActor, rawInput: unknown)
         input.audienceType === 'users'
           ? targets.map((t) => t.email.toLowerCase())
           : [],
-      targetRole: input.audienceType === 'role' ? input.targetRole ?? null : null,
+      targetRole:
+        input.audienceType === 'role'
+          ? input.targetRole ?? null
+          : input.audienceType === 'roles'
+            ? input.targetRoles.join(', ')
+            : input.audienceType === 'game'
+              ? input.targetGameId ?? null
+              : null,
       category: input.category,
       severity: input.severity,
       title: input.title,

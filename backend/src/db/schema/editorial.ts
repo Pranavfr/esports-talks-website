@@ -135,6 +135,8 @@ export const adminUsers = sqliteTable('admin_users', {
   avatarUrl: text('avatar_url'),
   bannerUrl: text('banner_url'),
   bio: text('bio'),
+  pronouns: text('pronouns'),
+  customStatus: text('custom_status'),
   socials: text('socials', { mode: 'json' }).$type<Record<string, string>>().notNull().default({}),
   assignedGameIds: text('assigned_game_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
   allGamesAccess: integer('all_games_access', { mode: 'boolean' }).notNull().default(false),

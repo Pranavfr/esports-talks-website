@@ -520,17 +520,17 @@ export function PlayerDetailManager({
   return (
     <div className="space-y-6">
       {/* Player Header Card */}
-      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5 sm:p-6">
+      <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             {player.photoUrl ? (
               <img
                 src={player.photoUrl}
                 alt={player.ign}
-                className="h-16 w-16 shrink-0 rounded-xl border border-[#3B315E] bg-[#0B0816] object-cover"
+                className="h-16 w-16 shrink-0 rounded-xl border border-[#24242F] bg-[#0A0A0F] object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] font-display text-lg font-extrabold text-[#C4B5FD]">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#24242F] bg-[#16161F] font-display text-lg font-extrabold text-[#C4B5FD]">
                 {player.ign.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -543,7 +543,7 @@ export function PlayerDetailManager({
                 <span className="rounded bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                   {player.role}
                 </span>
-                <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                <span className="rounded bg-[#16161F] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
                   {player.game?.name ?? 'Game'}
                 </span>
                 <span className="rounded-full bg-[#123828] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6EE7B7]">
@@ -557,7 +557,7 @@ export function PlayerDetailManager({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A79EC2]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#9A96A8]">
                 <span>Real Name: <strong className="text-[#E9E4F5]">{player.realName || '—'}</strong></span>
                 <span>·</span>
                 <span>Country: <strong className="text-[#E9E4F5]">{player.nationality}</strong></span>
@@ -613,7 +613,7 @@ export function PlayerDetailManager({
                 setSwitchMsg(null)
                 setSwitchModalOpen(true)
               }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-bold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#16161F] px-3.5 text-xs font-bold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
             >
               <ArrowLeftRight className="h-3.5 w-3.5 text-[#C4B5FD]" />
               <span>Switch Org</span>
@@ -652,7 +652,7 @@ export function PlayerDetailManager({
         </div>
 
         {/* Active Contracts & Organization Affiliation Strip */}
-        <div className="mt-5 space-y-2.5 border-t border-[#3B315E] pt-4">
+        <div className="mt-5 space-y-2.5 border-t border-[#24242F] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
               <Building2 className="h-3.5 w-3.5" />
@@ -675,7 +675,7 @@ export function PlayerDetailManager({
                   setTenureType('loan')
                   setSwitchModalOpen(true)
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
               >
                 <Plus className="h-3 w-3" />
                 <span>Send on Loan / Bench Dual-Org</span>
@@ -688,17 +688,17 @@ export function PlayerDetailManager({
               {player.activeTenures.map((tn) => (
                 <div
                   key={tn.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-3.5"
+                  className="flex items-start justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-3.5"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     {tn.orgLogoUrl ? (
                       <img
                         src={tn.orgLogoUrl}
                         alt={tn.orgName}
-                        className="h-10 w-10 shrink-0 rounded-lg border border-[#3B315E] bg-[#130F21] object-cover"
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[#24242F] bg-[#0F0F15] object-cover"
                       />
                     ) : (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-mono text-xs font-bold text-[#C4B5FD]">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] font-mono text-xs font-bold text-[#C4B5FD]">
                         {(tn.orgShortCode || tn.orgName).slice(0, 3).toUpperCase()}
                       </div>
                     )}
@@ -740,7 +740,7 @@ export function PlayerDetailManager({
                                   : `Active · ${tn.tenureType}`}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#A79EC2]">
+                      <p className="text-[11px] text-[#9A96A8]">
                         Role: <strong className="text-[#E9E4F5]">{tn.role}</strong>
                         {tn.teamName && ` · Roster: ${tn.teamName}`}
                         {tn.teamRegion && ` (${tn.teamRegion})`}
@@ -759,7 +759,7 @@ export function PlayerDetailManager({
                       href={tn.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:text-white"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#24242F] bg-[#0F0F15] px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:text-white"
                     >
                       Proof <ExternalLink className="h-2.5 w-2.5" />
                     </a>
@@ -768,7 +768,7 @@ export function PlayerDetailManager({
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-[#3B315E] bg-[#0B0816] px-4 py-3 text-xs text-[#A79EC2]">
+            <div className="rounded-xl border border-dashed border-[#24242F] bg-[#0A0A0F] px-4 py-3 text-xs text-[#9A96A8]">
               {player.currentOrg ? (
                 <span>
                   Contracted with <strong className="text-white">{player.currentOrg.name} [{player.currentOrg.shortCode}]</strong>
@@ -782,10 +782,10 @@ export function PlayerDetailManager({
         </div>
 
         {/* Career Totals KPI Strip */}
-        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#3B315E] pt-4 sm:grid-cols-4">
-          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#24242F] pt-4 sm:grid-cols-4">
+          <div className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+              <p className="text-[11px] font-bold uppercase text-[#9A96A8]">
                 Total Career Finishes
               </p>
               <button
@@ -803,17 +803,17 @@ export function PlayerDetailManager({
               {player.totalElims.toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
-            <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+          <div className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3.5">
+            <p className="text-[11px] font-bold uppercase text-[#9A96A8]">
               Tracked Tournament Kills
             </p>
             <p className="mt-1 font-mono text-2xl font-black text-[#C4B5FD]">
               {trackedTournamentElims.toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+          <div className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+              <p className="text-[11px] font-bold uppercase text-[#9A96A8]">
                 Verified Baseline Kills
               </p>
               <button
@@ -831,9 +831,9 @@ export function PlayerDetailManager({
               {player.baselineElims.toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5">
+          <div className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase text-[#A79EC2]">
+              <p className="text-[11px] font-bold uppercase text-[#9A96A8]">
                 Matches Played
               </p>
               <button
@@ -857,9 +857,9 @@ export function PlayerDetailManager({
       {/* Career History + Tournament Stats */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Career History Card */}
-        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24242F] pb-3">
               <div className="flex items-center gap-2">
                 <History className="h-4 w-4 text-[#C4B5FD]" />
                 <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
@@ -872,7 +872,7 @@ export function PlayerDetailManager({
                   setPastMsg(null)
                   setTenureModalOpen(true)
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
               >
                 <Plus className="h-3 w-3" />
                 <span>Add Past Stint</span>
@@ -880,7 +880,7 @@ export function PlayerDetailManager({
             </div>
 
             {player.tenures.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+              <p className="rounded-lg border border-dashed border-[#24242F] bg-[#0A0A0F] p-6 text-center text-xs text-[#9A96A8]">
                 No organization tenures recorded yet.
               </p>
             ) : (
@@ -902,17 +902,17 @@ export function PlayerDetailManager({
                   return (
                     <div
                       key={tn.id}
-                      className="flex items-start justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-3"
+                      className="flex items-start justify-between gap-3 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3.5 py-3"
                     >
                       <div className="flex min-w-0 items-start gap-3">
                         {tn.orgLogoUrl ? (
                           <img
                             src={tn.orgLogoUrl}
                             alt={tn.orgName}
-                            className="mt-0.5 h-8 w-8 shrink-0 rounded-md border border-[#3B315E] bg-[#130F21] object-cover"
+                            className="mt-0.5 h-8 w-8 shrink-0 rounded-md border border-[#24242F] bg-[#0F0F15] object-cover"
                           />
                         ) : (
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#3B315E] bg-[#1A142D] font-mono text-[10px] font-bold text-[#C4B5FD]">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#24242F] bg-[#16161F] font-mono text-[10px] font-bold text-[#C4B5FD]">
                             {(tn.orgShortCode || tn.orgName).slice(0, 2).toUpperCase()}
                           </div>
                         )}
@@ -932,7 +932,7 @@ export function PlayerDetailManager({
                                 {tn.orgShortCode ? ` [${tn.orgShortCode}]` : ''}
                               </p>
                             )}
-                            <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
+                            <span className="rounded bg-[#16161F] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C4B5FD]">
                               {tn.role} · {tn.tenureType}
                             </span>
                             {tn.isCurrent ? (
@@ -952,12 +952,12 @@ export function PlayerDetailManager({
                                     : 'Active'}
                               </span>
                             ) : (
-                              <span className="rounded-full border border-[#3B315E] bg-[#130F21] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+                              <span className="rounded-full border border-[#24242F] bg-[#0F0F15] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#9A96A8]">
                                 Former
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-[11px] text-[#A79EC2]">
+                          <p className="mt-1 text-[11px] text-[#9A96A8]">
                             {formatIstShortDate(startDate)}{' '}
                             –{' '}
                             {tn.isCurrent
@@ -1016,9 +1016,9 @@ export function PlayerDetailManager({
         </div>
 
         {/* Tournament Career Stats Card */}
-        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24242F] pb-3">
               <div className="flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-[#C4B5FD]" />
                 <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
@@ -1043,7 +1043,7 @@ export function PlayerDetailManager({
                     setBaselineMsg(null)
                     setBaselineModalOpen(true)
                   }}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                 >
                   <ShieldCheck className="h-3 w-3" />
                   <span>Baseline</span>
@@ -1052,7 +1052,7 @@ export function PlayerDetailManager({
             </div>
 
             {player.tournamentStats.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+              <p className="rounded-lg border border-dashed border-[#24242F] bg-[#0A0A0F] p-6 text-center text-xs text-[#9A96A8]">
                 No per-tournament stats logged yet. Click{' '}
                 <strong>+ Log Stat</strong> or <strong>Baseline</strong> above.
               </p>
@@ -1061,16 +1061,16 @@ export function PlayerDetailManager({
                 {player.tournamentStats.map((st) => (
                   <div
                     key={st.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3.5 py-2.5"
                   >
                     <div>
                       <p className="font-bold text-[#F4F1FA]">
                         {st.tournamentShortName}{' '}
-                        <span className="text-[11px] font-normal text-[#A79EC2]">
+                        <span className="text-[11px] font-normal text-[#9A96A8]">
                           ({st.tournamentTier})
                         </span>
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+                      <p className="mt-0.5 text-[11px] text-[#9A96A8]">
                         {st.elims} kills in {st.matchesPlayed} matches
                         {st.teamPlacement ? ` · Placed #${st.teamPlacement}` : ''}
                       </p>
@@ -1091,13 +1091,13 @@ export function PlayerDetailManager({
             )}
 
             {(player.baselineElims > 0 || player.statsSourceNote) && (
-              <div className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3 text-xs">
+              <div className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3 text-xs">
                 <p className="font-semibold text-[#C4B5FD]">
                   Baseline Mode: {player.statsMode.replace('_', ' ')} ·{' '}
                   {player.baselineElims} kills / {player.baselineMatches} matches
                 </p>
                 {player.statsSourceNote && (
-                  <p className="mt-1 text-[11px] text-[#A79EC2]">
+                  <p className="mt-1 text-[11px] text-[#9A96A8]">
                     {player.statsSourceNote}
                   </p>
                 )}
@@ -1108,8 +1108,8 @@ export function PlayerDetailManager({
       </div>
 
       {/* Gear & Sensitivity Overview Card */}
-      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B315E] pb-3">
+      <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24242F] pb-3">
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-[#C4B5FD]" />
             <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
@@ -1122,7 +1122,7 @@ export function PlayerDetailManager({
               setProfileMsg(null)
               setProfileModalOpen(true)
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-[11px] font-bold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
           >
             <Pencil className="h-3 w-3" />
             <span>Edit Gear</span>
@@ -1130,7 +1130,7 @@ export function PlayerDetailManager({
         </div>
 
         {gearEntries.length === 0 ? (
-          <p className="mt-4 rounded-lg border border-dashed border-[#3B315E] bg-[#0B0816] p-6 text-center text-xs text-[#A79EC2]">
+          <p className="mt-4 rounded-lg border border-dashed border-[#24242F] bg-[#0A0A0F] p-6 text-center text-xs text-[#9A96A8]">
             No device or sensitivity settings configured yet.
           </p>
         ) : (
@@ -1138,9 +1138,9 @@ export function PlayerDetailManager({
             {gearEntries.map(([key, val]) => (
               <div
                 key={key}
-                className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-3.5"
+                className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3.5"
               >
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                   {key.replace(/([A-Z])/g, ' $1')}
                 </p>
                 <p className="mt-1 font-mono text-sm font-semibold text-[#F4F1FA]">
@@ -1164,7 +1164,7 @@ export function PlayerDetailManager({
             <button
               type="button"
               onClick={() => setProfileModalOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1185,34 +1185,34 @@ export function PlayerDetailManager({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 IGN
               </label>
               <input
                 required
                 value={editIgn}
                 onChange={(e) => setEditIgn(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Real Name
               </label>
               <input
                 value={editRealName}
                 onChange={(e) => setEditRealName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 In-Game Role ({player.game?.name ?? 'Game'})
               </label>
               <select
                 value={editRole}
                 onChange={(e) => setEditRole(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 {roles.map((r) => (
                   <option key={r} value={r}>
@@ -1227,13 +1227,13 @@ export function PlayerDetailManager({
               )}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Player Status
               </label>
               <select
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="active">Active</option>
                 <option value="benched">Benched</option>
@@ -1243,24 +1243,24 @@ export function PlayerDetailManager({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Nationality
               </label>
               <input
                 value={editNationality}
                 onChange={(e) => setEditNationality(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Date of Birth (YYYY-MM-DD)
               </label>
               <input
                 value={editDob}
                 onChange={(e) => setEditDob(e.target.value)}
                 placeholder="YYYY-MM-DD"
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1288,7 +1288,7 @@ export function PlayerDetailManager({
           />
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Player Bio
             </label>
             <textarea
@@ -1296,7 +1296,7 @@ export function PlayerDetailManager({
               placeholder="Player career background and highlights..."
               value={editBio}
               onChange={(e) => setEditBio(e.target.value)}
-              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-3 text-sm text-[#F4F1FA]"
             />
           </div>
 
@@ -1307,37 +1307,37 @@ export function PlayerDetailManager({
               placeholder="Device (e.g. iPhone 16 Pro Max)"
               value={editDevice}
               onChange={(e) => setEditDevice(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Control Layout"
               value={editLayout}
               onChange={(e) => setEditLayout(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Gyro Sensitivity"
               value={editGyro}
               onChange={(e) => setEditGyro(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Sensitivity Code"
               value={editSensCode}
               onChange={(e) => setEditSensCode(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="DPI / Mouse Sens"
               value={editDpi}
               onChange={(e) => setEditDpi(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Crosshair Code"
               value={editCrosshair}
               onChange={(e) => setEditCrosshair(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
 
@@ -1359,7 +1359,7 @@ export function PlayerDetailManager({
             <button
               type="button"
               onClick={() => setSwitchModalOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1374,7 +1374,7 @@ export function PlayerDetailManager({
         }
       >
         <form id="switch-org-form" onSubmit={onSwitchOrg} className="space-y-4">
-          <div className="rounded-xl border border-[#3B315E] bg-[#171228] p-3">
+          <div className="rounded-xl border border-[#24242F] bg-[#171228] p-3">
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#C4B5FD]">
               Move Mode (Dual-Org Loan / Bench Supported)
             </label>
@@ -1391,7 +1391,7 @@ export function PlayerDetailManager({
                   setTenureType('loan')
                 }
               }}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#F4F1FA]"
             >
               <option value="replace">Standard Transfer (Closes Previous Org)</option>
               <option value="loan_out">
@@ -1404,14 +1404,14 @@ export function PlayerDetailManager({
                 End Loan &amp; Return to Parent Contracted Org
               </option>
             </select>
-            <p className="mt-1.5 text-[11px] text-[#A79EC2]">
+            <p className="mt-1.5 text-[11px] text-[#9A96A8]">
               A player can only belong to 2 organizations simultaneously if one is Loan / Stand-In or Benched. Two concurrent Active Permanent teams are blocked.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Destination Organization
               </label>
               <SearchableSelect
@@ -1420,7 +1420,7 @@ export function PlayerDetailManager({
                 onChange={setToOrgId}
                 ariaLabel="Destination organization"
                 searchPlaceholder="Search org name or tag..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={[
                   { value: '', label: 'Release to Free Agency' },
                   ...orgs.map((o) => ({
@@ -1433,13 +1433,13 @@ export function PlayerDetailManager({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Role
               </label>
               <select
                 value={switchRole}
                 onChange={(e) => setSwitchRole(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 {roles.map((r) => (
                   <option key={r} value={r}>
@@ -1449,7 +1449,7 @@ export function PlayerDetailManager({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Tenure Type
               </label>
               <select
@@ -1469,7 +1469,7 @@ export function PlayerDetailManager({
                     setMoveMode('loan_out')
                   }
                 }}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="permanent">Permanent</option>
                 <option value="loan">Loan</option>
@@ -1478,7 +1478,7 @@ export function PlayerDetailManager({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Credibility
               </label>
               <select
@@ -1488,7 +1488,7 @@ export function PlayerDetailManager({
                     e.target.value as 'official' | 'confirmed' | 'rumor'
                   )
                 }
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="official">Official Announcement</option>
                 <option value="confirmed">Confirmed</option>
@@ -1501,14 +1501,14 @@ export function PlayerDetailManager({
             value={switchSourceUrl}
             onChange={(e) => setSwitchSourceUrl(e.target.value)}
             placeholder="Proof URL (Required for Official/Confirmed)"
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           />
           <input
             required
             value={switchSummary}
             onChange={(e) => setSwitchSummary(e.target.value)}
             placeholder="Transfer summary note"
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           />
           {switchMsg && (
             <p className="text-xs font-semibold text-[#C4B5FD]">{switchMsg}</p>
@@ -1528,7 +1528,7 @@ export function PlayerDetailManager({
             <button
               type="button"
               onClick={() => setTenureModalOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1549,7 +1549,7 @@ export function PlayerDetailManager({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Link Existing Org (optional)
               </label>
               <SearchableSelect
@@ -1561,7 +1561,7 @@ export function PlayerDetailManager({
                 }}
                 ariaLabel="Link existing organization"
                 searchPlaceholder="Search org name or tag..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={[
                   { value: '', label: 'Custom / Former Org Name' },
                   ...orgs.map((o) => ({
@@ -1574,7 +1574,7 @@ export function PlayerDetailManager({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Organization Name
               </label>
               <input
@@ -1582,14 +1582,14 @@ export function PlayerDetailManager({
                 placeholder="Org Name (e.g. ONIC or TSM Entity)"
                 value={pastOrgName}
                 onChange={(e) => setPastOrgName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <select
               required
               value={pastRole}
               onChange={(e) => setPastRole(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             >
               {roles.map((r) => (
                 <option key={r} value={r}>
@@ -1604,7 +1604,7 @@ export function PlayerDetailManager({
                   e.target.value as 'permanent' | 'loan' | 'stand_in' | 'trial'
                 )
               }
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             >
               <option value="permanent">Permanent</option>
               <option value="loan">Loan</option>
@@ -1612,7 +1612,7 @@ export function PlayerDetailManager({
               <option value="trial">Trial</option>
             </select>
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Joined Date
               </label>
               <input
@@ -1620,24 +1620,24 @@ export function PlayerDetailManager({
                 type="date"
                 value={joinedAt}
                 onChange={(e) => setJoinedAt(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Left Date (leave blank if current)
               </label>
               <input
                 type="date"
                 value={leftAt}
                 onChange={(e) => setLeftAt(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
           {!leftAt && (
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Current Contract Status (required for Dual-Org)
               </label>
               <select
@@ -1647,7 +1647,7 @@ export function PlayerDetailManager({
                     e.target.value as 'active' | 'benched' | 'loaned_out'
                   )
                 }
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="active">Active Playing Roster</option>
                 <option value="loaned_out">Loaned Out (Parent Contract Holder)</option>
@@ -1660,7 +1660,7 @@ export function PlayerDetailManager({
             placeholder="Proof URL (https://...)"
             value={pastSourceUrl}
             onChange={(e) => setPastSourceUrl(e.target.value)}
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           />
           {pastMsg && (
             <p className="text-xs font-semibold text-[#C4B5FD]">{pastMsg}</p>
@@ -1680,7 +1680,7 @@ export function PlayerDetailManager({
             <button
               type="button"
               onClick={() => setStatModalOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1704,7 +1704,7 @@ export function PlayerDetailManager({
             onChange={setStatTournamentId}
             ariaLabel="Select tournament"
             searchPlaceholder="Search tournament..."
-            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             options={tournaments.map((t) => ({
               value: t.id,
               label: t.name,
@@ -1712,7 +1712,7 @@ export function PlayerDetailManager({
           />
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Matches
               </label>
               <input
@@ -1721,11 +1721,11 @@ export function PlayerDetailManager({
                 min={1}
                 value={statMatches}
                 onChange={(e) => setStatMatches(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Finishes
               </label>
               <input
@@ -1734,11 +1734,11 @@ export function PlayerDetailManager({
                 min={0}
                 value={statElims}
                 onChange={(e) => setStatElims(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] text-[#9A96A8]">
                 Rank #
               </label>
               <input
@@ -1747,7 +1747,7 @@ export function PlayerDetailManager({
                 placeholder="#"
                 value={statPlacement}
                 onChange={(e) => setStatPlacement(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1756,7 +1756,7 @@ export function PlayerDetailManager({
             placeholder="Proof URL (Broadcast / Liquipedia / Scoreboard)"
             value={statSourceUrl}
             onChange={(e) => setStatSourceUrl(e.target.value)}
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           />
           {statMsg && (
             <p className="text-xs font-semibold text-[#C4B5FD]">{statMsg}</p>
@@ -1776,7 +1776,7 @@ export function PlayerDetailManager({
             <button
               type="button"
               onClick={() => setBaselineModalOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1802,7 +1802,7 @@ export function PlayerDetailManager({
                 e.target.value as 'hybrid' | 'tracked_only' | 'manual_override'
               )
             }
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           >
             <option value="hybrid">
               Hybrid (Baseline + Tracked Tournaments)
@@ -1820,7 +1820,7 @@ export function PlayerDetailManager({
                 min={0}
                 value={baselineElims}
                 onChange={(e) => setBaselineElims(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
@@ -1832,7 +1832,7 @@ export function PlayerDetailManager({
                 min={0}
                 value={baselineMatches}
                 onChange={(e) => setBaselineMatches(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1841,13 +1841,13 @@ export function PlayerDetailManager({
             value={statsSourceNote}
             onChange={(e) => setStatsSourceNote(e.target.value)}
             placeholder="Exact explanation of where these finishes came from..."
-            className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+            className="w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-3 text-sm text-[#F4F1FA]"
           />
           <input
             value={statsSourceUrlsText}
             onChange={(e) => setStatsSourceUrlsText(e.target.value)}
             placeholder="Proof URLs (comma-separated https://...)"
-            className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           />
           {baselineMsg && (
             <p className="text-xs font-semibold text-[#C4B5FD]">{baselineMsg}</p>

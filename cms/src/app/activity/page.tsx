@@ -26,15 +26,15 @@ export default async function CmsMyActivityPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
             Personal Workspace &amp; Audit History
           </p>
           <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
             My Activity
           </h1>
-          <p className="mt-1 text-sm text-[#A79EC2]">
+          <p className="mt-1 text-sm text-[#9A96A8]">
             Review your detailed action logs, track approval-mode submissions,
             and revise or resubmit any tasks returned by reviewers.
           </p>

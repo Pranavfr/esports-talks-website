@@ -53,9 +53,14 @@ interface TournamentSummary {
   shortName: string
   tier: string
   status: string
+  seriesSlug?: string | null
   organizer: string | null
   venue: string | null
   prizePoolInr: number
+  prizePoolUsd?: number
+  isLan?: boolean
+  isOfficialCircuit?: boolean
+  sourceUrl?: string | null
   logoUrl?: string | null
   bannerUrl?: string | null
   editionYear: number | null
@@ -461,7 +466,7 @@ export function TournamentsManager({
   return (
     <div className="space-y-6">
       {/* Tab Bar + Create CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] px-6 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] px-6 py-2">
         <div className="flex flex-wrap items-center gap-6">
           <button
             type="button"
@@ -469,7 +474,7 @@ export function TournamentsManager({
             className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
               activeTab === 'list'
                 ? 'text-[#F4F1FA]'
-                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+                : 'text-[#9A96A8] hover:text-[#F4F1FA]'
             }`}
           >
             <Trophy className="h-4 w-4" />
@@ -478,7 +483,7 @@ export function TournamentsManager({
               className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                 activeTab === 'list'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'bg-[#1A142D] text-[#A79EC2]'
+                  : 'bg-[#16161F] text-[#9A96A8]'
               }`}
             >
               {tournaments.length}
@@ -494,7 +499,7 @@ export function TournamentsManager({
             className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
               activeTab === 'placements'
                 ? 'text-[#F4F1FA]'
-                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+                : 'text-[#9A96A8] hover:text-[#F4F1FA]'
             }`}
           >
             <Award className="h-4 w-4" />
@@ -510,7 +515,7 @@ export function TournamentsManager({
             className={`relative flex h-14 items-center gap-2 text-sm font-semibold transition ${
               activeTab === 'scorer'
                 ? 'text-[#F4F1FA]'
-                : 'text-[#A79EC2] hover:text-[#F4F1FA]'
+                : 'text-[#9A96A8] hover:text-[#F4F1FA]'
             }`}
           >
             <Crosshair className="h-4 w-4" />
@@ -540,16 +545,16 @@ export function TournamentsManager({
       {/* Tab 1: Tournaments Grid */}
       {activeTab === 'list' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
             <div className="flex flex-1 flex-wrap items-center gap-3">
               <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search tournament, organizer, venue, or game..."
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-xs text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-4 text-xs text-[#F4F1FA]"
                 />
               </div>
 
@@ -559,7 +564,7 @@ export function TournamentsManager({
                   onChange={setGameFilter}
                   ariaLabel="Filter tournaments by game"
                   searchPlaceholder="Search game..."
-                  className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                  className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
                   options={[
                     { value: 'all', label: 'All Games' },
                     ...editableGames.map((g) => ({
@@ -575,7 +580,7 @@ export function TournamentsManager({
               <select
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value)}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Tiers</option>
                 {tiers.map((tr) => (
@@ -588,7 +593,7 @@ export function TournamentsManager({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Statuses</option>
                 <option value="draft">Drafts ({statusCounts.draft})</option>
@@ -601,7 +606,7 @@ export function TournamentsManager({
                 <select
                   value={yearFilter}
                   onChange={(e) => setYearFilter(e.target.value)}
-                  className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                  className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
                 >
                   <option value="all">All Years</option>
                   {editionYears.map((yr) => (
@@ -622,14 +627,14 @@ export function TournamentsManager({
                     setStatusFilter('all')
                     setYearFilter('all')
                   }}
-                  className="h-10 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                  className="h-10 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                 >
                   Clear
                 </button>
               )}
             </div>
 
-            <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
+            <span className="rounded-md bg-[#16161F] px-3 py-2 font-mono text-xs font-semibold text-[#9A96A8]">
               {filteredTournaments.length} tournaments
             </span>
           </div>
@@ -657,13 +662,13 @@ export function TournamentsManager({
                         ? pill.key === 'draft'
                           ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
                           : 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                        : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:border-[#6B2CD9] hover:text-white'
+                        : 'border-[#24242F] bg-[#0F0F15] text-[#9A96A8] hover:border-[#6B2CD9] hover:text-white'
                     }`}
                   >
                     <span>{pill.label}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                        active ? 'bg-black/25 text-white' : 'bg-[#1A142D] text-[#C4B5FD]'
+                        active ? 'bg-black/25 text-white' : 'bg-[#16161F] text-[#C4B5FD]'
                       }`}
                     >
                       {pill.count}
@@ -686,28 +691,52 @@ export function TournamentsManager({
           </div>
 
           {filteredTournaments.length === 0 ? (
-            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-xs text-[#A79EC2]">
+            <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-10 text-center text-xs text-[#9A96A8]">
               No tournaments match the selected filters.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {filteredTournaments.map((t) => (
+            {filteredTournaments.map((t) => {
+              const checks = [
+                Boolean(t.logoUrl),
+                Boolean(t.bannerUrl),
+                Boolean((t.prizePoolUsd ?? 0) > 0 || (t.prizePoolInr ?? 0) > 0),
+                Boolean(t.organizer?.trim()),
+                Boolean(t.venue?.trim()),
+                Boolean(t.sourceUrl?.trim()),
+              ]
+              const score = Math.round((checks.filter(Boolean).length / checks.length) * 100)
+              return (
               <div
                 key={t.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
               >
                 <Link prefetch={false} href={`/tournaments/${t.id}`} className="block">
                   {t.bannerUrl && (
                     <img
                       src={t.bannerUrl}
                       alt={t.name}
-                      className="mb-4 h-36 w-full rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                      className="mb-4 h-36 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                     />
                   )}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#1A142D] px-2.5 py-1 text-[11px] font-bold text-[#C4B5FD]">
-                      {t.gameName} · {t.tier}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-md bg-[#16161F] px-2.5 py-1 text-[11px] font-bold text-[#C4B5FD]">
+                        {t.gameName} · {t.tier}
+                      </span>
+                      <span
+                        title="Data completeness (logo, banner, prize pool, organizer, venue, source)"
+                        className={`rounded-md px-2 py-1 font-mono text-[10px] font-bold ${
+                          score >= 83
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : score >= 50
+                              ? 'bg-amber-500/15 text-amber-300'
+                              : 'bg-rose-500/15 text-rose-300'
+                        }`}
+                      >
+                        {score}%
+                      </span>
+                    </div>
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                         t.status === 'draft'
@@ -716,7 +745,7 @@ export function TournamentsManager({
                             ? 'bg-[#FFC93C] text-[#231048]'
                             : t.status === 'completed'
                               ? 'bg-[#123828] text-[#6EE7B7]'
-                              : 'bg-[#1A142D] text-[#A79EC2]'
+                              : 'bg-[#16161F] text-[#9A96A8]'
                       }`}
                     >
                       {t.status === 'draft' ? 'Draft · Hidden' : t.status}
@@ -727,10 +756,10 @@ export function TournamentsManager({
                       <img
                         src={t.logoUrl}
                         alt={t.shortName}
-                        className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                        className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] text-[#C4B5FD]">
                         <Trophy className="h-5 w-5" />
                       </div>
                     )}
@@ -738,12 +767,40 @@ export function TournamentsManager({
                       <h2 className="font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
                         {t.name}
                       </h2>
-                      <p className="mt-0.5 truncate text-xs text-[#A79EC2]">
+                      <p className="mt-0.5 truncate text-xs text-[#9A96A8]">
                         {t.organizer ?? 'Organizer'} · {t.venue ?? 'Online'}
                       </p>
                     </div>
                   </div>
                 </Link>
+                <div className="mt-3 flex items-center justify-end border-t border-[#24242F]/70 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGameId(t.gameId)
+                      setName(`${t.name} (${(t.editionYear ?? 2026) + 1})`)
+                      setShortName(t.shortName)
+                      setTier(t.tier)
+                      setStatus('upcoming')
+                      setSeriesSlug(t.seriesSlug ?? '')
+                      setEditionYear((t.editionYear ?? 2026) + 1)
+                      setOrganizer(t.organizer ?? '')
+                      setVenue(t.venue ?? 'Online')
+                      setPrizePoolInr(t.prizePoolInr ?? 0)
+                      setPrizePoolUsd(t.prizePoolUsd ?? 0)
+                      setIsLan(Boolean(t.isLan))
+                      setIsOfficialCircuit(Boolean(t.isOfficialCircuit))
+                      setLogoUrl(t.logoUrl ?? '')
+                      setBannerUrl(t.bannerUrl ?? '')
+                      setSourceUrl('')
+                      setMsg(`Cloned settings from "${t.name}". Update dates/name and save!`)
+                      setCreateModalOpen(true)
+                    }}
+                    className="rounded-md border border-[#24242F] bg-[#16161F] px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-[#8B5CF6] hover:text-white"
+                  >
+                    Clone Next Edition
+                  </button>
+                </div>
 
                 {t.status === 'draft' && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
@@ -759,7 +816,7 @@ export function TournamentsManager({
                             | 'completed',
                         }))
                       }
-                      className="h-8 rounded-md border border-amber-500/40 bg-[#0B0816] px-2 text-[11px] font-semibold text-[#F4F1FA]"
+                      className="h-8 rounded-md border border-amber-500/40 bg-[#0A0A0F] px-2 text-[11px] font-semibold text-[#F4F1FA]"
                     >
                       <option value="upcoming">Publish as Upcoming</option>
                       <option value="live">Publish as Live</option>
@@ -784,7 +841,7 @@ export function TournamentsManager({
                   </div>
                 )}
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E] pt-3.5 text-xs">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#24242F] pt-3.5 text-xs">
                   <span className="font-mono font-semibold text-[#C4B5FD]">
                     ₹{t.prizePoolInr.toLocaleString('en-IN')} ·{' '}
                     {t.participantCount} teams
@@ -793,7 +850,7 @@ export function TournamentsManager({
                     <Link
                       prefetch={false}
                       href={`/tournaments/${t.id}?edit=1`}
-                      className="font-semibold text-[#A79EC2] hover:text-white"
+                      className="font-semibold text-[#9A96A8] hover:text-white"
                     >
                       Edit
                     </Link>
@@ -828,7 +885,8 @@ export function TournamentsManager({
                   </div>
                 </div>
               </div>
-            ))}
+              )
+            })}
             </div>
           )}
         </div>
@@ -838,20 +896,20 @@ export function TournamentsManager({
       {activeTab === 'placements' && (
         <form
           onSubmit={onAddPlacement}
-          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6"
+          className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-6"
         >
-          <div className="border-b border-[#3B315E] pb-3">
+          <div className="border-b border-[#24242F] pb-3">
             <h2 className="font-display text-lg font-bold text-[#F4F1FA]">
               Record Past Tournament Team Placement &amp; Prize
             </h2>
-            <p className="mt-0.5 text-xs text-[#A79EC2]">
+            <p className="mt-0.5 text-xs text-[#9A96A8]">
               Requires a verification proof URL.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Tournament
               </label>
               <SearchableSelect
@@ -866,7 +924,7 @@ export function TournamentsManager({
                 }}
                 ariaLabel="Select tournament"
                 searchPlaceholder="Search tournament..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={scopedTournaments.map((t) => ({
                   value: t.id,
                   label: t.shortName,
@@ -876,7 +934,7 @@ export function TournamentsManager({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Team
               </label>
               <SearchableSelect
@@ -884,7 +942,7 @@ export function TournamentsManager({
                 onChange={setPlTeamId}
                 ariaLabel="Select team"
                 searchPlaceholder="Search team name or tag..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={plGameTeams.map((t) => ({
                   value: t.id,
                   label: t.name,
@@ -894,7 +952,7 @@ export function TournamentsManager({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Final Rank #
               </label>
               <input
@@ -902,14 +960,14 @@ export function TournamentsManager({
                 min={1}
                 value={plRank}
                 onChange={(e) => setPlRank(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Prize Won (INR)
               </label>
               <input
@@ -917,11 +975,11 @@ export function TournamentsManager({
                 min={0}
                 value={plPrizeInr}
                 onChange={(e) => setPlPrizeInr(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Circuit Points
               </label>
               <input
@@ -929,11 +987,11 @@ export function TournamentsManager({
                 min={0}
                 value={plCircuitPts}
                 onChange={(e) => setPlCircuitPts(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Proof URL
               </label>
               <input
@@ -941,7 +999,7 @@ export function TournamentsManager({
                 placeholder="https://..."
                 value={plSourceUrl}
                 onChange={(e) => setPlSourceUrl(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -964,7 +1022,7 @@ export function TournamentsManager({
 
       {/* Tab 3: Live Match Scorer */}
       {activeTab === 'scorer' && (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
           <h2 className="mb-4 font-display text-lg font-bold text-[#F4F1FA]">
             Live Battle Royale Match Scorer
           </h2>
@@ -996,7 +1054,7 @@ export function TournamentsManager({
                 setReturnedTask(null)
                 clearReturnedReviewQueryParam()
               }}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -1040,7 +1098,7 @@ export function TournamentsManager({
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Game
               </label>
               <SearchableSelect
@@ -1048,7 +1106,7 @@ export function TournamentsManager({
                 onChange={setGameId}
                 ariaLabel="Tournament game"
                 searchPlaceholder="Search game..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={editableGames.map((g) => ({
                   value: g.id,
                   label: g.shortName,
@@ -1058,13 +1116,13 @@ export function TournamentsManager({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Tier
               </label>
               <select
                 value={tier}
                 onChange={(e) => setTier(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 {tiers.map((t) => (
                   <option key={t.id} value={t.name}>
@@ -1074,7 +1132,7 @@ export function TournamentsManager({
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Status
               </label>
               <select
@@ -1084,7 +1142,7 @@ export function TournamentsManager({
                     e.target.value as 'draft' | 'upcoming' | 'live' | 'completed'
                   )
                 }
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="completed">Past (Completed)</option>
                 <option value="live">Live Now</option>
@@ -1096,7 +1154,7 @@ export function TournamentsManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Tournament Name
               </label>
               <input
@@ -1104,11 +1162,11 @@ export function TournamentsManager({
                 placeholder="e.g. BMPS 2026"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Short Name
               </label>
               <input
@@ -1116,7 +1174,7 @@ export function TournamentsManager({
                 placeholder="e.g. BMPS 2026"
                 value={shortName}
                 onChange={(e) => setShortName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1126,33 +1184,33 @@ export function TournamentsManager({
               placeholder="Series (e.g. bmps)"
               value={seriesSlug}
               onChange={(e) => setSeriesSlug(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               type="number"
               placeholder="Year"
               value={editionYear}
               onChange={(e) => setEditionYear(Number(e.target.value))}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               required
               placeholder="Organizer"
               value={organizer}
               onChange={(e) => setOrganizer(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
             <input
               placeholder="Venue"
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Prize Pool (INR)
               </label>
               <input
@@ -1160,11 +1218,11 @@ export function TournamentsManager({
                 min={0}
                 value={prizePoolInr}
                 onChange={(e) => setPrizePoolInr(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Prize Pool (USD)
               </label>
               <input
@@ -1172,7 +1230,7 @@ export function TournamentsManager({
                 min={0}
                 value={prizePoolUsd}
                 onChange={(e) => setPrizePoolUsd(Number(e.target.value))}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1200,7 +1258,7 @@ export function TournamentsManager({
           />
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               YouTube Live Stream Link (Optional — auto-shows on /live when status is Live)
             </label>
             <input
@@ -1208,76 +1266,76 @@ export function TournamentsManager({
               value={liveStreamUrl}
               onChange={(e) => setLiveStreamUrl(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/live/..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 
-          <div className="rounded-xl border border-[#4C4075]/60 bg-[#0F0B1D] p-3.5">
+          <div className="rounded-xl border border-[#2E2E3D]/60 bg-[#0F0B1D] p-3.5">
             <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
               Broadcast Viewership Telemetry (Powers Homepage Peak Viewership Card)
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Peak Viewers</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Peak Viewers</label>
                 <input
                   type="number"
                   min={0}
                   value={peakViewers}
                   onChange={(e) => setPeakViewers(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Avg Viewers</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Avg Viewers</label>
                 <input
                   type="number"
                   min={0}
                   value={avgViewers}
                   onChange={(e) => setAvgViewers(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Hours Watched</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Hours Watched</label>
                 <input
                   type="number"
                   min={0}
                   value={hoursWatched}
                   onChange={(e) => setHoursWatched(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Airtime (min)</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Airtime (min)</label>
                 <input
                   type="number"
                   min={0}
                   value={airtimeMinutes}
                   onChange={(e) => setAirtimeMinutes(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
             </div>
             <div className="mt-2.5">
-              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Viewership Source</label>
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Viewership Source</label>
               <input
                 value={viewershipSource}
                 onChange={(e) => setViewershipSource(e.target.value)}
                 placeholder="e.g. escharts, manual, live_stream"
-                className="h-9 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-9 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Verification URL (Required for Completed)
             </label>
             <input
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
               placeholder="https://liquipedia.net/..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 

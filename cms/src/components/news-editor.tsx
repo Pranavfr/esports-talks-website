@@ -413,23 +413,23 @@ export function NewsEditor({
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search headline, category, or game..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-4 text-sm text-[#F4F1FA]"
             />
           </div>
 
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+            className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
           >
             <option value="all">All Categories</option>
             {categories.map((cat) => (
@@ -483,13 +483,13 @@ export function NewsEditor({
                   ? tab.key === 'draft'
                     ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
                     : 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                  : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:border-[#6B2CD9] hover:text-white'
+                  : 'border-[#24242F] bg-[#0F0F15] text-[#9A96A8] hover:border-[#6B2CD9] hover:text-white'
               }`}
             >
               <span>{tab.label}</span>
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  active ? 'bg-black/25 text-white' : 'bg-[#1A142D] text-[#C4B5FD]'
+                  active ? 'bg-black/25 text-white' : 'bg-[#16161F] text-[#C4B5FD]'
                 }`}
               >
                 {tab.count}
@@ -500,11 +500,11 @@ export function NewsEditor({
       </div>
 
       {/* Articles Table */}
-      <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21]">
+      <div className="overflow-hidden rounded-xl border border-[#24242F] bg-[#0F0F15]">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="border-b border-[#3B315E] bg-[#1A142D]">
-              <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <thead className="border-b border-[#24242F] bg-[#16161F]">
+              <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 <th className="px-6 py-3.5">Article</th>
                 <th className="px-4 py-3.5">Category</th>
                 <th className="px-4 py-3.5">Game</th>
@@ -512,33 +512,33 @@ export function NewsEditor({
                 <th className="px-6 py-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#3B315E]">
+            <tbody className="divide-y divide-[#24242F]">
               {filtered.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-10 text-center text-sm text-[#A79EC2]"
+                    className="px-6 py-10 text-center text-sm text-[#9A96A8]"
                   >
                     No articles match the current filter.
                   </td>
                 </tr>
               ) : (
                 filtered.map((a) => (
-                  <tr key={a.id} className="transition hover:bg-[#1A142D]">
+                  <tr key={a.id} className="transition hover:bg-[#16161F]">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         {a.coverImageUrl && (
                           <img
                             src={a.coverImageUrl}
                             alt={a.title}
-                            className="h-11 w-16 shrink-0 rounded-md border border-[#3B315E] bg-[#0B0816] object-cover"
+                            className="h-11 w-16 shrink-0 rounded-md border border-[#24242F] bg-[#0A0A0F] object-cover"
                           />
                         )}
                         <div className="min-w-0">
                           <p className="font-semibold text-[#F4F1FA]">
                             {a.title}
                           </p>
-                          <p className="mt-0.5 truncate font-mono text-xs text-[#A79EC2]">
+                          <p className="mt-0.5 truncate font-mono text-xs text-[#9A96A8]">
                             /news/{a.slug}
                             {a.authorName ? ` · By ${a.authorName}` : ''}
                           </p>
@@ -546,11 +546,11 @@ export function NewsEditor({
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                      <span className="rounded-md bg-[#1A142D] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
+                      <span className="rounded-md bg-[#16161F] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
                         {a.category}
                       </span>
                     </td>
-                    <td className="px-4 py-4 font-mono text-xs uppercase text-[#A79EC2]">
+                    <td className="px-4 py-4 font-mono text-xs uppercase text-[#9A96A8]">
                       {a.gameSlug}
                     </td>
                     <td className="px-4 py-4">
@@ -593,7 +593,7 @@ export function NewsEditor({
                         <button
                           type="button"
                           onClick={() => openEditModal(a)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                         >
                           <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
                           <span>Edit</span>
@@ -639,7 +639,7 @@ export function NewsEditor({
                 setReturnedTask(null)
                 clearReturnedReviewQueryParam()
               }}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -679,7 +679,7 @@ export function NewsEditor({
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Headline
               </label>
               <input
@@ -687,28 +687,28 @@ export function NewsEditor({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="BGIS 2026 Grand Finals Breakdown..."
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Slug (optional)
               </label>
               <input
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="auto-generated-from-title"
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option>News</option>
                 <option>Tournament Recap</option>
@@ -719,7 +719,7 @@ export function NewsEditor({
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Game Tag
               </label>
               <SearchableSelect
@@ -727,7 +727,7 @@ export function NewsEditor({
                 onChange={setGameSlug}
                 ariaLabel="Article game tag"
                 searchPlaceholder="Search game..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={games.map((g) => ({
                   value: g.slug,
                   label: g.name,
@@ -746,22 +746,22 @@ export function NewsEditor({
           />
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Author / Creator Byline
             </label>
             <input
               value={authorName}
               onChange={(e) => setAuthorName(e.target.value)}
               placeholder="Auto-attributed to creator (keep existing author when publishing)"
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
-            <p className="mt-1 text-[11px] text-[#A79EC2]">
+            <p className="mt-1 text-[11px] text-[#9A96A8]">
               New articles default to the writer creating them; publishing or reviewing keeps the original creator&apos;s name.
             </p>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Excerpt
             </label>
             <textarea
@@ -769,12 +769,12 @@ export function NewsEditor({
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
               placeholder="Optional for drafts; required when publishing live."
-              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-3 text-sm text-[#F4F1FA]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Article Body (Markdown)
             </label>
             <textarea
@@ -782,7 +782,7 @@ export function NewsEditor({
               value={contentMarkdown}
               onChange={(e) => setContentMarkdown(e.target.value)}
               placeholder="Optional while saving a draft; required before publishing live."
-              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-3 font-mono text-xs text-[#F4F1FA]"
             />
           </div>
 

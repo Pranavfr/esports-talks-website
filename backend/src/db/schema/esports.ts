@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   sqliteTable,
   text,
@@ -412,4 +413,22 @@ export const creatorPlatformOAuthStates = sqliteTable('creator_platform_oauth_st
     .$defaultFn(defaultNow),
 }, (t) => [
   index('idx_creator_platform_oauth_expiry').on(t.expiresAt),
+])
+
+export const socialIdentityClaims = sqliteTable('social_identity_claims', {
+  id: text('id').primaryKey().$defaultFn(defaultUuid),
+  entityType: text('entity_type').notNull().$type<'org' | 'player' | 'creator'>(),
+  entityId: text('entity_id').notNull(),
+  platform: text('platform').notNull(),
+  normalizedAccount: text('normalized_account').notNull(),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  createdAt: isoTimestamp('created_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+}, (t) => [
+  uniqueIndex('uq_social_identity_claim_active')
+    .on(t.entityType, t.platform, t.normalizedAccount)
+    .where(sql`is_active = 1`),
+  index('idx_social_identity_claim_entity').on(t.entityType, t.entityId),
+  index('idx_social_identity_claim_lookup').on(t.platform, t.normalizedAccount, t.isActive),
 ])

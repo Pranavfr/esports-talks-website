@@ -398,7 +398,7 @@ export function CodexEntryModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            className="h-10 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-4 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
           >
             Cancel
           </button>
@@ -430,20 +430,20 @@ export function CodexEntryModal({
           onResubmitNoteChange={setResubmitNote}
         />
         {/* Core Identity */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
             1. Core Identity
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Category *
               </label>
               <select
                 required
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -453,7 +453,7 @@ export function CodexEntryModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Name *
               </label>
               <input
@@ -461,25 +461,25 @@ export function CodexEntryModal({
                 placeholder="e.g. M416, UAZ, Smoke Grenade, Vandal"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-sm text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 URL Slug (optional)
               </label>
               <input
                 placeholder="auto from name"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 font-mono text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 font-mono text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Sub-Category / Class
               </label>
               <input
@@ -487,7 +487,7 @@ export function CodexEntryModal({
                 placeholder="e.g. Assault Rifle, 4-Seater SUV, Smoke"
                 value={subCategory}
                 onChange={(e) => setSubCategory(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               />
               <datalist id="codex-subcat-list">
                 {(activeCategory?.subCategories ?? []).map((sc) => (
@@ -504,7 +504,7 @@ export function CodexEntryModal({
                       className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
                         subCategory === sc
                           ? 'bg-[#6B2CD9] text-white'
-                          : 'bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                          : 'bg-[#16161F] text-[#9A96A8] hover:text-white'
                       }`}
                     >
                       {sc}
@@ -514,50 +514,50 @@ export function CodexEntryModal({
               )}
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Rarity / Tier / Cost
               </label>
               <input
                 placeholder="e.g. World Spawn, Air Drop, 2900 Credits"
                 value={rarityOrTier}
                 onChange={(e) => setRarityOrTier(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Patch Version
               </label>
               <input
                 placeholder="e.g. BGMI 3.5 / Patch 9.10"
                 value={patchVersion}
                 onChange={(e) => setPatchVersion(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Short Summary
               </label>
               <input
                 placeholder="Quick 1-line summary shown on cards..."
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Tags (comma-separated)
               </label>
               <input
                 placeholder="e.g. Full-Auto, Meta, Erangel, Smoke"
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -579,13 +579,13 @@ export function CodexEntryModal({
 
         {/* Dynamic Category Schema Fields */}
         {groupedFields.length > 0 && (
-          <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+          <div className="space-y-4 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
             <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
               2. {activeCategory?.name ?? 'Category'} Specifications
             </h3>
             {groupedFields.map(([groupName, groupFields]) => (
               <div key={groupName} className="space-y-2.5">
-                <p className="border-b border-[#3B315E]/60 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                <p className="border-b border-[#24242F]/60 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
                   {groupName}
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -595,7 +595,7 @@ export function CodexEntryModal({
                       return (
                         <div
                           key={field.key}
-                          className="flex items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2.5"
+                          className="flex items-center rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 py-2.5"
                         >
                           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#F4F1FA]">
                             <input
@@ -618,7 +618,7 @@ export function CodexEntryModal({
                           key={field.key}
                           className="sm:col-span-2 lg:col-span-3"
                         >
-                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                             {field.label}
                             {field.required ? ' *' : ''}
                           </label>
@@ -628,7 +628,7 @@ export function CodexEntryModal({
                             placeholder={field.placeholder}
                             value={typeof val === 'string' ? val : ''}
                             onChange={(e) => setAttr(field.key, e.target.value)}
-                            className="w-full rounded-lg border border-[#4C4075] bg-[#130F21] p-2.5 text-xs text-[#F4F1FA]"
+                            className="w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] p-2.5 text-xs text-[#F4F1FA]"
                           />
                         </div>
                       )
@@ -642,7 +642,7 @@ export function CodexEntryModal({
 
                     return (
                       <div key={field.key}>
-                        <label className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                        <label className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                           <span>
                             {field.label}
                             {field.required ? ' *' : ''}
@@ -658,7 +658,7 @@ export function CodexEntryModal({
                             required={Boolean(field.required)}
                             value={typeof val === 'string' ? val : ''}
                             onChange={(e) => setAttr(field.key, e.target.value)}
-                            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                            className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
                           >
                             <option value="">Select...</option>
                             {(field.options ?? []).map((opt) => (
@@ -679,7 +679,7 @@ export function CodexEntryModal({
                                 : String(val)
                             }
                             onChange={(e) => setAttr(field.key, e.target.value)}
-                            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 font-mono text-xs text-[#F4F1FA]"
+                            className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 font-mono text-xs text-[#F4F1FA]"
                           />
                         ) : (
                           <input
@@ -698,7 +698,7 @@ export function CodexEntryModal({
                                   : String(val)
                             }
                             onChange={(e) => setAttr(field.key, e.target.value)}
-                            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                            className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
                           />
                         )}
                       </div>
@@ -711,13 +711,13 @@ export function CodexEntryModal({
         )}
 
         {/* Requirements & Compatibility */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
                 3. Requirements, Ammo &amp; Compatibility
               </h3>
-              <p className="text-[11px] text-[#A79EC2]">
+              <p className="text-[11px] text-[#9A96A8]">
                 Specify what ammo, attachments, fuel, crafting materials, or prerequisites this item uses or requires.
               </p>
             </div>
@@ -737,7 +737,7 @@ export function CodexEntryModal({
                 key={rel}
                 type="button"
                 onClick={() => addRequirement(rel)}
-                className="rounded-md border border-[#3B315E] bg-[#130F21] px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                className="rounded-md border border-[#24242F] bg-[#0F0F15] px-2 py-1 text-[10px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
               >
                 + {rel}
               </button>
@@ -749,7 +749,7 @@ export function CodexEntryModal({
               {requirements.map((req, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 gap-2 rounded-lg border border-[#3B315E] bg-[#130F21] p-2.5 sm:grid-cols-12"
+                  className="grid grid-cols-1 gap-2 rounded-lg border border-[#24242F] bg-[#0F0F15] p-2.5 sm:grid-cols-12"
                 >
                   <input
                     placeholder="Type (e.g. Ammo Required)"
@@ -761,7 +761,7 @@ export function CodexEntryModal({
                         )
                       )
                     }
-                    className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#C4B5FD] sm:col-span-3"
+                    className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#C4B5FD] sm:col-span-3"
                   />
                   <input
                     placeholder="Item / Material (e.g. 5.56mm, Compensator)"
@@ -773,7 +773,7 @@ export function CodexEntryModal({
                         )
                       )
                     }
-                    className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs font-semibold text-[#F4F1FA] sm:col-span-4"
+                    className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs font-semibold text-[#F4F1FA] sm:col-span-4"
                   />
                   <input
                     placeholder="Details / Notes (optional, e.g. 30 base / 40 ext)"
@@ -785,7 +785,7 @@ export function CodexEntryModal({
                         )
                       )
                     }
-                    className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#A79EC2] sm:col-span-4"
+                    className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#9A96A8] sm:col-span-4"
                   />
                   <button
                     type="button"
@@ -805,20 +805,20 @@ export function CodexEntryModal({
         </div>
 
         {/* Multi-Level / Damage / Ability Table */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
                 4. Detailed Breakdown Table (Damage / Levels / Abilities)
               </h3>
-              <p className="text-[11px] text-[#A79EC2]">
+              <p className="text-[11px] text-[#9A96A8]">
                 Optional multi-row table (e.g. Head/Body damage vs Armor Lv.1–3, Agent Q/E/C/X abilities, or Vehicle variants).
               </p>
             </div>
             <button
               type="button"
               onClick={addVariantRow}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Row</span>
@@ -826,9 +826,9 @@ export function CodexEntryModal({
           </div>
 
           {variants.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-[#3B315E]">
+            <div className="overflow-x-auto rounded-lg border border-[#24242F]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[10px] font-bold uppercase text-[#A79EC2]">
+                <thead className="border-b border-[#24242F] bg-[#16161F] text-[10px] font-bold uppercase text-[#9A96A8]">
                   <tr>
                     <th className="px-3 py-2">{variantRowLabelHeader}</th>
                     {variantCols.map((col) => (
@@ -839,7 +839,7 @@ export function CodexEntryModal({
                     <th className="w-10 px-2 py-2" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#3B315E] bg-[#130F21]">
+                <tbody className="divide-y divide-[#24242F] bg-[#0F0F15]">
                   {variants.map((row, idx) => (
                     <tr key={idx}>
                       <td className="p-2">
@@ -853,7 +853,7 @@ export function CodexEntryModal({
                               )
                             )
                           }
-                          className="h-8 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2 text-xs font-semibold text-[#F4F1FA]"
+                          className="h-8 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2 text-xs font-semibold text-[#F4F1FA]"
                         />
                       </td>
                       {variantCols.map((col) => (
@@ -876,7 +876,7 @@ export function CodexEntryModal({
                                 )
                               )
                             }
-                            className="h-8 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2 text-xs text-[#F4F1FA]"
+                            className="h-8 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2 text-xs text-[#F4F1FA]"
                           />
                         </td>
                       ))}
@@ -902,13 +902,13 @@ export function CodexEntryModal({
         </div>
 
         {/* Hero Spells & Abilities (with image, slot, cooldown, cost, base damage) */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
                 Spells &amp; Abilities (Hero / Agent Skills)
               </h3>
-              <p className="text-[11px] text-[#A79EC2]">
+              <p className="text-[11px] text-[#9A96A8]">
                 Add spell icon image, slot (Passive / Spell 1 / Spell 2 / Spell 3), cooldown, cost, base damage, and description.
               </p>
             </div>
@@ -928,7 +928,7 @@ export function CodexEntryModal({
                   },
                 ])
               }
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Spell</span>
@@ -943,7 +943,7 @@ export function CodexEntryModal({
               {heroSkills.map((sk, idx) => (
                 <div
                   key={idx}
-                  className="space-y-2.5 rounded-lg border border-[#3B315E] bg-[#130F21] p-3"
+                  className="space-y-2.5 rounded-lg border border-[#24242F] bg-[#0F0F15] p-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-12">
@@ -956,7 +956,7 @@ export function CodexEntryModal({
                             )
                           )
                         }
-                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2 text-xs text-[#C4B5FD] sm:col-span-3"
+                        className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2 text-xs text-[#C4B5FD] sm:col-span-3"
                       >
                         <option value="Passive">Passive</option>
                         <option value="Spell 1">Spell 1</option>
@@ -974,7 +974,7 @@ export function CodexEntryModal({
                             )
                           )
                         }
-                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] sm:col-span-5"
+                        className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA] sm:col-span-5"
                       />
                       <input
                         placeholder="Cooldown (e.g. 2s)"
@@ -988,7 +988,7 @@ export function CodexEntryModal({
                             )
                           )
                         }
-                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] sm:col-span-2"
+                        className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA] sm:col-span-2"
                       />
                       <input
                         placeholder="Cost (e.g. 60)"
@@ -1002,7 +1002,7 @@ export function CodexEntryModal({
                             )
                           )
                         }
-                        className="h-9 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA] sm:col-span-2"
+                        className="h-9 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA] sm:col-span-2"
                       />
                     </div>
                     <button
@@ -1034,7 +1034,7 @@ export function CodexEntryModal({
                       />
                     </div>
                     <div className="sm:col-span-6">
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                         Base Damage / Shield
                       </label>
                       <input
@@ -1049,7 +1049,7 @@ export function CodexEntryModal({
                             )
                           )
                         }
-                        className="h-9 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+                        className="h-9 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA]"
                       />
                     </div>
                   </div>
@@ -1067,7 +1067,7 @@ export function CodexEntryModal({
                         )
                       )
                     }
-                    className="w-full rounded border border-[#4C4075] bg-[#0B0816] p-2 text-xs text-[#F4F1FA]"
+                    className="w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] p-2 text-xs text-[#F4F1FA]"
                   />
                 </div>
               ))}
@@ -1076,20 +1076,20 @@ export function CodexEntryModal({
         </div>
 
         {/* Extra Custom Key-Value Specs */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
                 5. Extra Custom Key-Value Specs
               </h3>
-              <p className="text-[11px] text-[#A79EC2]">
+              <p className="text-[11px] text-[#9A96A8]">
                 Add any unique detail specific to this item without changing the category schema.
               </p>
             </div>
             <button
               type="button"
               onClick={addExtraSpec}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Custom Spec</span>
@@ -1112,7 +1112,7 @@ export function CodexEntryModal({
                         )
                       )
                     }
-                    className="h-9 rounded border border-[#4C4075] bg-[#130F21] px-2.5 text-xs text-[#C4B5FD] sm:col-span-5"
+                    className="h-9 rounded border border-[#2E2E3D] bg-[#0F0F15] px-2.5 text-xs text-[#C4B5FD] sm:col-span-5"
                   />
                   <input
                     placeholder="Value (e.g. 400m unsuppressed / 100m suppressed)"
@@ -1124,7 +1124,7 @@ export function CodexEntryModal({
                         )
                       )
                     }
-                    className="h-9 rounded border border-[#4C4075] bg-[#130F21] px-2.5 text-xs text-[#F4F1FA] sm:col-span-6"
+                    className="h-9 rounded border border-[#2E2E3D] bg-[#0F0F15] px-2.5 text-xs text-[#F4F1FA] sm:col-span-6"
                   />
                   <button
                     type="button"
@@ -1142,12 +1142,12 @@ export function CodexEntryModal({
         </div>
 
         {/* Mechanics Markdown + Proof URL */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
             6. Mechanics, Tips &amp; Source Proof
           </h3>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Detailed Wiki Notes / Mechanics / Patch History (Markdown)
             </label>
             <textarea
@@ -1155,12 +1155,12 @@ export function CodexEntryModal({
               placeholder="Write recoil behavior, pro usage tips, spawn notes, or patch changes..."
               value={descriptionMarkdown}
               onChange={(e) => setDescriptionMarkdown(e.target.value)}
-              className="w-full rounded-lg border border-[#4C4075] bg-[#130F21] p-3 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] p-3 text-xs text-[#F4F1FA]"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
             <div className="sm:col-span-7">
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Source / Liquipedia Reference URL
               </label>
               <input
@@ -1168,11 +1168,11 @@ export function CodexEntryModal({
                 placeholder="https://liquipedia.net/..."
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Sort Order
               </label>
               <input
@@ -1180,7 +1180,7 @@ export function CodexEntryModal({
                 min={0}
                 value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value))}
-                className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#130F21] px-3 font-mono text-xs text-[#F4F1FA]"
+                className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0F0F15] px-3 font-mono text-xs text-[#F4F1FA]"
               />
             </div>
             <div className="flex items-end pb-2 sm:col-span-3">

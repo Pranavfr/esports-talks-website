@@ -205,9 +205,9 @@ function CodexHeroPicker({
       : 'border-rose-400/35 bg-rose-500/15 text-rose-200'
 
   return (
-    <div className="relative space-y-1.5 rounded-lg border border-[#3B305E] bg-[#130F21] p-2">
+    <div className="relative space-y-1.5 rounded-lg border border-[#24242F] bg-[#0F0F15] p-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] font-bold uppercase text-[#A79EC2]">
+        <span className="font-mono text-[10px] font-bold uppercase text-[#9A96A8]">
           {label} ({selected.length})
         </span>
       </div>
@@ -262,11 +262,11 @@ function CodexHeroPicker({
           }
         }}
         placeholder={placeholder}
-        className="h-8 w-full rounded border border-[#3B305E] bg-[#0D0A18] px-2.5 text-xs text-[#F4F1FA] placeholder:text-[#7E7699]"
+        className="h-8 w-full rounded border border-[#24242F] bg-[#0B0B10] px-2.5 text-xs text-[#F4F1FA] placeholder:text-[#7E7699]"
       />
 
       {open && filtered.length > 0 && (
-        <div className="absolute right-2 left-2 z-40 mt-0.5 max-h-48 overflow-y-auto rounded-lg border border-[#4C4075] bg-[#130F21] p-1 shadow-2xl">
+        <div className="absolute right-2 left-2 z-40 mt-0.5 max-h-48 overflow-y-auto rounded-lg border border-[#2E2E3D] bg-[#0F0F15] p-1 shadow-2xl">
           {filtered.map((h) => (
             <button
               key={h.id}
@@ -286,13 +286,13 @@ function CodexHeroPicker({
                   className="h-6 w-6 shrink-0 rounded object-cover"
                 />
               ) : (
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#231B3B] font-mono text-[9px] font-bold text-[#C4B5FD]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#1E1E29] font-mono text-[9px] font-bold text-[#C4B5FD]">
                   {h.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
               <span className="truncate font-semibold">{h.name}</span>
               {h.subCategory && (
-                <span className="ml-auto shrink-0 text-[10px] text-[#A79EC2]">
+                <span className="ml-auto shrink-0 text-[10px] text-[#9A96A8]">
                   {h.subCategory}
                 </span>
               )}
@@ -1416,13 +1416,13 @@ export function TournamentMatchScorer({
   return (
     <div className="space-y-6">
       {/* Stages Bar */}
-      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+      <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
               Tournament Stages ({stages.length})
             </h3>
-            <p className="text-[11px] text-[#A79EC2]">
+            <p className="text-[11px] text-[#9A96A8]">
               Organize matches into Group Stage, Semi-Finals, Playoffs, or Grand
               Finals.
             </p>
@@ -1433,7 +1433,7 @@ export function TournamentMatchScorer({
               placeholder="Stage (e.g. Grand Finals)"
               value={stageName}
               onChange={(e) => setStageName(e.target.value)}
-              className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-1.5 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-1.5 text-xs text-[#F4F1FA]"
             />
             <select
               value={stageType}
@@ -1446,7 +1446,7 @@ export function TournamentMatchScorer({
                     | 'group_stage'
                 )
               }
-              className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
             >
               <option value="lobby_points">Lobby Points</option>
               <option value="bracket">Bracket / Playoffs</option>
@@ -1476,11 +1476,11 @@ export function TournamentMatchScorer({
                     className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs text-[#F4F1FA] ${
                       editingStageId === s.id
                         ? 'border-[#8E5CF6] bg-[#5B2FA3]/30'
-                        : 'border-[#3B315E] bg-[#1A142D]'
+                        : 'border-[#24242F] bg-[#16161F]'
                     }`}
                   >
                     <strong>{s.name}</strong>
-                    <span className="text-[10px] text-[#A79EC2]">
+                    <span className="text-[10px] text-[#9A96A8]">
                       ({s.stageType} · {count} team{count === 1 ? '' : 's'})
                     </span>
                     <button
@@ -1507,7 +1507,7 @@ export function TournamentMatchScorer({
             {editingStageId && (
               <form
                 onSubmit={onSaveEditStage}
-                className="space-y-3 rounded-xl border border-[#8E5CF6] bg-[#1A142D] p-3.5"
+                className="space-y-3 rounded-xl border border-[#8E5CF6] bg-[#16161F] p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1516,7 +1516,7 @@ export function TournamentMatchScorer({
                       value={editStageName}
                       onChange={(e) => setEditStageName(e.target.value)}
                       placeholder="Stage name"
-                      className="w-48 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                      className="w-48 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
                     />
                     <select
                       value={editStageType}
@@ -1529,7 +1529,7 @@ export function TournamentMatchScorer({
                             | 'group_stage'
                         )
                       }
-                      className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                      className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
                     >
                       <option value="lobby_points">Lobby Points</option>
                       <option value="bracket">Bracket</option>
@@ -1555,7 +1555,7 @@ export function TournamentMatchScorer({
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-[#3B315E] pt-2.5">
+                <div className="space-y-2 border-t border-[#24242F] pt-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
                       Qualification / Advancement Rules ({editAdvancementZones.length})
@@ -1585,7 +1585,7 @@ export function TournamentMatchScorer({
                       Add Rule
                     </button>
                   </div>
-                  <p className="text-[10px] text-[#A79EC2]">
+                  <p className="text-[10px] text-[#9A96A8]">
                     Shows badges next to teams in the public standings (e.g. #1–#12 → THE CONQUEST, #13–#16 → THE VANGUARD) plus the legend below the table.
                   </p>
                   {editAdvancementZones.length > 0 && (
@@ -1611,7 +1611,7 @@ export function TournamentMatchScorer({
                             }
                             placeholder="From"
                             aria-label="From rank"
-                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2 font-mono text-xs text-[#F4F1FA]"
+                            className="h-8 rounded border border-[#24242F] bg-[#0B0B10] px-2 font-mono text-xs text-[#F4F1FA]"
                           />
                           <input
                             type="number"
@@ -1629,7 +1629,7 @@ export function TournamentMatchScorer({
                             }
                             placeholder="To"
                             aria-label="To rank"
-                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2 font-mono text-xs text-[#F4F1FA]"
+                            className="h-8 rounded border border-[#24242F] bg-[#0B0B10] px-2 font-mono text-xs text-[#F4F1FA]"
                           />
                           <input
                             type="text"
@@ -1642,7 +1642,7 @@ export function TournamentMatchScorer({
                               )
                             }
                             placeholder="Badge label (e.g. THE CONQUEST)"
-                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2.5 text-xs text-[#F4F1FA]"
+                            className="h-8 rounded border border-[#24242F] bg-[#0B0B10] px-2.5 text-xs text-[#F4F1FA]"
                           />
                           <select
                             value={zone.color}
@@ -1658,7 +1658,7 @@ export function TournamentMatchScorer({
                                 )
                               )
                             }
-                            className="h-8 rounded border border-[#3B305E] bg-[#0D0A18] px-2 text-xs text-[#F4F1FA]"
+                            className="h-8 rounded border border-[#24242F] bg-[#0B0B10] px-2 text-xs text-[#F4F1FA]"
                           >
                             <option value="sky">Blue</option>
                             <option value="emerald">Green</option>
@@ -1684,7 +1684,7 @@ export function TournamentMatchScorer({
                   )}
                 </div>
 
-                <div className="space-y-2 border-t border-[#3B315E] pt-2.5">
+                <div className="space-y-2 border-t border-[#24242F] pt-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4B5FD]">
                       Teams in this Stage ({editStageTeamIds.length} / {participatingTeams.length})
@@ -1695,7 +1695,7 @@ export function TournamentMatchScorer({
                         placeholder="Search team..."
                         value={editStageTeamSearch}
                         onChange={(e) => setEditStageTeamSearch(e.target.value)}
-                        className="w-40 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 text-[11px] text-[#F4F1FA]"
+                        className="w-40 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1 text-[11px] text-[#F4F1FA]"
                       />
                       <button
                         type="button"
@@ -1709,7 +1709,7 @@ export function TournamentMatchScorer({
                       <button
                         type="button"
                         onClick={() => setEditStageTeamIds([])}
-                        className="rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#A79EC2] hover:bg-white/15"
+                        className="rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#9A96A8] hover:bg-white/15"
                       >
                         Clear
                       </button>
@@ -1734,7 +1734,7 @@ export function TournamentMatchScorer({
                             className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
                               checked
                                 ? 'border-[#8E5CF6] bg-[#5B2FA3]/30 text-white'
-                                : 'border-[#3B315E] bg-[#0D0A18] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                                : 'border-[#24242F] bg-[#0B0B10] text-[#C4B5FD] hover:border-[#6B2CD9]'
                             }`}
                           >
                             <input
@@ -1751,7 +1751,7 @@ export function TournamentMatchScorer({
                             />
                             <span className="truncate font-semibold">
                               {pt.teamName}{' '}
-                              <span className="font-mono text-[10px] text-[#A79EC2]">
+                              <span className="font-mono text-[10px] text-[#9A96A8]">
                                 [{pt.teamTag}]
                               </span>
                             </span>
@@ -1774,7 +1774,7 @@ export function TournamentMatchScorer({
 
       {/* Match Entry or Overall Points Table Loadout */}
       {!isSeries && participatingTeams.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -1782,7 +1782,7 @@ export function TournamentMatchScorer({
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                 brEditorMode === 'match'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                  : 'border border-[#24242F] bg-[#16161F] text-[#C4B5FD] hover:border-[#6B2CD9]'
               }`}
             >
               <Swords className="h-3.5 w-3.5" />
@@ -1794,14 +1794,14 @@ export function TournamentMatchScorer({
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                 brEditorMode === 'overall'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                  : 'border border-[#24242F] bg-[#16161F] text-[#C4B5FD] hover:border-[#6B2CD9]'
               }`}
             >
               <Table2 className="h-3.5 w-3.5" />
               Overall Points Table Loadout
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A79EC2]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9A96A8]">
             <span>
               Public Table:{' '}
               <strong className="text-[#F4F1FA]">
@@ -1825,7 +1825,7 @@ export function TournamentMatchScorer({
 
       {/* Series / Bracket Fixture Mode Toggle (Valorant, CS2, MOBA, etc.) */}
       {isSeries && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -1833,7 +1833,7 @@ export function TournamentMatchScorer({
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                 seriesEditorMode === 'fixture'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                  : 'border border-[#24242F] bg-[#16161F] text-[#C4B5FD] hover:border-[#6B2CD9]'
               }`}
             >
               <GitBranch className="h-3.5 w-3.5" />
@@ -1845,14 +1845,14 @@ export function TournamentMatchScorer({
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                 seriesEditorMode === 'single'
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'border border-[#3B305E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                  : 'border border-[#24242F] bg-[#16161F] text-[#C4B5FD] hover:border-[#6B2CD9]'
               }`}
             >
               <Swords className="h-3.5 w-3.5" />
               Single Series Match Scorer
             </button>
           </div>
-          <span className="text-[11px] text-[#A79EC2]">
+          <span className="text-[11px] text-[#9A96A8]">
             Generate, edit &amp; save full start-to-end brackets (Upper, Lower,
             Grand Final, GSL Groups, Swiss).
           </span>
@@ -1880,7 +1880,7 @@ export function TournamentMatchScorer({
           onSynced={() => router.refresh()}
         />
       ) : participatingTeams.length === 0 ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6 text-xs text-[#9A96A8]">
           Add participating organizations or teams in Step 1 first — then all
           teams &amp; rosters automatically appear here for 1-click match
           scoring.
@@ -1888,15 +1888,15 @@ export function TournamentMatchScorer({
       ) : !isSeries && brEditorMode === 'overall' ? (
         <form
           onSubmit={onSaveOverallStandings}
-          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+          className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E1E29] pb-3">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-bold text-[#F4F1FA]">
                 <LayoutGrid className="h-4 w-4 text-[#C4B5FD]" />
                 Overall Points Table Loadout (BGMI / PUBG Broadcast Sheet)
               </h3>
-              <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+              <p className="mt-0.5 text-[11px] text-[#9A96A8]">
                 Publish total matches played, WWCD, elims, placement, bonus, and
                 total score directly when individual matches were not all
                 covered, or customize the broadcast layout.
@@ -1907,7 +1907,7 @@ export function TournamentMatchScorer({
                 <button
                   type="button"
                   onClick={loadOverallFromLoggedMatches}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
                 >
                   <Calculator className="h-3.5 w-3.5" />
                   Load From Logged Matches
@@ -1916,7 +1916,7 @@ export function TournamentMatchScorer({
               <button
                 type="button"
                 onClick={() => setShowOverallPaste((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
               >
                 <ClipboardPaste className="h-3.5 w-3.5" />
                 Paste Overall CSV
@@ -1926,13 +1926,13 @@ export function TournamentMatchScorer({
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                 Stage Scope
               </label>
               <select
                 value={overallStageId}
                 onChange={(e) => switchOverallStage(e.target.value)}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="">Overall Tournament</option>
                 {stages.map((s) => (
@@ -1943,7 +1943,7 @@ export function TournamentMatchScorer({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                 Public Standings Source
               </label>
               <select
@@ -1951,14 +1951,14 @@ export function TournamentMatchScorer({
                 onChange={(e) =>
                   setStandingsMode(e.target.value as 'auto' | 'manual')
                 }
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="manual">Published Overall Summary</option>
                 <option value="auto">Auto from Logged Matches</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                 Table Loadout Style
               </label>
               <select
@@ -1966,38 +1966,38 @@ export function TournamentMatchScorer({
                 onChange={(e) =>
                   setPointsTableLayout(e.target.value as 'broadcast' | 'compact')
                 }
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="broadcast">Broadcast Sheet (White Card)</option>
                 <option value="compact">Dark Compact Table</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                 Stage Heading (e.g. GRAND FINALS 2)
               </label>
               <input
                 value={stageLabel}
                 onChange={(e) => setStageLabel(e.target.value)}
                 placeholder="GRAND FINALS"
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+              <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                 Last Match Col (e.g. M5 / M16)
               </label>
               <input
                 value={lastMatchLabel}
                 onChange={(e) => setLastMatchLabel(e.target.value)}
                 placeholder="M5"
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
 
           {showOverallPaste && (
-            <div className="space-y-2 rounded-lg border border-[#6B2CD9] bg-[#1A142D] p-3">
+            <div className="space-y-2 rounded-lg border border-[#6B2CD9] bg-[#16161F] p-3">
               <p className="text-[11px] font-semibold text-[#C4B5FD]">
                 Paste lines as:{' '}
                 <code>
@@ -2010,7 +2010,7 @@ export function TournamentMatchScorer({
                 value={overallPasteText}
                 onChange={(e) => setOverallPasteText(e.target.value)}
                 placeholder={'GODL, 5, 2, 40, 28, 5, 73, +7\nRNTX, 5, 1, 35, 13, 3, 51, +8'}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] p-2 font-mono text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] p-2 font-mono text-xs text-[#F4F1FA]"
               />
               <button
                 type="button"
@@ -2022,9 +2022,9 @@ export function TournamentMatchScorer({
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-xl border border-[#3B315E]">
+          <div className="overflow-x-auto rounded-xl border border-[#24242F]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[10px] font-bold uppercase text-[#C4B5FD]">
+              <thead className="border-b border-[#24242F] bg-[#16161F] text-[10px] font-bold uppercase text-[#C4B5FD]">
                 <tr>
                   <th className="px-3 py-2.5">#</th>
                   <th className="px-3 py-2.5">Squad</th>
@@ -2039,19 +2039,19 @@ export function TournamentMatchScorer({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2A2244]">
+              <tbody className="divide-y divide-[#22222E]">
                 {overallRows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={9}
-                      className="px-4 py-6 text-center text-xs text-[#A79EC2]"
+                      className="px-4 py-6 text-center text-xs text-[#9A96A8]"
                     >
                       No teams assigned to this stage yet. Click the pencil icon on this stage above to assign participating teams.
                     </td>
                   </tr>
                 ) : overallRows.map((r, i) => (
                   <tr key={r.teamId}>
-                    <td className="px-3 py-2 font-mono text-[#A79EC2]">
+                    <td className="px-3 py-2 font-mono text-[#9A96A8]">
                       {i + 1}
                     </td>
                     <td className="px-3 py-2 font-bold text-[#F4F1FA]">
@@ -2071,7 +2071,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -2088,7 +2088,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -2114,7 +2114,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -2140,7 +2140,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -2166,7 +2166,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -2183,7 +2183,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono font-bold text-[#C4B5FD]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono font-bold text-[#C4B5FD]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -2203,7 +2203,7 @@ export function TournamentMatchScorer({
                             )
                           )
                         }}
-                        className="w-16 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                        className="w-16 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                       />
                     </td>
                   </tr>
@@ -2224,7 +2224,7 @@ export function TournamentMatchScorer({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-[#A79EC2]">
+            <span className="text-[11px] text-[#9A96A8]">
               Sorted automatically by Total → WWCD → Place Pts → Elims on save.
             </span>
             <button
@@ -2241,9 +2241,9 @@ export function TournamentMatchScorer({
       ) : (
         <form
           onSubmit={onSaveMatch}
-          className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+          className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#231B3B] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E1E29] pb-3">
             <div className="flex items-center gap-2">
               <Swords className="h-4 w-4 text-[#C4B5FD]" />
               <h3 className="text-sm font-bold text-[#F4F1FA]">
@@ -2259,7 +2259,7 @@ export function TournamentMatchScorer({
                 <button
                   type="button"
                   onClick={() => setShowBrPaste((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#24242F] bg-[#16161F] px-3 py-1.5 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
                   Paste Sheet / CSV
@@ -2268,7 +2268,7 @@ export function TournamentMatchScorer({
               <button
                 type="button"
                 onClick={() => setShowPlayerStats((v) => !v)}
-                className="rounded-lg border border-[#3B305E] bg-[#1A142D] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+                className="rounded-lg border border-[#24242F] bg-[#16161F] px-3 py-1.5 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
               >
                 {showPlayerStats
                   ? 'Hide Player Stats'
@@ -2278,7 +2278,7 @@ export function TournamentMatchScorer({
                 <button
                   type="button"
                   onClick={() => resetMatchForm(matches.length + 1)}
-                  className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 py-1.5 text-xs text-[#A79EC2]"
+                  className="rounded-lg border border-[#24242F] bg-[#16161F] px-3 py-1.5 text-xs text-[#9A96A8]"
                 >
                   Cancel Edit
                 </button>
@@ -2290,7 +2290,7 @@ export function TournamentMatchScorer({
             <select
               value={stageId}
               onChange={(e) => switchMatchStage(e.target.value)}
-              className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="">No Specific Stage</option>
               {stages.map((s) => (
@@ -2304,13 +2304,13 @@ export function TournamentMatchScorer({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={isSeries ? 'e.g. Upper Final' : 'e.g. Match 1'}
-              className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
             />
             {!isSeries ? (
               <select
                 value={mapName}
                 onChange={(e) => setMapName(e.target.value)}
-                className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 {availableMaps.map((m) => (
                   <option key={m} value={m}>
@@ -2323,7 +2323,7 @@ export function TournamentMatchScorer({
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
                 placeholder="Bracket Round / Group (optional)"
-                className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             )}
             <select
@@ -2331,7 +2331,7 @@ export function TournamentMatchScorer({
               onChange={(e) =>
                 setStatus(e.target.value as 'completed' | 'live' | 'scheduled')
               }
-              className="rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
             >
               <option value="completed">Completed</option>
               <option value="live">Live Now</option>
@@ -2341,7 +2341,7 @@ export function TournamentMatchScorer({
 
           {/* Quick Paste Drawer */}
           {!isSeries && showBrPaste && (
-            <div className="space-y-2 rounded-lg border border-[#6B2CD9] bg-[#1A142D] p-3">
+            <div className="space-y-2 rounded-lg border border-[#6B2CD9] bg-[#16161F] p-3">
               <p className="text-[11px] font-semibold text-[#C4B5FD]">
                 Paste lines as: <code>Team Name or Tag, Placement, Elims[, Bonus]</code>{' '}
                 (comma or tab separated from Google Sheets)
@@ -2351,7 +2351,7 @@ export function TournamentMatchScorer({
                 value={brPasteText}
                 onChange={(e) => setBrPasteText(e.target.value)}
                 placeholder={'SOUL, 1, 14, 0\nGE, 2, 9, 2\nXSPARK, 3, 6, 0'}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] p-2 font-mono text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] p-2 font-mono text-xs text-[#F4F1FA]"
               />
               <button
                 type="button"
@@ -2365,7 +2365,7 @@ export function TournamentMatchScorer({
 
           {/* Engine-Specific Scoring Inputs */}
           {isSeries ? (
-            <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
+            <div className="space-y-4 rounded-xl border border-[#24242F] bg-[#16161F] p-4">
               <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-5">
                 <div className="md:col-span-2">
                   <SearchableSelect
@@ -2373,7 +2373,7 @@ export function TournamentMatchScorer({
                     onChange={setTeamAId}
                     ariaLabel="Select Team A"
                     searchPlaceholder="Search Team A..."
-                    className="h-10 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 text-xs font-semibold text-[#F4F1FA]"
+                    className="h-10 rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 text-xs font-semibold text-[#F4F1FA]"
                     options={participatingTeams.map((t) => ({
                       value: t.teamId,
                       label: t.teamName,
@@ -2389,16 +2389,16 @@ export function TournamentMatchScorer({
                     max={20}
                     value={teamAScore}
                     onChange={(e) => setTeamAScore(Number(e.target.value))}
-                    className="w-16 rounded-lg border border-[#6B2CD9] bg-[#0D0A18] px-2 py-2 text-center font-mono text-sm font-black text-[#F4F1FA]"
+                    className="w-16 rounded-lg border border-[#6B2CD9] bg-[#0B0B10] px-2 py-2 text-center font-mono text-sm font-black text-[#F4F1FA]"
                   />
-                  <span className="font-bold text-[#A79EC2]">vs</span>
+                  <span className="font-bold text-[#9A96A8]">vs</span>
                   <input
                     type="number"
                     min={0}
                     max={20}
                     value={teamBScore}
                     onChange={(e) => setTeamBScore(Number(e.target.value))}
-                    className="w-16 rounded-lg border border-[#6B2CD9] bg-[#0D0A18] px-2 py-2 text-center font-mono text-sm font-black text-[#F4F1FA]"
+                    className="w-16 rounded-lg border border-[#6B2CD9] bg-[#0B0B10] px-2 py-2 text-center font-mono text-sm font-black text-[#F4F1FA]"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -2407,7 +2407,7 @@ export function TournamentMatchScorer({
                     onChange={setTeamBId}
                     ariaLabel="Select Team B"
                     searchPlaceholder="Search Team B..."
-                    className="h-10 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 text-xs font-semibold text-[#F4F1FA]"
+                    className="h-10 rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 text-xs font-semibold text-[#F4F1FA]"
                     options={participatingTeams.map((t) => ({
                       value: t.teamId,
                       label: t.teamName,
@@ -2418,16 +2418,16 @@ export function TournamentMatchScorer({
                 </div>
               </div>
 
-              <div className="space-y-3 border-t border-[#3B315E] pt-3">
+              <div className="space-y-3 border-t border-[#24242F] pt-3">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                    <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                       Series Format (Best Of)
                     </label>
                     <select
                       value={seriesBestOf}
                       onChange={(e) => setSeriesBestOf(e.target.value)}
-                      className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                      className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
                     >
                       <option value="">Auto</option>
                       <option value="1">Bo1</option>
@@ -2437,7 +2437,7 @@ export function TournamentMatchScorer({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+                    <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
                       Casters (comma-separated)
                     </label>
                     <input
@@ -2445,7 +2445,7 @@ export function TournamentMatchScorer({
                       value={seriesCastersText}
                       onChange={(e) => setSeriesCastersText(e.target.value)}
                       placeholder="e.g. Phoenix, KRONOS"
-                      className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                      className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
                     />
                   </div>
                 </div>
@@ -2468,7 +2468,7 @@ export function TournamentMatchScorer({
                         },
                       ])
                     }
-                    className="inline-flex items-center gap-1 rounded border border-[#3B305E] bg-[#130F21] px-2.5 py-1 text-[11px] font-semibold text-[#F4F1FA]"
+                    className="inline-flex items-center gap-1 rounded border border-[#24242F] bg-[#0F0F15] px-2.5 py-1 text-[11px] font-semibold text-[#F4F1FA]"
                   >
                     <Plus className="h-3 w-3" />
                     Add Map / Game
@@ -2477,7 +2477,7 @@ export function TournamentMatchScorer({
                 {seriesMaps.map((sm, idx) => (
                   <div
                     key={idx}
-                    className="space-y-2 rounded-xl border border-[#3B315E] bg-[#0D0A18]/60 p-3"
+                    className="space-y-2 rounded-xl border border-[#24242F] bg-[#0B0B10]/60 p-3"
                   >
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
                       <input
@@ -2490,7 +2490,7 @@ export function TournamentMatchScorer({
                           setSeriesMaps(next)
                         }}
                         placeholder="Map (e.g. Golden Turret)"
-                        className="col-span-2 rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                        className="col-span-2 rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
                       />
                       <datalist id={`map-list-${idx}`}>
                         {availableMaps.map((m) => (
@@ -2507,7 +2507,7 @@ export function TournamentMatchScorer({
                           setSeriesMaps(next)
                         }}
                         placeholder="A Score"
-                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
+                        className="rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
                       />
                       <input
                         type="number"
@@ -2519,7 +2519,7 @@ export function TournamentMatchScorer({
                           setSeriesMaps(next)
                         }}
                         placeholder="B Score"
-                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
+                        className="rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
                       />
                       <select
                         value={sm.winner ?? ''}
@@ -2533,7 +2533,7 @@ export function TournamentMatchScorer({
                           }
                           setSeriesMaps(next)
                         }}
-                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2 py-1.5 text-xs text-[#F4F1FA]"
+                        className="rounded-lg border border-[#24242F] bg-[#0F0F15] px-2 py-1.5 text-xs text-[#F4F1FA]"
                       >
                         <option value="">Winner (auto)</option>
                         <option value="teamA">Team A Won</option>
@@ -2560,7 +2560,7 @@ export function TournamentMatchScorer({
                           setSeriesMaps(next)
                         }}
                         placeholder="Duration (e.g. 23:10)"
-                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
+                        className="rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1.5 font-mono text-xs text-[#F4F1FA]"
                       />
                       <input
                         type="text"
@@ -2571,7 +2571,7 @@ export function TournamentMatchScorer({
                           setSeriesMaps(next)
                         }}
                         placeholder="Game MVP (e.g. Kielvj)"
-                        className="rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
+                        className="rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1.5 text-xs text-[#F4F1FA]"
                       />
                     </div>
 
@@ -2642,9 +2642,9 @@ export function TournamentMatchScorer({
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[#3B315E]">
+            <div className="overflow-x-auto rounded-xl border border-[#24242F]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[10px] font-bold uppercase text-[#C4B5FD]">
+                <thead className="border-b border-[#24242F] bg-[#16161F] text-[10px] font-bold uppercase text-[#C4B5FD]">
                   <tr>
                     <th className="px-3 py-2.5">Team</th>
                     <th className="px-3 py-2.5">Placement (#)</th>
@@ -2654,12 +2654,12 @@ export function TournamentMatchScorer({
                     <th className="px-3 py-2.5 text-right">Total Pts</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2A2244]">
+                <tbody className="divide-y divide-[#22222E]">
                   {brRows.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className="px-4 py-6 text-center text-xs text-[#A79EC2]"
+                        className="px-4 py-6 text-center text-xs text-[#9A96A8]"
                       >
                         No teams assigned to this stage yet. Click the pencil icon on this stage above to assign participating teams.
                       </td>
@@ -2690,7 +2690,7 @@ export function TournamentMatchScorer({
                               }
                               setBrRows(next)
                             }}
-                            className="w-20 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 font-mono text-[#F4F1FA]"
+                            className="w-20 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1 font-mono text-[#F4F1FA]"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -2704,7 +2704,7 @@ export function TournamentMatchScorer({
                               next[i] = { ...r, elims: Number(e.target.value) }
                               setBrRows(next)
                             }}
-                            className="w-20 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 font-mono text-[#F4F1FA]"
+                            className="w-20 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1 font-mono text-[#F4F1FA]"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -2721,10 +2721,10 @@ export function TournamentMatchScorer({
                               }
                               setBrRows(next)
                             }}
-                            className="w-20 rounded-lg border border-[#3B305E] bg-[#0D0A18] px-2.5 py-1 font-mono text-[#F4F1FA]"
+                            className="w-20 rounded-lg border border-[#24242F] bg-[#0B0B10] px-2.5 py-1 font-mono text-[#F4F1FA]"
                           />
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[#A79EC2]">
+                        <td className="px-3 py-2 text-right font-mono text-[#9A96A8]">
                           {preview.placementPoints} {preview.isWwcd ? '🍗' : ''}
                         </td>
                         <td className="px-3 py-2 text-right font-mono font-black text-[#C4B5FD]">
@@ -2740,7 +2740,7 @@ export function TournamentMatchScorer({
 
           {/* Optional Per-Match Player Kills */}
           {showPlayerStats && (
-            <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
+            <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#16161F] p-4">
               <p className="text-xs font-bold text-[#C4B5FD]">
                 Player Stats for {title}
               </p>
@@ -2748,7 +2748,7 @@ export function TournamentMatchScorer({
                 {relevantTeamsForStats.map((tm) => (
                   <div
                     key={tm.teamId}
-                    className="space-y-1.5 rounded-lg border border-[#3B315E] bg-[#130F21] p-3"
+                    className="space-y-1.5 rounded-lg border border-[#24242F] bg-[#0F0F15] p-3"
                   >
                     <p className="text-xs font-bold text-[#F4F1FA]">
                       {tm.teamName} [{tm.teamTag}]
@@ -2784,7 +2784,7 @@ export function TournamentMatchScorer({
                                 },
                               }))
                             }
-                            className="rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                            className="rounded border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                             title="Elims / Kills"
                           />
                           <input
@@ -2801,10 +2801,10 @@ export function TournamentMatchScorer({
                                 },
                               }))
                             }
-                            className="rounded border border-[#3B305E] bg-[#0D0A18] px-2 py-1 font-mono text-[#F4F1FA]"
+                            className="rounded border border-[#24242F] bg-[#0B0B10] px-2 py-1 font-mono text-[#F4F1FA]"
                             title="Assists"
                           />
-                          <label className="flex items-center gap-1 text-[10px] text-[#A79EC2]">
+                          <label className="flex items-center gap-1 text-[10px] text-[#9A96A8]">
                             <input
                               type="checkbox"
                               checked={cur.isMvp}
@@ -2856,7 +2856,7 @@ export function TournamentMatchScorer({
       )}
 
       {/* Recorded Matches History + Recalculate Overall Standings */}
-      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+      <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-[#F4F1FA]">
             Recorded Matches ({matches.length})
@@ -2865,7 +2865,7 @@ export function TournamentMatchScorer({
             <button
               type="button"
               onClick={onRecalculateStandings}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#6B2CD9] bg-[#231B3B] px-3.5 py-2 text-xs font-bold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#6B2CD9] bg-[#1E1E29] px-3.5 py-2 text-xs font-bold text-[#C4B5FD] hover:bg-[#6B2CD9] hover:text-white"
             >
               <Calculator className="h-3.5 w-3.5" />
               Recalculate Standings &amp; Player Finishes from Matches
@@ -2880,7 +2880,7 @@ export function TournamentMatchScorer({
         )}
 
         {matches.length === 0 ? (
-          <p className="text-xs text-[#A79EC2]">No matches scored yet.</p>
+          <p className="text-xs text-[#9A96A8]">No matches scored yet.</p>
         ) : (
           <div className="space-y-2">
             {matches.map((m, idx) => {
@@ -2890,11 +2890,11 @@ export function TournamentMatchScorer({
               return (
                 <div
                   key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 py-2.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#24242F] bg-[#16161F] px-3.5 py-2.5 text-xs"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
+                      <span className="rounded bg-[#1E1E29] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
                         #{m.matchNumber}
                       </span>
                       {stage && (
@@ -2904,17 +2904,17 @@ export function TournamentMatchScorer({
                       )}
                       <strong className="text-[#F4F1FA]">{m.title}</strong>
                       {m.mapName && (
-                        <span className="text-[#A79EC2]">· {m.mapName}</span>
+                        <span className="text-[#9A96A8]">· {m.mapName}</span>
                       )}
                     </div>
                     {isSeries && tA && tB ? (
-                      <p className="mt-1 text-[#A79EC2]">
+                      <p className="mt-1 text-[#9A96A8]">
                         <strong className="text-[#F4F1FA]">{tA.teamTag}</strong>{' '}
                         {m.teamAScore} – {m.teamBScore}{' '}
                         <strong className="text-[#F4F1FA]">{tB.teamTag}</strong>
                       </p>
                     ) : (
-                      <p className="mt-1 text-[#A79EC2]">
+                      <p className="mt-1 text-[#9A96A8]">
                         {m.brResults.length} team rows · {m.playerStats.length}{' '}
                         player stat rows
                       </p>
@@ -2922,7 +2922,7 @@ export function TournamentMatchScorer({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <div className="inline-flex items-center overflow-hidden rounded-lg border border-[#3B315E] bg-[#130F21]">
+                    <div className="inline-flex items-center overflow-hidden rounded-lg border border-[#24242F] bg-[#0F0F15]">
                       <button
                         type="button"
                         disabled={idx === 0 || reorderingMatches}
@@ -2937,7 +2937,7 @@ export function TournamentMatchScorer({
                         type="button"
                         disabled={idx === matches.length - 1 || reorderingMatches}
                         onClick={() => void onMoveMatch(idx, 'down')}
-                        className="border-l border-[#3B315E] p-1.5 text-[#C4B5FD] hover:bg-[#5B2FA3]/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        className="border-l border-[#24242F] p-1.5 text-[#C4B5FD] hover:bg-[#5B2FA3]/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                         title="Move match later"
                         aria-label={`Move ${m.title} down`}
                       >
@@ -2947,7 +2947,7 @@ export function TournamentMatchScorer({
                     <button
                       type="button"
                       onClick={() => loadMatchForEdit(m)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-2.5 py-1 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
                     >
                       <Pencil className="h-3 w-3" />
                       Edit
@@ -2970,28 +2970,28 @@ export function TournamentMatchScorer({
 
       {/* Live Public Points Table Preview (BR) */}
       {!isSeries && liveBrStandingsPreview.length > 0 && (
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-[#F4F1FA]">
                 Live Public Points Table Preview
               </h3>
-              <p className="text-[11px] text-[#A79EC2]">
+              <p className="text-[11px] text-[#9A96A8]">
                 {standingsMode === 'manual'
                   ? 'Showing Published Overall Standings'
                   : `Auto-computed across ${matches.length} logged match(es)`}
                 {stageLabel.trim() ? ` · ${stageLabel.trim()}` : ''}
               </p>
             </div>
-            <span className="rounded bg-[#231B3B] px-2.5 py-1 text-[10px] font-bold uppercase text-[#C4B5FD]">
+            <span className="rounded bg-[#1E1E29] px-2.5 py-1 text-[10px] font-bold uppercase text-[#C4B5FD]">
               {pointsTableLayout === 'broadcast'
                 ? 'Broadcast Sheet'
                 : 'Compact Dark'}
             </span>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-[#2A2244] bg-[#0D0A18]">
+          <div className="overflow-x-auto rounded-xl border border-[#22222E] bg-[#0B0B10]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#2A2244] text-[10px] font-bold uppercase text-[#A79EC2]">
+              <thead className="border-b border-[#22222E] text-[10px] font-bold uppercase text-[#9A96A8]">
                 <tr>
                   <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">SQUAD</th>
@@ -3014,7 +3014,7 @@ export function TournamentMatchScorer({
                     </td>
                     <td className="px-3 py-2 font-bold text-[#F4F1FA]">
                       {row.teamTag}{' '}
-                      <span className="font-normal text-[#A79EC2]">
+                      <span className="font-normal text-[#9A96A8]">
                         ({row.teamName})
                       </span>
                     </td>
@@ -3080,7 +3080,7 @@ export function TournamentMatchScorer({
                 {currentStatus}
               </span>
             </div>
-            <p className="mt-1 max-w-2xl text-xs text-[#A79EC2]">
+            <p className="mt-1 max-w-2xl text-xs text-[#9A96A8]">
               After finishing all matches (e.g. 16 matches) or publishing your
               final Overall Points Table, conclude this tournament in 1 click to
               lock `#1..#N` team placements, sync player career stats, and mark
@@ -3091,7 +3091,7 @@ export function TournamentMatchScorer({
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[240px] flex-1">
-            <label className="mb-1 block text-[10px] font-bold uppercase text-[#A79EC2]">
+            <label className="mb-1 block text-[10px] font-bold uppercase text-[#9A96A8]">
               Official Source / Proof URL (Optional if already set)
             </label>
             <input
@@ -3099,7 +3099,7 @@ export function TournamentMatchScorer({
               value={concludeSourceUrl}
               onChange={(e) => setConcludeSourceUrl(e.target.value)}
               placeholder="https://liquipedia.net/..."
-              className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
             />
           </div>
           <button

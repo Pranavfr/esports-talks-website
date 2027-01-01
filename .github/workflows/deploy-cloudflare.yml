@@ -108,6 +108,9 @@ jobs:
 
       - run: npm ci
       - run: npm --workspace=backend run typecheck
+      - name: Apply social identity claims migration
+        working-directory: backend
+        run: npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0004_social_identity_claims.sql
       - run: npm --workspace=backend run cf:deploy
 
   deploy-cms:

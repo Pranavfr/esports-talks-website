@@ -92,7 +92,7 @@ function LoginCard() {
   return (
     <form
       onSubmit={onSubmit}
-      className="relative z-10 w-full max-w-md space-y-6 overflow-hidden rounded-2xl border border-[#8B5CF6]/35 bg-[#0C0916]/82 p-7 shadow-[0_24px_80px_-16px_rgba(109,40,217,0.55)] backdrop-blur-xl sm:p-8"
+      className="relative z-10 w-full max-w-md space-y-6 overflow-hidden rounded-2xl border border-[#8B5CF6]/35 bg-[#0A0A0F]/82 p-7 shadow-[0_24px_80px_-16px_rgba(109,40,217,0.55)] backdrop-blur-xl sm:p-8"
     >
       <div
         aria-hidden="true"
@@ -148,7 +148,7 @@ function LoginCard() {
               readOnly={isInviteSetup}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`w-full rounded-xl border border-white/15 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none ${
+              className={`w-full rounded-xl border border-white/15 bg-[#08070D]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none ${
                 isInviteSetup ? 'cursor-not-allowed opacity-75' : ''
               }`}
             />
@@ -176,7 +176,7 @@ function LoginCard() {
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
                 placeholder="6-digit code or XXXX-XXXX"
-                className="w-full rounded-xl border border-emerald-400/45 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 font-mono text-sm tracking-widest text-white placeholder-[#71717A] focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
+                className="w-full rounded-xl border border-emerald-400/45 bg-[#08070D]/75 py-2.5 pr-3.5 pl-10 font-mono text-sm tracking-widest text-white placeholder-[#71717A] focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
               />
             </div>
           </div>
@@ -202,7 +202,7 @@ function LoginCard() {
                 value={publicName}
                 onChange={(e) => setPublicName(e.target.value)}
                 placeholder="e.g. Pranav Rathore"
-                className="w-full rounded-xl border border-white/15 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#08070D]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none"
               />
             </div>
           </div>
@@ -228,7 +228,7 @@ function LoginCard() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={isInviteSetup ? 'Choose a strong password' : 'Enter your CMS password'}
-              className="w-full rounded-xl border border-white/15 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-[#08070D]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none"
             />
           </div>
         </div>
@@ -254,7 +254,7 @@ function LoginCard() {
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
                 placeholder="6-digit code or XXXX-XXXX"
-                className="w-full rounded-xl border border-emerald-400/45 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 font-mono text-sm tracking-widest text-white placeholder-[#71717A] focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
+                className="w-full rounded-xl border border-emerald-400/45 bg-[#08070D]/75 py-2.5 pr-3.5 pl-10 font-mono text-sm tracking-widest text-white placeholder-[#71717A] focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
               />
             </div>
           </div>
@@ -281,7 +281,7 @@ function LoginCard() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your password"
-                className="w-full rounded-xl border border-white/15 bg-[#090710]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#08070D]/75 py-2.5 pr-3.5 pl-10 text-sm text-white placeholder-[#71717A] transition focus:border-[#A855F7] focus:ring-2 focus:ring-[#7C3AED]/35 focus:outline-none"
               />
             </div>
           </div>
@@ -327,7 +327,7 @@ function LoginCard() {
 
 export default function CmsLoginPage() {
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#090710] p-4 sm:p-8 lg:justify-end lg:pr-16 xl:pr-28">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#08070D] p-4 sm:p-8 lg:justify-end lg:pr-16 xl:pr-28">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/cms-admin-bg.jpg"
@@ -337,7 +337,7 @@ export default function CmsLoginPage() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090710]/55 via-[#090710]/45 to-[#090710]/85 lg:bg-gradient-to-r lg:from-[#090710]/25 lg:via-[#090710]/45 lg:to-[#090710]/85"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#08070D]/55 via-[#08070D]/45 to-[#08070D]/85 lg:bg-gradient-to-r lg:from-[#08070D]/25 lg:via-[#08070D]/45 lg:to-[#08070D]/85"
       />
       <Suspense fallback={null}>
         <LoginCard />

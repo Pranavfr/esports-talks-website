@@ -42,9 +42,17 @@ export function generateTotpSecret(): string {
   return base32Encode(crypto.randomBytes(20))
 }
 
-export function buildOtpAuthUri(secret: string, email: string, issuer = 'EsportsTalks CMS'): string {
+const DEFAULT_ISSUER_LOGO = 'https://esportstalks.com/logo.png'
+
+export function buildOtpAuthUri(
+  secret: string,
+  email: string,
+  issuer = 'EsportsTalks',
+  imageUrl = DEFAULT_ISSUER_LOGO
+): string {
   const label = encodeURIComponent(`${issuer}:${email}`)
-  return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`
+  const imageParam = imageUrl ? `&image=${encodeURIComponent(imageUrl)}` : ''
+  return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30${imageParam}`
 }
 
 export function generateTotpCode(secret: string, timeStepOffset = 0): string {

@@ -457,11 +457,11 @@ export function CodexManager({
 
   if (games.length === 0) {
     return (
-      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-8 text-center">
+      <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-8 text-center">
         <p className="font-display text-lg font-bold text-[#F4F1FA]">
           No Games Registered Yet
         </p>
-        <p className="mt-1 text-xs text-[#A79EC2]">
+        <p className="mt-1 text-xs text-[#9A96A8]">
           Create at least one game in Games &amp; Tiers first (e.g., BGMI, VALORANT, CODM), then return here to manage its Codex.
         </p>
         <Link
@@ -477,12 +477,12 @@ export function CodexManager({
   return (
     <div className="space-y-5">
       {bannerMsg && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#6B2CD9] bg-[#16161F] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
           <span>{bannerMsg}</span>
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-[#A79EC2] hover:text-white"
+            className="text-[#9A96A8] hover:text-white"
           >
             Dismiss
           </button>
@@ -490,10 +490,10 @@ export function CodexManager({
       )}
 
       {/* Centralized Game Switcher + Action Header */}
-      <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5">
+      <div className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#A79EC2]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#9A96A8]">
               Select Game Title ({games.length} Games)
             </p>
             <p className="text-xs text-[#8B82A8]">
@@ -512,7 +512,7 @@ export function CodexManager({
                 <button
                   type="button"
                   onClick={openTemplateModalForGame}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Apply Template Pack</span>
@@ -523,7 +523,7 @@ export function CodexManager({
                     setEditingCategory(null)
                     setCategoryModalOpen(true)
                   }}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                 >
                   <FolderPlus className="h-3.5 w-3.5 text-[#C4B5FD]" />
                   <span>New Category</span>
@@ -533,7 +533,7 @@ export function CodexManager({
                     <button
                       type="button"
                       onClick={() => setBulkImportOpen(true)}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5 text-[#C4B5FD]" />
                       <span>Bulk Import</span>
@@ -571,7 +571,7 @@ export function CodexManager({
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                   active
                     ? 'border-[#6B2CD9] bg-[#231048] text-white shadow-sm'
-                    : 'border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:border-[#6B2CD9]/60 hover:text-white'
+                    : 'border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:border-[#6B2CD9]/60 hover:text-white'
                 }`}
               >
                 {g.logoUrl ? (
@@ -594,7 +594,7 @@ export function CodexManager({
                   className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
                     active
                       ? 'bg-[#6B2CD9] text-white'
-                      : 'bg-[#1A142D] text-[#A79EC2]'
+                      : 'bg-[#16161F] text-[#9A96A8]'
                   }`}
                 >
                   {g.entryCount}
@@ -607,11 +607,11 @@ export function CodexManager({
 
       {/* Category Bar or Onboarding Empty State */}
       {loadingGame ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-xs text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-10 text-center text-xs text-[#9A96A8]">
           Loading {selectedGame?.name ?? 'game'} codex...
         </div>
       ) : categories.length === 0 ? (
-        <div className="space-y-4 rounded-xl border border-dashed border-[#4C4075] bg-[#130F21] p-8 text-center">
+        <div className="space-y-4 rounded-xl border border-dashed border-[#2E2E3D] bg-[#0F0F15] p-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#6B2CD9]/25 text-[#C4B5FD]">
             <Sparkles className="h-6 w-6" />
           </div>
@@ -619,7 +619,7 @@ export function CodexManager({
             <h2 className="font-display text-lg font-bold text-[#F4F1FA]">
               Set up the Codex for {selectedGame?.name}
             </h2>
-            <p className="text-xs leading-relaxed text-[#A79EC2]">
+            <p className="text-xs leading-relaxed text-[#9A96A8]">
               No categories exist for {selectedGame?.shortName} yet. Apply a 1-click Liquipedia-grade template pack below (fully customizable afterward) or create a custom category from scratch.
             </p>
           </div>
@@ -636,8 +636,8 @@ export function CodexManager({
                     key={pack.id}
                     className={`flex flex-col justify-between rounded-xl border p-4 ${
                       isRecommended
-                        ? 'border-[#6B2CD9] bg-[#1A142D]'
-                        : 'border-[#3B315E] bg-[#0B0816]'
+                        ? 'border-[#6B2CD9] bg-[#16161F]'
+                        : 'border-[#24242F] bg-[#0A0A0F]'
                     }`}
                   >
                     <div>
@@ -651,14 +651,14 @@ export function CodexManager({
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-[#A79EC2]">
+                      <p className="mt-1 text-xs text-[#9A96A8]">
                         {pack.subtitle}
                       </p>
                       <div className="mt-2.5 flex flex-wrap gap-1">
                         {pack.categories.map((c) => (
                           <span
                             key={c.slug}
-                            className="rounded border border-[#3B315E] bg-[#130F21] px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD]"
+                            className="rounded border border-[#24242F] bg-[#0F0F15] px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD]"
                           >
                             {c.name}
                           </span>
@@ -682,7 +682,7 @@ export function CodexManager({
       ) : (
         <>
           {/* Category Pills Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -693,7 +693,7 @@ export function CodexManager({
                 className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold transition ${
                   selectedCategoryId === 'all'
                     ? 'bg-[#6B2CD9] text-white'
-                    : 'border border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:text-white'
+                    : 'border border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:text-white'
                 }`}
               >
                 <span>All Categories</span>
@@ -716,7 +716,7 @@ export function CodexManager({
                     className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition ${
                       active
                         ? 'border-[#6B2CD9] bg-[#231048] text-white'
-                        : 'border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:border-[#6B2CD9]/50 hover:text-white'
+                        : 'border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:border-[#6B2CD9]/50 hover:text-white'
                     }`}
                   >
                     <Icon
@@ -728,7 +728,7 @@ export function CodexManager({
                       className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
                         active
                           ? 'bg-[#6B2CD9] text-white'
-                          : 'bg-[#1A142D] text-[#A79EC2]'
+                          : 'bg-[#16161F] text-[#9A96A8]'
                       }`}
                     >
                       {
@@ -748,7 +748,7 @@ export function CodexManager({
                     setEditingCategory(activeCategory)
                     setCategoryModalOpen(true)
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                 >
                   <Settings2 className="h-3.5 w-3.5" />
                   <span>Edit Schema ({activeCategory.attributeSchema.length} fields)</span>
@@ -771,20 +771,20 @@ export function CodexManager({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-1 flex-wrap items-center gap-2.5">
               <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={`Search ${selectedGame?.shortName ?? ''} ${activeCategory?.name.toLowerCase() ?? 'items'} by name, ammo, attachment, tag...`}
-                  className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#130F21] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+                  className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
                 />
               </div>
 
               <select
                 value={subCategoryFilter}
                 onChange={(e) => setSubCategoryFilter(e.target.value)}
-                className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Sub-Categories</option>
                 {subCategoryOptions.map((sc) => (
@@ -801,7 +801,7 @@ export function CodexManager({
                     e.target.value as 'all' | 'active' | 'verified' | 'inactive'
                   )
                 }
-                className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active Only</option>
@@ -810,14 +810,14 @@ export function CodexManager({
               </select>
             </div>
 
-            <div className="inline-flex rounded-lg border border-[#3B315E] bg-[#130F21] p-1">
+            <div className="inline-flex rounded-lg border border-[#24242F] bg-[#0F0F15] p-1">
               <button
                 type="button"
                 onClick={() => setViewMode('cards')}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
                   viewMode === 'cards'
                     ? 'bg-[#6B2CD9] text-white'
-                    : 'text-[#A79EC2] hover:text-white'
+                    : 'text-[#9A96A8] hover:text-white'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -829,7 +829,7 @@ export function CodexManager({
                 className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
                   viewMode === 'table'
                     ? 'bg-[#6B2CD9] text-white'
-                    : 'text-[#A79EC2] hover:text-white'
+                    : 'text-[#9A96A8] hover:text-white'
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
@@ -840,11 +840,11 @@ export function CodexManager({
 
           {/* Entries List: Cards or Spec Table */}
           {filteredEntries.length === 0 ? (
-            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center">
+            <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-10 text-center">
               <p className="font-display text-base font-bold text-[#F4F1FA]">
                 No items match your filter
               </p>
-              <p className="mt-1 text-xs text-[#A79EC2]">
+              <p className="mt-1 text-xs text-[#9A96A8]">
                 {entries.length === 0
                   ? `Start adding ${activeCategory?.name.toLowerCase() ?? 'items'} for ${selectedGame?.name}.`
                   : 'Try clearing your search or category filter.'}
@@ -865,10 +865,10 @@ export function CodexManager({
               )}
             </div>
           ) : viewMode === 'table' ? (
-            <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#130F21]">
+            <div className="overflow-hidden rounded-xl border border-[#24242F] bg-[#0F0F15]">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                  <thead className="border-b border-[#24242F] bg-[#16161F] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                     <tr>
                       <th className="px-4 py-3">Item</th>
                       {!activeCategory && <th className="px-3 py-3">Category</th>}
@@ -887,14 +887,14 @@ export function CodexManager({
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#3B315E]">
+                  <tbody className="divide-y divide-[#24242F]">
                     {filteredEntries.map((entry) => {
                       const cat = categoryMap.get(entry.categoryId)
                       const Icon = getCodexIconComponent(cat?.iconKey)
                       return (
                         <tr
                           key={entry.id}
-                          className="transition hover:bg-[#1A142D]/70"
+                          className="transition hover:bg-[#16161F]/70"
                         >
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2.5">
@@ -902,10 +902,10 @@ export function CodexManager({
                                 <img
                                   src={entry.imageUrl}
                                   alt={entry.name}
-                                  className="h-9 w-9 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                                  className="h-9 w-9 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                                 />
                               ) : (
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#0B0816]">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#0A0A0F]">
                                   <Icon
                                     className="h-4 w-4"
                                     style={{
@@ -929,7 +929,7 @@ export function CodexManager({
                                   )}
                                 </div>
                                 {entry.rarityOrTier && (
-                                  <p className="text-[10px] text-[#A79EC2]">
+                                  <p className="text-[10px] text-[#9A96A8]">
                                     {entry.rarityOrTier}
                                   </p>
                                 )}
@@ -941,7 +941,7 @@ export function CodexManager({
                               {cat?.name ?? '—'}
                             </td>
                           )}
-                          <td className="px-3 py-3 text-[#A79EC2]">
+                          <td className="px-3 py-3 text-[#9A96A8]">
                             {entry.subCategory || '—'}
                           </td>
                           {activeCategory ? (
@@ -957,7 +957,7 @@ export function CodexManager({
                               </td>
                             ))
                           ) : (
-                            <td className="px-3 py-3 text-[11px] text-[#A79EC2]">
+                            <td className="px-3 py-3 text-[11px] text-[#9A96A8]">
                               {(cat?.attributeSchema ?? [])
                                 .slice(0, 3)
                                 .map((f) => {
@@ -974,7 +974,7 @@ export function CodexManager({
                           <td className="px-3 py-3 font-mono text-[11px] text-[#C4B5FD]">
                             {entry.requirements?.length ?? 0}
                           </td>
-                          <td className="px-3 py-3 text-[11px] text-[#A79EC2]">
+                          <td className="px-3 py-3 text-[11px] text-[#9A96A8]">
                             {entry.patchVersion || '—'}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -989,7 +989,7 @@ export function CodexManager({
                                       setEntryModalOpen(true)
                                     }}
                                     title="Edit"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#3B315E] bg-[#0B0816] text-[#C4B5FD] hover:border-[#6B2CD9]"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#24242F] bg-[#0A0A0F] text-[#C4B5FD] hover:border-[#6B2CD9]"
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
                                   </button>
@@ -1001,7 +1001,7 @@ export function CodexManager({
                                       setEntryModalOpen(true)
                                     }}
                                     title="Duplicate"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:border-[#6B2CD9] hover:text-white"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:border-[#6B2CD9] hover:text-white"
                                   >
                                     <Copy className="h-3.5 w-3.5" />
                                   </button>
@@ -1046,7 +1046,7 @@ export function CodexManager({
                 return (
                   <div
                     key={entry.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+                    className="flex flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
@@ -1055,10 +1055,10 @@ export function CodexManager({
                             <img
                               src={entry.imageUrl}
                               alt={entry.name}
-                              className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                              className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                             />
                           ) : (
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D]">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F]">
                               <Icon
                                 className="h-5 w-5"
                                 style={{
@@ -1073,12 +1073,12 @@ export function CodexManager({
                             </h3>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               {cat && (
-                                <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
+                                <span className="rounded bg-[#16161F] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
                                   {cat.singularName}
                                 </span>
                               )}
                               {entry.subCategory && (
-                                <span className="rounded border border-[#3B315E] bg-[#0B0816] px-2 py-0.5 text-[10px] font-semibold text-[#A79EC2]">
+                                <span className="rounded border border-[#24242F] bg-[#0A0A0F] px-2 py-0.5 text-[10px] font-semibold text-[#9A96A8]">
                                   {entry.subCategory}
                                 </span>
                               )}
@@ -1112,13 +1112,13 @@ export function CodexManager({
                       </div>
 
                       {entry.summary && (
-                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#A79EC2]">
+                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#9A96A8]">
                           {entry.summary}
                         </p>
                       )}
 
                       {previewFields.length > 0 && (
-                        <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[#3B315E] bg-[#0B0816] p-3">
+                        <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[#24242F] bg-[#0A0A0F] p-3">
                           {previewFields.map((f) => (
                             <div key={f.key} className="min-w-0">
                               <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#8B82A8]">
@@ -1137,14 +1137,14 @@ export function CodexManager({
 
                       {(entry.requirements ?? []).length > 0 && (
                         <div className="mt-3 space-y-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                             Requirements &amp; Compatibility
                           </p>
                           <div className="flex flex-wrap gap-1.5">
                             {entry.requirements.slice(0, 4).map((r, i) => (
                               <span
                                 key={i}
-                                className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2 py-0.5 text-[10px] text-[#C4B5FD]"
+                                className="rounded-md border border-[#24242F] bg-[#16161F] px-2 py-0.5 text-[10px] text-[#C4B5FD]"
                               >
                                 <span className="text-[#8B82A8]">
                                   {r.relation}:
@@ -1153,7 +1153,7 @@ export function CodexManager({
                               </span>
                             ))}
                             {entry.requirements.length > 4 && (
-                              <span className="rounded-md bg-[#0B0816] px-2 py-0.5 text-[10px] text-[#8B82A8]">
+                              <span className="rounded-md bg-[#0A0A0F] px-2 py-0.5 text-[10px] text-[#8B82A8]">
                                 +{entry.requirements.length - 4} more
                               </span>
                             )}
@@ -1162,7 +1162,7 @@ export function CodexManager({
                       )}
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#3B315E] pt-3">
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#24242F] pt-3">
                       {canEdit && (
                         <>
                           <button
@@ -1172,7 +1172,7 @@ export function CodexManager({
                               setDuplicateEntry(null)
                               setEntryModalOpen(true)
                             }}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
                           >
                             <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
                             <span>Edit</span>
@@ -1185,7 +1185,7 @@ export function CodexManager({
                               setEntryModalOpen(true)
                             }}
                             title="Clone this item to quickly create a similar one"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:border-[#6B2CD9] hover:text-white"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:border-[#6B2CD9] hover:text-white"
                           >
                             <Copy className="h-3.5 w-3.5" />
                           </button>
@@ -1203,7 +1203,7 @@ export function CodexManager({
                           className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${
                             entry.isVerified
                               ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
-                              : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                              : 'border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white'
                           }`}
                         >
                           {entry.isVerified ? (
@@ -1219,7 +1219,7 @@ export function CodexManager({
                           target="_blank"
                           rel="noreferrer"
                           title="Open reference source"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
@@ -1229,7 +1229,7 @@ export function CodexManager({
                           type="button"
                           onClick={() => void handleArchiveEntry(entry)}
                           title="Archive item"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:border-[#F59E0B] hover:text-[#FDE68A]"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:border-[#F59E0B] hover:text-[#FDE68A]"
                         >
                           <Archive className="h-3.5 w-3.5" />
                         </button>
@@ -1371,7 +1371,7 @@ export function CodexManager({
                 <button
                   type="button"
                   onClick={() => setTemplateModalOpen(false)}
-                  className="h-10 rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 text-xs font-semibold text-[#F4F1FA]"
+                  className="h-10 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-4 text-xs font-semibold text-[#F4F1FA]"
                 >
                   Cancel
                 </button>
@@ -1399,8 +1399,8 @@ export function CodexManager({
                     onClick={() => setSelectedPackId(pack.id)}
                     className={`block w-full rounded-xl border p-4 text-left transition ${
                       isSelected
-                        ? 'border-[#6B2CD9] bg-[#1A142D]'
-                        : 'border-[#3B315E] bg-[#0B0816] hover:border-[#6B2CD9]/50'
+                        ? 'border-[#6B2CD9] bg-[#16161F]'
+                        : 'border-[#24242F] bg-[#0A0A0F] hover:border-[#6B2CD9]/50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -1413,14 +1413,14 @@ export function CodexManager({
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-[#A79EC2]">
+                    <p className="mt-1 text-xs text-[#9A96A8]">
                       {pack.subtitle}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {pack.categories.map((c) => (
                         <span
                           key={c.slug}
-                          className="rounded border border-[#3B315E] bg-[#130F21] px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD]"
+                          className="rounded border border-[#24242F] bg-[#0F0F15] px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD]"
                         >
                           {c.name} ({c.attributeSchema.length} specs)
                         </span>

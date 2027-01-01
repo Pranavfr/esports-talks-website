@@ -1,35 +1,58 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-bricolage), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
   color-scheme: dark;
-  --cms-bg: #090710;
-  --cms-surface: #130f21;
-  --cms-surface-alt: #1a142d;
-  --cms-border: #3b315e;
-  --cms-brand: #6b2cd9;
-  --cms-brand-hover: #7c3aed;
+  --cms-bg: #08070D;
+  --cms-surface: #0F0F15;
+  --cms-surface-alt: #16161F;
+  --cms-border: #24242F;
+  --cms-brand: #6B2CD9;
+  --cms-brand-hover: #7C3AED;
+  /* Legacy variable aliases mapped to the main site typography */
+  --font-outfit: var(--font-bricolage);
+  --font-inter: var(--font-dm-sans);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 @layer base {
-  body {
+  html {
     background-color: var(--cms-bg);
     color: #f4f1fa;
-    font-family: var(--font-inter), system-ui, sans-serif;
+  }
+
+  body {
+    background-color: var(--cms-bg);
+    background-image:
+      radial-gradient(ellipse 80% 42% at 50% 0%, rgba(91, 47, 163, 0.14), transparent 72%),
+      radial-gradient(ellipse 50% 34% at 100% 45%, rgba(59, 29, 110, 0.08), transparent 72%);
+    background-attachment: fixed;
+    color: #f4f1fa;
+    font-family: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1,
   h2,
   h3,
-  h4 {
-    font-family: var(--font-outfit), system-ui, sans-serif;
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, -apple-system, sans-serif;
     color: #ffffff;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   code,
   pre,
   .font-mono {
-    font-family: var(--font-mono), monospace;
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
@@ -40,7 +63,7 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: #9f95bc;
+    color: #8f8a9f;
     opacity: 1;
   }
 
@@ -55,7 +78,18 @@
 }
 
 .font-display {
-  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-family: var(--font-bricolage), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.et-cms-card {
+  background-color: #0F0F15;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
 }
 
 .no-scrollbar {

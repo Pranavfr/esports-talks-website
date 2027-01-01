@@ -309,12 +309,12 @@ export function ApplicationsManager({
   return (
     <div className="space-y-6">
       {bannerMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#16161F] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
           <span>{bannerMsg}</span>
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-[#A79EC2] hover:text-white"
+            className="text-[#9A96A8] hover:text-white"
           >
             Dismiss
           </button>
@@ -411,7 +411,7 @@ export function ApplicationsManager({
       )}
 
       {/* Filter Tabs & Search */}
-      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+      <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {tabs.map((tab) => (
@@ -422,7 +422,7 @@ export function ApplicationsManager({
                 className={`inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-xs font-bold transition ${
                   statusTab === tab.key
                     ? 'bg-[#6B2CD9] text-white'
-                    : 'border border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:text-white'
+                    : 'border border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:text-white'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -434,13 +434,13 @@ export function ApplicationsManager({
           </div>
 
           <div className="relative min-w-[240px] flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, email, game, org, or application..."
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-4 text-xs text-[#F4F1FA]"
             />
           </div>
         </div>
@@ -448,11 +448,11 @@ export function ApplicationsManager({
 
       {/* Applications List */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-12 text-center">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-12 text-center">
           <p className="font-display text-base font-bold text-[#F4F1FA]">
             No contributor applications in this view
           </p>
-          <p className="mt-1 text-xs text-[#A79EC2]">
+          <p className="mt-1 text-xs text-[#9A96A8]">
             Share your public `/contribute` page link so interested editors and community stats contributors can apply.
           </p>
         </div>
@@ -464,9 +464,9 @@ export function ApplicationsManager({
             return (
               <div
                 key={app.id}
-                className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5"
+                className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5"
               >
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#3B315E]/70 pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#24242F]/70 pb-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-lg font-extrabold text-[#F4F1FA]">
@@ -485,12 +485,12 @@ export function ApplicationsManager({
                       >
                         {app.status}
                       </span>
-                      <span className="rounded-md border border-[#3B315E] bg-[#0B0816] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
+                      <span className="rounded-md border border-[#24242F] bg-[#0A0A0F] px-2 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
                         Requested: {roleMeta?.label ?? app.requestedRole}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#A79EC2]">
+                    <p className="text-xs text-[#9A96A8]">
                       <span className="font-mono text-[#F4F1FA]">{app.email}</span>
                       {app.discordHandle ? ` · WhatsApp: ${app.discordHandle}` : ''}
                       {` · ${app.country}`}
@@ -505,7 +505,7 @@ export function ApplicationsManager({
                         href={app.socialOrPortfolioUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                       >
                         <span>Portfolio / Profile</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -537,23 +537,23 @@ export function ApplicationsManager({
 
                 {/* Scope & Targets */}
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                  <div className="rounded-lg border border-[#3B315E]/80 bg-[#0B0816] p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                  <div className="rounded-lg border border-[#24242F]/80 bg-[#0A0A0F] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                       Wants to Edit
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {app.contributionFocus.map((f) => (
                         <span
                           key={f}
-                          className="rounded bg-[#1A142D] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#C4B5FD]"
+                          className="rounded bg-[#16161F] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#C4B5FD]"
                         >
                           {f}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[#3B315E]/80 bg-[#0B0816] p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                  <div className="rounded-lg border border-[#24242F]/80 bg-[#0A0A0F] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                       Target Games
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -573,8 +573,8 @@ export function ApplicationsManager({
                       )}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[#3B315E]/80 bg-[#0B0816] p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                  <div className="rounded-lg border border-[#24242F]/80 bg-[#0A0A0F] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                       Specific Orgs / Events
                     </p>
                     <p className="mt-1 text-xs text-[#E2DCF2]">
@@ -584,16 +584,16 @@ export function ApplicationsManager({
                 </div>
 
                 {/* Bio & Sample Proof */}
-                <div className="space-y-2 rounded-lg border border-[#3B315E]/80 bg-[#0B0816] p-3.5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                <div className="space-y-2 rounded-lg border border-[#24242F]/80 bg-[#0A0A0F] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                     Contributor Summary &amp; Verification Plan
                   </p>
                   <p className="whitespace-pre-line text-xs leading-relaxed text-[#E2DCF2]">
                     {app.pitchSummary}
                   </p>
                   {app.sampleProofLinks && app.sampleProofLinks.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#3B315E]/60">
-                      <span className="text-[10px] font-bold uppercase text-[#A79EC2]">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#24242F]/60">
+                      <span className="text-[10px] font-bold uppercase text-[#9A96A8]">
                         Sample Proof Links:
                       </span>
                       {app.sampleProofLinks.map((url) => (
@@ -602,7 +602,7 @@ export function ApplicationsManager({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded border border-[#3B315E] bg-[#130F21] px-2 py-0.5 font-mono text-[11px] text-[#C4B5FD] hover:text-white"
+                          className="inline-flex items-center gap-1 rounded border border-[#24242F] bg-[#0F0F15] px-2 py-0.5 font-mono text-[11px] text-[#C4B5FD] hover:text-white"
                         >
                           <span className="max-w-[260px] truncate">{url}</span>
                           <ExternalLink className="h-3 w-3 shrink-0" />
@@ -619,7 +619,7 @@ export function ApplicationsManager({
                       CMS Account Created: <strong className="font-mono">{app.provisionedAccount.email}</strong> ({app.provisionedAccount.role})
                     </span>
                     {app.reviewNote && (
-                      <span className="text-[#A79EC2]">Note: {app.reviewNote}</span>
+                      <span className="text-[#9A96A8]">Note: {app.reviewNote}</span>
                     )}
                   </div>
                 )}
@@ -635,7 +635,7 @@ export function ApplicationsManager({
                         }))
                       }
                       placeholder="Optional internal review note (why approved/shortlisted/declined)..."
-                      className="h-10 min-w-[240px] flex-1 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                      className="h-10 min-w-[240px] flex-1 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
                     />
                     <div className="flex flex-wrap items-center gap-2">
                       {app.status !== 'shortlisted' && (
@@ -669,7 +669,7 @@ export function ApplicationsManager({
                           <span>Approve &amp; Create Login</span>
                         </button>
                       ) : (
-                        <span className="inline-flex h-10 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-[11px] font-semibold text-[#A79EC2]">
+                        <span className="inline-flex h-10 items-center rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-[11px] font-semibold text-[#9A96A8]">
                           Team Coordinator / Super Admin creates login
                         </span>
                       )}
@@ -694,7 +694,7 @@ export function ApplicationsManager({
             <button
               type="button"
               onClick={() => setApproveTarget(null)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -716,7 +716,7 @@ export function ApplicationsManager({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 CMS User ID (Login Email)
               </label>
               <input
@@ -724,41 +724,41 @@ export function ApplicationsManager({
                 type="email"
                 value={accEmail}
                 onChange={(e) => setAccEmail(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Display Name
               </label>
               <input
                 required
                 value={accDisplayName}
                 onChange={(e) => setAccDisplayName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Initial Login Password (Min 6 chars)
             </label>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
                 <input
                   required
                   minLength={6}
                   value={accPassword}
                   onChange={(e) => setAccPassword(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-9 pr-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-9 pr-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setAccPassword(generateStrongPassword())}
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Generate</span>
@@ -767,7 +767,7 @@ export function ApplicationsManager({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Assigned CMS Role
             </label>
             <select
@@ -777,7 +777,7 @@ export function ApplicationsManager({
                 setAccRole(next)
                 if (next === 'contributor') setAccRequireApproval(true)
               }}
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             >
               {assignableRoles.map((roleKey) => (
                 <option key={roleKey} value={roleKey}>
@@ -785,13 +785,13 @@ export function ApplicationsManager({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-[#A79EC2]">
+            <p className="mt-1 text-[11px] text-[#9A96A8]">
               {ROLE_DESCRIPTIONS[accRole]?.summary}
             </p>
           </div>
 
           {isGameScopedRole(accRole) && (
-            <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#0B0816] p-3.5">
+            <div className="space-y-2 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-3.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold uppercase text-[#C4B5FD]">
                   Assigned Games Scope
@@ -824,7 +824,7 @@ export function ApplicationsManager({
                         className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                           checked
                             ? 'border-[#8B5CF6] bg-[#231048] text-white'
-                            : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
+                            : 'border-[#24242F] bg-[#0F0F15] text-[#9A96A8]'
                         }`}
                       >
                         {g.shortName}
@@ -836,7 +836,7 @@ export function ApplicationsManager({
             </div>
           )}
 
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3.5 py-2.5 text-xs text-[#F4F1FA]">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3.5 py-2.5 text-xs text-[#F4F1FA]">
             <input
               type="checkbox"
               disabled={accRole === 'contributor'}
@@ -850,14 +850,14 @@ export function ApplicationsManager({
           </label>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Internal Approval Note (optional)
             </label>
             <input
               value={accReviewNote}
               onChange={(e) => setAccReviewNote(e.target.value)}
               placeholder="e.g. Start on Contributor for BGMI & S8UL org updates"
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
 

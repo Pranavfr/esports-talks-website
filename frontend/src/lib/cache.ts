@@ -273,7 +273,7 @@ export const cachedContributorByHandle = (handle: string) =>
   unstable_cache(
     () => getPublicContributorByHandle(handle),
     ['contributor-by-handle', handle],
-    { tags: [CACHE_TAGS.contributors, `contributor:${handle}`], revalidate: STATIC_REVALIDATE }
+    { tags: [CACHE_TAGS.contributors, `contributor:${handle}`], revalidate: 21600 }
   )()
 
 export const cachedEntityCredits = (

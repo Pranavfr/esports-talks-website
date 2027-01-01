@@ -49,11 +49,11 @@ export default async function CmsAuditPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+      <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
         <h1 className="font-display text-2xl font-bold text-[#F4F1FA]">
           Audit Logs
         </h1>
-        <p className="mt-1 text-xs text-[#A79EC2]">
+        <p className="mt-1 text-xs text-[#9A96A8]">
           Every CMS create, edit, org switch, and stat verification is logged
           automatically.
         </p>

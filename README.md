@@ -64,7 +64,7 @@ The CMS enforces 11 fine-grained roles ([`backend/src/services/rbac.ts`](./backe
 - The homepage can show public YouTube subscriber totals, Twitch follower totals, and Kick active paid-subscriber totals in **Trending Across Platforms**.
 - Configure `YOUTUBE_API_KEY`, Twitch/Kick app credentials, the exact OAuth callback URLs, and `CREATOR_AUDIENCE_ENCRYPTION_KEY` on the backend. Keep these values in local environment configuration or Cloudflare Worker secrets; never expose them in frontend variables.
 - In the CMS **Creators** page, use **Connect Twitch** or **Connect Kick** for each creator, then choose **Sync Audience Counts**. Twitch authorization must be from the broadcaster or a channel moderator; Kick authorization must be from the channel owner. Counts update when sync is run.
-- Apply the additive D1 schema before deploying the code: `cd backend && npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0003_creator_audience.sql`.
+- Apply additive D1 migrations before deploying the code, in order: `cd backend && npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0003_creator_audience.sql`, then `npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0004_social_identity_claims.sql`.
 - Register these exact callback URLs in the provider apps:
   - `https://api.esportstalks.com/api/creator-audience/oauth/twitch/callback`
   - `https://api.esportstalks.com/api/creator-audience/oauth/kick/callback`

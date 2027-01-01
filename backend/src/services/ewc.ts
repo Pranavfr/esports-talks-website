@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import {
+  ewcSeasonSettings,
   games,
   matches,
   orgs,
@@ -103,7 +104,19 @@ export async function getEwcHubData(requestedYear?: number | null) {
     return {
       seasonYear: requestedYear ?? new Date().getUTCFullYear(),
       availableYears: [] as number[],
-      totals: { games: 0, prizeUsd: 0, prizeInr: 0, orgs: 0, liveCount: 0, partnerClubs: 0 },
+      seasonNote: null as string | null,
+      totals: {
+        games: 0,
+        gamesPrizeUsd: 0,
+        gamesPrizeInr: 0,
+        clubChampionshipPrizeUsd: 0,
+        clubChampionshipPrizeInr: 0,
+        prizeUsd: 0,
+        prizeInr: 0,
+        orgs: 0,
+        liveCount: 0,
+        partnerClubs: 0,
+      },
       clubLeaderboard: [] as EwcClubRow[],
       partnerClubs: [] as EwcPartnerClub[],
       gameCards: [] as EwcGameCard[],
@@ -146,7 +159,7 @@ export async function getEwcHubData(requestedYear?: number | null) {
       : availableYears[0] ?? new Date().getUTCFullYear()
 
   const seasonTourneys = ewcTourneys.filter((t) => inferSeasonYear(t) === activeYear)
-  const [gameRows, orgRows, teamRows, partRows, matchRows] = await Promise.all([
+  const [gameRows, orgRows, teamRows, partRows, matchRows, seasonSettingRows] = await Promise.all([
     db.select().from(games),
     db.select().from(orgs).where(isNull(orgs.archivedAt)),
     db.select({ id: teams.id, orgId: teams.orgId, name: teams.name, tag: teams.tag, logoUrl: teams.logoUrl }).from(teams),
@@ -158,7 +171,16 @@ export async function getEwcHubData(requestedYear?: number | null) {
       status: matches.status,
       scheduledAt: matches.scheduledAt,
     }).from(matches),
+    db
+      .select()
+      .from(ewcSeasonSettings)
+      .where(eq(ewcSeasonSettings.seasonYear, activeYear))
+      .limit(1)
+      .catch(() => []),
   ])
+  const seasonSetting = seasonSettingRows[0] ?? null
+  const clubChampionshipPrizeUsd = Number(seasonSetting?.clubChampionshipPrizeUsd ?? 0)
+  const clubChampionshipPrizeInr = Number(seasonSetting?.clubChampionshipPrizeInr ?? 0)
 
   const gameMap = new Map(gameRows.map((g) => [g.id, g]))
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
@@ -332,13 +354,21 @@ export async function getEwcHubData(requestedYear?: number | null) {
       }
     })
 
+  const gamesPrizeUsd = gameCards.reduce((s, g) => s + g.prizePoolUsd, 0)
+  const gamesPrizeInr = gameCards.reduce((s, g) => s + g.prizePoolInr, 0)
+
   return {
     seasonYear: activeYear,
     availableYears,
+    seasonNote: seasonSetting?.note ?? null,
     totals: {
       games: gameCards.length,
-      prizeUsd: gameCards.reduce((s, g) => s + g.prizePoolUsd, 0),
-      prizeInr: gameCards.reduce((s, g) => s + g.prizePoolInr, 0),
+      gamesPrizeUsd,
+      gamesPrizeInr,
+      clubChampionshipPrizeUsd,
+      clubChampionshipPrizeInr,
+      prizeUsd: gamesPrizeUsd + clubChampionshipPrizeUsd,
+      prizeInr: gamesPrizeInr + clubChampionshipPrizeInr,
       orgs: clubLeaderboard.length,
       liveCount: gameCards.filter((g) => g.status === 'live').length,
       partnerClubs: partnerClubs.length,
