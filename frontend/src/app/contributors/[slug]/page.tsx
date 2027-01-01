@@ -125,21 +125,45 @@ export default async function ContributorProfilePage({
         className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl"
       >
         {/* Full-bleed high-tier banner (custom uploaded image/GIF or real arena artwork) */}
-        <div className="relative h-40 w-full overflow-hidden bg-[#120926] sm:h-52">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={bannerSrc}
-            alt=""
-            className="h-full w-full object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/35 to-transparent"
-          />
+        <div className="relative h-44 w-full overflow-hidden bg-[#08070C] sm:h-56 md:h-64">
+          {contributor.bannerUrl ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bannerSrc}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-40 blur-2xl"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bannerSrc}
+                alt={`${contributor.displayName} profile banner`}
+                className="relative z-10 h-full w-full object-contain object-center px-3 pt-3 pb-10 sm:px-6 sm:py-4"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-[#111115] to-transparent"
+              />
+            </>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bannerSrc}
+                alt=""
+                className="h-full w-full object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/35 to-transparent"
+              />
+            </>
+          )}
         </div>
 
         {/* Profile Body */}
-        <div className="px-5 pb-7 sm:px-8 sm:pb-8">
+        <div className="relative z-20 px-5 pb-7 sm:px-8 sm:pb-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             {/* Avatar overlapping banner + clean identity */}
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end">
