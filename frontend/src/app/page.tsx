@@ -797,10 +797,10 @@ export default async function HomePage() {
                     idx < 3 ? 'sm:border-r sm:border-white/[0.12]' : ''
                   }`}
                 >
-                  <p className="font-heading text-xl font-extrabold tracking-tight text-white tabular-nums sm:text-[26px]">
+                  <p className="font-heading text-2xl font-extrabold tracking-tight text-white tabular-nums sm:text-[26px]">
                     {s.value.toLocaleString()}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-zinc-400 sm:text-xs">
+                  <p className="mt-1 text-xs font-medium text-zinc-400">
                     {s.label}
                   </p>
                 </Link>
@@ -905,7 +905,7 @@ export default async function HomePage() {
                           <Link
                             key={t.id}
                             href={tournamentProfileHref(t.gameSlug, t.slug)}
-                            className="group flex min-h-[84px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2]"
+                            className="group flex min-h-[94px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2] sm:min-h-[84px]"
                           >
                             <div className={`flex w-7 shrink-0 items-center justify-center ${isLiveEvt ? 'bg-[#3C1E21]' : 'bg-[#23212C]'}`}>
                               <span
@@ -946,7 +946,7 @@ export default async function HomePage() {
                           <Link
                             key={m.id}
                             href={m.href}
-                            className="group flex min-h-[84px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2]"
+                            className="group flex min-h-[94px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1A181F] transition hover:border-white/[0.2] sm:min-h-[84px]"
                           >
                             <div className={`flex w-7 shrink-0 items-center justify-center ${isLive ? 'bg-[#3C1E21]' : 'bg-[#23212C]'}`}>
                               <span className={`-rotate-90 font-mono text-[9px] font-black tracking-[0.16em] uppercase ${isLive ? 'text-[#FF5A52]' : 'text-[#9CA3AF]'}`}>
@@ -1216,7 +1216,7 @@ export default async function HomePage() {
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <Link
                     href="/predictions"
-                    className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-amber-300/45 sm:min-h-[150px] sm:p-4"
+                    className="group relative flex min-h-[156px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-4 transition duration-200 hover:border-amber-300/45 sm:min-h-[150px] sm:p-4"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img loading="lazy" decoding="async" src="/home-predictions-art.webp"
@@ -1234,7 +1234,7 @@ export default async function HomePage() {
 
                   <Link
                     href="/contribute"
-                    className="group relative flex min-h-[124px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-3.5 transition duration-200 hover:border-[#C4B5FD]/45 sm:min-h-[150px] sm:p-4"
+                    className="group relative flex min-h-[156px] flex-col justify-end overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0E0E13] p-4 transition duration-200 hover:border-[#C4B5FD]/45 sm:min-h-[150px] sm:p-4"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img loading="lazy" decoding="async" src="/home-contributor-art.webp"

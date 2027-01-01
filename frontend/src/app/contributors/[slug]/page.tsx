@@ -6,7 +6,6 @@ import {
   ExternalLink,
   FileCheck2,
   Lock,
-  Sparkles,
   Trophy,
 } from 'lucide-react'
 import { cachedContributorByHandle } from '@/lib/cache'
@@ -67,6 +66,7 @@ function getContributorLevel(totalEdits: number) {
 }
 
 function buildContributorBadges(contributor: {
+  handle: string
   totalEdits: number
   roleLabel: string
 }): ProfileBadge[] {
@@ -78,8 +78,17 @@ function buildContributorBadges(contributor: {
     roleText.includes('director') ||
     roleText.includes('managing')
   const isEarlySupporter = isFounder || isLead || contributor.totalEdits >= 10
+  const isDeveloper = contributor.handle.toLowerCase() === 'dracula'
 
-  return [
+  const list: ProfileBadge[] = [
+    {
+      id: 'developer',
+      name: 'Developer',
+      description: 'Exclusive platform builder & lead architect of EsportsTalks.',
+      rarity: 'Core',
+      image: '/badges/developer.webp',
+      earned: isDeveloper,
+    },
     {
       id: 'early-supporter',
       name: 'Early Contributor',
@@ -129,6 +138,7 @@ function buildContributorBadges(contributor: {
       earned: contributor.totalEdits >= 10000,
     },
   ]
+  return list.filter((b) => b.id !== 'developer' || b.earned)
 }
 
 const SOCIAL_LABELS: Record<string, string> = {
@@ -323,7 +333,8 @@ export default async function ContributorProfilePage({
               <div className="border-t border-white/[0.07] pt-3">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="inline-flex items-center gap-1.5 font-bold text-white">
-                    <Sparkles className="h-3 w-3 text-[#C4A8FF]" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={lvl.level >= 8 ? '/badges/celestial-tier.webp' : lvl.level >= 7 ? '/badges/immortal-tier.webp' : lvl.level >= 6 ? '/badges/mythic-tier.webp' : '/badges/early-supporter.webp'} alt="" width={16} height={16} className="h-4 w-4 rounded object-cover" />
                     {lvl.title}
                     <span className="font-mono text-[10px] font-normal text-white/45">
                       T{lvl.level}/{LEVELS.length}
