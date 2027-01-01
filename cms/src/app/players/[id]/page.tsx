@@ -68,7 +68,7 @@ export default async function CmsPlayerDetailPage({
           player={player}
           orgs={orgs}
           tournaments={tournaments}
-          canDelete={hasPermission(actor, 'hard_delete')}
+          canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
         />
       </div>
     </>

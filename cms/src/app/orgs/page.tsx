@@ -49,7 +49,7 @@ export default async function CmsOrgsPage() {
         canEdit={hasPermission(actor, 'manage_orgs')}
         canVerify={hasPermission(actor, 'lock_verified')}
         canArchive={hasPermission(actor, 'archive_entity')}
-        canDelete={hasPermission(actor, 'hard_delete')}
+        canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
       />
     </div>
   )

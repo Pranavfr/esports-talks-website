@@ -78,7 +78,7 @@ export default async function CmsPlayersPage({
         canEdit={hasPermission(actor, 'manage_players')}
         canVerify={hasPermission(actor, 'lock_verified')}
         canArchive={hasPermission(actor, 'archive_entity')}
-        canDelete={hasPermission(actor, 'hard_delete')}
+        canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
       />
     </div>
   )

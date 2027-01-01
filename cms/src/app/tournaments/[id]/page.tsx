@@ -90,7 +90,7 @@ export default async function CmsTournamentDeskPage({
         desk={desk}
         tiers={tiers}
         defaultEditOpen={query.edit === '1'}
-        canDelete={hasPermission(actor, 'hard_delete')}
+        canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
       />
     </div>
   )

@@ -70,7 +70,7 @@ export default async function CmsTournamentsPage({
         defaultGameId={gameId}
         allowedGameIds={allowedGameIds}
         canArchive={hasPermission(actor, 'archive_entity')}
-        canDelete={hasPermission(actor, 'hard_delete')}
+        canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
       />
     </div>
   )
