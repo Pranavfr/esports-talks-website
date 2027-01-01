@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Eye, Search, Trash2, X } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -58,6 +58,27 @@ function renderFieldValue(val: unknown): string {
   return String(val)
 }
 
+const IGNORED_DIFF_KEYS = new Set([
+  'id',
+  'createdAt',
+  'updatedAt',
+  'archivedAt',
+  'archivedByEmail',
+  'verifiedByEmail',
+  'verifiedAt',
+])
+
+function normalizeCompare(val: unknown): string {
+  if (val === null || val === undefined || val === '') return ''
+  if (typeof val === 'string') return val.trim()
+  if (typeof val === 'boolean' || typeof val === 'number') return String(val)
+  try {
+    return JSON.stringify(val)
+  } catch {
+    return String(val)
+  }
+}
+
 function ReviewPreviewContent({
   item,
   note,
@@ -68,6 +89,106 @@ function ReviewPreviewContent({
   onNoteChange: (val: string) => void
 }) {
   const p = item.payload ?? {}
+  const targetEntityId =
+    item.entityId || (typeof p.id === 'string' && p.id.trim() ? p.id.trim() : null)
+
+  const [diffLoading, setDiffLoading] = useState(false)
+  const [currentRow, setCurrentRow] = useState<Record<string, unknown> | null>(null)
+  const [hasExisting, setHasExisting] = useState(false)
+  const [diffMode, setDiffMode] = useState<'changes' | 'all'>('changes')
+
+  useEffect(() => {
+    let active = true
+    if (!targetEntityId) {
+      setCurrentRow(null)
+      setHasExisting(false)
+      setDiffLoading(false)
+      return
+    }
+    setDiffLoading(true)
+    fetch(
+      `/api/reviews/diff?entityType=${encodeURIComponent(item.entityType)}&entityId=${encodeURIComponent(targetEntityId)}`,
+      { cache: 'no-store' }
+    )
+      .then((r) => (r.ok ? r.json() : { exists: false, current: null }))
+      .then((d: { exists?: boolean; current?: Record<string, unknown> | null }) => {
+        if (!active) return
+        setHasExisting(Boolean(d.exists && d.current))
+        setCurrentRow(d.current ?? null)
+      })
+      .catch(() => {
+        if (!active) return
+        setHasExisting(false)
+        setCurrentRow(null)
+      })
+      .finally(() => {
+        if (active) setDiffLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [item.entityType, targetEntityId])
+
+  const diffRows = useMemo(() => {
+    const keys = new Set<string>()
+    for (const k of Object.keys(p)) {
+      if (!IGNORED_DIFF_KEYS.has(k)) keys.add(k)
+    }
+    if (currentRow && item.action === 'delete') {
+      for (const k of Object.keys(currentRow)) {
+        if (!IGNORED_DIFF_KEYS.has(k)) keys.add(k)
+      }
+    }
+    const list: {
+      key: string
+      before: unknown
+      after: unknown
+      status: 'added' | 'changed' | 'removed' | 'same'
+    }[] = []
+    for (const key of Array.from(keys).sort()) {
+      const before = currentRow ? currentRow[key] : undefined
+      const after = item.action === 'delete' ? null : p[key]
+      const bStr = normalizeCompare(before)
+      const aStr = normalizeCompare(after)
+      let status: 'added' | 'changed' | 'removed' | 'same' = 'same'
+      if (!hasExisting) {
+        status = aStr === '' ? 'same' : 'added'
+      } else if (bStr === aStr) {
+        status = 'same'
+      } else if (bStr === '' && aStr !== '') {
+        status = 'added'
+      } else if (bStr !== '' && aStr === '') {
+        status = 'removed'
+      } else {
+        status = 'changed'
+      }
+      if (!hasExisting && aStr === '') continue
+      list.push({ key, before, after, status })
+    }
+    const order = { changed: 0, added: 1, removed: 2, same: 3 }
+    return list.sort((a, b) => order[a.status] - order[b.status] || a.key.localeCompare(b.key))
+  }, [p, currentRow, hasExisting, item.action])
+
+  const diffCounts = useMemo(() => {
+    let changed = 0
+    let added = 0
+    let removed = 0
+    let same = 0
+    for (const r of diffRows) {
+      if (r.status === 'changed') changed++
+      else if (r.status === 'added') added++
+      else if (r.status === 'removed') removed++
+      else same++
+    }
+    return { changed, added, removed, same }
+  }, [diffRows])
+
+  const shownDiffRows =
+    diffMode === 'changes' && hasExisting
+      ? diffRows.filter((r) => r.status !== 'same')
+      : diffRows
+
+  const imageDiffs = diffRows.filter((r) => IMAGE_KEYS.has(r.key) && (r.before || r.after))
   const headline =
     (typeof p.title === 'string' && p.title) ||
     (typeof p.ign === 'string' && p.ign) ||
@@ -224,28 +345,208 @@ function ReviewPreviewContent({
         </div>
       )}
 
-      {/* Structured Fields Table */}
-      <div className="overflow-hidden rounded-xl border border-[#24242F] bg-[#0A0A0F]">
-        <div className="border-b border-[#24242F] bg-[#16161F] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
-          Submitted Fields ({fieldEntries.length})
+      {/* Delete / New Record Status Banner */}
+      {item.action === 'delete' ? (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-200">
+          DELETE REQUEST — Approving will remove this live record. Review the current data below before confirming.
         </div>
-        <div className="max-h-60 divide-y divide-[#24242F]/60 overflow-y-auto">
-          {fieldEntries.length === 0 ? (
-            <p className="p-4 text-xs text-[#9A96A8]">No additional fields.</p>
+      ) : diffLoading ? (
+        <div className="rounded-xl border border-[#24242F] bg-[#0A0A0F] px-4 py-3 text-xs text-slate-400">
+          Comparing requested changes with live database record...
+        </div>
+      ) : hasExisting ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2E2E3D] bg-[#14141C] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Live Comparison:
+            </span>
+            <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+              {diffCounts.changed} Changed
+            </span>
+            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+              {diffCounts.added} Added
+            </span>
+            <span className="rounded-md bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+              {diffCounts.removed} Cleared
+            </span>
+            <span className="rounded-md bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] font-medium text-slate-400">
+              {diffCounts.same} Same
+            </span>
+          </div>
+          <div className="inline-flex rounded-lg border border-[#24242F] bg-[#0A0A0F] p-0.5">
+            <button
+              type="button"
+              onClick={() => setDiffMode('changes')}
+              className={`rounded-md px-2.5 py-1 text-[10px] font-bold transition ${
+                diffMode === 'changes'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Changes Only
+            </button>
+            <button
+              type="button"
+              onClick={() => setDiffMode('all')}
+              className={`rounded-md px-2.5 py-1 text-[10px] font-bold transition ${
+                diffMode === 'all'
+                  ? 'bg-[#6B2CD9] text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              All Fields
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-200">
+          NEW RECORD — No existing record found in database. Every field below will be newly added.
+        </div>
+      )}
+
+      {/* Side-by-Side Image Comparison when existing record has images */}
+      {hasExisting && imageDiffs.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
+            Image Changes (Before vs After)
+          </p>
+          <div className="space-y-3">
+            {imageDiffs.map((img) => {
+              const changed = img.status !== 'same'
+              return (
+                <div
+                  key={img.key}
+                  className={`rounded-lg border p-3 ${
+                    changed
+                      ? 'border-amber-500/35 bg-amber-500/[0.04]'
+                      : 'border-[#24242F] bg-[#0F0F15]'
+                  }`}
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase text-[#C4B5FD]">
+                      {formatFieldLabel(img.key)}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold uppercase text-slate-400">
+                      {changed ? img.status : 'unchanged'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="mb-1 text-[9.5px] font-semibold uppercase text-slate-500">
+                        Before (Live)
+                      </p>
+                      {typeof img.before === 'string' && img.before ? (
+                        <img
+                          src={img.before}
+                          alt={`${img.key} before`}
+                          className="max-h-32 w-full rounded bg-[#08070D] object-contain"
+                        />
+                      ) : (
+                        <div className="flex h-20 items-center justify-center rounded border border-dashed border-[#2E2E3D] text-[10px] text-slate-500">
+                          Empty
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="mb-1 text-[9.5px] font-semibold uppercase text-emerald-400">
+                        After (Requested)
+                      </p>
+                      {typeof img.after === 'string' && img.after ? (
+                        <img
+                          src={img.after}
+                          alt={`${img.key} after`}
+                          className="max-h-32 w-full rounded bg-[#08070D] object-contain"
+                        />
+                      ) : (
+                        <div className="flex h-20 items-center justify-center rounded border border-dashed border-rose-500/35 text-[10px] text-rose-400">
+                          Removed
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Before vs After Field Diff Table */}
+      <div className="overflow-hidden rounded-xl border border-[#24242F] bg-[#0A0A0F]">
+        <div className="grid grid-cols-12 gap-2 border-b border-[#24242F] bg-[#16161F] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+          <span className="col-span-3">Field</span>
+          <span className="col-span-4">{hasExisting ? 'Before (Live Now)' : 'Status'}</span>
+          <span className="col-span-5">After (Contributor Requested)</span>
+        </div>
+        <div className="max-h-80 divide-y divide-[#24242F]/60 overflow-y-auto">
+          {shownDiffRows.length === 0 ? (
+            <p className="p-4 text-xs text-slate-400">
+              No field differences detected between live data and this submission.
+            </p>
           ) : (
-            fieldEntries.map(([k, v]) => (
-              <div
-                key={k}
-                className="grid grid-cols-3 gap-3 px-4 py-2 text-xs"
-              >
-                <span className="font-semibold text-[#9A96A8]">
-                  {formatFieldLabel(k)}
-                </span>
-                <span className="col-span-2 break-words text-[#F4F1FA]">
-                  {renderFieldValue(v)}
-                </span>
-              </div>
-            ))
+            shownDiffRows.map((row) => {
+              const rowBg =
+                row.status === 'changed'
+                  ? 'bg-amber-500/[0.06]'
+                  : row.status === 'added'
+                    ? 'bg-emerald-500/[0.06]'
+                    : row.status === 'removed'
+                      ? 'bg-rose-500/[0.06]'
+                      : ''
+              return (
+                <div
+                  key={row.key}
+                  className={`grid grid-cols-12 items-start gap-2 px-4 py-2.5 text-xs ${rowBg}`}
+                >
+                  <div className="col-span-3 min-w-0">
+                    <p className="font-semibold text-slate-200">
+                      {formatFieldLabel(row.key)}
+                    </p>
+                    <span
+                      className={`mt-0.5 inline-block rounded px-1.5 py-0.2 font-mono text-[9px] font-bold uppercase ${
+                        row.status === 'changed'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : row.status === 'added'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : row.status === 'removed'
+                              ? 'bg-rose-500/20 text-rose-300'
+                              : 'bg-white/[0.05] text-slate-500'
+                      }`}
+                    >
+                      {row.status}
+                    </span>
+                  </div>
+                  <div className="col-span-4 break-words">
+                    {hasExisting ? (
+                      <span
+                        className={
+                          row.status === 'changed' || row.status === 'removed'
+                            ? 'text-rose-300/90 line-through'
+                            : 'text-slate-400'
+                        }
+                      >
+                        {renderFieldValue(row.before)}
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[10px] text-emerald-400">New field</span>
+                    )}
+                  </div>
+                  <div className="col-span-5 break-words">
+                    <span
+                      className={
+                        row.status === 'added' || row.status === 'changed'
+                          ? 'font-semibold text-emerald-300'
+                          : row.status === 'removed'
+                            ? 'italic text-rose-400'
+                            : 'text-slate-300'
+                      }
+                    >
+                      {row.status === 'removed' ? '— (cleared)' : renderFieldValue(row.after)}
+                    </span>
+                  </div>
+                </div>
+              )
+            })
           )}
         </div>
       </div>
