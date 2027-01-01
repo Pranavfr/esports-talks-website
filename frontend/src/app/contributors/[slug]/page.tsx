@@ -7,6 +7,7 @@ import {
   FileCheck2,
   Lock,
   Sparkles,
+  Trophy,
 } from 'lucide-react'
 import { cachedContributorByHandle } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
@@ -185,6 +186,7 @@ export default async function ContributorProfilePage({
   const lvl = getContributorLevel(contributor.totalEdits)
   const badges = buildContributorBadges(contributor)
   const earnedBadges = badges.filter((b) => b.earned)
+
   const bannerSrc =
     contributor.bannerUrl || siteBgUrl('/Futuristic Purple Esports Arena.webp')
 
@@ -201,7 +203,7 @@ export default async function ContributorProfilePage({
   )
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1440px] space-y-5 px-4 py-7 sm:px-6">
       <PageBackdrop src="/Moody Purple Esports Arena Background.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -213,56 +215,32 @@ export default async function ContributorProfilePage({
         />
       </div>
 
-      {/* PROFILE CARD — Real Artwork Banner + Clean Editorial Layout */}
-      <section
-        aria-label="Contributor profile"
-        className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl"
-      >
-        {/* Full-bleed high-tier banner (custom uploaded image/GIF or real arena artwork) */}
-        <div className="relative h-44 w-full overflow-hidden bg-[#08070C] sm:h-56 md:h-64">
-          {contributor.bannerUrl ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={bannerSrc}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-40 blur-2xl"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={bannerSrc}
-                alt={`${contributor.displayName} profile banner`}
-                className="relative z-10 h-full w-full object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-[#111115] to-transparent"
-              />
-            </>
-          ) : (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={bannerSrc}
-                alt=""
-                className="h-full w-full object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#0B0814] via-[#0B0814]/35 to-transparent"
-              />
-            </>
-          )}
-        </div>
+      {/* TRUE DISCORD-STYLE TWO-COLUMN LAYOUT */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
+        {/* LEFT COLUMN: Compact Sticky Discord Profile Card */}
+        <aside
+          aria-label="Contributor profile"
+          className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl lg:sticky lg:top-20"
+        >
+          {/* Compact, razor-sharp banner (Discord proportions ~3:1 — zero stretching/blur) */}
+          <div className="relative h-32 w-full overflow-hidden bg-[#0A0A0E] sm:h-36">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={bannerSrc}
+              alt={`${contributor.displayName} banner`}
+              className="h-full w-full object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#111115] to-transparent"
+            />
+          </div>
 
-        {/* Profile Body */}
-        <div className="relative z-20 px-5 pb-7 sm:px-8 sm:pb-8">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            {/* Avatar overlapping banner + clean identity */}
-            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end">
-              <div className="relative -mt-14 shrink-0 sm:-mt-16">
-                <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-[#0B0814] bg-[#120926] shadow-2xl ring-2 ring-[#8E5CF6]/70 sm:h-28 sm:w-28">
+          <div className="px-5 pb-5">
+            {/* Overlapping Avatar + Right-Aligned Discord Badge Pill Tray */}
+            <div className="relative z-10 flex items-end justify-between gap-3">
+              <div className="relative -mt-12 shrink-0">
+                <div className="h-24 w-24 overflow-hidden rounded-full border-[6px] border-[#111115] bg-[#15151A] shadow-xl">
                   <Media
                     src={contributor.avatarUrl}
                     alt={contributor.displayName}
@@ -272,370 +250,405 @@ export default async function ContributorProfilePage({
                     rounded="none"
                   />
                 </div>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-1.5 bottom-1.5 h-5 w-5 rounded-full border-[4px] border-[#111115] bg-emerald-400"
+                />
               </div>
 
-              <div className="min-w-0 pb-0.5">
-                <div className="flex items-center gap-2">
-                  <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {earnedBadges.length > 0 && (
+                <div
+                  aria-label="Earned badges"
+                  className="mb-1 inline-flex flex-wrap items-center justify-end gap-1 rounded-xl border border-white/10 bg-[#09090D] px-2 py-1.5"
+                >
+                  {earnedBadges.map((badge) => (
+                    <div key={badge.id} className="group relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={badge.image}
+                        alt={badge.name}
+                        width={22}
+                        height={22}
+                        className="h-[22px] w-[22px] rounded object-cover transition-transform duration-150 group-hover:scale-125"
+                      />
+                      <div className="pointer-events-none absolute right-0 bottom-full z-40 mb-2 hidden w-44 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
+                        <p className="text-[11px] font-bold text-white">{badge.name}</p>
+                        <p className="mt-0.5 text-[10px] leading-snug text-white/60">
+                          {badge.description}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Inner Discord-style dark panel */}
+            <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4">
+              {/* Name & Role */}
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <h1 className="font-heading text-2xl font-extrabold tracking-tight text-white">
                     @{contributor.handle}
                   </h1>
                   <BadgeCheck
-                    className="h-6 w-6 shrink-0 text-[#C4A8FF]"
+                    className="h-5 w-5 shrink-0 text-[#C4A8FF]"
                     aria-label="Verified contributor"
                   />
-                  {earnedBadges.length > 0 && (
-                    <div
-                      aria-label="Earned contributor badges"
-                      className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[#0A0A0E] px-2 py-1"
-                    >
-                      {earnedBadges.map((badge) => (
-                        <div key={badge.id} className="group relative">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={badge.image}
-                            alt={badge.name}
-                            width={24}
-                            height={24}
-                            className="h-6 w-6 rounded-md object-cover transition-transform duration-150 group-hover:scale-125"
-                          />
-                          <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-44 -translate-x-1/2 rounded-lg border border-white/15 bg-[#0A0A0E] px-2.5 py-1.5 text-center shadow-xl group-hover:block">
-                            <p className="text-[11px] font-bold text-white">{badge.name}</p>
-                            <p className="mt-0.5 text-[10px] leading-snug text-white/60">
-                              {badge.description}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                </div>
+                <p className="mt-0.5 text-xs font-semibold text-white/75">
+                  {contributor.displayName}
+                </p>
+                <p className="mt-1 text-[11px] text-white/50">
+                  {contributor.roleLabel} · {contributor.country}
+                </p>
+              </div>
+
+              {/* About Me */}
+              {contributor.bio && (
+                <div className="border-t border-white/[0.07] pt-3">
+                  <p className="mb-1 font-mono text-[10px] font-bold tracking-wider text-white/45 uppercase">
+                    About Me
+                  </p>
+                  <p className="text-xs leading-relaxed text-white/85">
+                    {contributor.bio}
+                  </p>
+                </div>
+              )}
+
+              {/* Rank Progress Bar */}
+              <div className="border-t border-white/[0.07] pt-3">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                    <Sparkles className="h-3 w-3 text-[#C4A8FF]" />
+                    {lvl.title}
+                    <span className="font-mono text-[10px] font-normal text-white/45">
+                      T{lvl.level}/{LEVELS.length}
+                    </span>
+                  </span>
+                  <span className="font-mono text-[10px] tabular-nums text-white/50">
+                    {lvl.nextAt
+                      ? `${contributor.totalEdits.toLocaleString()} / ${lvl.nextAt.toLocaleString()}`
+                      : 'MAX'}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#8E5CF6]"
+                    style={{ width: `${lvl.pct}%` }}
+                  />
+                </div>
+                {lvl.nextTitle && (
+                  <p className="mt-1 text-[10px] text-white/45">
+                    Next rank: <span className="font-semibold text-white/75">{lvl.nextTitle}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Last Active / Coverage */}
+              <div className="grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3">
+                <div>
+                  <p className="font-mono text-[9px] font-bold tracking-wider text-white/45 uppercase">
+                    Last Active
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-white/90">
+                    {formatDateShort(contributor.lastActiveAt) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] font-bold tracking-wider text-white/45 uppercase">
+                    Badges
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-white/90">
+                    {earnedBadges.length} / {badges.length} Unlocked
+                  </p>
+                </div>
+              </div>
+
+              {/* Game Roles */}
+              <div className="border-t border-white/[0.07] pt-3">
+                <p className="mb-2 font-mono text-[9px] font-bold tracking-wider text-white/45 uppercase">
+                  Game Roles
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {contributor.allGamesAccess ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#15151A] px-2 py-0.5 text-[11px] font-semibold text-white/90">
+                      <span className="h-2 w-2 rounded-full bg-[#8E5CF6]" />
+                      All Esports Titles
+                    </span>
+                  ) : contributor.games.length > 0 ? (
+                    contributor.games.map((g) => (
+                      <Link
+                        key={g.id}
+                        href={`/${g.slug}`}
+                        prefetch={false}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#15151A] px-2 py-0.5 text-[11px] font-semibold text-white/90 transition hover:border-[#8E5CF6]"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        {g.shortName || g.name}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className="text-[11px] text-white/55">Community Contributor</span>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-white/70">
-                  {contributor.displayName}
-                  <span className="mx-2 text-white/30">·</span>
-                  {contributor.roleLabel}
-                  <span className="mx-2 text-white/30">·</span>
-                  {contributor.country}
-                </p>
               </div>
-            </div>
 
-            {/* Clean inline metrics (no boxy clutter) */}
-            <div className="flex flex-wrap items-center gap-6 border-t border-white/10 pt-4 lg:border-t-0 lg:pt-0">
-              <div>
-                <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
-                  Credits
-                </p>
-                <p className="font-heading text-2xl font-extrabold tabular-nums text-white">
-                  {contributor.totalEdits.toLocaleString()}
-                </p>
-              </div>
-              <div className="h-8 w-px bg-white/10" aria-hidden="true" />
-              <div>
-                <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
-                  Pages
-                </p>
-                <p className="font-heading text-2xl font-extrabold tabular-nums text-white">
-                  {pagesCount}
-                </p>
-              </div>
-              <div className="h-8 w-px bg-white/10" aria-hidden="true" />
-              <div>
-                <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
-                  Last Active
-                </p>
-                <p className="font-heading text-base font-bold text-white sm:text-lg">
-                  {formatDateShort(contributor.lastActiveAt) ?? '—'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bio */}
-          {contributor.bio && (
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/80">
-              {contributor.bio}
-            </p>
-          )}
-
-          {/* Hairline Level / Rank Progress */}
-          <div className="mt-6 border-t border-white/10 pt-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-              <span className="font-semibold text-white">
-                {lvl.title}
-                <span className="ml-2 font-mono text-[11px] font-normal text-white/50">
-                  Level {lvl.level}
-                </span>
-              </span>
-              <span className="font-mono text-[11px] tabular-nums text-white/55">
-                {lvl.nextAt
-                  ? `${contributor.totalEdits.toLocaleString()} / ${lvl.nextAt.toLocaleString()} → ${lvl.nextTitle}`
-                  : 'Max rank'}
-              </span>
-            </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-[#8E5CF6]"
-                style={{ width: `${lvl.pct}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Games & Socials Row */}
-          <div className="mt-6 grid grid-cols-1 gap-6 border-t border-white/10 pt-5 lg:grid-cols-2">
-            <div>
-              <p className="mb-2.5 font-mono text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                Coverage
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {contributor.allGamesAccess ? (
-                  <span className="text-sm font-semibold text-white/90">
-                    All Esports Titles
-                  </span>
-                ) : contributor.games.length > 0 ? (
-                  contributor.games.map((g) => (
-                    <Link
-                      key={g.id}
-                      href={`/${g.slug}`}
-                      prefetch={false}
-                      className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/90 transition hover:border-[#8E5CF6]"
-                    >
-                      {g.shortName || g.name}
-                    </Link>
-                  ))
-                ) : (
-                  <span className="text-sm text-white/60">Community Contributor</span>
-                )}
-              </div>
-            </div>
-
-            {socialEntries.length > 0 && (
-              <div>
-                <p className="mb-2.5 font-mono text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                  Socials
-                </p>
-                <div className="flex flex-wrap gap-2.5">
-                  {socialEntries.map(([key, value]) => {
-                    const isUrl = /^https?:\/\//i.test(value)
-                    const label = SOCIAL_LABELS[key] ?? key
-                    const iconPath = SOCIAL_ICONS[key]
-                    const inner = (
-                      <>
-                        {iconPath ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={iconPath} alt="" className="h-3.5 w-3.5 object-contain" />
-                        ) : (
-                          <ExternalLink className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
-                        )}
-                        <span>{label}</span>
-                      </>
-                    )
-                    return isUrl ? (
-                      <a
-                        key={key}
-                        href={value}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#8E5CF6] hover:bg-white/[0.08]"
-                      >
-                        {inner}
-                      </a>
-                    ) : (
-                      <span
-                        key={key}
-                        className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/85"
-                      >
-                        {inner}
-                        <span className="font-mono text-[11px] text-white/55">{value}</span>
-                      </span>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Contribution Breakdown (minimalist single-color violet bars) */}
-          <div className="mt-6 border-t border-white/10 pt-5">
-            <p className="mb-3 font-mono text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-              Breakdown
-            </p>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-              {BREAKDOWN_META.map((item) => {
-                const count = Number(contributor.breakdown?.[item.key] ?? 0)
-                const pct = Math.round((count / breakdownSum) * 100)
-                return (
-                  <div key={item.key} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-white/75">{item.label}</span>
-                      <span className="font-mono font-semibold tabular-nums text-white">
-                        {count}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-[#8E5CF6]"
-                        style={{ width: `${Math.max(count > 0 ? 3 : 0, pct)}%` }}
-                      />
-                    </div>
+              {/* Social Links */}
+              {socialEntries.length > 0 && (
+                <div className="border-t border-white/[0.07] pt-3">
+                  <p className="mb-2 font-mono text-[9px] font-bold tracking-wider text-white/45 uppercase">
+                    Connections
+                  </p>
+                  <div className="space-y-1.5">
+                    {socialEntries.map(([key, value]) => {
+                      const isUrl = /^https?:\/\//i.test(value)
+                      const label = SOCIAL_LABELS[key] ?? key
+                      const iconPath = SOCIAL_ICONS[key]
+                      const row = (
+                        <div className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#15151A] px-3 py-2 text-xs transition hover:border-white/20">
+                          <span className="inline-flex items-center gap-2 font-semibold text-white/90">
+                            {iconPath ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={iconPath} alt="" className="h-3.5 w-3.5 object-contain" />
+                            ) : (
+                              <ExternalLink className="h-3.5 w-3.5 text-white/55" />
+                            )}
+                            {label}
+                          </span>
+                          <span className="truncate font-mono text-[10px] text-white/45">
+                            {isUrl ? '↗' : value}
+                          </span>
+                        </div>
+                      )
+                      return isUrl ? (
+                        <a key={key} href={value} target="_blank" rel="noreferrer" className="block">
+                          {row}
+                        </a>
+                      ) : (
+                        <div key={key}>{row}</div>
+                      )
+                    })}
                   </div>
-                )
-              })}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      </section>
+        </aside>
 
-      {/* 3D BADGES SHOWCASE */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-heading text-xl font-bold text-white">
-              Badges &amp; Honors
-            </h2>
-            <p className="mt-0.5 text-xs text-white/55">
-              {earnedBadges.length} of {badges.length} unlocked · Limited edition 3D EsportsTalks badges
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {badges.map((badge) => (
-            <div
-              key={badge.id}
-              className={`flex flex-col items-center rounded-xl border p-3.5 text-center transition ${
-                badge.earned
-                  ? 'border-white/10 bg-[#0B0B10] hover:border-white/25'
-                  : 'border-white/[0.05] bg-[#0B0B10]/50 opacity-45 grayscale'
-              }`}
-            >
-              <div className="relative h-16 w-16 overflow-hidden rounded-xl bg-[#111115]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={badge.image}
-                  alt={badge.name}
-                  width={64}
-                  height={64}
-                  className="h-full w-full object-cover"
-                />
-                {!badge.earned && (
-                  <span className="absolute right-1 bottom-1 rounded-full bg-[#0A0A0E] p-1 text-white/70">
-                    <Lock className="h-3 w-3" />
-                  </span>
-                )}
-              </div>
-              <span
-                className={`mt-2.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${RARITY_STYLES[badge.rarity]}`}
+        {/* RIGHT COLUMN: Stats, Badges, Breakdown, Rank Ladder & Public History */}
+        <div className="space-y-5">
+          {/* 4-Card KPI Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: 'Total Credits', value: contributor.totalEdits.toLocaleString() },
+              { label: 'Current Rank', value: lvl.title },
+              { label: 'Badges Earned', value: `${earnedBadges.length} / ${badges.length}` },
+              { label: 'Recent Pages', value: String(pagesCount) },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-white/[0.08] bg-[#111115] p-4"
               >
-                {badge.rarity}
-              </span>
-              <p className="mt-1.5 text-xs font-bold text-white">{badge.name}</p>
-              <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-white/55">
-                {badge.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* PORTFOLIO */}
-      <section
-        id="portfolio"
-        className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:p-6"
-      >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-xl font-bold text-white">
-            Contribution History
-          </h2>
-          <Link
-            href="/contribute"
-            prefetch={false}
-            className="text-xs font-semibold text-[#C4A8FF] transition hover:text-white"
-          >
-            Become a Contributor →
-          </Link>
-        </div>
-
-        {contributor.recentActivity.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] p-8 text-center">
-            <FileCheck2 className="mx-auto h-8 w-8 text-white/35" aria-hidden="true" />
-            <p className="mt-3 text-sm font-semibold text-white">
-              No recent edits recorded
-            </p>
-            <p className="mt-1 text-xs text-white/60">
-              Contributions will appear here as pages are updated.
-            </p>
+                <p className="font-mono text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                  {stat.label}
+                </p>
+                <p className="mt-1.5 font-heading text-2xl font-extrabold tabular-nums text-white">
+                  {stat.value}
+                </p>
+              </div>
+            ))}
           </div>
-        ) : (
-          <>
-            <div className="space-y-2 sm:hidden">
-              {contributor.recentActivity.map((act) => (
+
+          {/* 3D Badges Showcase */}
+          <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-heading text-lg font-bold text-white">
+                  Badges &amp; Honors
+                </h2>
+                <p className="mt-0.5 text-xs text-white/50">
+                  Limited edition 3D EsportsTalks contributor badges
+                </p>
+              </div>
+              <span className="rounded-full border border-white/10 bg-[#0B0B10] px-2.5 py-1 font-mono text-[10px] font-semibold text-white/75">
+                {earnedBadges.length} / {badges.length} Unlocked
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {badges.map((badge) => (
                 <div
-                  key={act.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
+                  key={badge.id}
+                  className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+                    badge.earned
+                      ? 'border-white/10 bg-[#0B0B10] hover:border-white/25'
+                      : 'border-white/[0.05] bg-[#0B0B10]/50 opacity-45 grayscale'
+                  }`}
                 >
-                  <div className="min-w-0">
-                    {act.href ? (
-                      <Link
-                        href={act.href}
-                        prefetch={false}
-                        className="block truncate text-sm font-semibold text-[#C4A8FF] hover:text-white"
-                      >
-                        {act.label}
-                      </Link>
-                    ) : (
-                      <span className="block truncate text-sm font-semibold text-white">
-                        {act.label}
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#111115]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={badge.image}
+                      alt={badge.name}
+                      width={48}
+                      height={48}
+                      className="h-full w-full object-cover"
+                    />
+                    {!badge.earned && (
+                      <span className="absolute right-0.5 bottom-0.5 rounded-full bg-[#09090D] p-0.5 text-white/70">
+                        <Lock className="h-2.5 w-2.5" />
                       </span>
                     )}
-                    <p className="font-mono text-[10px] capitalize text-white/50">
-                      {act.entityType.replace(/_/g, ' ')}
-                    </p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] text-white/50">
-                    {formatDateShort(act.createdAt)}
-                  </span>
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-block rounded-full border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider ${RARITY_STYLES[badge.rarity]}`}
+                    >
+                      {badge.rarity}
+                    </span>
+                    <p className="mt-1 truncate text-xs font-bold text-white">{badge.name}</p>
+                    <p className="truncate text-[10px] text-white/50">{badge.description}</p>
+                  </div>
                 </div>
               ))}
             </div>
+          </section>
 
-            <div className="hidden overflow-x-auto rounded-2xl border border-white/10 sm:block">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead className="border-b border-white/10 bg-white/[0.03] font-mono text-[10px] font-semibold tracking-wider text-white/50 uppercase">
-                  <tr>
-                    <th className="px-5 py-3">Page</th>
-                    <th className="px-5 py-3">Type</th>
-                    <th className="px-5 py-3 text-right">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {contributor.recentActivity.map((act) => (
-                    <tr key={act.id} className="transition hover:bg-white/[0.03]">
-                      <td className="px-5 py-3 font-semibold text-white">
-                        {act.href ? (
-                          <Link
-                            href={act.href}
-                            prefetch={false}
-                            className="text-[#C4A8FF] hover:text-white hover:underline"
-                          >
-                            {act.label}
-                          </Link>
-                        ) : (
-                          act.label
-                        )}
-                      </td>
-                      <td className="px-5 py-3 capitalize text-white/65">
-                        {act.entityType.replace(/_/g, ' ')}
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono text-xs text-white/50">
-                        {formatDateShort(act.createdAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Breakdown + Rank Ladder */}
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+              <h2 className="font-heading text-lg font-bold text-white">
+                Contribution Breakdown
+              </h2>
+              <div className="mt-4 space-y-3">
+                {BREAKDOWN_META.map((item) => {
+                  const count = Number(contributor.breakdown?.[item.key] ?? 0)
+                  const pct = Math.round((count / breakdownSum) * 100)
+                  return (
+                    <div key={item.key} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-white/75">{item.label}</span>
+                        <span className="font-mono font-semibold tabular-nums text-white">
+                          {count}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-[#8E5CF6]"
+                          style={{ width: `${Math.max(count > 0 ? 3 : 0, pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+              <div className="flex items-center justify-between">
+                <h2 className="inline-flex items-center gap-2 font-heading text-lg font-bold text-white">
+                  <Trophy className="h-4 w-4 text-amber-300" />
+                  Rank Ladder
+                </h2>
+                <span className="font-mono text-[10px] text-white/45">Up to Eternal</span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {LEVELS.map((tier) => {
+                  const unlocked = contributor.totalEdits >= tier.min
+                  const isCurrent = tier.level === lvl.level
+                  return (
+                    <div
+                      key={tier.level}
+                      className={`rounded-xl border px-2.5 py-2 text-center ${
+                        isCurrent
+                          ? 'border-[#8E5CF6] bg-[#8E5CF6]/15 text-white'
+                          : unlocked
+                            ? 'border-white/10 bg-[#0B0B10] text-white/85'
+                            : 'border-white/[0.05] bg-[#0B0B10]/40 text-white/35'
+                      }`}
+                    >
+                      <p className="font-mono text-[9px] uppercase opacity-70">T{tier.level}</p>
+                      <p className="text-xs font-bold">{tier.title}</p>
+                      <p className="font-mono text-[9px] opacity-60">
+                        {tier.min >= 1000 ? `${tier.min / 1000}k+` : `${tier.min}+`}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* Public Contribution History (admin/security actions excluded server-side) */}
+          <section
+            id="portfolio"
+            className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white"
+          >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-heading text-lg font-bold text-white">
+                Contribution History
+              </h2>
+              <Link
+                href="/contribute"
+                prefetch={false}
+                className="text-xs font-semibold text-[#C4A8FF] transition hover:text-white"
+              >
+                Become a Contributor →
+              </Link>
             </div>
-          </>
-        )}
-      </section>
+
+            {contributor.recentActivity.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/[0.08] bg-white/[0.02] p-8 text-center">
+                <FileCheck2 className="mx-auto h-8 w-8 text-white/35" aria-hidden="true" />
+                <p className="mt-3 text-sm font-semibold text-white">
+                  No recent public contributions
+                </p>
+                <p className="mt-1 text-xs text-white/60">
+                  Verified esports edits will appear here as pages are updated.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead className="border-b border-white/[0.08] bg-[#0B0B10] font-mono text-[10px] font-semibold tracking-wider text-white/50 uppercase">
+                    <tr>
+                      <th className="px-4 py-2.5">Page</th>
+                      <th className="px-4 py-2.5">Type</th>
+                      <th className="px-4 py-2.5 text-right">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {contributor.recentActivity.map((act) => (
+                      <tr key={act.id} className="transition hover:bg-white/[0.03]">
+                        <td className="px-4 py-2.5 font-semibold text-white">
+                          {act.href ? (
+                            <Link
+                              href={act.href}
+                              prefetch={false}
+                              className="text-[#C4A8FF] hover:text-white hover:underline"
+                            >
+                              {act.label}
+                            </Link>
+                          ) : (
+                            act.label
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 capitalize text-white/60">
+                          {act.entityType.replace(/_/g, ' ')}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-xs text-white/50">
+                          {formatDateShort(act.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   )
 }
