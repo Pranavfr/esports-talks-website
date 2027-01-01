@@ -24,10 +24,24 @@ export default async function CmsTeamPage() {
     )
   }
 
-  const [members, games] = await Promise.all([
+  const [allMembers, allGames] = await Promise.all([
     listAdminUsers(actor),
     listGamesAll(),
   ])
+
+  const isGameLead = actor.role === 'game_lead' && !actor.allGamesAccess
+  const allowedGameSet = new Set(actor.assignedGameIds ?? [])
+  const games = isGameLead
+    ? allGames.filter((g) => allowedGameSet.has(g.id))
+    : allGames
+  const members = isGameLead
+    ? allMembers.filter(
+        (m) =>
+          m.id === actor.id ||
+          (!m.allGamesAccess &&
+            (m.assignedGameIds ?? []).some((gid) => allowedGameSet.has(gid)))
+      )
+    : allMembers
 
   return (
     <div className="space-y-6">

@@ -41,6 +41,8 @@ import {
   canAccessGame,
   COORDINATOR_FORBIDDEN_PERMISSIONS,
   COORDINATOR_MANAGED_ROLES,
+  GAME_LEAD_FORBIDDEN_PERMISSIONS,
+  GAME_LEAD_MANAGED_ROLES,
   hasPermission,
   isGameScopedRole,
   requiresApprovalQueue,
@@ -3272,6 +3274,49 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
       )
     }
   }
+  if (actor.role === 'game_lead') {
+    if (!GAME_LEAD_MANAGED_ROLES.includes(input.role as AdminRole)) {
+      throw new Error(
+        'Game Leads can only create or manage roles below them (Reviewers, Editors, Scorers, Roster Editors, Codex Editors, Media Curators, Contributors, and Writers).'
+      )
+    }
+    if (input.allGamesAccess) {
+      throw new Error(
+        'Game Leads cannot grant All Games access. Assign only your own game(s).'
+      )
+    }
+    const forbidden = input.customPermissions.filter((p) =>
+      GAME_LEAD_FORBIDDEN_PERMISSIONS.includes(p)
+    )
+    if (forbidden.length > 0) {
+      throw new Error(
+        `Game Leads cannot grant restricted permissions: ${forbidden.join(', ')}`
+      )
+    }
+    const allowedGames = new Set(actor.assignedGameIds ?? [])
+    if (!actor.allGamesAccess && input.assignedGameIds.length === 0) {
+      throw new Error(
+        'Game Leads must assign at least one of their allocated games to team members.'
+      )
+    }
+    if (!actor.allGamesAccess) {
+      const outside = input.assignedGameIds.filter((gid) => !allowedGames.has(gid))
+      if (outside.length > 0) {
+        throw new Error(
+          'Game Leads can only assign team members to their own allocated game(s).'
+        )
+      }
+    }
+  }
+  if (
+    input.role === 'game_lead' &&
+    !input.allGamesAccess &&
+    input.assignedGameIds.length === 0
+  ) {
+    throw new Error(
+      'Please assign at least one specific game when creating or updating a Game Lead.'
+    )
+  }
 
   const newHash = input.password ? hashAdminPassword(input.password) : undefined
 
@@ -3295,6 +3340,24 @@ export async function upsertAdminUser(actor: AdminActor, rawInput: unknown) {
     throw new Error(
       'Team Coordinators cannot modify Lead, Reviewer, Coordinator, or Super Admin accounts.'
     )
+  }
+  if (existing && actor.role === 'game_lead') {
+    if (!GAME_LEAD_MANAGED_ROLES.includes(existing.role as AdminRole)) {
+      throw new Error(
+        'Game Leads cannot modify Game Lead, Coordinator, Managing Editor, Stats Lead, or Super Admin accounts.'
+      )
+    }
+    if (!actor.allGamesAccess) {
+      const allowedGames = new Set(actor.assignedGameIds ?? [])
+      const sharesGame =
+        !existing.allGamesAccess &&
+        (existing.assignedGameIds ?? []).some((gid) => allowedGames.has(gid))
+      if (!sharesGame) {
+        throw new Error(
+          'Game Leads can only manage team members assigned to their own game(s).'
+        )
+      }
+    }
   }
   if (existing && existing.email !== cleanEmail) {
     actorCache.delete(existing.email)
@@ -3380,6 +3443,24 @@ export async function deleteAdminUser(actor: AdminActor, id: string) {
     throw new Error(
       'Team Coordinators cannot delete Lead, Reviewer, Coordinator, or Super Admin accounts.'
     )
+  }
+  if (actor.role === 'game_lead') {
+    if (!GAME_LEAD_MANAGED_ROLES.includes(target.role as AdminRole)) {
+      throw new Error(
+        'Game Leads cannot delete Game Lead, Coordinator, Managing Editor, Stats Lead, or Super Admin accounts.'
+      )
+    }
+    if (!actor.allGamesAccess) {
+      const allowedGames = new Set(actor.assignedGameIds ?? [])
+      const sharesGame =
+        !target.allGamesAccess &&
+        (target.assignedGameIds ?? []).some((gid) => allowedGames.has(gid))
+      if (!sharesGame) {
+        throw new Error(
+          'Game Leads can only remove team members assigned to their own game(s).'
+        )
+      }
+    }
   }
   await db.delete(adminUsers).where(eq(adminUsers.id, id))
   actorCache.delete(target.email)

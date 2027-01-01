@@ -8,6 +8,7 @@ import {
   ALL_CMS_PERMISSIONS,
   COORDINATOR_FORBIDDEN_PERMISSIONS,
   COORDINATOR_MANAGED_ROLES,
+  GAME_LEAD_MANAGED_ROLES,
   getRoleLevel,
   isGameScopedRole,
   PERMISSION_METADATA,
@@ -57,9 +58,12 @@ export function TeamManager({
   currentActorRole?: string
 }) {
   const isCoordinator = currentActorRole === 'team_coordinator'
+  const isGameLead = currentActorRole === 'game_lead'
   const assignableRoles: AdminRole[] = isCoordinator
     ? COORDINATOR_MANAGED_ROLES
-    : (Object.keys(ROLE_DESCRIPTIONS) as AdminRole[])
+    : isGameLead
+      ? GAME_LEAD_MANAGED_ROLES
+      : (Object.keys(ROLE_DESCRIPTIONS) as AdminRole[])
   const [members, setMembers] = useState(initialMembers)
   const [activeTab, setActiveTab] = useState<'members' | 'matrix' | 'presets'>('members')
   const [search, setSearch] = useState('')
@@ -627,8 +631,21 @@ export function TeamManager({
                   </span>
                 )}
                 <span className="text-xs text-[#A79EC2]">({m.email})</span>
-                <span className="rounded-md bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                  {ROLE_DESCRIPTIONS[m.role as AdminRole]?.label ?? m.role}
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    m.role === 'game_lead'
+                      ? 'border border-amber-400/40 bg-amber-500/20 text-amber-200'
+                      : 'bg-[#6B2CD9] text-white'
+                  }`}
+                >
+                  {m.role === 'game_lead'
+                    ? m.assignedGameIds.length > 0
+                      ? `Game Lead · ${m.assignedGameIds
+                          .map((id) => games.find((g) => g.id === id)?.shortName)
+                          .filter(Boolean)
+                          .join(', ')}`
+                      : 'Game Lead (Unassigned)'
+                    : (ROLE_DESCRIPTIONS[m.role as AdminRole]?.label ?? m.role)}
                 </span>
                 {m.hasPassword ? (
                   <span className="inline-flex items-center gap-1 rounded-md bg-[#123828] px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
@@ -684,7 +701,9 @@ export function TeamManager({
 
             <div className="flex items-center gap-2">
               {(!isCoordinator ||
-                COORDINATOR_MANAGED_ROLES.includes(m.role as AdminRole)) ? (
+                COORDINATOR_MANAGED_ROLES.includes(m.role as AdminRole)) &&
+              (!isGameLead ||
+                GAME_LEAD_MANAGED_ROLES.includes(m.role as AdminRole)) ? (
                 <>
                   {!m.hasPassword && (
                     <button
@@ -851,7 +870,11 @@ export function TeamManager({
                 setRole(nextRole)
                 setCustomPermissions([])
                 setRevokedPermissions([])
-                if (nextRole === 'contributor') {
+                if (nextRole === 'game_lead') {
+                  setAllGamesAccess(false)
+                  setRequireApproval(false)
+                  setCanPublishDirectly(true)
+                } else if (nextRole === 'contributor') {
                   setRequireApproval(true)
                   setCanPublishDirectly(false)
                 } else if (role === 'contributor') {
@@ -882,33 +905,42 @@ export function TeamManager({
           <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#171228] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#F4F1FA]">
-                Game Write Scope
+                {role === 'game_lead'
+                  ? 'Allocated Game (Required for Game Lead)'
+                  : 'Game Write Scope'}
               </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAllGamesAccess(true)}
-                  className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
-                    allGamesAccess
-                      ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                      : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
-                  }`}
-                >
-                  All Games (Global Write Access)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAllGamesAccess(false)}
-                  className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
-                    !allGamesAccess
-                      ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                      : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
-                  }`}
-                >
-                  Specific Assigned Games Only
-                </button>
-              </div>
+              {!isGameLead && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAllGamesAccess(true)}
+                    className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
+                      allGamesAccess
+                        ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
+                        : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
+                    }`}
+                  >
+                    All Games (Global Write Access)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAllGamesAccess(false)}
+                    className={`rounded-lg border px-3 py-1 text-xs font-bold transition ${
+                      !allGamesAccess
+                        ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
+                        : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2]'
+                    }`}
+                  >
+                    Specific Assigned Games Only
+                  </button>
+                </div>
+              )}
             </div>
+            {role === 'game_lead' && !allGamesAccess && assignedGameIds.length === 0 && (
+              <p className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+                Select at least one game below. This Game Lead will have full control over that game and its sub-team.
+              </p>
+            )}
 
             {allGamesAccess ? (
               <p className="text-xs text-[#C4B5FD]">

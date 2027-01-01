@@ -116,6 +116,7 @@ const ROLE_OPTIONS = [
   { value: 'game_editor', label: 'Game Data Editors' },
   { value: 'tournament_scorer', label: 'Tournament Scorers' },
   { value: 'rostermania_editor', label: 'Rostermania Editors' },
+  { value: 'game_lead', label: 'Game Leads' },
   { value: 'game_reviewer', label: 'Game Reviewers' },
   { value: 'stats_lead', label: 'Stats Leads' },
   { value: 'managing_editor', label: 'Managing Editors' },
