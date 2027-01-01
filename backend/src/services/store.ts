@@ -2642,6 +2642,30 @@ export async function getPublicContributorsList(): Promise<PublicContributorSumm
   return summaries.sort((a, b) => b.totalEdits - a.totalEdits)
 }
 
+const PUBLIC_ACTIVITY_ENTITY_TYPES = new Set([
+  'org',
+  'team',
+  'player',
+  'org_creator',
+  'creator',
+  'tournament',
+  'tournament_stage',
+  'tournament_participants',
+  'match',
+  'transfer',
+  'article',
+  'codex_entry',
+  'codex_category',
+  'ranking_snapshot',
+  'game',
+  'tier',
+  'live_stream',
+  'earnings_ledger',
+])
+
+const SENSITIVE_ACTION_REGEX =
+  /password|totp|2fa|login|logout|invite|api_key|ai_key|alert|permission|admin_user|review_queue|site_setting|audit|role|oauth|secret|token|session|security|ban|lock|suspend/i
+
 export async function getPublicContributorByHandle(handle: string) {
   if (!isDatabaseConfigured()) return null
   const all = await getPublicContributorsList()
@@ -2657,7 +2681,7 @@ export async function getPublicContributorByHandle(handle: string) {
 
   if (!adminRow) return null
 
-  const recentLogs = await db
+  const rawLogs = await db
     .select({
       id: auditLogs.id,
       action: auditLogs.action,
@@ -2668,7 +2692,13 @@ export async function getPublicContributorByHandle(handle: string) {
     .from(auditLogs)
     .where(eq(auditLogs.actorEmail, adminRow.email))
     .orderBy(desc(auditLogs.createdAt))
-    .limit(40)
+    .limit(80)
+
+  const recentLogs = rawLogs.filter(
+    (l) =>
+      PUBLIC_ACTIVITY_ENTITY_TYPES.has((l.entityType || '').toLowerCase()) &&
+      !SENSITIVE_ACTION_REGEX.test(l.action || '')
+  )
 
   const orgIds = recentLogs
     .filter((l) => l.entityType === 'org' && l.entityId && isUuid(l.entityId))
@@ -2680,7 +2710,7 @@ export async function getPublicContributorByHandle(handle: string) {
     .filter((l) => l.entityType === 'tournament' && l.entityId && isUuid(l.entityId))
     .map((l) => l.entityId!)
 
-  const [orgRows, playerRows, tourneyRows, gameRows] = await Promise.all([
+  const [orgRows, playerRows, tourneyRows, gameRows, uniqueCountRows] = await Promise.all([
     orgIds.length > 0
       ? db.select({ id: orgs.id, name: orgs.name, slug: orgs.slug }).from(orgs).where(inArray(orgs.id, orgIds))
       : Promise.resolve([]),
@@ -2697,7 +2727,18 @@ export async function getPublicContributorByHandle(handle: string) {
         .where(inArray(tournaments.id, tourneyIds))
       : Promise.resolve([]),
     db.select({ id: games.id, slug: games.slug, shortName: games.shortName }).from(games),
+    db
+      .select({ n: sql<number>`count(distinct (${auditLogs.entityType} || ':' || coalesce(${auditLogs.entityId}, '')))` })
+      .from(auditLogs)
+      .where(
+        and(
+          eq(auditLogs.actorEmail, adminRow.email),
+          inArray(auditLogs.entityType, Array.from(PUBLIC_ACTIVITY_ENTITY_TYPES))
+        )
+      ),
   ])
+
+  const totalPagesCount = Number(uniqueCountRows[0]?.n ?? 0)
 
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
   const playerMap = new Map(playerRows.map((p) => [p.id, p]))
@@ -2741,6 +2782,7 @@ export async function getPublicContributorByHandle(handle: string) {
 
   return {
     ...match,
+    totalPagesCount,
     recentActivity,
   }
 }

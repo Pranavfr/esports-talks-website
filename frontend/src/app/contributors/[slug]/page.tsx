@@ -182,7 +182,10 @@ export default async function ContributorProfilePage({
   const contributor = await cachedContributorByHandle(slug)
   if (!contributor) notFound()
 
-  const pagesCount = new Set(contributor.recentActivity.map((a) => a.label)).size
+  const pagesCount =
+    typeof contributor.totalPagesCount === 'number' && contributor.totalPagesCount > 0
+      ? contributor.totalPagesCount
+      : new Set(contributor.recentActivity.map((a) => a.label)).size
   const lvl = getContributorLevel(contributor.totalEdits)
   const badges = buildContributorBadges(contributor)
   const earnedBadges = badges.filter((b) => b.earned)
@@ -444,7 +447,7 @@ export default async function ContributorProfilePage({
               { label: 'Total Credits', value: contributor.totalEdits.toLocaleString() },
               { label: 'Current Rank', value: lvl.title },
               { label: 'Badges Earned', value: `${earnedBadges.length} / ${badges.length}` },
-              { label: 'Recent Pages', value: String(pagesCount) },
+              { label: 'Pages Touched', value: pagesCount.toLocaleString() },
             ].map((stat) => (
               <div
                 key={stat.label}
