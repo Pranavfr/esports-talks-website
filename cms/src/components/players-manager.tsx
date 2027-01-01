@@ -17,6 +17,7 @@ import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { VideoCollectionField } from '@/components/video-upload-field'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import { SocialIdentityAuditButton } from '@/components/social-identity-audit-button'
 import {
   clearReturnedReviewQueryParam,
   fetchReturnedTaskForPage,
@@ -99,6 +100,7 @@ export function PlayersManager({
   canVerify = false,
   canArchive = false,
   canDelete = false,
+  isSuperAdmin = false,
   serverPagination,
 }: {
   initialPlayers: PlayerSummary[]
@@ -110,6 +112,7 @@ export function PlayersManager({
   canVerify?: boolean
   canArchive?: boolean
   canDelete?: boolean
+  isSuperAdmin?: boolean
   serverPagination?: {
     page: number
     totalPages: number
@@ -621,6 +624,7 @@ export function PlayersManager({
               {lbl}
             </button>
           ))}
+          {isSuperAdmin && <SocialIdentityAuditButton scope="player" />}
           {canArchive && <ArchivedEntitiesButton entityType="player" />}
           {canEdit && (
             <>

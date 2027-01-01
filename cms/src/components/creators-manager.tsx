@@ -8,6 +8,7 @@ import { ArchivedEntitiesButton } from './archived-entities-button'
 import { BulkImportModal } from './bulk-import-modal'
 import { GalleryUploadField } from './gallery-upload-field'
 import { ImageUploadField } from './image-upload-field'
+import { SocialIdentityAuditButton } from './social-identity-audit-button'
 import { SocialIconsRow, SocialLinksFields } from './social-links-fields'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -72,6 +73,7 @@ export function CreatorsManager({
   games,
   canArchive = false,
   canDelete = false,
+  isSuperAdmin = false,
   audienceConnectionStatus,
 }: {
   initialCreators: CreatorItem[]
@@ -79,6 +81,7 @@ export function CreatorsManager({
   games: GameOption[]
   canArchive?: boolean
   canDelete?: boolean
+  isSuperAdmin?: boolean
   audienceConnectionStatus?: 'connected' | 'denied' | null
 }) {
   const router = useRouter()
@@ -440,6 +443,7 @@ export function CreatorsManager({
           <span className="rounded-md bg-[#16161F] px-3 py-2 font-mono text-xs font-semibold text-[#9A96A8]">
             {visibleCreators.length} creators
           </span>
+          {isSuperAdmin && <SocialIdentityAuditButton scope="creator" />}
           {canArchive && <ArchivedEntitiesButton entityType="creator" />}
           <button
             type="button"

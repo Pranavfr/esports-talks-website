@@ -12,6 +12,7 @@ import { DuplicateWarningBanner } from '@/components/duplicate-warning-banner'
 import { GalleryUploadField } from '@/components/gallery-upload-field'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ReturnedTaskBanner } from '@/components/returned-task-banner'
+import { SocialIdentityAuditButton } from '@/components/social-identity-audit-button'
 import {
   clearReturnedReviewQueryParam,
   fetchReturnedTaskForPage,
@@ -64,6 +65,7 @@ export function OrgsManager({
   canVerify = false,
   canArchive = false,
   canDelete = false,
+  isSuperAdmin = false,
 }: {
   initialOrgs: OrgSummary[]
   games?: GameOption[]
@@ -71,6 +73,7 @@ export function OrgsManager({
   canVerify?: boolean
   canArchive?: boolean
   canDelete?: boolean
+  isSuperAdmin?: boolean
 }) {
   const router = useRouter()
   const [orgs, setOrgs] = useState(initialOrgs)
@@ -441,6 +444,7 @@ export function OrgsManager({
             <span className="inline-flex h-11 items-center rounded-lg border border-[#24242F] bg-[#16161F] px-3.5 font-mono text-xs font-semibold text-[#9A96A8]">
               {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
             </span>
+            {isSuperAdmin && <SocialIdentityAuditButton scope="org" />}
             {canArchive && <ArchivedEntitiesButton entityType="org" />}
             {canEdit && (
               <>

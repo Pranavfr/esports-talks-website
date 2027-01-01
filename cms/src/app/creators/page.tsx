@@ -59,6 +59,7 @@ export default async function CmsCreatorsPage({
         games={games}
         canArchive={hasPermission(actor, 'archive_entity')}
         canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
+        isSuperAdmin={actor.role === 'super_admin'}
         audienceConnectionStatus={audienceConnectionStatus}
       />
     </div>

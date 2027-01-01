@@ -50,6 +50,7 @@ export default async function CmsOrgsPage() {
         canVerify={hasPermission(actor, 'lock_verified')}
         canArchive={hasPermission(actor, 'archive_entity')}
         canDelete={hasPermission(actor, 'hard_delete') || hasPermission(actor, 'archive_entity')}
+        isSuperAdmin={actor.role === 'super_admin'}
       />
     </div>
   )

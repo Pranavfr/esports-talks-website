@@ -3,7 +3,6 @@ import { getDb, isDatabaseConfigured } from '../db/client'
 import {
   adminUsers,
   articles,
-  auditLogs,
   gameCodexEntries,
   games,
   mediaAssets,
@@ -19,6 +18,7 @@ import {
   transfers,
 } from '../db/schema/index'
 import { assertPermission, type AdminActor } from './rbac'
+import { mergeSocialIdentityEntities } from './cms-ops'
 
 /**
  * #14: Read full player roster tenure history + transfers + tournament results + achievements.
@@ -102,88 +102,12 @@ export async function mergeDuplicatePlayersForAi(
   primaryPlayerId: string,
   duplicatePlayerId: string
 ) {
-  if (actor.role !== 'super_admin') {
-    throw new Error('Forbidden: Only Super Admins can merge duplicate players.')
-  }
-  if (!isDatabaseConfigured()) throw new Error('Database not configured')
-  if (!primaryPlayerId || !duplicatePlayerId || primaryPlayerId === duplicatePlayerId) {
-    throw new Error('Provide two distinct player UUIDs: primaryPlayerId and duplicatePlayerId.')
-  }
-  const db = getDb()
-  const [primary] = await db.select().from(players).where(eq(players.id, primaryPlayerId)).limit(1)
-  const [dup] = await db.select().from(players).where(eq(players.id, duplicatePlayerId)).limit(1)
-  if (!primary) throw new Error('Primary player not found')
-  if (!dup) throw new Error('Duplicate player not found')
-
-  // Reassign child references safely
-  await db
-    .update(rosterTenures)
-    .set({ playerId: primary.id })
-    .where(eq(rosterTenures.playerId, dup.id))
-  await db
-    .update(transfers)
-    .set({ playerId: primary.id })
-    .where(eq(transfers.playerId, dup.id))
-  await db
-    .update(playerTournamentStats)
-    .set({ playerId: primary.id })
-    .where(eq(playerTournamentStats.playerId, dup.id))
-  await db
-    .update(playerMatchStats)
-    .set({ playerId: primary.id })
-    .where(eq(playerMatchStats.playerId, dup.id))
-  await db
-    .update(rankingEntries)
-    .set({ playerId: primary.id })
-    .where(eq(rankingEntries.playerId, dup.id))
-  await db
-    .update(orgCreators)
-    .set({ linkedPlayerId: primary.id })
-    .where(eq(orgCreators.linkedPlayerId, dup.id))
-
-  // Merge missing profile details onto primary
-  const mergedSocials = { ...(dup.socials ?? {}), ...(primary.socials ?? {}) }
-  const mergedAchievements = [
-    ...(primary.achievements ?? []),
-    ...(dup.achievements ?? []).filter(
-      (a) => !(primary.achievements ?? []).some((p) => p.title === a.title && p.year === a.year)
-    ),
-  ]
-
-  await db
-    .update(players)
-    .set({
-      realName: primary.realName || dup.realName,
-      bio: primary.bio || dup.bio,
-      photoUrl: primary.photoUrl || dup.photoUrl,
-      dateOfBirth: primary.dateOfBirth || dup.dateOfBirth,
-      socials: mergedSocials,
-      achievements: mergedAchievements,
-    })
-    .where(eq(players.id, primary.id))
-
-  // Archive duplicate instead of hard-deleting (safe rollback!)
-  await db
-    .update(players)
-    .set({ archivedAt: new Date(), status: 'retired' })
-    .where(eq(players.id, dup.id))
-
-  await db.insert(auditLogs).values({
-    actorEmail: actor.email.toLowerCase(),
-    action: 'merge_duplicate_players',
+  return mergeSocialIdentityEntities(actor, {
     entityType: 'player',
-    entityId: primary.id,
-    beforeData: { duplicateId: dup.id, duplicateIgn: dup.ign },
-    afterData: { primaryId: primary.id, primaryIgn: primary.ign, archivedDuplicate: true },
-    details: { source: 'mcp' },
+    primaryId: primaryPlayerId,
+    duplicateId: duplicatePlayerId,
+    confirmed: true,
   })
-
-  return {
-    ok: true,
-    primaryPlayerId: primary.id,
-    archivedDuplicateId: dup.id,
-    mergedAchievementsCount: mergedAchievements.length,
-  }
 }
 
 /**
