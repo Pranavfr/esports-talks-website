@@ -3628,6 +3628,7 @@ const RAW_AI_MCP_TOOLS = [
         teamId: { type: 'string', description: 'Optional team UUID if updating a specific roster.' },
         clubPointsOverride: { type: ['number', 'null'], description: 'Manual EWC Club Championship points override, or null to revert to auto placement formula.' },
         finalPlacement: { type: 'number', description: 'Optional final placement rank (e.g. 1, 2, 3).' },
+        qualificationPath: { type: 'string', description: 'Optional qualification path label (e.g. Partner Invite, Regional Qualifier, LCQ).' },
         prizeWonUsd: { type: 'number', description: 'Optional prize won in USD.' },
         prizeWonInr: { type: 'number', description: 'Optional prize won in INR.' },
       },
@@ -4957,6 +4958,12 @@ export async function executeAiMcpTool(
         }
         if (args.prizeWonInr !== undefined && args.prizeWonInr !== null) {
           patch.prizeWonInr = Math.max(0, Math.round(Number(args.prizeWonInr)))
+        }
+        if (args.qualificationPath !== undefined) {
+          patch.qualificationPath =
+            args.qualificationPath === null || String(args.qualificationPath).trim() === ''
+              ? null
+              : String(args.qualificationPath).trim().slice(0, 120)
         }
         const [updated] = await db
           .update(tournamentParticipants)

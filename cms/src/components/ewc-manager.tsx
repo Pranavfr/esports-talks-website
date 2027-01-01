@@ -1,15 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
   Crown,
   ExternalLink,
   Plus,
   RefreshCw,
+  Save,
   Search,
+  Settings2,
   Trash2,
   Trophy,
+  X,
 } from 'lucide-react'
 
 interface EwcClubRow {
@@ -47,11 +53,26 @@ interface EwcGameCard {
   seasonYear: number
 }
 
+interface EwcParticipantRow {
+  id: string
+  teamId: string
+  teamName: string
+  teamTag: string
+  orgId: string | null
+  orgName: string
+  isEwcPartner: boolean
+  finalPlacement: number | null
+  prizeWonUsd: number
+  prizeWonInr: number
+  clubPointsOverride: number | null
+  qualificationPath: string | null
+}
+
 interface EwcHubResponse {
   hub: {
     seasonYear: number
     availableYears: number[]
-    totals: { games: number; prizeUsd: number; prizeInr: number; orgs: number; liveCount: number }
+    totals: { games: number; prizeUsd: number; prizeInr: number; orgs: number; liveCount: number; partnerClubs: number }
     clubLeaderboard: EwcClubRow[]
     partnerClubs: Array<{
       id: string
@@ -82,7 +103,20 @@ interface EwcHubResponse {
     status: string
     tier: string
   }>
+  isSuperAdmin?: boolean
 }
+
+const EWC_MCP_TOOLS = [
+  { tool: 'get_ewc_hub', desc: 'Inspect full EWC season standings, partner clubs, and game cards.' },
+  { tool: 'list_ewc_candidates', desc: 'Find untagged tournaments that belong to EWC.' },
+  { tool: 'list_ewc_participants', desc: 'List teams, placements, qualification paths, and club points in an EWC event.' },
+  { tool: 'tag_ewc_tournament', desc: 'Tag a tournament into an EWC season year.' },
+  { tool: 'bulk_tag_ewc_tournaments', desc: 'Tag multiple EWC tournaments in one call.' },
+  { tool: 'untag_ewc_tournament', desc: 'Remove/exclude a tournament from EWC Hub (sets ewc-excluded).' },
+  { tool: 'set_ewc_partner_club', desc: 'Flag or unflag an existing org as an EWC Partner Club.' },
+  { tool: 'bulk_set_ewc_partner_clubs', desc: 'Bulk flag official Club Program orgs.' },
+  { tool: 'set_ewc_club_points', desc: 'Override clubPointsOverride, finalPlacement, qualificationPath, and prize money.' },
+]
 
 function fmtUsd(n: number) {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`
@@ -95,10 +129,20 @@ export function EwcManager() {
   const [year, setYear] = useState<number | undefined>(undefined)
   const [search, setSearch] = useState('')
   const [orgSearch, setOrgSearch] = useState('')
+  const [leaderboardSearch, setLeaderboardSearch] = useState('')
   const [tagYear, setTagYear] = useState<number>(new Date().getUTCFullYear())
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [showMcp, setShowMcp] = useState(false)
+
+  // Inline Participants & Manual Club Points Override Drawer
+  const [activeEvent, setActiveEvent] = useState<EwcGameCard | null>(null)
+  const [participants, setParticipants] = useState<EwcParticipantRow[]>([])
+  const [participantsLoading, setParticipantsLoading] = useState(false)
+  const [drafts, setDrafts] = useState<
+    Record<string, { finalPlacement: string; clubPointsOverride: string; qualificationPath: string; prizeWonUsd: string }>
+  >({})
 
   const load = useCallback(async (yr?: number, q?: string, oq?: string) => {
     setLoading(true)
@@ -126,9 +170,67 @@ export function EwcManager() {
     load(year, search)
   }, [year, load])
 
+  const openParticipants = async (ev: EwcGameCard) => {
+    setActiveEvent(ev)
+    setParticipantsLoading(true)
+    setMsg(null)
+    try {
+      const res = await fetch(`/api/ewc?participantsFor=${encodeURIComponent(ev.tournamentId)}`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) throw new Error('Failed to load event participants')
+      const json = (await res.json()) as { participants: EwcParticipantRow[] }
+      const rows = json.participants ?? []
+      setParticipants(rows)
+      const nextDrafts: typeof drafts = {}
+      for (const p of rows) {
+        nextDrafts[p.id] = {
+          finalPlacement: p.finalPlacement !== null ? String(p.finalPlacement) : '',
+          clubPointsOverride: p.clubPointsOverride !== null ? String(p.clubPointsOverride) : '',
+          qualificationPath: p.qualificationPath ?? '',
+          prizeWonUsd: String(p.prizeWonUsd ?? 0),
+        }
+      }
+      setDrafts(nextDrafts)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Failed to load participants')
+    } finally {
+      setParticipantsLoading(false)
+    }
+  }
+
+  const saveParticipantOverride = async (participantId: string, teamName: string) => {
+    const d = drafts[participantId]
+    if (!d) return
+    setBusyId(participantId)
+    setMsg(null)
+    try {
+      const res = await fetch('/api/ewc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'participant_override',
+          participantId,
+          finalPlacement: d.finalPlacement.trim() === '' ? null : Number(d.finalPlacement),
+          clubPointsOverride: d.clubPointsOverride.trim() === '' ? null : Number(d.clubPointsOverride),
+          qualificationPath: d.qualificationPath.trim() === '' ? null : d.qualificationPath.trim(),
+          prizeWonUsd: d.prizeWonUsd.trim() === '' ? 0 : Number(d.prizeWonUsd),
+        }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) throw new Error(json.error || 'Failed to save override')
+      setMsg(`Saved manual overrides for ${teamName}!`)
+      await load(year, search, orgSearch)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Failed to save override')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    load(year, search)
+    load(year, search, orgSearch)
   }
 
   const handleTag = async (tournamentId: string, name: string) => {
@@ -143,7 +245,7 @@ export function EwcManager() {
       const json = (await res.json()) as { error?: string }
       if (!res.ok) throw new Error(json.error || 'Failed to tag tournament')
       setMsg(`Tagged "${name}" into EWC ${tagYear}!`)
-      await load(year, search)
+      await load(year, search, orgSearch)
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Failed to tag')
     } finally {
@@ -163,7 +265,7 @@ export function EwcManager() {
       const json = (await res.json()) as { error?: string }
       if (!res.ok) throw new Error(json.error || 'Failed to untag tournament')
       setMsg(`Removed "${name}" from EWC Hub.`)
-      await load(year, search)
+      await load(year, search, orgSearch)
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Failed to untag')
     } finally {
@@ -195,6 +297,25 @@ export function EwcManager() {
   const candidates = data?.candidates ?? []
   const orgCandidates = data?.orgCandidates ?? []
 
+  const seasonOptions = useMemo(() => {
+    const set = new Set<number>([2025, 2026, 2027, 2028])
+    for (const y of hub?.availableYears ?? []) set.add(y)
+    if (year) set.add(year)
+    return Array.from(set).sort((a, b) => b - a)
+  }, [hub?.availableYears, year])
+
+  const filteredLeaderboard = useMemo(() => {
+    const rows = hub?.clubLeaderboard ?? []
+    const q = leaderboardSearch.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter(
+      (r) =>
+        r.orgName.toLowerCase().includes(q) ||
+        r.orgShortCode.toLowerCase().includes(q) ||
+        r.country.toLowerCase().includes(q)
+    )
+  }, [hub?.clubLeaderboard, leaderboardSearch])
+
   return (
     <div className="space-y-6">
       {/* HEADER */}
@@ -205,70 +326,73 @@ export function EwcManager() {
           </span>
           <div>
             <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-amber-300 uppercase">
-              Esports World Cup
+              Esports World Cup {data?.isSuperAdmin ? '· Super Admin Full Control' : ''}
             </p>
             <h1 className="font-heading text-2xl font-extrabold text-white">
               EWC Hub Command
             </h1>
             <p className="mt-0.5 text-xs text-[#A79EC2]">
-              Tag tournaments into EWC seasons, manage Club Championship standings, and sync with MCP tools.
+              Full manual control over seasons, tagged events, partner clubs, placements, qualification paths, and Club Championship points.
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {hub?.availableYears && hub.availableYears.length > 0 && (
-            <select
-              value={year ?? hub.seasonYear}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="h-10 rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs font-bold text-white"
-            >
-              {hub.availableYears.map((y) => (
-                <option key={y} value={y}>
-                  Season {y}
-                </option>
-              ))}
-            </select>
-          )}
+          <select
+            value={year ?? hub?.seasonYear ?? new Date().getUTCFullYear()}
+            onChange={(e) => {
+              const y = Number(e.target.value)
+              setYear(y)
+              setTagYear(y)
+            }}
+            className="h-10 rounded-xl border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs font-bold text-white"
+          >
+            {seasonOptions.map((y) => (
+              <option key={y} value={y}>
+                Season {y}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
-            onClick={() => load(year, search)}
+            onClick={() => load(year, search, orgSearch)}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#4C4075] bg-[#1A1330] px-3.5 text-xs font-bold text-white hover:border-[#8B5CF6]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <a
-            href="https://esportstalks.com/ewc"
+            href="/ewc"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 text-xs font-extrabold text-[#120D04] hover:bg-amber-300"
           >
-            View Live /ewc
+            Live /ewc
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
       </header>
 
       {msg && (
-        <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200">
-          {msg}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200">
+          <span>{msg}</span>
+          <button type="button" onClick={() => setMsg(null)} className="text-emerald-200/70 hover:text-white">
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
       {/* KPI STRIP */}
       {hub && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
             { label: 'Tagged Events', value: hub.totals.games },
             { label: 'Total Prize Pool', value: fmtUsd(hub.totals.prizeUsd) },
             { label: 'Clubs Tracked', value: hub.totals.orgs },
+            { label: 'Partner Clubs', value: hub.partnerClubs.length },
             { label: 'Live Events', value: hub.totals.liveCount },
           ].map((k) => (
-            <div
-              key={k.label}
-              className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4"
-            >
+            <div key={k.label} className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
               <p className="font-mono text-[10px] font-bold tracking-wider text-[#A79EC2] uppercase">
                 {k.label}
               </p>
@@ -280,7 +404,7 @@ export function EwcManager() {
         </div>
       )}
 
-      {/* TAG TOURNAMENT INTO EWC */}
+      {/* TAG TOURNAMENT INTO EWC (Searches ALL tournaments in DB) */}
       <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -288,7 +412,7 @@ export function EwcManager() {
               Tag Tournaments into EWC
             </h2>
             <p className="text-xs text-[#A79EC2]">
-              Search any tournament below and attach it to an EWC season year with 1 click.
+              Searches across every tournament in the database — attach any event to an EWC season with 1 click.
             </p>
           </div>
           <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-2">
@@ -297,8 +421,8 @@ export function EwcManager() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search tournament..."
-                className="h-9 w-52 rounded-lg border border-[#4C4075] bg-[#0B0816] pr-3 pl-9 text-xs text-white"
+                placeholder="Search any tournament..."
+                className="h-9 w-56 rounded-lg border border-[#4C4075] bg-[#0B0816] pr-3 pl-9 text-xs text-white"
               />
             </div>
             <input
@@ -383,6 +507,15 @@ export function EwcManager() {
                     {fmtUsd(ev.prizePoolUsd)} · {ev.teamsCount} teams
                   </span>
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openParticipants(ev)}
+                      className="inline-flex items-center gap-1 rounded-md border border-amber-400/35 bg-amber-500/15 px-2 py-1 font-semibold text-amber-200 hover:bg-amber-500/30"
+                      title="Manually edit placements, qualification paths & club points"
+                    >
+                      <Settings2 className="h-3 w-3" />
+                      Pts &amp; Teams
+                    </button>
                     <Link
                       href={`/tournaments/${ev.tournamentId}`}
                       className="rounded-md bg-[#1A1330] px-2 py-1 font-semibold text-white hover:bg-[#6D28D9]"
@@ -404,17 +537,139 @@ export function EwcManager() {
             ))}
           </div>
         )}
+
+        {/* INLINE PARTICIPANTS & CLUB POINTS MANUAL OVERRIDE PANEL */}
+        {activeEvent && (
+          <div className="mt-5 rounded-xl border border-amber-400/35 bg-[#0B0816] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] font-bold text-amber-300 uppercase">
+                  Manual Override Editor
+                </p>
+                <h3 className="text-sm font-bold text-white">
+                  {activeEvent.tournamentName} — Placements, Qualification &amp; Club Points
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveEvent(null)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+                Close
+              </button>
+            </div>
+
+            {participantsLoading ? (
+              <p className="py-6 text-center text-xs text-[#A79EC2]">Loading participants…</p>
+            ) : participants.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[#A79EC2]">
+                No teams added yet. Open the tournament page or use MCP <code className="text-amber-300">add_tournament_teams</code>.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-xs">
+                  <thead className="border-y border-[#3B315E] bg-[#130F21] font-mono text-[10px] text-[#A79EC2] uppercase">
+                    <tr>
+                      <th className="px-3 py-2">Team / Org</th>
+                      <th className="w-20 px-2 py-2">Place</th>
+                      <th className="w-28 px-2 py-2">Club Pts Override</th>
+                      <th className="w-44 px-2 py-2">Qualification Path</th>
+                      <th className="w-28 px-2 py-2">Prize USD</th>
+                      <th className="w-20 px-3 py-2 text-right">Save</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#3B315E]/50">
+                    {participants.map((p) => {
+                      const d = drafts[p.id] ?? {
+                        finalPlacement: '',
+                        clubPointsOverride: '',
+                        qualificationPath: '',
+                        prizeWonUsd: '0',
+                      }
+                      const setField = (k: keyof typeof d, val: string) =>
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [p.id]: { ...d, [k]: val },
+                        }))
+                      return (
+                        <tr key={p.id}>
+                          <td className="px-3 py-2">
+                            <p className="font-bold text-white">{p.teamName}</p>
+                            <p className="text-[10px] text-[#A79EC2]">
+                              {p.orgName}
+                              {p.isEwcPartner ? ' · Partner' : ''}
+                            </p>
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              type="number"
+                              min={1}
+                              value={d.finalPlacement}
+                              onChange={(e) => setField('finalPlacement', e.target.value)}
+                              placeholder="—"
+                              className="h-8 w-full rounded border border-[#4C4075] bg-[#130F21] px-2 font-mono text-xs text-white"
+                            />
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              type="number"
+                              min={0}
+                              value={d.clubPointsOverride}
+                              onChange={(e) => setField('clubPointsOverride', e.target.value)}
+                              placeholder="Auto"
+                              className="h-8 w-full rounded border border-[#4C4075] bg-[#130F21] px-2 font-mono text-xs text-amber-200 placeholder:text-slate-500"
+                            />
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              type="text"
+                              value={d.qualificationPath}
+                              onChange={(e) => setField('qualificationPath', e.target.value)}
+                              placeholder="e.g. Partner Invite"
+                              className="h-8 w-full rounded border border-[#4C4075] bg-[#130F21] px-2 text-xs text-white placeholder:text-slate-500"
+                            />
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              type="number"
+                              min={0}
+                              value={d.prizeWonUsd}
+                              onChange={(e) => setField('prizeWonUsd', e.target.value)}
+                              className="h-8 w-full rounded border border-[#4C4075] bg-[#130F21] px-2 font-mono text-xs text-white"
+                            />
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              disabled={busyId === p.id}
+                              onClick={() => saveParticipantOverride(p.id, p.teamName)}
+                              className="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-400 px-2.5 text-[11px] font-bold text-[#120D04] hover:bg-amber-300 disabled:opacity-50"
+                            >
+                              <Save className="h-3 w-3" />
+                              Save
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
-      {/* PARTNER CLUBS MANAGER (Existing orgs only — zero duplicates) */}
+      {/* PARTNER CLUBS MANAGER (Searches ALL 2,400+ orgs in DB — no hardcoded 40 cap) */}
       <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-heading text-base font-bold text-white">
-              Partner Clubs ({hub?.partnerClubs?.length ?? 0} / 40)
+              Partner Clubs ({hub?.partnerClubs?.length ?? 0} Active)
             </h2>
             <p className="text-xs text-[#A79EC2]">
-              Search any existing organization to flag it as an official EWC Partner Club — zero duplicates created.
+              Searches all organizations in D1 (no 40-club cap — ready for the 2027 expansion).
             </p>
           </div>
           <form
@@ -429,8 +684,8 @@ export function EwcManager() {
               <input
                 value={orgSearch}
                 onChange={(e) => setOrgSearch(e.target.value)}
-                placeholder="Search existing org..."
-                className="h-9 w-52 rounded-lg border border-[#4C4075] bg-[#0B0816] pr-3 pl-9 text-xs text-white"
+                placeholder="Search any org..."
+                className="h-9 w-56 rounded-lg border border-[#4C4075] bg-[#0B0816] pr-3 pl-9 text-xs text-white"
               />
             </div>
             <button
@@ -494,15 +749,26 @@ export function EwcManager() {
         )}
       </section>
 
-      {/* CLUB CHAMPIONSHIP LEADERBOARD */}
+      {/* FULL CLUB CHAMPIONSHIP LEADERBOARD (No hardcoded 25-row cap) */}
       <section className="overflow-hidden rounded-2xl border border-[#3B315E] bg-[#130F21]">
-        <div className="border-b border-[#3B315E] px-5 py-3.5">
-          <h2 className="font-heading text-base font-bold text-white">
-            Club Championship Leaderboard
-          </h2>
-          <p className="text-xs text-[#A79EC2]">
-            Computed automatically from participant placements (override via MCP <code className="text-amber-300">set_ewc_club_points</code>).
-          </p>
+        <div className="flex flex-col gap-3 border-b border-[#3B315E] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-heading text-base font-bold text-white">
+              Club Championship Leaderboard ({filteredLeaderboard.length})
+            </h2>
+            <p className="text-xs text-[#A79EC2]">
+              Auto-computed from placements &amp; manual overrides above. Click <strong>Pts &amp; Teams</strong> on any event to override points directly.
+            </p>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+            <input
+              value={leaderboardSearch}
+              onChange={(e) => setLeaderboardSearch(e.target.value)}
+              placeholder="Filter club or country..."
+              className="h-9 w-52 rounded-lg border border-[#4C4075] bg-[#0B0816] pr-3 pl-9 text-xs text-white"
+            />
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -517,14 +783,14 @@ export function EwcManager() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#3B315E]/50">
-              {!hub || hub.clubLeaderboard.length === 0 ? (
+              {filteredLeaderboard.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-[#A79EC2]">
                     No club standings yet for this season.
                   </td>
                 </tr>
               ) : (
-                hub.clubLeaderboard.slice(0, 25).map((row) => (
+                filteredLeaderboard.map((row) => (
                   <tr key={row.orgId} className="hover:bg-white/[0.03]">
                     <td className="px-4 py-2.5 font-mono font-bold text-amber-300">
                       {row.rank}
@@ -550,6 +816,52 @@ export function EwcManager() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* MCP QUICK COMMANDS CHEAT SHEET */}
+      <section className="rounded-2xl border border-[#3B315E] bg-[#130F21]">
+        <button
+          type="button"
+          onClick={() => setShowMcp((v) => !v)}
+          className="flex w-full items-center justify-between px-5 py-3.5 text-left"
+        >
+          <div>
+            <h2 className="font-heading text-sm font-bold text-white">
+              Connected MCP Tools ({EWC_MCP_TOOLS.length})
+            </h2>
+            <p className="text-xs text-[#A79EC2]">
+              Every EWC CMS action is also wired to MCP for Super Admins &amp; Game Leads.
+            </p>
+          </div>
+          {showMcp ? (
+            <ChevronUp className="h-4 w-4 text-[#A79EC2]" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-[#A79EC2]" />
+          )}
+        </button>
+        {showMcp && (
+          <div className="grid grid-cols-1 gap-2 border-t border-[#3B315E] p-4 sm:grid-cols-2 lg:grid-cols-3">
+            {EWC_MCP_TOOLS.map((item) => (
+              <div
+                key={item.tool}
+                className="flex items-start justify-between gap-2 rounded-xl border border-[#3B315E]/70 bg-[#0B0816] p-3"
+              >
+                <div className="min-w-0">
+                  <code className="text-[11px] font-bold text-amber-300">{item.tool}</code>
+                  <p className="mt-1 text-[11px] leading-snug text-[#A79EC2]">{item.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(item.tool)}
+                  className="shrink-0 rounded p-1 text-[#A79EC2] hover:bg-white/10 hover:text-white"
+                  title="Copy tool name"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   )
