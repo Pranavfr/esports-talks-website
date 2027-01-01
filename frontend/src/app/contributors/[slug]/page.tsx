@@ -270,12 +270,12 @@ export default async function ContributorProfilePage({
               </div>
 
               {contributor.customStatus && (
-                <div className="-mt-12 flex min-w-0 flex-1 items-center gap-1">
+                <div className="mt-1 flex min-w-0 flex-1 items-center gap-1">
                   {/* Connector dots leading from the avatar's green dot into the status bubble */}
-                  <div className="mt-6 flex shrink-0 items-center gap-1" aria-hidden="true">
+                  <div className="mt-2 flex shrink-0 items-center gap-1" aria-hidden="true">
                     <span className="h-2 w-2 rounded-full bg-emerald-400/90 ring-2 ring-[#111115]" />
-                    <span className="-mt-2 h-2.5 w-2.5 rounded-full border border-white/15 bg-[#09090D]" />
-                    <span className="-mt-4 h-3.5 w-3.5 rounded-full border border-white/15 bg-[#09090D]" />
+                    <span className="-mt-1.5 h-2.5 w-2.5 rounded-full border border-white/15 bg-[#09090D]" />
+                    <span className="-mt-3 h-3 w-3 rounded-full border border-white/15 bg-[#09090D]" />
                   </div>
                   <div className="min-w-0 rounded-2xl border border-white/15 bg-[#09090D]/95 px-3 py-1.5 text-xs leading-snug text-white/95 shadow-xl">
                     <span className="line-clamp-2 break-words">{contributor.customStatus}</span>
@@ -309,9 +309,9 @@ export default async function ContributorProfilePage({
                           <img
                             src={badge.image}
                             alt={badge.name}
-                            width={26}
-                            height={26}
-                            className="h-[22px] w-[22px] rounded-md object-cover transition-transform duration-150 group-hover:scale-125 sm:h-[26px] sm:w-[26px]"
+                            width={28}
+                            height={28}
+                            className="h-7 w-7 rounded-md object-cover transition-transform duration-150 group-hover:scale-125 sm:h-7 sm:w-7"
                           />
                           <div className="pointer-events-none absolute right-0 bottom-full z-40 mb-2 hidden w-44 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
                             <p className="text-[11px] font-bold text-white">{badge.name}</p>
