@@ -47,7 +47,12 @@ import {
   recordCreatorViewership,
   recordEarningsEntry,
   deletePlayerTenure,
+  listAdminUsers,
+  listReviewQueue,
+  processReviewQueueItem,
+  upsertAdminUser,
 } from './cms-ops'
+import { sendCmsAlertCampaign } from './activity-alerts'
 import {
   upsertCodexCategory,
   upsertCodexEntry,
@@ -4132,6 +4137,103 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'list_review_queue',
+    description:
+      'List pending edits, returned items, and Delete Requests in the Review Queue (automatically scoped to the Game Lead\'s assigned game(s)). Requires review_queue permission.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['pending', 'approved', 'returned', 'rejected', 'all'] },
+        action: { type: 'string', enum: ['create', 'update', 'delete', 'all'] },
+        entityType: { type: 'string' },
+        limit: { type: 'number', description: 'Default 50, max 200.' },
+      },
+    },
+  },
+  {
+    name: 'process_review_item',
+    description:
+      'Approve, return, or reject a Review Queue submission (including feedback note). Approving action="delete" Delete Requests requires Super Admin (hard_delete).',
+    inputSchema: {
+      type: 'object',
+      required: ['id', 'decision'],
+      properties: {
+        id: { type: 'string', description: 'Review queue item UUID.' },
+        decision: { type: 'string', enum: ['approved', 'returned', 'rejected'] },
+        reviewNote: { type: 'string', description: 'Feedback note sent to submitter.' },
+      },
+    },
+  },
+  {
+    name: 'list_team_members',
+    description:
+      'List CMS team accounts with roles, assigned game IDs, active status, and last login. Game Leads only see team members within their assigned game(s).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        role: { type: 'string' },
+        activeOnly: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'upsert_team_member',
+    description:
+      'Create or update a CMS team member. Hierarchy rules are strictly enforced (Game Leads can only manage roles below them within their own assigned game(s)).',
+    inputSchema: {
+      type: 'object',
+      required: ['email', 'displayName', 'role'],
+      properties: {
+        id: { type: 'string' },
+        email: { type: 'string' },
+        displayName: { type: 'string' },
+        publicName: { type: 'string' },
+        password: { type: 'string' },
+        role: { type: 'string' },
+        assignedGameIds: { type: 'array', items: { type: 'string' } },
+        allGamesAccess: { type: 'boolean' },
+        customPermissions: { type: 'array', items: { type: 'string' } },
+        revokedPermissions: { type: 'array', items: { type: 'string' } },
+        canPublishDirectly: { type: 'boolean' },
+        requireApproval: { type: 'boolean' },
+        isActive: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'get_audit_report',
+    description:
+      'Audit recent CMS & MCP activity logs (actions, entity types, actor emails, before/after diffs). Requires view_audit permission.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actorEmail: { type: 'string' },
+        entityType: { type: 'string' },
+        action: { type: 'string' },
+        limit: { type: 'number', description: 'Default 50, max 200.' },
+      },
+    },
+  },
+  {
+    name: 'send_team_alert',
+    description:
+      'Send a CMS alert/notification to specific users, a role, or all active users. Requires send_alerts permission.',
+    inputSchema: {
+      type: 'object',
+      required: ['audienceType', 'title', 'message'],
+      properties: {
+        audienceType: { type: 'string', enum: ['all', 'users', 'role'] },
+        targetEmails: { type: 'array', items: { type: 'string' } },
+        targetRole: { type: 'string' },
+        severity: { type: 'string', enum: ['info', 'success', 'warning', 'critical'] },
+        title: { type: 'string' },
+        message: { type: 'string' },
+        actionUrl: { type: 'string' },
+        actionLabel: { type: 'string' },
+      },
+    },
+  },
+  {
     name: 'list_contributors',
     description:
       'List CMS contributors with their immutable username (displayName), editable publicName, role, avatarUrl, bannerUrl, bio, and socials.',
@@ -5334,7 +5436,81 @@ export async function executeAiMcpTool(
         }
         break
       }
-      case 'list_contributors': {
+      case 'list_review_queue': {
+      assertPermission(actor, 'review_queue')
+      const rows = await listReviewQueue(actor)
+      const status = typeof args.status === 'string' ? args.status.toLowerCase() : 'pending'
+      const actionFilter = typeof args.action === 'string' ? args.action.toLowerCase() : 'all'
+      const entityFilter = typeof args.entityType === 'string' ? args.entityType.toLowerCase() : ''
+      const max = Math.min(200, Math.max(1, Number(args.limit) || 50))
+      const filtered = rows
+        .filter((r) => (status === 'all' ? true : r.status === status))
+        .filter((r) => (actionFilter === 'all' ? true : r.action === actionFilter))
+        .filter((r) => (entityFilter ? r.entityType.toLowerCase() === entityFilter : true))
+        .slice(0, max)
+      return { total: filtered.length, items: filtered }
+    }
+    case 'process_review_item': {
+      return processReviewQueueItem(actor, {
+        id: String(args.id ?? ''),
+        decision: String(args.decision ?? ''),
+        ...(args.reviewNote ? { reviewNote: String(args.reviewNote) } : {}),
+      })
+    }
+    case 'list_team_members': {
+      assertPermission(actor, 'manage_users')
+      const all = await listAdminUsers(actor)
+      const allowedSet = new Set(actor.assignedGameIds ?? [])
+      const isScopedLead = actor.role === 'game_lead' && !actor.allGamesAccess
+      const roleFilter = typeof args.role === 'string' ? args.role.toLowerCase() : ''
+      const activeOnly = Boolean(args.activeOnly)
+      const items = all
+        .filter((m) =>
+          isScopedLead
+            ? m.id === actor.id ||
+              (!m.allGamesAccess && (m.assignedGameIds ?? []).some((gid) => allowedSet.has(gid)))
+            : true
+        )
+        .filter((m) => (roleFilter ? m.role.toLowerCase() === roleFilter : true))
+        .filter((m) => (activeOnly ? m.isActive : true))
+      return { total: items.length, members: items }
+    }
+    case 'upsert_team_member': {
+      return upsertAdminUser(actor, args)
+    }
+    case 'get_audit_report': {
+      assertPermission(actor, 'view_audit')
+      const db = getDb()
+      const max = Math.min(200, Math.max(1, Number(args.limit) || 50))
+      const actorFilter = typeof args.actorEmail === 'string' ? args.actorEmail.trim().toLowerCase() : ''
+      const entityFilter = typeof args.entityType === 'string' ? args.entityType.trim().toLowerCase() : ''
+      const actionFilter = typeof args.action === 'string' ? args.action.trim().toLowerCase() : ''
+      const conditions = []
+      if (actorFilter) conditions.push(eq(auditLogs.actorEmail, actorFilter))
+      if (entityFilter) conditions.push(eq(auditLogs.entityType, entityFilter))
+      if (actionFilter) conditions.push(eq(auditLogs.action, actionFilter))
+      const rows = await db
+        .select()
+        .from(auditLogs)
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(max)
+      return { total: rows.length, logs: rows }
+    }
+    case 'send_team_alert': {
+      assertPermission(actor, 'send_alerts')
+      return sendCmsAlertCampaign(actor, {
+        audienceType: String(args.audienceType ?? 'users'),
+        targetEmails: Array.isArray(args.targetEmails) ? args.targetEmails.map(String) : [],
+        targetRole: typeof args.targetRole === 'string' ? args.targetRole : null,
+        severity: typeof args.severity === 'string' ? args.severity : 'info',
+        title: String(args.title ?? ''),
+        message: String(args.message ?? ''),
+        actionUrl: typeof args.actionUrl === 'string' ? args.actionUrl : null,
+        actionLabel: typeof args.actionLabel === 'string' ? args.actionLabel : null,
+      })
+    }
+    case 'list_contributors': {
         if (!isDatabaseConfigured()) throw new Error('Database not configured')
         const db = getDb()
         const rows = await db
