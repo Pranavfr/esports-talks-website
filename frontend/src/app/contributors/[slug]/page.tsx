@@ -250,8 +250,8 @@ export default async function ContributorProfilePage({
           </div>
 
           <div className="px-2 pb-2 sm:px-4 sm:pb-4">
-            {/* Overlapping Avatar + Connected Status Bubble Below PFP */}
-            <div className="relative z-10 flex flex-col items-start px-2 sm:px-0">
+            {/* Overlapping Avatar + Thought-Bubble Status sitting 50/50 across the banner edge */}
+            <div className="relative z-10 flex items-center gap-1.5 px-1 sm:px-0">
               <div className="relative -mt-12 shrink-0">
                 <div className="h-24 w-24 overflow-hidden rounded-full border-[6px] border-[#111115] bg-[#15151A] shadow-xl">
                   <Media
@@ -268,42 +268,40 @@ export default async function ContributorProfilePage({
                   className="absolute right-1.5 bottom-1.5 h-5 w-5 rounded-full border-[4px] border-[#111115] bg-emerald-400"
                 />
               </div>
+
               {contributor.customStatus && (
-                <div className="mt-1 ml-3 flex flex-col items-start">
-                  {/* Small connector dots linking status pill directly below the avatar */}
-                  <span
-                    aria-hidden="true"
-                    className="ml-5 h-2 w-2 rounded-full border border-white/15 bg-[#09090D]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 ml-3.5 h-3 w-3 rounded-full border border-white/15 bg-[#09090D]"
-                  />
-                  <div className="-mt-1 inline-flex max-w-full items-center rounded-2xl border border-white/12 bg-[#09090D] px-3.5 py-2 text-xs leading-snug text-white/95 shadow-lg">
-                    <span>{contributor.customStatus}</span>
+                <div className="-mt-12 flex min-w-0 flex-1 items-center gap-1">
+                  {/* Connector dots leading from the avatar's green dot into the status bubble */}
+                  <div className="mt-6 flex shrink-0 items-center gap-1" aria-hidden="true">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400/90 ring-2 ring-[#111115]" />
+                    <span className="-mt-2 h-2.5 w-2.5 rounded-full border border-white/15 bg-[#09090D]" />
+                    <span className="-mt-4 h-3.5 w-3.5 rounded-full border border-white/15 bg-[#09090D]" />
+                  </div>
+                  <div className="min-w-0 rounded-2xl border border-white/15 bg-[#09090D]/95 px-3 py-1.5 text-xs leading-snug text-white/95 shadow-xl">
+                    <span className="line-clamp-2 break-words">{contributor.customStatus}</span>
                   </div>
                 </div>
               )}
             </div>
 
             {/* Inner dark details panel (uses full card width on mobile) */}
-            <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4 sm:p-5">
+            <div className="mt-2 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4 sm:p-5">
               {/* Name & Role */}
               <div>
-                <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <h1 className="font-heading text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex shrink-0 items-center gap-1">
+                    <h1 className="font-heading text-lg font-extrabold tracking-tight text-white sm:text-2xl">
                       @{contributor.handle}
                     </h1>
                     <BadgeCheck
-                      className="h-5 w-5 shrink-0 text-[#C4A8FF]"
+                      className="h-4 w-4 shrink-0 text-[#C4A8FF] sm:h-5 sm:w-5"
                       aria-label="Verified contributor"
                     />
                   </div>
                   {earnedBadges.length > 0 && (
                     <div
                       aria-label="Earned badges"
-                      className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090D] px-2 py-1 sm:ml-0.5 sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:px-1.5"
+                      className="inline-flex shrink-0 flex-nowrap items-center gap-0.5 rounded-xl border border-white/10 bg-[#09090D] px-1.5 py-1 sm:ml-0.5 sm:gap-1"
                     >
                       {earnedBadges.map((badge) => (
                         <div key={badge.id} className="group relative shrink-0">
@@ -313,7 +311,7 @@ export default async function ContributorProfilePage({
                             alt={badge.name}
                             width={26}
                             height={26}
-                            className="h-7 w-7 rounded-md object-cover transition-transform duration-150 group-hover:scale-125 sm:h-[26px] sm:w-[26px]"
+                            className="h-[22px] w-[22px] rounded-md object-cover transition-transform duration-150 group-hover:scale-125 sm:h-[26px] sm:w-[26px]"
                           />
                           <div className="pointer-events-none absolute right-0 bottom-full z-40 mb-2 hidden w-44 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
                             <p className="text-[11px] font-bold text-white">{badge.name}</p>
