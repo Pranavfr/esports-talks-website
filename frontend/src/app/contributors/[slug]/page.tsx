@@ -235,25 +235,21 @@ export default async function ContributorProfilePage({
           aria-label="Contributor profile"
           className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl lg:sticky lg:top-20"
         >
-          {/* Compact, razor-sharp banner (Discord proportions ~3:1 — zero stretching/blur) */}
-          <div className="relative h-32 w-full overflow-hidden bg-[#0A0A0E] sm:h-36">
+          {/* Clean flat banner — exact Discord horizontal edge (zero bottom fade gap) */}
+          <div className="relative h-28 w-full overflow-hidden bg-[#1B1B22] sm:h-32">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={bannerSrc}
               alt={`${contributor.displayName} banner`}
               className="h-full w-full object-cover object-center"
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#111115] to-transparent"
-            />
           </div>
 
-          <div className="px-2 pb-2 sm:px-4 sm:pb-4">
-            {/* Overlapping Avatar + Thought-Bubble Status sitting 50/50 across the banner edge */}
-            <div className="relative z-10 flex items-center gap-1.5 px-1 sm:px-0">
-              <div className="relative -mt-12 shrink-0">
-                <div className="h-24 w-24 overflow-hidden rounded-full border-[6px] border-[#111115] bg-[#15151A] shadow-xl">
+          <div className="px-4 pb-5 sm:px-5">
+            {/* Overlapping Avatar + Discord Thought-Bubble Status straddling banner edge */}
+            <div className="relative z-10 flex items-center gap-2">
+              <div className="relative -mt-[46px] shrink-0">
+                <div className="h-[92px] w-[92px] overflow-hidden rounded-full border-[6px] border-[#111115] bg-[#15151A]">
                   <Media
                     src={contributor.avatarUrl}
                     alt={contributor.displayName}
@@ -265,27 +261,31 @@ export default async function ContributorProfilePage({
                 </div>
                 <span
                   aria-hidden="true"
-                  className="absolute right-1.5 bottom-1.5 h-5 w-5 rounded-full border-[4px] border-[#111115] bg-emerald-400"
+                  className="absolute right-0.5 bottom-0.5 h-6 w-6 rounded-full border-[4px] border-[#111115] bg-emerald-500"
                 />
               </div>
 
               {contributor.customStatus && (
-                <div className="mt-1 flex min-w-0 flex-1 items-center gap-1">
-                  {/* Connector dots leading from the avatar's green dot into the status bubble */}
-                  <div className="mt-2 flex shrink-0 items-center gap-1" aria-hidden="true">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400/90 ring-2 ring-[#111115]" />
-                    <span className="-mt-1.5 h-2.5 w-2.5 rounded-full border border-white/15 bg-[#09090D]" />
-                    <span className="-mt-3 h-3 w-3 rounded-full border border-white/15 bg-[#09090D]" />
-                  </div>
-                  <div className="min-w-0 rounded-2xl border border-white/15 bg-[#09090D]/95 px-3 py-1.5 text-xs leading-snug text-white/95 shadow-xl">
+                <div className="relative -mt-[14px] min-w-0">
+                  {/* Small floating thought dot (exact Discord style) */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-2.5 -left-1.5 h-2.5 w-2.5 rounded-full bg-[#1C1C23] ring-1 ring-white/[0.08]"
+                  />
+                  {/* Tiny cloud nub connecting dot to pill */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 left-2.5 h-3.5 w-3.5 rounded-full bg-[#1C1C23]"
+                  />
+                  <div className="relative inline-flex max-w-full items-center rounded-2xl bg-[#1C1C23] px-3.5 py-2 text-xs font-medium leading-snug text-white shadow-lg ring-1 ring-white/[0.08]">
                     <span className="line-clamp-2 break-words">{contributor.customStatus}</span>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Inner dark details panel (uses full card width on mobile) */}
-            <div className="mt-2 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4 sm:p-5">
+            {/* Unified single-surface details (no nested black box creating a gap) */}
+            <div className="mt-3 space-y-4">
               {/* Name & Role */}
               <div>
                 <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
