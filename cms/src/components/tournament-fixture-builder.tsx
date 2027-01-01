@@ -219,6 +219,10 @@ export function TournamentFixtureBuilder({
     () => new Map(stages.map((s) => [s.id, s.name])),
     [stages]
   )
+  const stageTypeMap = useMemo(
+    () => new Map(stages.map((s) => [s.id, s.stageType])),
+    [stages]
+  )
   const teamMap = useMemo(
     () => new Map(participatingTeams.map((t) => [t.teamId, t])),
     [participatingTeams]
@@ -230,6 +234,7 @@ export function TournamentFixtureBuilder({
       const bracket = normalizeBracketMetadata({
         title: m.title,
         stageName,
+        stageType: m.stageId ? stageTypeMap.get(m.stageId) : null,
         round: m.seriesDetails?.round,
         bracketSide: m.seriesDetails?.bracketSide,
         roundOrder: m.seriesDetails?.roundOrder,

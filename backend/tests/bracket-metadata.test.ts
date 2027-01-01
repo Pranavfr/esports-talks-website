@@ -93,3 +93,23 @@ test('honors explicit round and slot ordering', () => {
     }
   )
 })
+
+test('stage type takes precedence over conflicting bracket-side metadata', () => {
+  assert.equal(
+    normalizeBracketMetadata({
+      stageType: 'group_stage',
+      round: 'Upper Bracket Quarterfinals',
+      bracketSide: 'upper',
+    }).bracketSide,
+    'group'
+  )
+
+  assert.equal(
+    normalizeBracketMetadata({
+      stageType: 'swiss',
+      round: 'Upper Bracket Quarterfinals',
+      bracketSide: 'upper',
+    }).bracketSide,
+    'swiss'
+  )
+})

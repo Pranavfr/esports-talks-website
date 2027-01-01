@@ -44,6 +44,7 @@ export interface SeriesMapDraft {
 export interface TournamentMatchItem {
   id: string
   stageName: string | null
+  stageType?: string | null
   groupName?: string | null
   matchNumber: number
   title: string

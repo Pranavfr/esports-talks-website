@@ -42,6 +42,7 @@ function inferSide(
   return normalizeBracketMetadata({
     title: m.title,
     stageName: m.stageName,
+    stageType: m.stageType,
     round: m.fixture?.round,
     bracketSide: m.fixture?.bracketSide,
   }).bracketSide
@@ -466,6 +467,7 @@ function groupByRounds(
     const metadata = normalizeBracketMetadata({
       title: m.title,
       stageName: m.stageName,
+      stageType: m.stageType,
       round: m.fixture?.round,
       bracketSide: m.fixture?.bracketSide,
       roundOrder: m.fixture?.roundOrder,
@@ -489,6 +491,7 @@ function groupByRounds(
             normalizeBracketMetadata({
               title: match.title,
               stageName: match.stageName,
+              stageType: match.stageType,
               round: match.fixture?.round,
               slotOrder: match.fixture?.slotOrder,
             }).slotOrder ?? Math.max(0, match.matchNumber - 1),

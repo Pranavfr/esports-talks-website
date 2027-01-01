@@ -2232,6 +2232,7 @@ export async function getPublicTournamentDetail(
   ])
 
   const stageMap = new Map(stageRows.map((s) => [s.id, s.name]))
+  const stageTypeMap = new Map(stageRows.map((s) => [s.id, s.stageType]))
   const teamMap = new Map(teamRows.map((tm) => [tm.id, tm]))
   const orgMap = new Map(orgRows.map((o) => [o.id, o]))
   const playerMap = new Map(playerRows.map((p) => [p.id, p]))
@@ -2372,6 +2373,7 @@ export async function getPublicTournamentDetail(
         return {
           id: m.id,
           stageName: m.stageId ? (stageMap.get(m.stageId) ?? null) : null,
+          stageType: m.stageId ? (stageTypeMap.get(m.stageId) ?? null) : null,
           groupName: m.groupName ?? sd.group ?? null,
           matchNumber: m.matchNumber,
           title: m.title,

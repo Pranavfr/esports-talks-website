@@ -3717,7 +3717,10 @@ const RAW_AI_MCP_TOOLS = [
               tournamentId: { type: 'string' },
               tournamentSlug: { type: 'string' },
               matchId: { type: 'string' },
-              stageId: { type: 'string' },
+              stageId: {
+                type: 'string',
+                description: 'Stage ID from this tournament. Group-stage and Swiss stage types determine bracket classification.',
+              },
               groupName: { type: 'string' },
               title: { type: 'string' },
               bracketSide: {
@@ -4113,7 +4116,10 @@ const RAW_AI_MCP_TOOLS = [
         tournamentId: { type: 'string' },
         tournamentSlug: { type: 'string' },
         matchId: { type: 'string' },
-        stageId: { type: 'string' },
+        stageId: {
+          type: 'string',
+          description: 'Stage ID from this tournament. Group-stage and Swiss stage types determine bracket classification.',
+        },
         groupName: { type: 'string' },
         title: { type: 'string' },
         teamAId: { type: 'string' },

@@ -44,6 +44,7 @@ import {
 import { gameCodexEntries } from '../db/schema/codex'
 import { dispatchReviewQueueLifecycleNotifications } from './activity-alerts'
 import { upsertCodexCategory, upsertCodexEntry } from './codex-ops'
+import { normalizeBracketMetadata } from './bracket-metadata'
 import {
   assertPermission,
   canAccessGame,
@@ -4854,6 +4855,36 @@ export async function recordOrUpdateSeriesMatch(
     .select()
     .from(matches)
     .where(eq(matches.tournamentId, t.id))
+  const existingMatch = input.matchId
+    ? existingMatches.find((match) => match.id === input.matchId)
+    : undefined
+  const stageId =
+    input.stageId === undefined ? (existingMatch?.stageId ?? null) : input.stageId
+  let stageType: string | null = null
+  if (stageId) {
+    const [stage] = await db
+      .select({
+        id: tournamentStages.id,
+        stageType: tournamentStages.stageType,
+      })
+      .from(tournamentStages)
+      .where(and(eq(tournamentStages.id, stageId), eq(tournamentStages.tournamentId, t.id)))
+      .limit(1)
+    if (!stage) throw new Error('Tournament stage not found for this tournament.')
+    stageType = stage.stageType
+  }
+  const bracketMetadata = normalizeBracketMetadata({
+    title: input.title,
+    stageType,
+    round: input.seriesDetails.round,
+    bracketSide: input.seriesDetails.bracketSide,
+    roundOrder: input.seriesDetails.roundOrder,
+    slotOrder: input.seriesDetails.slotOrder,
+  })
+  const seriesDetails = {
+    ...input.seriesDetails,
+    ...bracketMetadata,
+  }
 
   const seriesScheduledDate = input.scheduledAt ? new Date(input.scheduledAt) : null
   const validSeriesScheduledAt =
@@ -4865,17 +4896,18 @@ export async function recordOrUpdateSeriesMatch(
     ? await db
         .update(matches)
         .set({
-          stageId: input.stageId ?? null,
-          groupName: input.groupName ?? input.seriesDetails.group ?? null,
+          stageId,
+          groupName:
+            input.groupName ?? seriesDetails.group ?? existingMatch?.groupName ?? null,
           title: input.title,
-          mapName: input.seriesDetails.maps[0]?.map ?? null,
+          mapName: seriesDetails.maps[0]?.map ?? null,
           status: input.status,
           streamUrl: input.streamUrl ?? null,
           teamAId: input.teamAId ?? null,
           teamBId: input.teamBId ?? null,
           teamAScore: input.teamAScore,
           teamBScore: input.teamBScore,
-          seriesDetails: input.seriesDetails,
+          seriesDetails,
           ...(validSeriesScheduledAt ? { scheduledAt: validSeriesScheduledAt } : {}),
         })
         .where(and(eq(matches.id, input.matchId), eq(matches.tournamentId, t.id)))
@@ -4884,18 +4916,18 @@ export async function recordOrUpdateSeriesMatch(
         .insert(matches)
         .values({
           tournamentId: t.id,
-          stageId: input.stageId ?? null,
-          groupName: input.groupName ?? input.seriesDetails.group ?? null,
+          stageId,
+          groupName: input.groupName ?? seriesDetails.group ?? null,
           matchNumber: Math.max(0, ...existingMatches.map((m) => m.matchNumber ?? 0)) + 1,
           title: input.title,
-          mapName: input.seriesDetails.maps[0]?.map ?? null,
+          mapName: seriesDetails.maps[0]?.map ?? null,
           status: input.status,
           streamUrl: input.streamUrl ?? null,
           teamAId: input.teamAId ?? null,
           teamBId: input.teamBId ?? null,
           teamAScore: input.teamAScore,
           teamBScore: input.teamBScore,
-          seriesDetails: input.seriesDetails,
+          seriesDetails,
           scheduledAt: validSeriesScheduledAt ?? new Date(),
         })
         .returning()

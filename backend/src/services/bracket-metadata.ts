@@ -14,6 +14,7 @@ export type BracketSide = (typeof BRACKET_SIDES)[number]
 export interface BracketMetadataInput {
   title?: string | null
   stageName?: string | null
+  stageType?: string | null
   round?: string | null
   bracketRound?: string | null
   bracketSide?: string | null
@@ -78,6 +79,10 @@ function inferRoundLabel(input: BracketMetadataInput): string {
 }
 
 function inferBracketSide(input: BracketMetadataInput, round: string): BracketSide {
+  const stageType = input.stageType?.trim().toLowerCase()
+  if (stageType === 'group_stage' || stageType === 'lobby_points') return 'group'
+  if (stageType === 'swiss') return 'swiss'
+
   const explicit = input.bracketSide?.trim().toLowerCase()
   if (explicit === 'playin') return 'play_in'
   if (explicit === 'decider') return 'group'
