@@ -81,6 +81,11 @@ interface DeskData {
     endsAt?: Date | string | null
     sourceUrl: string | null
     liveStreamUrl?: string | null
+    peakViewers?: number
+    avgViewers?: number
+    hoursWatched?: number
+    airtimeMinutes?: number
+    viewershipSource?: string | null
     verifiedLocked: boolean
     standingsMode?: string
     pointsTableLayout?: string
@@ -204,6 +209,13 @@ export function TournamentDeskManager({
   // Mass save state
   const [proofUrl, setProofUrl] = useState(desk.tournament.sourceUrl ?? '')
   const [liveStreamUrlVal, setLiveStreamUrlVal] = useState(desk.tournament.liveStreamUrl ?? '')
+  const [peakViewersVal, setPeakViewersVal] = useState(desk.tournament.peakViewers ?? 0)
+  const [avgViewersVal, setAvgViewersVal] = useState(desk.tournament.avgViewers ?? 0)
+  const [hoursWatchedVal, setHoursWatchedVal] = useState(desk.tournament.hoursWatched ?? 0)
+  const [airtimeMinutesVal, setAirtimeMinutesVal] = useState(desk.tournament.airtimeMinutes ?? 0)
+  const [viewershipSourceVal, setViewershipSourceVal] = useState(
+    desk.tournament.viewershipSource ?? ''
+  )
   const [savingAll, setSavingAll] = useState(false)
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
 
@@ -327,6 +339,18 @@ export function TournamentDeskManager({
       if (typeof p.isFeatured === 'boolean') setIsFeaturedVal(p.isFeatured)
       if (p.sourceUrl !== undefined) {
         setProofUrl(typeof p.sourceUrl === 'string' ? p.sourceUrl : '')
+      }
+      if (p.liveStreamUrl === null || typeof p.liveStreamUrl === 'string') {
+        setLiveStreamUrlVal(typeof p.liveStreamUrl === 'string' ? p.liveStreamUrl : '')
+      }
+      if (typeof p.peakViewers === 'number') setPeakViewersVal(p.peakViewers)
+      if (typeof p.avgViewers === 'number') setAvgViewersVal(p.avgViewers)
+      if (typeof p.hoursWatched === 'number') setHoursWatchedVal(p.hoursWatched)
+      if (typeof p.airtimeMinutes === 'number') setAirtimeMinutesVal(p.airtimeMinutes)
+      if (p.viewershipSource === null || typeof p.viewershipSource === 'string') {
+        setViewershipSourceVal(
+          typeof p.viewershipSource === 'string' ? p.viewershipSource : ''
+        )
       }
       setReturnedTask(task)
       setResubmitNote('')
@@ -646,6 +670,11 @@ export function TournamentDeskManager({
           pointsTableLastMatchLabelVal.trim() || null,
         sourceUrl: proofUrl.trim() || desk.tournament.sourceUrl,
         liveStreamUrl: liveStreamUrlVal.trim() || null,
+        peakViewers: Math.max(0, Math.round(Number(peakViewersVal) || 0)),
+        avgViewers: Math.max(0, Math.round(Number(avgViewersVal) || 0)),
+        hoursWatched: Math.max(0, Math.round(Number(hoursWatchedVal) || 0)),
+        airtimeMinutes: Math.max(0, Math.round(Number(airtimeMinutesVal) || 0)),
+        viewershipSource: viewershipSourceVal.trim() || null,
       }
 
       if (returnedTask) {
@@ -1065,6 +1094,77 @@ export function TournamentDeskManager({
                 placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/live/..."
                 className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               />
+            </div>
+            <div className="md:col-span-3 rounded-xl border border-[#2C244A] bg-[#0F0B1D] p-3.5">
+              <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
+                Broadcast Viewership
+              </p>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div>
+                  <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
+                    Peak Viewers
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={peakViewersVal}
+                    onChange={(e) => setPeakViewersVal(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
+                    Average Viewers
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={avgViewersVal}
+                    onChange={(e) => setAvgViewersVal(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
+                    Watch Hours
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={hoursWatchedVal}
+                    onChange={(e) => setHoursWatchedVal(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
+                    Airtime (minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={airtimeMinutesVal}
+                    onChange={(e) => setAirtimeMinutesVal(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
+                  />
+                </div>
+              </div>
+              <div className="mt-3">
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
+                  Viewership Source
+                </label>
+                <input
+                  value={viewershipSourceVal}
+                  maxLength={80}
+                  onChange={(e) => setViewershipSourceVal(e.target.value)}
+                  placeholder="e.g. escharts, manual, live_stream"
+                  className="h-9 w-full rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
+                />
+              </div>
             </div>
           </div>
 
