@@ -44,7 +44,7 @@ export function Media({
       <div
         role="img"
         aria-label={alt}
-        className={`flex items-center justify-center bg-[#EDE6FA] font-bold text-[#5B2FA3] select-none ${roundClass} ${className}`}
+        className={`flex items-center justify-center bg-[#15151A] font-bold text-white/80 select-none ${roundClass} ${className}`}
       >
         <span className="text-sm tracking-tight">{initials}</span>
       </div>
@@ -54,7 +54,7 @@ export function Media({
   const isDarkLogo =
     surface === 'dark' ||
     (surface === 'auto' && /(?:^|[-_/])dark(?:mode)?(?:[-_./]|$)/i.test(src))
-  const bgClass = isDarkLogo ? 'bg-[#2A1556]' : 'bg-[#EDE6FA]'
+  const bgClass = isDarkLogo ? 'bg-[#111115]' : 'bg-[#15151A]'
 
   return (
     <div className={`relative overflow-hidden ${bgClass} ${roundClass} ${className}`}>

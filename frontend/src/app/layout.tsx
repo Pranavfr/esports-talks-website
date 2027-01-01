@@ -65,7 +65,7 @@ export default async function RootLayout({
       <head>
         <style
           dangerouslySetInnerHTML={{
-            __html: `html,body{background:#07060B;color:#fff;margin:0;padding:0;}img{max-width:100%;height:auto;}`,
+            __html: `html,body{background:#07060B;color:#fff;margin:0;padding:0;}@layer base{img{max-width:100%;}}`,
           }}
         />
         <script
