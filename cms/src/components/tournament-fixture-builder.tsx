@@ -13,6 +13,7 @@ import {
   Trophy,
 } from 'lucide-react'
 import { SearchableSelect } from '@/components/ui/searchable-select'
+import { normalizeBracketMetadata } from '@esportstalks/backend/brackets'
 
 export type FixtureBracketSide =
   | 'group'
@@ -224,36 +225,41 @@ export function TournamentFixtureBuilder({
   )
 
   const [drafts, setDrafts] = useState<FixtureMatchDraft[]>(() =>
-    initialMatches.map((m, idx) => ({
-      localKey: m.id || makeKey(),
-      id: m.id,
-      stageName: (m.stageId && stageMap.get(m.stageId)) || 'Playoffs',
-      groupName: m.groupName ?? m.seriesDetails?.group ?? '',
-      title: m.title,
-      status:
-        m.status === 'live' || m.status === 'completed'
-          ? m.status
-          : 'scheduled',
-      streamUrl: m.streamUrl ?? '',
-      teamAId: m.teamAId ?? null,
-      teamBId: m.teamBId ?? null,
-      teamATbdLabel: m.seriesDetails?.teamATbdLabel ?? '',
-      teamBTbdLabel: m.seriesDetails?.teamBTbdLabel ?? '',
-      teamAScore: m.teamAScore ?? 0,
-      teamBScore: m.teamBScore ?? 0,
-      round: m.seriesDetails?.round ?? m.title,
-      roundOrder:
-        typeof m.seriesDetails?.roundOrder === 'number'
-          ? m.seriesDetails.roundOrder
-          : idx,
-      bracketSide: m.seriesDetails?.bracketSide ?? 'single_elim',
-      slotOrder:
-        typeof m.seriesDetails?.slotOrder === 'number'
-          ? m.seriesDetails.slotOrder
-          : 0,
-      maps: m.seriesDetails?.maps ?? [],
-      matchUrl: m.seriesDetails?.matchUrl ?? null,
-    }))
+    initialMatches.map((m) => {
+      const stageName = (m.stageId && stageMap.get(m.stageId)) || 'Playoffs'
+      const bracket = normalizeBracketMetadata({
+        title: m.title,
+        stageName,
+        round: m.seriesDetails?.round,
+        bracketSide: m.seriesDetails?.bracketSide,
+        roundOrder: m.seriesDetails?.roundOrder,
+        slotOrder: m.seriesDetails?.slotOrder,
+      })
+      return {
+        localKey: m.id || makeKey(),
+        id: m.id,
+        stageName,
+        groupName: m.groupName ?? m.seriesDetails?.group ?? '',
+        title: m.title,
+        status:
+          m.status === 'live' || m.status === 'completed'
+            ? m.status
+            : 'scheduled',
+        streamUrl: m.streamUrl ?? '',
+        teamAId: m.teamAId ?? null,
+        teamBId: m.teamBId ?? null,
+        teamATbdLabel: m.seriesDetails?.teamATbdLabel ?? '',
+        teamBTbdLabel: m.seriesDetails?.teamBTbdLabel ?? '',
+        teamAScore: m.teamAScore ?? 0,
+        teamBScore: m.teamBScore ?? 0,
+        round: bracket.round,
+        roundOrder: bracket.roundOrder,
+        bracketSide: bracket.bracketSide,
+        slotOrder: bracket.slotOrder ?? Math.max(0, m.matchNumber - 1),
+        maps: m.seriesDetails?.maps ?? [],
+        matchUrl: m.seriesDetails?.matchUrl ?? null,
+      }
+    })
   )
 
   const [selectedKey, setSelectedKey] = useState<string | null>(

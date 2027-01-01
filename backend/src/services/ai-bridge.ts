@@ -77,6 +77,8 @@ import {
   AI_EXTRA_WRITE_TOOLS,
   executeAiExtraMcpTool,
 } from './ai-cms-full'
+import { slugify } from './validators'
+import { normalizeBracketMetadata } from './bracket-metadata'
 
 const AI_KEY_PREFIX = 'et_ai_'
 const AI_RATE_WINDOW_MS = 60_000
@@ -1038,17 +1040,44 @@ function stripUndefined(obj: Record<string, unknown>): Record<string, unknown> {
   return out
 }
 
+function normalizeGalleryUrls(value: unknown): unknown {
+  if (!Array.isArray(value)) return value
+  return value.map((item) => (typeof item === 'string' ? { url: item } : item))
+}
+
 export async function upsertOrgForAi(
   actor: AdminActor,
   raw: Record<string, unknown>
 ) {
   const cleanRaw = stripUndefined(raw)
   const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
+  const lookupSlug = slugify(
+    typeof cleanRaw.slug === 'string' && cleanRaw.slug.trim()
+      ? cleanRaw.slug
+      : typeof cleanRaw.name === 'string'
+        ? cleanRaw.name
+        : ''
+  )
   let existing: Record<string, unknown> = {}
-  if (id && isDatabaseConfigured()) {
+  if ((id || lookupSlug) && isDatabaseConfigured()) {
     const db = getDb()
-    const [row] = await db.select().from(orgs).where(eq(orgs.id, id)).limit(1)
+    const [row] = await db
+      .select()
+      .from(orgs)
+      .where(id ? eq(orgs.id, id) : eq(orgs.slug, lookupSlug))
+      .limit(1)
     if (row) existing = { ...row }
+  }
+
+  const providedCountry =
+    typeof cleanRaw.country === 'string' && cleanRaw.country.trim()
+      ? cleanRaw.country
+      : cleanRaw.country === undefined
+        ? undefined
+        : existing.country
+
+  if (cleanRaw.galleryUrls !== undefined) {
+    cleanRaw.galleryUrls = normalizeGalleryUrls(cleanRaw.galleryUrls)
   }
 
   return upsertOrg(actor, {
@@ -1058,6 +1087,13 @@ export async function upsertOrgForAi(
     slug: cleanRaw.slug ?? existing.slug,
     shortCode: cleanRaw.shortCode ?? cleanRaw.tag ?? existing.shortCode ?? undefined,
     region: cleanRaw.region ?? existing.region ?? 'IN',
+    country: providedCountry ?? existing.country ?? 'India',
+    bio:
+      cleanRaw.bio !== undefined
+        ? cleanRaw.bio
+        : cleanRaw.description !== undefined
+          ? cleanRaw.description
+          : existing.bio,
     status: cleanRaw.status ?? existing.status ?? 'active',
   })
 }
@@ -1067,6 +1103,9 @@ export async function upsertPlayerForAi(
   raw: Record<string, unknown>
 ) {
   const cleanRaw = stripUndefined(raw)
+  if (cleanRaw.galleryUrls !== undefined) {
+    cleanRaw.galleryUrls = normalizeGalleryUrls(cleanRaw.galleryUrls)
+  }
   const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
   let existing: Record<string, unknown> = {}
   if (id && isDatabaseConfigured()) {
@@ -1131,6 +1170,12 @@ export async function upsertPlayerForAi(
         : (existing.currentTeamId ?? null),
     ign: cleanRaw.ign ?? cleanRaw.name ?? existing.ign,
     slug: cleanRaw.slug ?? existing.slug,
+    dateOfBirth:
+      cleanRaw.dateOfBirth !== undefined
+        ? cleanRaw.dateOfBirth
+        : cleanRaw.birthDate !== undefined
+          ? cleanRaw.birthDate
+          : existing.dateOfBirth,
     nationality: cleanRaw.nationality ?? existing.nationality,
     role: cleanRaw.role ?? existing.role ?? 'Player',
     status: cleanRaw.status ?? existing.status ?? 'active',
@@ -1143,6 +1188,9 @@ export async function upsertCreatorForAi(
   raw: Record<string, unknown>
 ) {
   const cleanRaw = stripUndefined(raw)
+  if (cleanRaw.galleryUrls !== undefined) {
+    cleanRaw.galleryUrls = normalizeGalleryUrls(cleanRaw.galleryUrls)
+  }
   const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
   let existing: Record<string, unknown> = {}
   if (id && isDatabaseConfigured()) {
@@ -1175,6 +1223,28 @@ export async function upsertCreatorForAi(
       })
     : undefined
 
+  let sourceUrlFromArray: string | undefined
+  if (cleanRaw.sourceUrls !== undefined) {
+    if (!Array.isArray(cleanRaw.sourceUrls)) {
+      throw new Error('Creator sourceUrls must be an array containing at most one source.')
+    }
+    if (cleanRaw.sourceUrls.length > 1) {
+      throw new Error('Creator records support one source URL. Pass sourceUrl or one sourceUrls entry.')
+    }
+    if (cleanRaw.sourceUrls.length === 1) {
+      const source = cleanRaw.sourceUrls[0]
+      if (
+        !source ||
+        typeof source !== 'object' ||
+        !('url' in source) ||
+        typeof source.url !== 'string'
+      ) {
+        throw new Error('Creator sourceUrls entries must include a URL.')
+      }
+      sourceUrlFromArray = source.url
+    }
+  }
+
   return upsertCreator(actor, {
     ...existing,
     ...cleanRaw,
@@ -1193,6 +1263,10 @@ export async function upsertCreatorForAi(
         : (existing.socials ?? {}),
     category: cleanRaw.category ?? existing.category ?? 'Content Creator',
     status: cleanRaw.status ?? existing.status ?? 'active',
+    sourceUrl:
+      cleanRaw.sourceUrl !== undefined
+        ? cleanRaw.sourceUrl
+        : sourceUrlFromArray ?? existing.sourceUrl,
   })
 }
 
@@ -1201,6 +1275,9 @@ export async function upsertTeamForAi(
   raw: Record<string, unknown>
 ) {
   const cleanRaw = stripUndefined(raw)
+  if (cleanRaw.galleryUrls !== undefined) {
+    cleanRaw.galleryUrls = normalizeGalleryUrls(cleanRaw.galleryUrls)
+  }
   const id = typeof cleanRaw.id === 'string' && cleanRaw.id.trim() ? cleanRaw.id.trim() : null
   let existing: Record<string, unknown> = {}
   if (id && isDatabaseConfigured()) {
@@ -2535,12 +2612,50 @@ export async function recordSeriesMatchForAi(actor: AdminActor, raw: Record<stri
       ...(draft && Object.keys(draft).length > 0 ? { draft } : {}),
     }
   })
+  const bracketMetadata = normalizeBracketMetadata({
+    title: typeof clean.title === 'string' ? clean.title : null,
+    stageName: typeof clean.stageName === 'string' ? clean.stageName : null,
+    round:
+      typeof clean.round === 'string'
+        ? clean.round
+        : typeof rawSeries.round === 'string'
+          ? rawSeries.round
+          : null,
+    bracketRound:
+      typeof clean.bracketRound === 'string'
+        ? clean.bracketRound
+        : typeof rawSeries.bracketRound === 'string'
+          ? rawSeries.bracketRound
+          : null,
+    bracketSide:
+      typeof clean.bracketSide === 'string'
+        ? clean.bracketSide
+        : typeof rawSeries.bracketSide === 'string'
+          ? rawSeries.bracketSide
+          : null,
+    roundOrder:
+      typeof clean.roundOrder === 'number'
+        ? clean.roundOrder
+        : typeof rawSeries.roundOrder === 'number'
+          ? rawSeries.roundOrder
+          : null,
+    slotOrder:
+      typeof clean.slotOrder === 'number'
+        ? clean.slotOrder
+        : typeof rawSeries.slotOrder === 'number'
+          ? rawSeries.slotOrder
+          : null,
+    matchCode:
+      typeof clean.matchCode === 'string'
+        ? clean.matchCode
+        : typeof rawSeries.matchCode === 'string'
+          ? rawSeries.matchCode
+          : null,
+  })
   const seriesDetails = {
     ...rawSeries,
+    ...bracketMetadata,
     ...(clean.format ? { format: String(clean.format) } : {}),
-    ...(clean.bracketSide ? { bracketSide: String(clean.bracketSide) } : {}),
-    ...(clean.bracketRound ? { bracketRound: String(clean.bracketRound) } : {}),
-    ...(clean.matchCode ? { matchCode: String(clean.matchCode) } : {}),
     maps: normalizedMaps,
   }
   const scheduledAt =
@@ -3069,20 +3184,36 @@ const RAW_AI_MCP_TOOLS = [
       properties: {
         id: { type: 'string', description: 'Existing org UUID when updating' },
         name: { type: 'string' },
-        shortCode: { type: 'string' },
+        shortCode: {
+          type: 'string',
+          description: 'Required when creating an organization; retained automatically on updates.',
+        },
         slug: { type: 'string' },
         region: { type: 'string', description: 'e.g. IN, SEA, EU, NA, GLOBAL' },
+        country: { type: 'string', description: 'Organization country; defaults to India when omitted.' },
         status: { type: 'string', enum: ['active', 'inactive', 'disbanded'] },
         headquarters: { type: 'string' },
         foundedYear: { type: 'number' },
+        disbandedYear: { type: 'number' },
         ceo: { type: 'string' },
         founders: { type: 'array', items: { type: 'string' } },
         sponsors: { type: 'array', items: { type: 'string' } },
-        description: { type: 'string' },
+        bio: { type: 'string' },
+        description: { type: 'string', description: 'Legacy alias for bio.' },
         logoUrl: { type: 'string' },
         bannerUrl: { type: 'string' },
-        galleryUrls: { type: 'array', items: { type: 'string' } },
+        galleryUrls: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['url'],
+            properties: { url: { type: 'string' }, caption: { type: 'string' } },
+          },
+        },
+        websiteUrl: { type: 'string' },
         socials: { type: 'object', description: 'e.g. { instagram, youtube, x, website, discord }' },
+        aliases: { type: 'array', items: { type: 'string' } },
+        gameIds: { type: 'array', items: { type: 'string' } },
         sourceUrl: { type: 'string' },
         sourceUrls: {
           type: 'array',
@@ -3112,7 +3243,8 @@ const RAW_AI_MCP_TOOLS = [
         ign: { type: 'string' },
         slug: { type: 'string', description: 'Preserved automatically on update if omitted' },
         realName: { type: 'string' },
-        birthDate: { type: 'string', description: 'YYYY-MM-DD' },
+        dateOfBirth: { type: 'string', description: 'YYYY-MM-DD' },
+        birthDate: { type: 'string', description: 'Legacy alias for dateOfBirth (YYYY-MM-DD).' },
         gameSlug: { type: 'string' },
         gameId: { type: 'string' },
         orgName: { type: 'string' },
@@ -3120,14 +3252,50 @@ const RAW_AI_MCP_TOOLS = [
         currentTeamId: { type: 'string', description: 'Specific team/division UUID' },
         nationality: { type: 'string' },
         role: { type: 'string' },
-        status: { type: 'string', enum: ['active', 'inactive', 'retired', 'free_agent', 'benched'] },
+        status: { type: 'string', enum: ['active', 'benched', 'loaned', 'free_agent', 'retired'] },
         photoUrl: { type: 'string' },
-        bannerUrl: { type: 'string' },
-        galleryUrls: { type: 'array', items: { type: 'string' } },
+        galleryUrls: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['url'],
+            properties: { url: { type: 'string' }, caption: { type: 'string' } },
+          },
+        },
+        videoUrls: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['url'],
+            properties: {
+              url: { type: 'string' },
+              title: { type: 'string' },
+              caption: { type: 'string' },
+            },
+          },
+        },
         socials: { type: 'object', description: 'e.g. { instagram, youtube, x, twitch, kick, liquipedia }' },
         bio: { type: 'string' },
+        statsMode: { type: 'string', enum: ['hybrid', 'tracked_only', 'manual_override'] },
+        baselineElims: { type: 'number' },
+        baselineMatches: { type: 'number' },
+        baselineCutoffDate: { type: 'string' },
+        statsSourceNote: { type: 'string' },
         statsSourceUrls: { type: 'array', items: { type: 'string' } },
         sourceUrl: { type: 'string', description: 'Appended to statsSourceUrls without wiping existing links' },
+        gearConfig: {
+          type: 'object',
+          properties: {
+            device: { type: 'string' },
+            mouse: { type: 'string' },
+            dpi: { type: 'string' },
+            sensitivityCode: { type: 'string' },
+            gyroSensitivity: { type: 'string' },
+            crosshairCode: { type: 'string' },
+            controlLayout: { type: 'string' },
+            resolution: { type: 'string' },
+          },
+        },
       },
     },
   },
@@ -3153,7 +3321,14 @@ const RAW_AI_MCP_TOOLS = [
         },
         status: { type: 'string', enum: ['active', 'former', 'hiatus'] },
         photoUrl: { type: 'string' },
-        galleryUrls: { type: 'array', items: { type: 'string' } },
+        galleryUrls: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['url'],
+            properties: { url: { type: 'string' }, caption: { type: 'string' } },
+          },
+        },
         socials: { type: 'object', description: 'e.g. { instagram, youtube, x, twitch, kick, discord }' },
         primaryPlatform: { type: 'string', enum: ['youtube', 'twitch', 'kick'], description: 'Primary streaming platform shown in Trending Across Platforms.' },
         peakViewersWeek: { type: 'number', description: 'Weekly peak concurrent viewers.' },
@@ -3168,7 +3343,8 @@ const RAW_AI_MCP_TOOLS = [
         sourceUrls: {
           type: 'array',
           description:
-            'Multiple concurrent verification sources (e.g. HLTV + Liquipedia + Official + Esports Charts): [{ label, url, kind?: official|liquipedia|hltv|vlr|escharts|other }].',
+            'At most one source is stored for creators; use sourceUrl or a one-item array here.',
+          maxItems: 1,
           items: {
             type: 'object',
             required: ['label', 'url'],
@@ -3230,6 +3406,17 @@ const RAW_AI_MCP_TOOLS = [
         region: { type: 'string' },
         status: { type: 'string', enum: ['active', 'inactive', 'disbanded'] },
         logoUrl: { type: 'string' },
+        galleryUrls: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['url'],
+            properties: { url: { type: 'string' }, caption: { type: 'string' } },
+          },
+        },
+        powerRating: { type: 'number' },
+        totalEarningsInr: { type: 'number' },
+        bio: { type: 'string' },
       },
     },
   },
@@ -3521,7 +3708,38 @@ const RAW_AI_MCP_TOOLS = [
       properties: {
         dryRun: { type: 'boolean', description: 'Preview validation without writing to DB.' },
         autoAdvance: { type: 'boolean', description: 'Automatically advance completed winners/losers.' },
-        matches: { type: 'array', items: { type: 'object' } },
+        matches: {
+          type: 'array',
+          description: 'Each match accepts the same bracket metadata as record_series_match.',
+          items: {
+            type: 'object',
+            properties: {
+              tournamentId: { type: 'string' },
+              tournamentSlug: { type: 'string' },
+              matchId: { type: 'string' },
+              stageId: { type: 'string' },
+              groupName: { type: 'string' },
+              title: { type: 'string' },
+              bracketSide: {
+                type: 'string',
+                enum: ['upper', 'lower', 'grand_final', 'group', 'swiss', 'play_in', 'single_elim', 'third_place'],
+              },
+              bracketRound: { type: 'string' },
+              round: { type: 'string' },
+              roundOrder: { type: 'number' },
+              slotOrder: { type: 'number' },
+              matchCode: { type: 'string' },
+              teamAId: { type: 'string' },
+              teamBId: { type: 'string' },
+              teamAScore: { type: 'number' },
+              teamBScore: { type: 'number' },
+              status: { type: 'string', enum: ['scheduled', 'live', 'completed'] },
+              format: { type: 'string' },
+              maps: { type: 'array', items: { type: 'object' } },
+              seriesDetails: { type: 'object' },
+            },
+          },
+        },
       },
     },
   },
@@ -3906,9 +4124,12 @@ const RAW_AI_MCP_TOOLS = [
         scheduledAt: { type: 'string', description: 'Optional historical/scheduled ISO timestamp.' },
         playedAt: { type: 'string', description: 'Alias for scheduledAt (ISO timestamp).' },
         format: { type: 'string', description: 'Series format, e.g. BO1, BO3, BO5, BO7.' },
+        round: { type: 'string', description: 'Optional canonical bracket round label.' },
+        roundOrder: { type: 'number', description: 'Optional round column order; inferred from bracketRound/title when omitted.' },
+        slotOrder: { type: 'number', description: 'Optional match order within the round; inferred from matchCode/title when omitted.' },
         bracketSide: {
           type: 'string',
-          enum: ['upper', 'lower', 'grand_final', 'group', 'swiss', 'playin', 'decider'],
+          enum: ['upper', 'lower', 'grand_final', 'group', 'swiss', 'play_in', 'single_elim', 'third_place'],
           description: 'Places the match cleanly inside Upper Bracket, Lower Bracket, Grand Final, etc.',
         },
         bracketRound: {

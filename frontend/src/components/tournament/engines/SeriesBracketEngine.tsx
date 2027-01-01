@@ -21,6 +21,7 @@ import { StatusPill } from '@/components/ui/StatusPill'
 import { Term } from '@/components/ui/Term'
 import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref } from '@/lib/profile-hrefs'
+import { normalizeBracketMetadata } from '@esportstalks/backend/brackets'
 import type {
   TournamentMatchItem,
   TournamentPlayerStatItem,
@@ -38,16 +39,12 @@ type FilterKey = 'all' | 'groups' | 'playoffs' | 'swiss' | 'play_in'
 function inferSide(
   m: TournamentMatchItem
 ): NonNullable<NonNullable<TournamentMatchItem['fixture']>['bracketSide']> {
-  if (m.fixture?.bracketSide) return m.fixture.bracketSide
-  const txt = `${m.stageName || ''} ${m.fixture?.round || ''} ${m.title || ''}`.toLowerCase()
-  if (/grand final/.test(txt)) return 'grand_final'
-  if (/3rd place|third place/.test(txt)) return 'third_place'
-  if (/lower|consolation|middle/.test(txt)) return 'lower'
-  if (/upper/.test(txt)) return 'upper'
-  if (/swiss/.test(txt)) return 'swiss'
-  if (/play-?in/.test(txt)) return 'play_in'
-  if (/group|opening|elimination|decider|winner'?s|week \d|regular/.test(txt)) return 'group'
-  return 'single_elim'
+  return normalizeBracketMetadata({
+    title: m.title,
+    stageName: m.stageName,
+    round: m.fixture?.round,
+    bracketSide: m.fixture?.bracketSide,
+  }).bracketSide
 }
 
 function getBestOfLabel(m: TournamentMatchItem): string {
@@ -466,8 +463,16 @@ function groupByRounds(
     { order: number; label: string; matches: TournamentMatchItem[] }
   >()
   for (const m of list) {
-    const label = m.fixture?.round || m.stageName || m.title || 'Round'
-    const order = m.fixture?.roundOrder ?? 50
+    const metadata = normalizeBracketMetadata({
+      title: m.title,
+      stageName: m.stageName,
+      round: m.fixture?.round,
+      bracketSide: m.fixture?.bracketSide,
+      roundOrder: m.fixture?.roundOrder,
+      slotOrder: m.fixture?.slotOrder,
+    })
+    const label = metadata.round
+    const order = metadata.roundOrder
     const key = `${order}::${label.toLowerCase()}`
     if (!map.has(key)) map.set(key, { order, label, matches: [] })
     map.get(key)!.matches.push(m)
@@ -477,11 +482,23 @@ function groupByRounds(
     .map(([key, v]) => ({
       key,
       label: v.label,
-      matches: v.matches.sort(
-        (a, b) =>
-          (a.fixture?.slotOrder ?? 999) - (b.fixture?.slotOrder ?? 999) ||
-          a.matchNumber - b.matchNumber
-      ),
+      matches: v.matches
+        .map((match) => ({
+          match,
+          slotOrder:
+            normalizeBracketMetadata({
+              title: match.title,
+              stageName: match.stageName,
+              round: match.fixture?.round,
+              slotOrder: match.fixture?.slotOrder,
+            }).slotOrder ?? Math.max(0, match.matchNumber - 1),
+        }))
+        .sort(
+          (a, b) =>
+            a.slotOrder - b.slotOrder ||
+            a.match.matchNumber - b.match.matchNumber
+        )
+        .map(({ match }) => match),
     }))
 }
 
