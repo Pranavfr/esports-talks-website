@@ -277,10 +277,13 @@ const DIRECTORY_CREATORS: DirectoryCreatorEntry[] = [
     orgMatch: 'tag',
     gameSlug: 'bgmi',
     profileType: 'Gaming creator / founder (Team Apex Gaming)',
-    channels: ['YouTube: Jonathan Gaming (@JonathanGaming)', 'Instagram: @jonathangaming.official'],
+    channels: [
+      'YouTube: Jonathan Gaming (UCNoiWmvkDUL0q-6ECxNFH0Q)',
+      'Instagram: @ig_jonathangaming',
+    ],
     socials: {
-      youtube: 'https://www.youtube.com/@JonathanGaming',
-      instagram: 'https://www.instagram.com/jonathangaming.official',
+      youtube: 'https://www.youtube.com/channel/UCNoiWmvkDUL0q-6ECxNFH0Q',
+      instagram: 'https://www.instagram.com/ig_jonathangaming/',
     },
   },
   {
