@@ -129,14 +129,14 @@ export function MediaUploader({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+    <div className="space-y-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <select
             aria-label="Target folder"
             value={folder}
             onChange={(e) => setFolder(e.target.value)}
-            className="h-11 rounded-lg border border-[#3B305E] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+            className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
           >
             <option value="players">players/</option>
             <option value="orgs">orgs/</option>
@@ -161,14 +161,14 @@ export function MediaUploader({
           </label>
         </div>
 
-        <span className="font-mono text-xs text-[#A79EC2]">
+        <span className="font-mono text-xs text-[#9A96A8]">
           Rename photos before uploading so they&apos;re easy to search later
         </span>
       </div>
 
       {/* Staged Files with Rename Inputs */}
       {staged.length > 0 && (
-        <div className="space-y-3 rounded-xl border border-[#6B2CD9]/60 bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#6B2CD9]/60 bg-[#0A0A0F] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.06em] text-[#C4B5FD]">
@@ -183,7 +183,7 @@ export function MediaUploader({
                 type="button"
                 onClick={clearStaged}
                 disabled={uploading}
-                className="h-9 rounded-lg border border-[#3B315E] px-3 text-xs font-semibold text-[#A79EC2] hover:text-white disabled:opacity-50"
+                className="h-9 rounded-lg border border-[#24242F] px-3 text-xs font-semibold text-[#9A96A8] hover:text-white disabled:opacity-50"
               >
                 Clear
               </button>
@@ -207,12 +207,12 @@ export function MediaUploader({
             {staged.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 rounded-lg border border-[#3B315E] bg-[#130F21] p-2.5"
+                className="flex items-center gap-3 rounded-lg border border-[#24242F] bg-[#0F0F15] p-2.5"
               >
                 <img
                   src={item.previewUrl}
                   alt={item.file.name}
-                  className="h-14 w-14 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                  className="h-14 w-14 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                 />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-1">
@@ -222,7 +222,7 @@ export function MediaUploader({
                         updateStagedName(item.id, e.target.value)
                       }
                       placeholder="Enter searchable photo name..."
-                      className="h-8 min-w-0 flex-1 rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs font-semibold text-[#F4F1FA]"
+                      className="h-8 min-w-0 flex-1 rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs font-semibold text-[#F4F1FA]"
                     />
                     {item.extension && (
                       <span className="shrink-0 font-mono text-[10px] text-[#8B82A8]">
@@ -271,7 +271,7 @@ export function MediaUploader({
                   readOnly
                   value={u.url}
                   onClick={(e) => e.currentTarget.select()}
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 font-mono text-[11px] text-[#F4F1FA]"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 font-mono text-[11px] text-[#F4F1FA]"
                 />
               </div>
             ))}
@@ -327,19 +327,19 @@ export function MediaLibraryBrowser({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search photos by name or folder..."
-              className="h-10 w-full rounded-lg border border-[#3B315E] bg-[#130F21] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+              className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
             />
           </div>
           <select
             value={folderFilter}
             onChange={(e) => setFolderFilter(e.target.value)}
-            className="h-10 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-[#F4F1FA]"
+            className="h-10 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA]"
           >
             <option value="all">All Folders ({assets.length})</option>
             {folders.map((f) => (
@@ -350,13 +350,13 @@ export function MediaLibraryBrowser({
           </select>
         </div>
 
-        <span className="font-mono text-xs text-[#A79EC2]">
+        <span className="font-mono text-xs text-[#9A96A8]">
           Showing {filtered.length} of {assets.length}
         </span>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-10 text-center text-sm text-[#9A96A8]">
           {assets.length === 0
             ? 'No media assets uploaded yet. Select an image above to upload to Cloudflare R2.'
             : 'No photos match your search.'}
@@ -465,12 +465,12 @@ export function MediaAssetCard({
 
   return (
     <>
-      <div className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
+      <div className="flex flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-4">
         <div>
           <button
             type="button"
             onClick={() => setPreviewOpen(true)}
-            className="block w-full overflow-hidden rounded-lg border border-[#3B315E] bg-[#1A142D]"
+            className="block w-full overflow-hidden rounded-lg border border-[#24242F] bg-[#16161F]"
           >
             <img
               src={asset.url}
@@ -487,7 +487,7 @@ export function MediaAssetCard({
                   value={renameValue}
                   onChange={(e) => setRenameValue(e.target.value)}
                   placeholder="Enter photo name..."
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-[#6B2CD9] bg-[#0B0816] px-2.5 text-xs font-semibold text-[#F4F1FA]"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-[#6B2CD9] bg-[#0A0A0F] px-2.5 text-xs font-semibold text-[#F4F1FA]"
                 />
                 <button
                   type="submit"
@@ -505,7 +505,7 @@ export function MediaAssetCard({
                     setRenameError(null)
                   }}
                   title="Cancel"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:text-white"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:text-white"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -524,22 +524,22 @@ export function MediaAssetCard({
               >
                 {asset.filename}
               </p>
-              <span className="shrink-0 rounded-md bg-[#231B3B] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C4B5FD]">
+              <span className="shrink-0 rounded-md bg-[#1E1E29] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C4B5FD]">
                 {asset.folder}
               </span>
             </div>
           )}
 
-          <p className="mt-1 truncate font-mono text-xs text-[#A79EC2]">
+          <p className="mt-1 truncate font-mono text-xs text-[#9A96A8]">
             {asset.url}
           </p>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 border-t border-[#3B315E] pt-3">
+        <div className="mt-4 flex items-center gap-2 border-t border-[#24242F] pt-3">
           <button
             type="button"
             onClick={onCopy}
-            className="h-10 flex-1 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+            className="h-10 flex-1 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
           >
             {copied ? 'Copied!' : 'Copy URL'}
           </button>
@@ -551,7 +551,7 @@ export function MediaAssetCard({
               setRenaming(true)
             }}
             title="Rename photo for easier search"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
           >
             <Pencil className="h-3.5 w-3.5" />
             <span>Rename</span>
@@ -584,7 +584,7 @@ export function MediaAssetCard({
             <button
               type="button"
               onClick={() => setPreviewOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0F0F15] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
             >
               Close
             </button>
@@ -592,7 +592,7 @@ export function MediaAssetCard({
         }
       >
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-lg border border-[#3B315E] bg-[#1A142D]">
+          <div className="overflow-hidden rounded-lg border border-[#24242F] bg-[#16161F]">
             <img
               src={asset.url}
               alt={asset.filename}
@@ -603,7 +603,7 @@ export function MediaAssetCard({
             readOnly
             value={asset.url}
             onClick={(e) => e.currentTarget.select()}
-            className="h-11 w-full rounded-lg border border-[#3B305E] bg-[#130F21] px-3.5 font-mono text-xs text-[#F4F1FA]"
+            className="h-11 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] px-3.5 font-mono text-xs text-[#F4F1FA]"
           />
         </div>
       </ModalDialog>
@@ -618,7 +618,7 @@ export function MediaAssetCard({
             <button
               type="button"
               onClick={() => setConfirmOpen(false)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#130F21] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0F0F15] px-5 text-sm font-semibold text-[#F4F1FA] hover:bg-[#2A2146]"
             >
               Cancel
             </button>
@@ -633,7 +633,7 @@ export function MediaAssetCard({
           </>
         }
       >
-        <p className="rounded-lg border border-[#3B315E] bg-[#1A142D] p-4 text-sm text-[#F4F1FA]">
+        <p className="rounded-lg border border-[#24242F] bg-[#16161F] p-4 text-sm text-[#F4F1FA]">
           Are you sure you want to delete{' '}
           <span className="font-semibold">{asset.filename}</span>? Any article
           or page referencing its URL will stop loading this image.

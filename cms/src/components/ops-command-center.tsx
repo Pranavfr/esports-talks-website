@@ -270,7 +270,7 @@ export function OpsCommandCenter() {
 
   if (loading && !data) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center rounded-2xl border border-[#3B315E] bg-[#130F21] p-12 text-sm text-[#A79EC2]">
+      <div className="flex min-h-[50vh] items-center justify-center rounded-2xl border border-[#24242F] bg-[#0F0F15] p-12 text-sm text-[#9A96A8]">
         <RefreshCw className="mr-2 h-4 w-4 animate-spin text-[#A78BFA]" />
         Loading Ops Command Center…
       </div>
@@ -294,7 +294,7 @@ export function OpsCommandCenter() {
   return (
     <div className="space-y-6">
       {/* Executive Header */}
-      <div className="rounded-2xl border border-[#3B315E] bg-gradient-to-br from-[#1A1233] via-[#130F21] to-[#0B0816] p-6 shadow-xl">
+      <div className="rounded-2xl border border-[#24242F] bg-gradient-to-br from-[#1A1233] via-[#0F0F15] to-[#0A0A0F] p-6 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -311,7 +311,7 @@ export function OpsCommandCenter() {
             <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white">
               Ops Command Center
             </h1>
-            <p className="mt-1 text-sm text-[#A79EC2]">
+            <p className="mt-1 text-sm text-[#9A96A8]">
               Full visibility across every contributor, permission request, game coverage, MCP key, and audit diff.
             </p>
           </div>
@@ -320,7 +320,7 @@ export function OpsCommandCenter() {
             <button
               type="button"
               onClick={load}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#3B315E] bg-[#1A142D] px-4 text-xs font-bold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#24242F] bg-[#16161F] px-4 text-xs font-bold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -385,9 +385,9 @@ export function OpsCommandCenter() {
             return (
               <div
                 key={k.label}
-                className="rounded-xl border border-white/10 bg-[#0B0816]/80 p-3.5"
+                className="rounded-xl border border-white/10 bg-[#0A0A0F]/80 p-3.5"
               >
-                <div className="flex items-center justify-between text-[#A79EC2]">
+                <div className="flex items-center justify-between text-[#9A96A8]">
                   <span className="text-[10px] font-bold uppercase tracking-wider">{k.label}</span>
                   <Icon className="h-3.5 w-3.5" />
                 </div>
@@ -439,7 +439,7 @@ export function OpsCommandCenter() {
               className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${
                 active
                   ? 'border-[#8E5CF6] bg-[#6B2CD9] text-white shadow-md'
-                  : 'border-[#3B315E] bg-[#130F21] text-[#C8C0DE] hover:border-[#6B2CD9]/60 hover:text-white'
+                  : 'border-[#24242F] bg-[#0F0F15] text-[#C8C0DE] hover:border-[#6B2CD9]/60 hover:text-white'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -453,11 +453,11 @@ export function OpsCommandCenter() {
       {tab === 'overview' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Onboarding Funnel */}
-          <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-6">
+          <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
             <h2 className="font-display text-lg font-bold text-white">
               Contributor Onboarding Funnel
             </h2>
-            <p className="mt-0.5 text-xs text-[#A79EC2]">
+            <p className="mt-0.5 text-xs text-[#9A96A8]">
               Track where people drop off from application to active contributor.
             </p>
             <div className="mt-5 space-y-3.5">
@@ -476,7 +476,7 @@ export function OpsCommandCenter() {
                       <span className="font-semibold text-[#E8DEFF]">{step.label}</span>
                       <span className="font-mono font-bold text-white tabular-nums">{step.value}</span>
                     </div>
-                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#0B0816]">
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#0A0A0F]">
                       <div className={`h-full rounded-full transition-all ${step.color}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -486,13 +486,13 @@ export function OpsCommandCenter() {
           </section>
 
           {/* Anomaly & Ops Alerts */}
-          <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-6">
+          <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-display text-lg font-bold text-white">
                   Proactive Health &amp; Abuse Alerts
                 </h2>
-                <p className="mt-0.5 text-xs text-[#A79EC2]">
+                <p className="mt-0.5 text-xs text-[#9A96A8]">
                   Auto-detected risks so problems come to you before DMs do.
                 </p>
               </div>
@@ -531,7 +531,7 @@ export function OpsCommandCenter() {
 
       {/* TAB 2: CONTRIBUTORS SCORECARD & 1-CLICK CONTROLS */}
       {tab === 'contributors' && (
-        <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+        <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
             <div className="relative w-full max-w-sm">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7D7499]" />
@@ -540,7 +540,7 @@ export function OpsCommandCenter() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search contributor, email, role, or game…"
-                className="h-10 w-full rounded-xl border border-[#3B315E] bg-[#0B0816] pr-3 pl-9 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-[#24242F] bg-[#0A0A0F] pr-3 pl-9 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
               />
             </div>
 
@@ -564,7 +564,7 @@ export function OpsCommandCenter() {
                   className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
                     filter === f.id
                       ? 'border-[#8E5CF6] bg-[#6B2CD9]/40 text-white'
-                      : 'border-[#2B2348] bg-[#0B0816] text-[#A79EC2] hover:text-white'
+                      : 'border-[#2B2348] bg-[#0A0A0F] text-[#9A96A8] hover:text-white'
                   }`}
                 >
                   {f.label}
@@ -576,7 +576,7 @@ export function OpsCommandCenter() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-left text-xs">
               <thead>
-                <tr className="border-y border-[#2B2348] text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+                <tr className="border-y border-[#2B2348] text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
                   <th className="py-3 pr-3">Contributor</th>
                   <th className="py-3 px-2">Role &amp; Mode</th>
                   <th className="py-3 px-2">Games</th>
@@ -674,7 +674,7 @@ export function OpsCommandCenter() {
                     <td className="py-3 px-2">
                       <div className="mx-auto flex w-16 flex-col items-center gap-1">
                         <span className="font-mono text-[10px] font-bold text-white">{c.trustScore}</span>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#0B0816]">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#0A0A0F]">
                           <div
                             className={`h-full rounded-full ${c.trustScore >= 75 ? 'bg-emerald-400' : c.trustScore >= 45 ? 'bg-amber-400' : 'bg-rose-400'}`}
                             style={{ width: `${c.trustScore}%` }}
@@ -705,7 +705,7 @@ export function OpsCommandCenter() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-2 text-[11px] text-[#A79EC2]">{timeAgo(c.lastLoginAt)}</td>
+                    <td className="py-3 px-2 text-[11px] text-[#9A96A8]">{timeAgo(c.lastLoginAt)}</td>
                     <td className="py-3 pl-2">
                       {data.canMutate ? (
                         <div className="flex flex-wrap items-center justify-end gap-1">
@@ -720,7 +720,7 @@ export function OpsCommandCenter() {
                               )
                             }
                             title={c.requireApproval ? 'Switch to Direct Publish' : 'Demote to Review Mode'}
-                            className="rounded-lg border border-[#3B315E] bg-[#0B0816] px-2 py-1 text-[10px] font-bold text-[#E8DEFF] hover:border-[#8E5CF6]"
+                            className="rounded-lg border border-[#24242F] bg-[#0A0A0F] px-2 py-1 text-[10px] font-bold text-[#E8DEFF] hover:border-[#8E5CF6]"
                           >
                             {c.requireApproval ? 'Allow Direct' : 'Review Mode'}
                           </button>
@@ -735,7 +735,7 @@ export function OpsCommandCenter() {
                               )
                             }
                             title="Force Logout All Devices"
-                            className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-1.5 text-amber-300 hover:border-amber-400"
+                            className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-1.5 text-amber-300 hover:border-amber-400"
                           >
                             <LogOut className="h-3.5 w-3.5" />
                           </button>
@@ -753,7 +753,7 @@ export function OpsCommandCenter() {
                               title={c.mcpActive ? 'Pause MCP Key' : 'Resume MCP Key'}
                               className={`rounded-lg border p-1.5 ${
                                 c.mcpActive
-                                  ? 'border-[#3B315E] bg-[#0B0816] text-sky-300 hover:border-sky-400'
+                                  ? 'border-[#24242F] bg-[#0A0A0F] text-sky-300 hover:border-sky-400'
                                   : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
                               }`}
                             >
@@ -773,7 +773,7 @@ export function OpsCommandCenter() {
                             title={c.isActive ? 'Pause Account' : 'Reactivate Account'}
                             className={`rounded-lg border p-1.5 ${
                               c.isActive
-                                ? 'border-[#3B315E] bg-[#0B0816] text-rose-300 hover:border-rose-400'
+                                ? 'border-[#24242F] bg-[#0A0A0F] text-rose-300 hover:border-rose-400'
                                 : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                             }`}
                           >
@@ -796,7 +796,7 @@ export function OpsCommandCenter() {
       {tab === 'requests' && (
         <section className="space-y-3">
           {data.pendingPermissionRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
+            <div className="rounded-2xl border border-dashed border-[#24242F] bg-[#0F0F15] p-10 text-center text-sm text-[#9A96A8]">
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-emerald-400" />
               No pending permission requests right now!
             </div>
@@ -804,7 +804,7 @@ export function OpsCommandCenter() {
             data.pendingPermissionRequests.map((req) => (
               <div
                 key={req.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#3B315E] bg-[#130F21] p-5"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -879,9 +879,9 @@ export function OpsCommandCenter() {
 
       {/* TAB 4: GAME COVERAGE HEATMAP */}
       {tab === 'games' && (
-        <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+        <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#A79EC2]">
+            <p className="text-xs text-[#9A96A8]">
               Spot neglected games with zero recent updates at a glance.
             </p>
             <input
@@ -889,7 +889,7 @@ export function OpsCommandCenter() {
               value={gameSearch}
               onChange={(e) => setGameSearch(e.target.value)}
               placeholder="Filter games…"
-              className="h-9 w-64 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
+              className="h-9 w-64 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -901,7 +901,7 @@ export function OpsCommandCenter() {
                     ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
                     : g.health === 'low'
                       ? 'border-amber-500/35 bg-amber-500/[0.05]'
-                      : 'border-[#2B2348] bg-[#0B0816]/80'
+                      : 'border-[#2B2348] bg-[#0A0A0F]/80'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -932,9 +932,9 @@ export function OpsCommandCenter() {
 
       {/* TAB 5: AUDIT DIFF & 1-CLICK ROLLBACK */}
       {tab === 'audit' && (
-        <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+        <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#A79EC2]">
+            <p className="text-xs text-[#9A96A8]">
               Field-by-field Before → After changes with 1-click Super Admin rollback.
             </p>
             <input
@@ -942,12 +942,12 @@ export function OpsCommandCenter() {
               value={auditSearch}
               onChange={(e) => setAuditSearch(e.target.value)}
               placeholder="Search actor, action, or entity…"
-              className="h-9 w-64 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
+              className="h-9 w-64 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
             />
           </div>
           <div className="space-y-2.5">
             {filteredAudits.map((a) => (
-              <div key={a.id} className="rounded-xl border border-[#2B2348] bg-[#0B0816] p-4">
+              <div key={a.id} className="rounded-xl border border-[#2B2348] bg-[#0A0A0F] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-bold text-white">{a.actorName}</span>
@@ -979,7 +979,7 @@ export function OpsCommandCenter() {
                   <div className="mt-2.5 space-y-1 border-t border-[#2B2348]/80 pt-2 text-[11px]">
                     {a.changes.map((ch) => (
                       <div key={ch.field} className="flex flex-wrap items-center gap-2 font-mono">
-                        <span className="text-[#A79EC2]">{ch.field}:</span>
+                        <span className="text-[#9A96A8]">{ch.field}:</span>
                         <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-200 line-through">
                           {ch.before}
                         </span>

@@ -437,6 +437,17 @@ export const playerTournamentStats = sqliteTable('player_tournament_stats', {
   index('player_tournament_stats_org_id_idx').on(t.orgId),
 ])
 
+export const ewcSeasonSettings = sqliteTable('ewc_season_settings', {
+  seasonYear: integer('season_year').primaryKey(),
+  clubChampionshipPrizeUsd: integer('club_championship_prize_usd').notNull().default(0),
+  clubChampionshipPrizeInr: integer('club_championship_prize_inr').notNull().default(0),
+  note: text('note'),
+  updatedByEmail: text('updated_by_email'),
+  updatedAt: isoTimestamp('updated_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+})
+
 export const earningsLedger = sqliteTable('earnings_ledger', {
   id: text('id').primaryKey().$defaultFn(defaultUuid),
   tournamentId: text('tournament_id')

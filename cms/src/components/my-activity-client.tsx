@@ -302,8 +302,8 @@ export function MyActivityClient({
 
       {/* Personal Activity Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
             Total Logged Actions
           </p>
           <p className="mt-1.5 font-display text-2xl font-extrabold text-[#F4F1FA]">
@@ -314,14 +314,14 @@ export function MyActivityClient({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
             Pending Review
           </p>
           <p className="mt-1.5 font-display text-2xl font-extrabold text-[#FBBF24]">
             {liveStats.pendingReviews}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 text-[11px] text-[#9A96A8]">
             {requireApproval ? 'Approval Mode Active' : 'Direct Publish Enabled'}
           </p>
         </div>
@@ -332,7 +332,7 @@ export function MyActivityClient({
           className={`rounded-xl border p-4 text-left transition ${
             liveStats.returnedNeedsAttention > 0
               ? 'border-[#F59E0B]/60 bg-[#2A1809] hover:border-[#FBBF24]'
-              : 'border-[#3B315E] bg-[#130F21] hover:border-[#6B2CD9]'
+              : 'border-[#24242F] bg-[#0F0F15] hover:border-[#6B2CD9]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
@@ -341,19 +341,19 @@ export function MyActivityClient({
           <p className="mt-1.5 font-display text-2xl font-extrabold text-[#FBBF24]">
             {liveStats.returnedNeedsAttention}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 text-[11px] text-[#9A96A8]">
             Click to revise &amp; resubmit
           </p>
         </button>
 
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
             Approved Submissions
           </p>
           <p className="mt-1.5 font-display text-2xl font-extrabold text-[#6EE7B7]">
             {liveStats.approvedReviews}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#A79EC2]">
+          <p className="mt-0.5 text-[11px] text-[#9A96A8]">
             Published via Review Queue
           </p>
         </div>
@@ -372,14 +372,14 @@ export function MyActivityClient({
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#3B315E] pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#24242F] pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('returned')}
           className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
             activeTab === 'returned'
               ? 'bg-[#D97706] text-white'
-              : 'border border-[#3B315E] bg-[#130F21] text-[#FDE68A] hover:border-[#F59E0B]'
+              : 'border border-[#24242F] bg-[#0F0F15] text-[#FDE68A] hover:border-[#F59E0B]'
           }`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
@@ -391,7 +391,7 @@ export function MyActivityClient({
           className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
             activeTab === 'logs'
               ? 'bg-[#6B2CD9] text-white'
-              : 'border border-[#3B315E] bg-[#130F21] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              : 'border border-[#24242F] bg-[#0F0F15] text-[#C4B5FD] hover:border-[#6B2CD9]'
           }`}
         >
           <Activity className="h-3.5 w-3.5" />
@@ -403,7 +403,7 @@ export function MyActivityClient({
           className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
             activeTab === 'submissions'
               ? 'bg-[#6B2CD9] text-white'
-              : 'border border-[#3B315E] bg-[#130F21] text-[#C4B5FD] hover:border-[#6B2CD9]'
+              : 'border border-[#24242F] bg-[#0F0F15] text-[#C4B5FD] hover:border-[#6B2CD9]'
           }`}
         >
           <Clock3 className="h-3.5 w-3.5" />
@@ -415,12 +415,12 @@ export function MyActivityClient({
       {activeTab === 'returned' && (
         <div className="space-y-4">
           {returnedItems.length === 0 ? (
-            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center">
+            <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-10 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#6EE7B7]" />
               <p className="mt-3 text-sm font-bold text-[#F4F1FA]">
                 No returned tasks right now!
               </p>
-              <p className="mt-1 text-xs text-[#A79EC2]">
+              <p className="mt-1 text-xs text-[#9A96A8]">
                 Whenever a reviewer returns or declines one of your approval
                 submissions, it will appear right here with their feedback and
                 a 1-click Edit &amp; Resubmit form.
@@ -437,7 +437,7 @@ export function MyActivityClient({
               return (
                 <div
                   key={item.id}
-                  className="space-y-4 rounded-xl border border-[#F59E0B]/40 bg-[#130F21] p-5"
+                  className="space-y-4 rounded-xl border border-[#F59E0B]/40 bg-[#0F0F15] p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1.5">
@@ -447,17 +447,17 @@ export function MyActivityClient({
                             ? 'Returned for Revision'
                             : 'Declined / Needs Fix'}
                         </span>
-                        <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                        <span className="rounded bg-[#16161F] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
                           {item.entityType.replace(/_/g, ' ')}
                         </span>
-                        <span className="rounded border border-[#3B315E] bg-[#0B0816] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+                        <span className="rounded border border-[#24242F] bg-[#0A0A0F] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#9A96A8]">
                           {item.action}
                         </span>
                         <h3 className="font-display text-base font-bold text-[#F4F1FA]">
                           {title}
                         </h3>
                       </div>
-                      <p className="text-xs text-[#A79EC2]">
+                      <p className="text-xs text-[#9A96A8]">
                         Submitted {formatIstDateTime(item.createdAt)}
                         {item.reviewedByEmail
                           ? ` · Reviewed by ${item.reviewedByEmail}`
@@ -479,7 +479,7 @@ export function MyActivityClient({
                       <button
                         type="button"
                         onClick={() => setInspectSubmission(item)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Inspect
@@ -510,7 +510,7 @@ export function MyActivityClient({
                   {/* Key Payload Snapshot */}
                   <div className="flex flex-wrap gap-2 text-[11px]">
                     {item.sourceUrl && (
-                      <span className="rounded-md border border-[#3B315E] bg-[#0B0816] px-2.5 py-1 text-[#C4B5FD]">
+                      <span className="rounded-md border border-[#24242F] bg-[#0A0A0F] px-2.5 py-1 text-[#C4B5FD]">
                         Proof: {item.sourceUrl}
                       </span>
                     )}
@@ -527,7 +527,7 @@ export function MyActivityClient({
                       .map(([k, v]) => (
                         <span
                           key={k}
-                          className="rounded-md border border-[#2C244A] bg-[#0B0816] px-2.5 py-1 text-[#A79EC2]"
+                          className="rounded-md border border-[#2C244A] bg-[#0A0A0F] px-2.5 py-1 text-[#9A96A8]"
                         >
                           <strong className="text-[#F4F1FA]">
                             {formatFieldLabel(k)}:
@@ -546,22 +546,22 @@ export function MyActivityClient({
       {/* TAB 2: DETAILED ACTIVITY LOGS */}
       {activeTab === 'logs' && (
         <div className="space-y-4">
-          <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+          <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
                 <input
                   type="search"
                   value={logSearch}
                   onChange={(e) => setLogSearch(e.target.value)}
                   placeholder="Search action, entity name, IGN, or ID..."
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-3 text-xs text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-3 text-xs text-[#F4F1FA]"
                 />
               </div>
               <select
                 value={logEntityFilter}
                 onChange={(e) => setLogEntityFilter(e.target.value)}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Entities</option>
                 {logEntityTypes.map((et) => (
@@ -573,7 +573,7 @@ export function MyActivityClient({
               <select
                 value={logCategory}
                 onChange={(e) => setLogCategory(e.target.value)}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Action Types</option>
                 <option value="create">Create / Add</option>
@@ -591,7 +591,7 @@ export function MyActivityClient({
                   )
                   setReferenceNow(Date.now())
                 }}
-                className="h-10 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+                className="h-10 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
               >
                 <option value="all">All Time</option>
                 <option value="today">Today</option>
@@ -600,7 +600,7 @@ export function MyActivityClient({
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A79EC2]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9A96A8]">
               <span>
                 Showing{' '}
                 <strong className="text-[#F4F1FA]">{visibleLogs.length}</strong>{' '}
@@ -617,7 +617,7 @@ export function MyActivityClient({
                     className={`rounded-md px-2.5 py-1 font-mono font-semibold ${
                       logPageSize === sz
                         ? 'bg-[#6B2CD9] text-white'
-                        : 'border border-[#3B315E] bg-[#0B0816] text-[#C4B5FD]'
+                        : 'border border-[#24242F] bg-[#0A0A0F] text-[#C4B5FD]'
                     }`}
                   >
                     {sz === 0 ? 'All' : sz}
@@ -627,9 +627,9 @@ export function MyActivityClient({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[#3B315E] bg-[#130F21]">
+          <div className="overflow-x-auto rounded-xl border border-[#24242F] bg-[#0F0F15]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b-2 border-[#3B315E] bg-[#1A142D] text-[11px] font-bold uppercase tracking-wider text-[#F4F1FA]">
+              <thead className="border-b-2 border-[#24242F] bg-[#16161F] text-[11px] font-bold uppercase tracking-wider text-[#F4F1FA]">
                 <tr>
                   <th className="px-4 py-3.5">Time</th>
                   <th className="px-4 py-3.5">Action</th>
@@ -638,12 +638,12 @@ export function MyActivityClient({
                   <th className="px-4 py-3.5 text-right">Inspect</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#3B315E]">
+              <tbody className="divide-y divide-[#24242F]">
                 {visibleLogs.length === 0 ? (
                   <tr>
                     <td
                       colSpan={5}
-                      className="px-4 py-10 text-center text-xs text-[#A79EC2]"
+                      className="px-4 py-10 text-center text-xs text-[#9A96A8]"
                     >
                       No activity logs match your filters.
                     </td>
@@ -669,12 +669,12 @@ export function MyActivityClient({
                       .slice(0, 4)
 
                     return (
-                      <tr key={log.id} className="hover:bg-[#1E1734]">
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#A79EC2]">
+                      <tr key={log.id} className="hover:bg-[#1B1B26]">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#9A96A8]">
                           {formatIstDateTime(log.createdAt)}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="rounded border border-[#6B2CD9] bg-[#1A142D] px-2 py-0.5 font-mono text-[11px] font-bold text-[#C4B5FD]">
+                          <span className="rounded border border-[#6B2CD9] bg-[#16161F] px-2 py-0.5 font-mono text-[11px] font-bold text-[#C4B5FD]">
                             {log.action}
                           </span>
                         </td>
@@ -682,7 +682,7 @@ export function MyActivityClient({
                           <p className="font-semibold text-[#F4F1FA]">
                             {targetTitle}
                           </p>
-                          <p className="text-[11px] text-[#A79EC2]">
+                          <p className="text-[11px] text-[#9A96A8]">
                             {log.entityType}
                             {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
                           </p>
@@ -695,7 +695,7 @@ export function MyActivityClient({
                               {previewKeys.map((k) => (
                                 <span
                                   key={k}
-                                  className="rounded border border-[#2D244B] bg-[#0B0816] px-2 py-0.5 text-[10px] text-[#A79EC2]"
+                                  className="rounded border border-[#2D244B] bg-[#0A0A0F] px-2 py-0.5 text-[10px] text-[#9A96A8]"
                                 >
                                   {k}:{' '}
                                   <strong className="text-[#F4F1FA]">
@@ -713,7 +713,7 @@ export function MyActivityClient({
                             <button
                               type="button"
                               onClick={() => setInspectLog(log)}
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#0B0816] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                             >
                               <Eye className="h-3 w-3" />
                               Details
@@ -735,7 +735,7 @@ export function MyActivityClient({
       {/* TAB 3: ALL APPROVAL SUBMISSIONS */}
       {activeTab === 'submissions' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#3B315E] bg-[#130F21] p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#24242F] bg-[#0F0F15] p-3">
             {(
               [
                 ['all', 'All'],
@@ -752,7 +752,7 @@ export function MyActivityClient({
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                   subStatusFilter === k
                     ? 'bg-[#6B2CD9] text-white'
-                    : 'bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                    : 'bg-[#16161F] text-[#9A96A8] hover:text-white'
                 }`}
               >
                 {lbl}
@@ -761,7 +761,7 @@ export function MyActivityClient({
           </div>
 
           {filteredSubmissions.length === 0 ? (
-            <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-8 text-center text-xs text-[#A79EC2]">
+            <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-8 text-center text-xs text-[#9A96A8]">
               No approval queue submissions found for this filter.
             </div>
           ) : (
@@ -776,7 +776,7 @@ export function MyActivityClient({
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4"
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -787,20 +787,20 @@ export function MyActivityClient({
                               : isRet
                                 ? 'bg-[#3A121B] text-[#FCA5A5]'
                                 : item.status === 'withdrawn'
-                                  ? 'bg-[#231B3B] text-[#A79EC2]'
+                                  ? 'bg-[#1E1E29] text-[#9A96A8]'
                                   : 'bg-[#FFC93C] text-[#231048]'
                           }`}
                         >
                           {item.status}
                         </span>
-                        <span className="rounded bg-[#1A142D] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                        <span className="rounded bg-[#16161F] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
                           {item.entityType}
                         </span>
                         <strong className="text-sm text-[#F4F1FA]">
                           {headline}
                         </strong>
                       </div>
-                      <p className="text-xs text-[#A79EC2]">
+                      <p className="text-xs text-[#9A96A8]">
                         {formatIstDateTime(item.createdAt)}
                         {item.reviewedByEmail
                           ? ` · Reviewer: ${item.reviewedByEmail}`
@@ -817,7 +817,7 @@ export function MyActivityClient({
                       <button
                         type="button"
                         onClick={() => setInspectSubmission(item)}
-                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Inspect
@@ -883,11 +883,11 @@ export function MyActivityClient({
             return (
               <div className="space-y-4">
                 {keys.length > 0 && (
-                  <div className="overflow-hidden rounded-xl border border-[#3B315E] bg-[#0B0816]">
-                    <div className="border-b border-[#3B315E] bg-[#1A142D] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
+                  <div className="overflow-hidden rounded-xl border border-[#24242F] bg-[#0A0A0F]">
+                    <div className="border-b border-[#24242F] bg-[#16161F] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#C4B5FD]">
                       Field Comparison ({keys.length})
                     </div>
-                    <div className="max-h-64 divide-y divide-[#3B315E]/60 overflow-y-auto text-xs">
+                    <div className="max-h-64 divide-y divide-[#24242F]/60 overflow-y-auto text-xs">
                       {keys.map((key) => {
                         const bVal = formatVal(beforeObj[key])
                         const aVal = formatVal(afterObj[key])
@@ -907,7 +907,7 @@ export function MyActivityClient({
                               className={`break-all sm:col-span-5 ${
                                 changed
                                   ? 'font-semibold text-[#6EE7B7]'
-                                  : 'text-[#A79EC2]'
+                                  : 'text-[#9A96A8]'
                               }`}
                             >
                               {aVal}
@@ -919,15 +919,15 @@ export function MyActivityClient({
                   </div>
                 )}
 
-                <details className="rounded-xl border border-[#3B315E] bg-[#0B0816] p-3">
-                  <summary className="cursor-pointer text-[11px] font-semibold text-[#A79EC2] hover:text-white">
+                <details className="rounded-xl border border-[#24242F] bg-[#0A0A0F] p-3">
+                  <summary className="cursor-pointer text-[11px] font-semibold text-[#9A96A8] hover:text-white">
                     Raw Before / After JSON
                   </summary>
                   <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <pre className="max-h-56 overflow-auto rounded-lg border border-[#3B315E] bg-[#130F21] p-3 font-mono text-[11px] text-[#FCA5A5]">
+                    <pre className="max-h-56 overflow-auto rounded-lg border border-[#24242F] bg-[#0F0F15] p-3 font-mono text-[11px] text-[#FCA5A5]">
                       {JSON.stringify(inspectLog.beforeData ?? null, null, 2)}
                     </pre>
-                    <pre className="max-h-56 overflow-auto rounded-lg border border-[#3B315E] bg-[#130F21] p-3 font-mono text-[11px] text-[#6EE7B7]">
+                    <pre className="max-h-56 overflow-auto rounded-lg border border-[#24242F] bg-[#0F0F15] p-3 font-mono text-[11px] text-[#6EE7B7]">
                       {JSON.stringify(inspectLog.afterData ?? null, null, 2)}
                     </pre>
                   </div>
@@ -974,7 +974,7 @@ export function MyActivityClient({
                 {inspectSubmission.reviewNote}
               </div>
             )}
-            <pre className="max-h-80 overflow-auto rounded-xl border border-[#3B315E] bg-[#0B0816] p-4 font-mono text-[11px] text-[#C4B5FD]">
+            <pre className="max-h-80 overflow-auto rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4 font-mono text-[11px] text-[#C4B5FD]">
               {JSON.stringify(inspectSubmission.payload, null, 2)}
             </pre>
           </div>

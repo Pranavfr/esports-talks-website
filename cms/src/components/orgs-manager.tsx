@@ -76,6 +76,7 @@ export function OrgsManager({
   const [orgs, setOrgs] = useState(initialOrgs)
   const [search, setSearch] = useState('')
   const [regionFilter, setRegionFilter] = useState('all')
+  const [healthFilter, setHealthFilter] = useState<'all' | 'missing_logo' | 'missing_country' | 'unverified'>('all')
   const [groupByRegion, setGroupByRegion] = useState(false)
   const [page, setPage] = useState(1)
   const pageSize = 24
@@ -188,6 +189,9 @@ export function OrgsManager({
     return orgs.filter((o) => {
       const orgRegion = (o.region || 'IN').trim().toUpperCase()
       if (regionFilter !== 'all' && orgRegion !== regionFilter) return false
+      if (healthFilter === 'missing_logo' && o.logoUrl && o.logoUrl.trim()) return false
+      if (healthFilter === 'missing_country' && o.country && o.country.trim()) return false
+      if (healthFilter === 'unverified' && o.isVerified) return false
       if (!q) return true
       return (
         o.name.toLowerCase().includes(q) ||
@@ -196,7 +200,7 @@ export function OrgsManager({
         orgRegion.toLowerCase().includes(q)
       )
     })
-  }, [orgs, search, regionFilter])
+  }, [orgs, search, regionFilter, healthFilter])
 
   const groupedByRegion = useMemo(() => {
     const groups = new Map<string, OrgSummary[]>()
@@ -392,12 +396,12 @@ export function OrgsManager({
   return (
     <div className="space-y-6">
       {bannerMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#1A142D] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
+        <div className="flex items-center justify-between rounded-xl border border-[#6B2CD9] bg-[#16161F] px-4 py-3 text-xs font-semibold text-[#C4B5FD]">
           <span>{bannerMsg}</span>
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-[#A79EC2] hover:text-white"
+            className="text-[#9A96A8] hover:text-white"
           >
             Dismiss
           </button>
@@ -405,10 +409,10 @@ export function OrgsManager({
       )}
 
       {/* Toolbar & Region Filter Strip */}
-      <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+      <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="relative min-w-[240px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
             <input
               type="search"
               value={search}
@@ -417,7 +421,7 @@ export function OrgsManager({
                 setPage(1)
               }}
               placeholder="Search organizations by name, tag, region, or country..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-4 text-sm text-[#F4F1FA]"
             />
           </div>
 
@@ -428,13 +432,13 @@ export function OrgsManager({
               className={`inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition ${
                 groupByRegion
                   ? 'border-[#8B5CF6] bg-[#231048] text-white'
-                  : 'border-[#3B315E] bg-[#1A142D] text-[#C4B5FD] hover:border-[#6B2CD9]'
+                  : 'border-[#24242F] bg-[#16161F] text-[#C4B5FD] hover:border-[#6B2CD9]'
               }`}
             >
               <Globe2 className="h-4 w-4" />
               <span>{groupByRegion ? 'Grouped by Region' : 'Divide by Region'}</span>
             </button>
-            <span className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 font-mono text-xs font-semibold text-[#A79EC2]">
+            <span className="inline-flex h-11 items-center rounded-lg border border-[#24242F] bg-[#16161F] px-3.5 font-mono text-xs font-semibold text-[#9A96A8]">
               {filtered.length} {filtered.length === 1 ? 'org' : 'orgs'}
             </span>
             {canArchive && <ArchivedEntitiesButton entityType="org" />}
@@ -443,7 +447,7 @@ export function OrgsManager({
                 <button
                   type="button"
                   onClick={() => setBulkOpen(true)}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                 >
                   <FileSpreadsheet className="h-4 w-4" />
                   <span>Bulk Import</span>
@@ -465,8 +469,8 @@ export function OrgsManager({
         </div>
 
         {/* Region Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#3B315E]/70 pt-3">
-          <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#24242F]/70 pt-3">
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
             Regions:
           </span>
           <button
@@ -478,7 +482,7 @@ export function OrgsManager({
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
               regionFilter === 'all'
                 ? 'bg-[#6B2CD9] text-white'
-                : 'border border-[#3B315E] bg-[#0B0816] text-[#A79EC2] hover:text-white'
+                : 'border border-[#24242F] bg-[#0A0A0F] text-[#9A96A8] hover:text-white'
             }`}
           >
             All ({orgs.length})
@@ -494,10 +498,41 @@ export function OrgsManager({
               className={`rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition ${
                 regionFilter === code
                   ? 'bg-[#6B2CD9] text-white'
-                  : 'border border-[#3B315E] bg-[#0B0816] text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white'
+                  : 'border border-[#24242F] bg-[#0A0A0F] text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white'
               }`}
             >
               {code} ({count})
+            </button>
+          ))}
+        </div>
+
+        {/* Asset Health Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#24242F]/50 pt-2.5">
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
+            Data Health:
+          </span>
+          {(
+            [
+              ['all', 'All', orgs.length],
+              ['missing_logo', 'Missing Logo', orgs.filter((o) => !o.logoUrl?.trim()).length],
+              ['missing_country', 'Missing Country', orgs.filter((o) => !o.country?.trim()).length],
+              ['unverified', 'Unverified', orgs.filter((o) => !o.isVerified).length],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setHealthFilter(key)
+                setPage(1)
+              }}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                healthFilter === key
+                  ? 'bg-amber-500 text-black'
+                  : 'border border-[#24242F] bg-[#0A0A0F] text-slate-300 hover:border-amber-400/50 hover:text-white'
+              }`}
+            >
+              {label} ({count})
             </button>
           ))}
         </div>
@@ -505,11 +540,11 @@ export function OrgsManager({
 
       {/* Full-width 3-col Organizations Grid (Flat or Divided by Region) */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-12 text-center">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-12 text-center">
           <p className="font-display text-base font-bold text-[#F4F1FA]">
             No organizations found
           </p>
-          <p className="mt-1 text-xs text-[#A79EC2]">
+          <p className="mt-1 text-xs text-[#9A96A8]">
             {search.trim() || regionFilter !== 'all'
               ? 'Try clearing your search or region filter.'
               : 'Click "Add Organization" above to create your first organization.'}
@@ -519,7 +554,7 @@ export function OrgsManager({
         <div className="space-y-8">
           {groupedByRegion.map(([regCode, regOrgs]) => (
             <section key={regCode} className="space-y-3">
-              <div className="flex items-center justify-between border-b border-[#3B315E] pb-2">
+              <div className="flex items-center justify-between border-b border-[#24242F] pb-2">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-[#6B2CD9] px-2.5 py-0.5 font-mono text-xs font-bold text-white">
                     {regCode}
@@ -528,7 +563,7 @@ export function OrgsManager({
                     Region: {regCode}
                   </h2>
                 </div>
-                <span className="font-mono text-xs text-[#A79EC2]">
+                <span className="font-mono text-xs text-[#9A96A8]">
                   {regOrgs.length} {regOrgs.length === 1 ? 'org' : 'orgs'}
                 </span>
               </div>
@@ -536,15 +571,15 @@ export function OrgsManager({
                 {regOrgs.map((o) => (
                   <div
                     key={o.id}
-                    className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+                    className="flex h-full flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
+                          <span className="rounded-md bg-[#16161F] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
                             [{o.shortCode}]
                           </span>
-                          <span className="rounded bg-[#0B0816] px-2 py-0.5 font-mono text-[10px] font-bold text-[#A79EC2]">
+                          <span className="rounded bg-[#0A0A0F] px-2 py-0.5 font-mono text-[10px] font-bold text-[#9A96A8]">
                             {o.region}
                           </span>
                           {o.isVerified && (
@@ -554,7 +589,7 @@ export function OrgsManager({
                             </span>
                           )}
                         </div>
-                        <span className="truncate text-[11px] font-medium text-[#A79EC2]">
+                        <span className="truncate text-[11px] font-medium text-[#9A96A8]">
                           {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
                         </span>
                       </div>
@@ -568,10 +603,10 @@ export function OrgsManager({
                           <img
                             src={o.logoUrl}
                             alt={o.name}
-                            className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                            className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                           />
                         ) : (
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] font-display text-sm font-bold text-[#C4B5FD]">
                             {o.shortCode}
                           </div>
                         )}
@@ -579,7 +614,7 @@ export function OrgsManager({
                           <h2 className="truncate font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
                             {o.name}
                           </h2>
-                          <p className="mt-0.5 truncate text-[11px] text-[#A79EC2]">
+                          <p className="mt-0.5 truncate text-[11px] text-[#9A96A8]">
                             {o.aliases.length > 0
                               ? `Formerly: ${o.aliases.map((a) => a.aliasName).join(', ')}`
                               : `${o.region} · ${o.teams.length} ${o.teams.length === 1 ? 'roster' : 'rosters'}`}
@@ -587,11 +622,11 @@ export function OrgsManager({
                         </div>
                       </Link>
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#24242F]/60 pt-3">
                       <Link
                         prefetch={false}
                         href={`/orgs/${o.slug || o.id}`}
-                        className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                        className="inline-flex h-9 items-center rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                       >
                         Manage Rosters →
                       </Link>
@@ -610,15 +645,15 @@ export function OrgsManager({
           {paged.map((o) => (
             <div
               key={o.id}
-              className="flex h-full flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+              className="flex h-full flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded-md bg-[#1A142D] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
+                    <span className="rounded-md bg-[#16161F] px-2.5 py-1 font-mono font-bold text-[#C4B5FD]">
                       [{o.shortCode}]
                     </span>
-                    <span className="rounded bg-[#0B0816] px-2 py-0.5 font-mono text-[10px] font-bold text-[#A79EC2]">
+                    <span className="rounded bg-[#0A0A0F] px-2 py-0.5 font-mono text-[10px] font-bold text-[#9A96A8]">
                       {o.region}
                     </span>
                     {o.isVerified && (
@@ -628,7 +663,7 @@ export function OrgsManager({
                       </span>
                     )}
                   </div>
-                  <span className="truncate text-[11px] font-medium text-[#A79EC2]">
+                  <span className="truncate text-[11px] font-medium text-[#9A96A8]">
                     {o.playerCount} {o.playerCount === 1 ? 'player' : 'players'}
                   </span>
                 </div>
@@ -642,10 +677,10 @@ export function OrgsManager({
                     <img
                       src={o.logoUrl}
                       alt={o.name}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] font-display text-sm font-bold text-[#C4B5FD]">
                       {o.shortCode}
                     </div>
                   )}
@@ -653,7 +688,7 @@ export function OrgsManager({
                     <h2 className="truncate font-display text-lg font-bold leading-snug text-[#F4F1FA] group-hover:text-[#D8B4FE]">
                       {o.name}
                     </h2>
-                    <p className="mt-0.5 truncate text-[11px] text-[#A79EC2]">
+                    <p className="mt-0.5 truncate text-[11px] text-[#9A96A8]">
                       {o.aliases.length > 0
                         ? `Formerly: ${o.aliases.map((a) => a.aliasName).join(', ')}`
                         : `${o.region} · ${o.teams.length} ${o.teams.length === 1 ? 'roster' : 'rosters'}`}
@@ -667,7 +702,7 @@ export function OrgsManager({
                 </Link>
               </div>
 
-              <div className="mt-5 space-y-3 border-t border-[#3B315E] pt-4">
+              <div className="mt-5 space-y-3 border-t border-[#24242F] pt-4">
                 <div className="flex min-h-[24px] flex-wrap items-center gap-1.5">
                   {o.teams.length > 0 ? (
                     o.teams.map((t) => (
@@ -689,18 +724,18 @@ export function OrgsManager({
 
                 {(o.updatedByEmail || o.createdByEmail || o.slug) && (
                   <p className="truncate text-[10px] text-[#8B82A8]">
-                    <span className="font-mono text-[#A79EC2]">/{o.slug}</span>
+                    <span className="font-mono text-[#9A96A8]">/{o.slug}</span>
                     {(o.updatedByEmail || o.createdByEmail) &&
                       ` · Updated by ${o.updatedByEmail || o.createdByEmail}`}
                   </p>
                 )}
 
-                <div className="flex items-center justify-between gap-2 border-t border-[#3B315E]/60 pt-3">
+                <div className="flex items-center justify-between gap-2 border-t border-[#24242F]/60 pt-3">
                   <div className="flex items-center gap-2">
                     <Link
                       prefetch={false}
                       href={`/orgs/${o.slug || o.id}`}
-                      className="inline-flex h-9 items-center rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+                      className="inline-flex h-9 items-center rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
                     >
                       Manage Rosters →
                     </Link>
@@ -712,7 +747,7 @@ export function OrgsManager({
                         className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border text-xs transition ${
                           o.isVerified
                             ? 'border-[#166534] bg-[#123828] text-[#6EE7B7]'
-                            : 'border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white'
+                            : 'border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white'
                         }`}
                       >
                         {o.isVerified ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
@@ -756,7 +791,7 @@ export function OrgsManager({
       />
 
       {!groupByRegion && totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
+        <div className="flex items-center justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 py-3 text-xs text-[#9A96A8]">
           <span>
             Page {safePage} of {totalPages} ({filtered.length} total)
           </span>
@@ -765,7 +800,7 @@ export function OrgsManager({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+              className="h-8 rounded-lg border border-[#24242F] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
             >
               Prev
             </button>
@@ -773,7 +808,7 @@ export function OrgsManager({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="h-8 rounded-lg border border-[#3B315E] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
+              className="h-8 rounded-lg border border-[#24242F] px-3 font-semibold text-[#F4F1FA] disabled:opacity-40"
             >
               Next
             </button>
@@ -801,7 +836,7 @@ export function OrgsManager({
                 setReturnedTask(null)
                 clearReturnedReviewQueryParam()
               }}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -830,7 +865,7 @@ export function OrgsManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Organization Name
               </label>
               <input
@@ -838,25 +873,25 @@ export function OrgsManager({
                 placeholder="e.g. S8UL Esports"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 URL Slug (optional)
               </label>
               <input
                 placeholder="e.g. s8ul-esports (auto from name)"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 font-mono text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 font-mono text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Short Tag
               </label>
               <input
@@ -864,11 +899,11 @@ export function OrgsManager({
                 placeholder="e.g. S8UL"
                 value={shortCode}
                 onChange={(e) => setShortCode(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Founded Year
               </label>
               <input
@@ -876,19 +911,19 @@ export function OrgsManager({
                 type="number"
                 value={foundedYear}
                 onChange={(e) => setFoundedYear(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Region
             </label>
               <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 {ESPORTS_REGIONS.map((r) => (
                   <option key={r.code} value={r.code}>
@@ -903,27 +938,27 @@ export function OrgsManager({
                   placeholder="Enter region code (e.g. OCE, CIS)"
                   value={customRegion}
                   onChange={(e) => setCustomRegion(e.target.value)}
-                  className="mt-2 h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+                  className="mt-2 h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
                 />
               )}
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Country
             </label>
             <input
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               placeholder="e.g. India, USA, South Korea, Brazil"
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
             />
           </div>
 
           {games.length > 0 && (
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+                <label className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                   Competing Games (Auto-Create Divisions)
                 </label>
                 <span className="text-[11px] text-[#C4B5FD]">
@@ -947,7 +982,7 @@ export function OrgsManager({
                       className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${
                         checked
                           ? 'border-[#8B5CF6] bg-[#231048] text-white'
-                          : 'border-[#3B315E] bg-[#0B0816] text-[#C9C1E0] hover:border-[#6B2CD9]'
+                          : 'border-[#24242F] bg-[#0A0A0F] text-[#C9C1E0] hover:border-[#6B2CD9]'
                       }`}
                     >
                       {g.logoUrl && (
@@ -967,43 +1002,43 @@ export function OrgsManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Founders
               </label>
               <input
                 placeholder="Comma-separated (e.g. MortaL, Thug, Goldy)"
                 value={foundersText}
                 onChange={(e) => setFoundersText(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 CEO / Management
               </label>
               <input
                 placeholder="e.g. Sidharth Joshi"
                 value={ceo}
                 onChange={(e) => setCeo(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Headquarters
               </label>
               <input
                 placeholder="e.g. Mumbai, Maharashtra"
                 value={headquarters}
                 onChange={(e) => setHeadquarters(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Disbanded Year
               </label>
               <input
@@ -1011,18 +1046,18 @@ export function OrgsManager({
                 type="number"
                 value={disbandedYear}
                 onChange={(e) => setDisbandedYear(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Sponsors / Partners
               </label>
               <input
                 placeholder="Comma-separated (e.g. iQOO, Red Bull)"
                 value={sponsorsText}
                 onChange={(e) => setSponsorsText(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1051,25 +1086,25 @@ export function OrgsManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Past Aliases
               </label>
               <input
                 placeholder="Comma-separated"
                 value={aliasesText}
                 onChange={(e) => setAliasesText(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Website URL
               </label>
               <input
                 placeholder="https://..."
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
@@ -1077,7 +1112,7 @@ export function OrgsManager({
           <SocialLinksFields socials={socials} onChange={setSocials} />
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Organization Bio
             </label>
             <textarea
@@ -1085,7 +1120,7 @@ export function OrgsManager({
               placeholder="Organization background and milestones..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-3 text-sm text-[#F4F1FA]"
             />
           </div>
 

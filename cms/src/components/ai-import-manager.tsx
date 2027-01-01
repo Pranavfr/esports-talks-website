@@ -421,7 +421,7 @@ Rules:
             under your CMS session.
           </p>
         </div>
-        <span className="inline-flex items-center rounded border border-white/10 bg-[#110D1E] px-2.5 py-1 font-mono text-[11px] text-slate-300">
+        <span className="inline-flex items-center rounded border border-white/10 bg-[#0E0E14] px-2.5 py-1 font-mono text-[11px] text-slate-300">
           {requiresReview ? 'Mode: Review Queue' : 'Mode: Direct Publish'}
         </span>
       </div>
@@ -468,7 +468,7 @@ Rules:
                 )
               })}
             </div>
-            <div className="border-t border-white/10 bg-[#110D1E] p-3.5">
+            <div className="border-t border-white/10 bg-[#0E0E14] p-3.5">
               <button
                 type="button"
                 onClick={copyPrompt}
@@ -528,7 +528,7 @@ Rules:
                 className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-3 py-5 text-center transition ${
                   isDragging
                     ? 'border-purple-400 bg-purple-500/10'
-                    : 'border-white/15 bg-[#110D1E] hover:border-white/30'
+                    : 'border-white/15 bg-[#0E0E14] hover:border-white/30'
                 }`}
               >
                 {uploading ? (
@@ -556,7 +556,7 @@ Rules:
                   {uploadedAssets.map((a) => (
                     <div
                       key={a.url}
-                      className="rounded-md border border-white/10 bg-[#110D1E] p-2 text-xs"
+                      className="rounded-md border border-white/10 bg-[#0E0E14] p-2 text-xs"
                     >
                       <div className="flex items-center gap-2.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -615,7 +615,7 @@ Rules:
           {/* Editor Card */}
           <section className="overflow-hidden rounded-xl border border-white/10 bg-[#0D0917]">
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#110D1E] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0E0E14] px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <FileJson2 className="h-4 w-4 text-slate-400" />
                 <h2 className="text-xs font-semibold text-white">Payload Editor</h2>
@@ -686,7 +686,7 @@ Rules:
             )}
 
             {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#110D1E] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0E0E14] px-4 py-2.5">
               <p className="font-mono text-[10px] text-slate-500">
                 Target entity: <span className="text-slate-300">{entityType}</span>
               </p>

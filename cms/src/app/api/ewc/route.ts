@@ -3,6 +3,7 @@ import { and, asc, desc, eq, isNull, or } from 'drizzle-orm'
 import {
   auditLogs,
   ciLike,
+  ewcSeasonSettings,
   getDb,
   getEwcHubData,
   hasPermission,
@@ -176,9 +177,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as {
-      action?: 'tag' | 'untag' | 'club_points' | 'participant_override' | 'partner_club'
+      action?: 'tag' | 'untag' | 'club_points' | 'participant_override' | 'partner_club' | 'season_settings'
       tournamentId?: string
       seasonYear?: number
+      clubChampionshipPrizeUsd?: number | null
+      clubChampionshipPrizeInr?: number | null
+      note?: string | null
       participantId?: string
       finalPlacement?: number | null
       prizeWonUsd?: number | null
@@ -189,6 +193,46 @@ export async function POST(req: NextRequest) {
       isPartner?: boolean
     }
     const db = getDb()
+
+    if (body.action === 'season_settings' && body.seasonYear) {
+      const yr = Math.round(Number(body.seasonYear))
+      if (!Number.isFinite(yr) || yr < 2024 || yr > 2035) {
+        return NextResponse.json({ error: 'Invalid season year' }, { status: 400 })
+      }
+      const clubUsd = Math.max(0, Math.round(Number(body.clubChampionshipPrizeUsd) || 0))
+      const clubInr = Math.max(0, Math.round(Number(body.clubChampionshipPrizeInr) || 0))
+      const note = typeof body.note === 'string' ? body.note.trim().slice(0, 240) || null : null
+      await db
+        .insert(ewcSeasonSettings)
+        .values({
+          seasonYear: yr,
+          clubChampionshipPrizeUsd: clubUsd,
+          clubChampionshipPrizeInr: clubInr,
+          note,
+          updatedByEmail: actor.email.toLowerCase(),
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: ewcSeasonSettings.seasonYear,
+          set: {
+            clubChampionshipPrizeUsd: clubUsd,
+            clubChampionshipPrizeInr: clubInr,
+            note,
+            updatedByEmail: actor.email.toLowerCase(),
+            updatedAt: new Date(),
+          },
+        })
+      await db.insert(auditLogs).values({
+        actorEmail: actor.email.toLowerCase(),
+        action: 'update_ewc_season_settings',
+        entityType: 'ewc_season',
+        entityId: String(yr),
+        afterData: { clubChampionshipPrizeUsd: clubUsd, clubChampionshipPrizeInr: clubInr, note },
+        details: { source: 'cms' },
+      })
+      revalidatePath('/ewc')
+      return NextResponse.json({ ok: true, seasonYear: yr, clubChampionshipPrizeUsd: clubUsd, clubChampionshipPrizeInr: clubInr, note })
+    }
 
     if (body.action === 'tag' && body.tournamentId) {
       const yr = Number(body.seasonYear) || new Date().getUTCFullYear()

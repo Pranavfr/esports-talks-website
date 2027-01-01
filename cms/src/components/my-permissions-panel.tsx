@@ -142,7 +142,7 @@ export function MyPermissionsPanel({
   }
 
   return (
-    <section className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+    <section className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#2B2348] pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -151,7 +151,7 @@ export function MyPermissionsPanel({
               My Permissions &amp; Access
             </h2>
           </div>
-          <p className="mt-1 text-xs text-[#A79EC2]">{roleSummary}</p>
+          <p className="mt-1 text-xs text-[#9A96A8]">{roleSummary}</p>
         </div>
 
         <button
@@ -166,12 +166,12 @@ export function MyPermissionsPanel({
 
       {/* Role & Mode Summary */}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-[#2B2348] bg-[#0B0816] p-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">Role</p>
+        <div className="rounded-lg border border-[#2B2348] bg-[#0A0A0F] p-3.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">Role</p>
           <p className="mt-1 text-sm font-bold text-[#F4F1FA]">{roleLabel}</p>
         </div>
-        <div className="rounded-lg border border-[#2B2348] bg-[#0B0816] p-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+        <div className="rounded-lg border border-[#2B2348] bg-[#0A0A0F] p-3.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
             Publishing Mode
           </p>
           <p
@@ -184,13 +184,13 @@ export function MyPermissionsPanel({
               : 'Review Queue Required'}
           </p>
         </div>
-        <div className="rounded-lg border border-[#2B2348] bg-[#0B0816] p-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">
+        <div className="rounded-lg border border-[#2B2348] bg-[#0A0A0F] p-3.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">
             Verified Records
           </p>
           <p
             className={`mt-1 text-sm font-bold ${
-              effectiveSet.has('lock_verified') ? 'text-emerald-300' : 'text-[#A79EC2]'
+              effectiveSet.has('lock_verified') ? 'text-emerald-300' : 'text-[#9A96A8]'
             }`}
           >
             {effectiveSet.has('lock_verified')
@@ -202,7 +202,7 @@ export function MyPermissionsPanel({
 
       {/* Assigned Games */}
       <div className="mt-4">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A79EC2]">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9A96A8]">
           <Gamepad2 className="h-3.5 w-3.5" />
           Assigned Games
         </p>
@@ -231,7 +231,7 @@ export function MyPermissionsPanel({
 
       {/* Effective Permissions */}
       <div className="mt-5">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A79EC2]">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9A96A8]">
           <Lock className="h-3.5 w-3.5" />
           What You Can Do ({effectivePermissions.length})
         </p>
@@ -241,7 +241,7 @@ export function MyPermissionsPanel({
             return (
               <div
                 key={perm}
-                className="flex items-start gap-2 rounded-lg border border-[#2B2348] bg-[#18122B] px-3 py-2"
+                className="flex items-start gap-2 rounded-lg border border-[#2B2348] bg-[#14141C] px-3 py-2"
               >
                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                 <div className="min-w-0">
@@ -249,7 +249,7 @@ export function MyPermissionsPanel({
                     {meta?.label ?? perm.replace(/_/g, ' ')}
                   </p>
                   {meta?.desc && (
-                    <p className="truncate text-[11px] text-[#A79EC2]">{meta.desc}</p>
+                    <p className="truncate text-[11px] text-[#9A96A8]">{meta.desc}</p>
                   )}
                 </div>
               </div>
@@ -274,7 +274,7 @@ export function MyPermissionsPanel({
       {reqOpen && (
         <form
           onSubmit={submitRequest}
-          className="mt-5 space-y-4 rounded-xl border border-[#6B2CD9]/50 bg-[#0B0816] p-4"
+          className="mt-5 space-y-4 rounded-xl border border-[#6B2CD9]/50 bg-[#0A0A0F] p-4"
         >
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#C4A8FF]">
@@ -291,7 +291,7 @@ export function MyPermissionsPanel({
                     className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition ${
                       active
                         ? 'border-[#8E5CF6] bg-[#6B2CD9]/35 text-white'
-                        : 'border-[#2B2348] bg-[#130F21] text-[#C8C0DE] hover:border-[#4C4075]'
+                        : 'border-[#2B2348] bg-[#0F0F15] text-[#C8C0DE] hover:border-[#2E2E3D]'
                     }`}
                   >
                     <Check
@@ -318,7 +318,7 @@ export function MyPermissionsPanel({
                 className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase transition ${
                   wantAllGames
                     ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                    : 'border-[#3B315E] bg-[#130F21] text-[#A79EC2] hover:text-white'
+                    : 'border-[#24242F] bg-[#0F0F15] text-[#9A96A8] hover:text-white'
                 }`}
               >
                 {wantAllGames ? '✓ Requesting All Games' : 'Request All Games'}
@@ -330,7 +330,7 @@ export function MyPermissionsPanel({
               value={gameFilter}
               onChange={(e) => setGameFilter(e.target.value)}
               placeholder="Filter games (BGMI, Valorant, LoL, CS2, Delta Force…)"
-              className="mt-2 h-9 w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
+              className="mt-2 h-9 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
             />
 
             <div className="mt-2 grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
@@ -345,10 +345,10 @@ export function MyPermissionsPanel({
                     onClick={() => toggleGame(g.id)}
                     className={`truncate rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                       already
-                        ? 'cursor-not-allowed border-[#2B2348] bg-[#130F21]/50 text-[#6F668A]'
+                        ? 'cursor-not-allowed border-[#2B2348] bg-[#0F0F15]/50 text-[#6F668A]'
                         : active
                           ? 'border-[#8E5CF6] bg-[#6B2CD9]/40 text-white'
-                          : 'border-[#2B2348] bg-[#130F21] text-[#C8C0DE] hover:border-[#4C4075]'
+                          : 'border-[#2B2348] bg-[#0F0F15] text-[#C8C0DE] hover:border-[#2E2E3D]'
                     }`}
                   >
                     {already ? `✓ ${g.shortName || g.name}` : g.shortName || g.name}
@@ -367,7 +367,7 @@ export function MyPermissionsPanel({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Helping update LoL LCK rosters and verified players this week."
-              className="mt-1.5 w-full rounded-lg border border-[#3B315E] bg-[#130F21] px-3 py-2 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 py-2 text-xs text-white placeholder:text-[#7D7499] focus:border-[#8E5CF6] focus:outline-none"
             />
           </div>
 

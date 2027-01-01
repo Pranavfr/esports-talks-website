@@ -55,22 +55,22 @@ export default async function CmsTournamentDeskPage({
             <img
               src={desk.tournament.logoUrl}
               alt={desk.tournament.shortName}
-              className="h-16 w-16 shrink-0 rounded-xl border border-[#3B315E] bg-[#0B0816] object-cover"
+              className="h-16 w-16 shrink-0 rounded-xl border border-[#24242F] bg-[#0A0A0F] object-cover"
             />
           ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#3B315E] bg-[#1A142D] text-[#C4B5FD]">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#24242F] bg-[#16161F] text-[#C4B5FD]">
               <Trophy className="h-7 w-7" />
             </div>
           )}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Tournaments / {desk.game?.shortName ?? 'Game'} ·{' '}
               {desk.tournament.tier} · {desk.tournament.status}
             </p>
             <h1 className="mt-1 font-display text-[32px] font-extrabold leading-tight text-[#F4F1FA]">
               {desk.tournament.name} — Mass Tournament Desk
             </h1>
-            <p className="mt-1 text-sm text-[#A79EC2]">
+            <p className="mt-1 text-sm text-[#9A96A8]">
               {desk.tournament.organizer || 'EsportsTalks'} ·{' '}
               {desk.tournament.venue || 'Online'} · Add organizations/teams,
               update details, and log placements &amp; kills.
@@ -80,7 +80,7 @@ export default async function CmsTournamentDeskPage({
 
         <Link
           href="/tournaments"
-          className="inline-flex h-11 items-center rounded-lg border border-[#3B315E] bg-[#130F21] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
+          className="inline-flex h-11 items-center rounded-lg border border-[#24242F] bg-[#0F0F15] px-4 text-sm font-semibold text-[#F4F1FA] transition hover:bg-[#2A2146]"
         >
           ← All Tournaments
         </Link>

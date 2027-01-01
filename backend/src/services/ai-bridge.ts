@@ -6,6 +6,7 @@ import {
   articles,
   auditLogs,
   cmsAiKeys,
+  ewcSeasonSettings,
   gameCodexCategories,
   gameCodexEntries,
   games,
@@ -3693,6 +3694,21 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'set_ewc_season_settings',
+    description:
+      'Set the Esports World Cup (EWC) Club Championship prize pool (separate from individual games prize pools) and optional note for a season year. Combined Total = Games Prize Pool + Club Championship Prize Pool.',
+    inputSchema: {
+      type: 'object',
+      required: ['seasonYear'],
+      properties: {
+        seasonYear: { type: 'number', description: 'EWC season year, e.g. 2025 or 2026.' },
+        clubChampionshipPrizeUsd: { type: 'number', description: 'Club Championship prize pool in USD (e.g. 27000000 for $27M).' },
+        clubChampionshipPrizeInr: { type: 'number', description: 'Optional Club Championship prize pool in INR.' },
+        note: { type: ['string', 'null'], description: 'Optional note describing the prize pool breakdown.' },
+      },
+    },
+  },
+  {
     name: 'validate_tournament',
     description:
       'Run a full data integrity audit on a tournament (dates, stages, duplicate participants, orphan matches, missing scores/maps) and return a 0-100 health score.',
@@ -5189,6 +5205,64 @@ export async function executeAiMcpTool(
           updated: results.filter((r) => r.ok).length,
           failed: results.filter((r) => !r.ok).length,
           results,
+        }
+        break
+      }
+      case 'set_ewc_season_settings': {
+        assertPermission(actor, 'manage_tournaments')
+        if (!isDatabaseConfigured()) throw new Error('Database not configured')
+        const db = getDb()
+        const seasonYear = Number(args.seasonYear)
+        if (!Number.isInteger(seasonYear) || seasonYear < 2020 || seasonYear > 2100) {
+          throw new Error('Valid seasonYear (2020-2100) is required')
+        }
+        const clubChampionshipPrizeUsd = Math.max(0, Math.round(Number(args.clubChampionshipPrizeUsd ?? 0) || 0))
+        const clubChampionshipPrizeInr = Math.max(0, Math.round(Number(args.clubChampionshipPrizeInr ?? 0) || 0))
+        const note = args.note === null ? null : typeof args.note === 'string' ? args.note.trim() || null : null
+        const now = new Date()
+        const nowIso = now.toISOString()
+
+        await db
+          .insert(ewcSeasonSettings)
+          .values({
+            seasonYear,
+            clubChampionshipPrizeUsd,
+            clubChampionshipPrizeInr,
+            note,
+            updatedByEmail: actor.email,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: ewcSeasonSettings.seasonYear,
+            set: {
+              clubChampionshipPrizeUsd,
+              clubChampionshipPrizeInr,
+              note,
+              updatedByEmail: actor.email,
+              updatedAt: now,
+            },
+          })
+
+        await db.insert(auditLogs).values({
+          actorEmail: actor.email,
+          action: 'set_ewc_season_settings',
+          entityType: 'ewc_season_settings',
+          entityId: String(seasonYear),
+          afterData: {
+            seasonYear,
+            clubChampionshipPrizeUsd,
+            clubChampionshipPrizeInr,
+            note,
+          },
+        })
+
+        result = {
+          ok: true,
+          seasonYear,
+          clubChampionshipPrizeUsd,
+          clubChampionshipPrizeInr,
+          note,
+          updatedAt: nowIso,
         }
         break
       }

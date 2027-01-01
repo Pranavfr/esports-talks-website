@@ -344,12 +344,12 @@ export function TransfersManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#F4F1FA]">
             Rostermania &amp; Transfers Wire
           </h1>
-          <p className="mt-1 text-xs text-[#A79EC2]">
+          <p className="mt-1 text-xs text-[#9A96A8]">
             All verified signings, releases, loans, and rumors with proof URLs
             and automatic career history updates.
           </p>
@@ -358,7 +358,7 @@ export function TransfersManager({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/players"
-            className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-3.5 py-2 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#231B3B]"
+            className="rounded-lg border border-[#24242F] bg-[#16161F] px-3.5 py-2 text-xs font-semibold text-[#F4F1FA] transition hover:bg-[#1E1E29]"
           >
             All Players
           </Link>
@@ -381,19 +381,19 @@ export function TransfersManager({
 
       {/* Search bar */}
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
         <input
           value={feedSearch}
           onChange={(e) => setFeedSearch(e.target.value)}
           placeholder="Search transfers by player, org, game, or note..."
-          className="h-10 w-full rounded-lg border border-[#3B305E] bg-[#130F21] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+          className="h-10 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
         />
       </div>
 
       {/* Transfers List */}
       <div className="space-y-3">
         {visibleTransfers.length === 0 ? (
-          <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-6 text-xs text-[#A79EC2]">
+          <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6 text-xs text-[#9A96A8]">
             No transfers found. Click <strong>Execute Roster Move</strong> above
             to log a signing, release, loan, or rumor with proof.
           </div>
@@ -401,14 +401,14 @@ export function TransfersManager({
           visibleTransfers.map((tr) => (
             <div
               key={tr.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-5 text-xs transition hover:border-[#6B2CD9]"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 text-xs transition hover:border-[#6B2CD9]"
             >
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded border border-[#6B2CD9] bg-[#6B2CD9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                     {tr.gameName} · {tr.credibility}
                   </span>
-                  <span className="rounded bg-[#231B3B] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+                  <span className="rounded bg-[#1E1E29] px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
                     {tr.transferType}
                   </span>
                   <Link
@@ -418,7 +418,7 @@ export function TransfersManager({
                     {tr.playerIgn}
                   </Link>
                 </div>
-                <p className="text-[#A79EC2]">
+                <p className="text-[#9A96A8]">
                   {tr.fromLabel} →{' '}
                   <span className="font-bold text-[#F4F1FA]">{tr.toLabel}</span>
                 </p>
@@ -435,7 +435,7 @@ export function TransfersManager({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1 font-mono text-[11px] text-[#A79EC2]">
+                <span className="rounded-md border border-[#24242F] bg-[#16161F] px-2.5 py-1 font-mono text-[11px] text-[#9A96A8]">
                   {formatIstDate(tr.announcedAt)}
                 </span>
                 {canDelete && (
@@ -482,7 +482,7 @@ export function TransfersManager({
             onResubmitNoteChange={setResubmitNote}
           />
           {/* 1. Search & Select Player */}
-          <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
+          <div className="space-y-2 rounded-xl border border-[#24242F] bg-[#16161F] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
                 1. Player Moving
@@ -496,13 +496,13 @@ export function TransfersManager({
               )}
             </div>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9A96A8]" />
               <input
                 type="text"
                 value={playerSearch}
                 onChange={(e) => setPlayerSearch(e.target.value)}
                 placeholder="Search player IGN, real name, game, or current org..."
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] py-2 pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] py-2 pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
               />
             </div>
             <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
@@ -526,7 +526,7 @@ export function TransfersManager({
                     className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                       active
                         ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                        : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                        : 'border-[#24242F] bg-[#0F0F15] text-[#F4F1FA] hover:border-[#6B2CD9]'
                     }`}
                   >
                     <span>
@@ -543,7 +543,7 @@ export function TransfersManager({
           </div>
 
           {/* 2. Search & Select Destination Org */}
-          <div className="space-y-2 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
+          <div className="space-y-2 rounded-xl border border-[#24242F] bg-[#16161F] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
                 2. Destination Organization
@@ -563,13 +563,13 @@ export function TransfersManager({
               </span>
             </div>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A79EC2]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9A96A8]" />
               <input
                 type="text"
                 value={orgSearch}
                 onChange={(e) => setOrgSearch(e.target.value)}
                 placeholder="Search organization by name, tag (e.g. SOUL, GE, S8UL), or region..."
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] py-2 pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] py-2 pl-9 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
               />
             </div>
             <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
@@ -579,7 +579,7 @@ export function TransfersManager({
                 className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                   selectedOrgId === ''
                     ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                    : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                    : 'border-[#24242F] bg-[#0F0F15] text-[#F4F1FA] hover:border-[#6B2CD9]'
                 }`}
               >
                 <strong>Release to Free Agency / Unsigned</strong>
@@ -595,7 +595,7 @@ export function TransfersManager({
                     className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs transition ${
                       active
                         ? 'border-[#6B2CD9] bg-[#6B2CD9] text-white'
-                        : 'border-[#3B315E] bg-[#130F21] text-[#F4F1FA] hover:border-[#6B2CD9]'
+                        : 'border-[#24242F] bg-[#0F0F15] text-[#F4F1FA] hover:border-[#6B2CD9]'
                     }`}
                   >
                     <span>
@@ -611,14 +611,14 @@ export function TransfersManager({
           {/* 3. Role, Tenure Type, Credibility & Effective Date */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
                 Role in Organization ({playerGame?.shortName ?? 'Game'})
               </label>
               <select
                 required
                 value={gameRoles.includes(role) ? role : gameRoles[0]}
                 onChange={(e) => setRole(e.target.value)}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 {gameRoles.map((r) => (
                   <option key={r} value={r}>
@@ -629,7 +629,7 @@ export function TransfersManager({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
                 Contract / Move Mode
               </label>
               <select
@@ -649,7 +649,7 @@ export function TransfersManager({
                     setTenureType('loan')
                   }
                 }}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="replace">Standard Transfer (Closes Previous Org)</option>
                 <option value="loan_out">
@@ -665,7 +665,7 @@ export function TransfersManager({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
                 Tenure / Contract Type
               </label>
               <select
@@ -685,7 +685,7 @@ export function TransfersManager({
                     setMoveMode('loan_out')
                   }
                 }}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="permanent">Permanent Signing</option>
                 <option value="loan">Loan</option>
@@ -695,7 +695,7 @@ export function TransfersManager({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
                 Verification / Credibility
               </label>
               <select
@@ -705,7 +705,7 @@ export function TransfersManager({
                     e.target.value as 'official' | 'confirmed' | 'rumor'
                   )
                 }
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               >
                 <option value="official">
                   Official (Updates Roster &amp; Career History)
@@ -720,25 +720,25 @@ export function TransfersManager({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#A79EC2]">
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#9A96A8]">
                 Effective Date
               </label>
               <input
                 type="date"
                 value={effectiveDate}
                 onChange={(e) => setEffectiveDate(e.target.value)}
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA]"
               />
             </div>
           </div>
 
           {/* 4. Proof URL / Post Upload & Comment */}
-          <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#1A142D] p-4">
+          <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#16161F] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#C4B5FD]">
                 3. Proof Post &amp; Announcement Comment
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3B305E] bg-[#130F21] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#24242F] bg-[#0F0F15] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9]">
                 <Upload className="h-3 w-3" />
                 {uploadingProof
                   ? 'Uploading screenshot...'
@@ -763,7 +763,7 @@ export function TransfersManager({
                     ? 'Source / Leak Post URL (optional for Rumors)'
                     : 'Official Announcement Post URL (https://x.com/..., Instagram, or uploaded proof) — REQUIRED'
                 }
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
               />
             </div>
 
@@ -776,7 +776,7 @@ export function TransfersManager({
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
                 placeholder="Write a comment / summary note (e.g. 'Signed ahead of BGIS 2026 Finals replacing ...')"
-                className="w-full rounded-lg border border-[#3B305E] bg-[#0D0A18] px-3 py-2 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+                className="w-full rounded-lg border border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
               />
             </div>
 
@@ -796,11 +796,11 @@ export function TransfersManager({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#3B315E] pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#24242F] pt-4">
             <button
               type="button"
               onClick={() => setOpenModal(false)}
-              className="rounded-lg border border-[#3B315E] bg-[#1A142D] px-4 py-2 text-xs font-semibold text-[#F4F1FA] hover:bg-[#231B3B]"
+              className="rounded-lg border border-[#24242F] bg-[#16161F] px-4 py-2 text-xs font-semibold text-[#F4F1FA] hover:bg-[#1E1E29]"
             >
               Cancel
             </button>

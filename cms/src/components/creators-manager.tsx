@@ -394,7 +394,7 @@ export function CreatorsManager({
       {audienceConnectionStatus && (
         <div
           role="status"
-          className="rounded-lg border border-[#6B2CD9]/50 bg-[#1A142D] px-4 py-3 text-sm text-[#DDD6FE]"
+          className="rounded-lg border border-[#6B2CD9]/50 bg-[#16161F] px-4 py-3 text-sm text-[#DDD6FE]"
         >
           {audienceConnectionStatus === 'connected'
             ? 'Platform account connected. Sync audience counts to load the latest data.'
@@ -402,16 +402,16 @@ export function CreatorsManager({
         </div>
       )}
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A79EC2]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search creator name, category, or org..."
-              className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] pl-10 pr-4 text-sm text-[#F4F1FA]"
+              className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] pl-10 pr-4 text-sm text-[#F4F1FA]"
             />
           </div>
 
@@ -421,7 +421,7 @@ export function CreatorsManager({
               onChange={setFilterOrgId}
               ariaLabel="Filter creators by organization"
               searchPlaceholder="Search organization..."
-              className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+              className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               options={[
                 { value: 'all', label: 'All Organizations' },
                 { value: 'independent', label: 'Independent' },
@@ -437,7 +437,7 @@ export function CreatorsManager({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-md bg-[#1A142D] px-3 py-2 font-mono text-xs font-semibold text-[#A79EC2]">
+          <span className="rounded-md bg-[#16161F] px-3 py-2 font-mono text-xs font-semibold text-[#9A96A8]">
             {visibleCreators.length} creators
           </span>
           {canArchive && <ArchivedEntitiesButton entityType="creator" />}
@@ -445,7 +445,7 @@ export function CreatorsManager({
             type="button"
             onClick={() => void syncAudienceCounts()}
             disabled={audienceSyncing}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${audienceSyncing ? 'animate-spin' : ''}`} />
             <span>{audienceSyncing ? 'Syncing audience...' : 'Sync Audience Counts'}</span>
@@ -453,7 +453,7 @@ export function CreatorsManager({
           <button
             type="button"
             onClick={() => setBulkOpen(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3.5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
           >
             <FileSpreadsheet className="h-4 w-4" />
             <span>Bulk Import</span>
@@ -471,7 +471,7 @@ export function CreatorsManager({
 
       {/* Creators Grid */}
       {visibleCreators.length === 0 ? (
-        <div className="rounded-xl border border-[#3B315E] bg-[#130F21] p-10 text-center text-sm text-[#A79EC2]">
+        <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-10 text-center text-sm text-[#9A96A8]">
           No creators match the current filter.
         </div>
       ) : (
@@ -479,14 +479,14 @@ export function CreatorsManager({
           {visibleCreators.map((c) => (
             <div
               key={c.id}
-              className="flex flex-col justify-between rounded-xl border border-[#3B315E] bg-[#130F21] p-5 transition hover:border-[#6B2CD9]"
+              className="flex flex-col justify-between rounded-xl border border-[#24242F] bg-[#0F0F15] p-5 transition hover:border-[#6B2CD9]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-md bg-[#6B2CD9] px-2.5 py-0.5 text-[11px] font-bold text-white">
                     {c.category}
                   </span>
-                  <span className="rounded-full border border-[#3B315E] bg-[#1A142D] px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#A79EC2]">
+                  <span className="rounded-full border border-[#24242F] bg-[#16161F] px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#9A96A8]">
                     {c.status}
                   </span>
                 </div>
@@ -496,10 +496,10 @@ export function CreatorsManager({
                     <img
                       src={c.photoUrl}
                       alt={c.name}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-[#3B315E] bg-[#0B0816] object-cover"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#24242F] bg-[#0A0A0F] object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#3B315E] bg-[#1A142D] font-display text-sm font-bold text-[#C4B5FD]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24242F] bg-[#16161F] font-display text-sm font-bold text-[#C4B5FD]">
                       {c.name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
@@ -507,7 +507,7 @@ export function CreatorsManager({
                     <h2 className="truncate font-display text-lg font-bold text-[#F4F1FA]">
                       {c.name}
                     </h2>
-                    <p className="truncate text-xs text-[#A79EC2]">
+                    <p className="truncate text-xs text-[#9A96A8]">
                       {c.realName ?? '—'} ·{' '}
                       {c.orgName ? `${c.orgName}` : 'Independent'} ·{' '}
                       {c.gameName}
@@ -516,20 +516,20 @@ export function CreatorsManager({
                 </div>
 
                 {c.bio && (
-                  <p className="mt-3 line-clamp-2 text-xs text-[#A79EC2]">
+                  <p className="mt-3 line-clamp-2 text-xs text-[#9A96A8]">
                     {c.bio}
                   </p>
                 )}
               </div>
 
-              <div className="mt-4 space-y-3 border-t border-[#3B315E] pt-3.5">
+              <div className="mt-4 space-y-3 border-t border-[#24242F] pt-3.5">
                 <SocialIconsRow socials={c.socials} />
                 {(c.socials?.twitch || c.socials?.kick) && (
                   <div className="flex flex-wrap gap-2">
                     {c.socials.twitch && (
                       <a
                         href={`/api/creators/${encodeURIComponent(c.id)}/connect/twitch`}
-                        className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#C4B5FD] transition hover:border-[#9146FF]"
+                        className="rounded-md border border-[#24242F] bg-[#16161F] px-2.5 py-1.5 text-[10px] font-semibold text-[#C4B5FD] transition hover:border-[#9146FF]"
                       >
                         Connect Twitch
                       </a>
@@ -537,7 +537,7 @@ export function CreatorsManager({
                     {c.socials.kick && (
                       <a
                         href={`/api/creators/${encodeURIComponent(c.id)}/connect/kick`}
-                        className="rounded-md border border-[#3B315E] bg-[#1A142D] px-2.5 py-1.5 text-[10px] font-semibold text-[#A7F3D0] transition hover:border-[#53FC18]"
+                        className="rounded-md border border-[#24242F] bg-[#16161F] px-2.5 py-1.5 text-[10px] font-semibold text-[#A7F3D0] transition hover:border-[#53FC18]"
                       >
                         Connect Kick
                       </a>
@@ -548,7 +548,7 @@ export function CreatorsManager({
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#3B315E] bg-[#1A142D] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#24242F] bg-[#16161F] px-3 text-xs font-semibold text-[#F4F1FA] transition hover:border-[#6B2CD9]"
                   >
                     <Pencil className="h-3.5 w-3.5 text-[#C4B5FD]" />
                     <span>Edit</span>
@@ -609,7 +609,7 @@ export function CreatorsManager({
                 setReturnedTask(null)
                 clearReturnedReviewQueryParam()
               }}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -638,7 +638,7 @@ export function CreatorsManager({
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Creator Name
               </label>
               <input
@@ -646,28 +646,28 @@ export function CreatorsManager({
                 placeholder="e.g. Mortal"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Real Name
               </label>
               <input
                 placeholder="Optional"
                 value={realName}
                 onChange={(e) => setRealName(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 {CREATOR_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -680,7 +680,7 @@ export function CreatorsManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Organization
               </label>
               <SearchableSelect
@@ -688,7 +688,7 @@ export function CreatorsManager({
                 onChange={setOrgId}
                 ariaLabel="Creator organization"
                 searchPlaceholder="Search org name or tag..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={[
                   { value: '', label: 'Independent / None' },
                   ...orgs.map((o) => ({
@@ -701,7 +701,7 @@ export function CreatorsManager({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Primary Game
               </label>
               <SearchableSelect
@@ -709,7 +709,7 @@ export function CreatorsManager({
                 onChange={setPrimaryGameId}
                 ariaLabel="Creator primary game"
                 searchPlaceholder="Search game..."
-                className="h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 options={[
                   { value: '', label: 'Multi-Game' },
                   ...games.map((g) => ({
@@ -720,7 +720,7 @@ export function CreatorsManager({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Status
               </label>
               <select
@@ -728,7 +728,7 @@ export function CreatorsManager({
                 onChange={(e) =>
                   setStatus(e.target.value as 'active' | 'former' | 'hiatus')
                 }
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
               >
                 <option value="active">Active</option>
                 <option value="hiatus">Hiatus</option>
@@ -755,17 +755,17 @@ export function CreatorsManager({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Nationality
               </label>
               <input
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
                 Verification Source URL
               </label>
               <input
@@ -773,12 +773,12 @@ export function CreatorsManager({
                 placeholder="https://..."
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3.5 text-sm text-[#F4F1FA]"
+                className="h-11 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3.5 text-sm text-[#F4F1FA]"
               />
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#4C4075]/60 bg-[#0F0B1D] p-3.5">
+          <div className="rounded-xl border border-[#2E2E3D]/60 bg-[#0F0B1D] p-3.5">
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#C4B5FD]">
                 Homepage Trending &amp; Viewership (YouTube / Twitch / Kick)
@@ -788,18 +788,18 @@ export function CreatorsManager({
                   type="checkbox"
                   checked={isFeaturedTrending}
                   onChange={(e) => setIsFeaturedTrending(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#4C4075] accent-[#8B5CF6]"
+                  className="h-4 w-4 rounded border-[#2E2E3D] accent-[#8B5CF6]"
                 />
                 Feature in Trending
               </label>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Primary Platform</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Primary Platform</label>
                 <select
                   value={primaryPlatform}
                   onChange={(e) => setPrimaryPlatform(e.target.value as '' | 'youtube' | 'twitch' | 'kick')}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
                 >
                   <option value="">Auto / Unassigned</option>
                   <option value="youtube">YouTube</option>
@@ -808,30 +808,30 @@ export function CreatorsManager({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Peak Viewers (Week)</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Peak Viewers (Week)</label>
                 <input
                   type="number"
                   min={0}
                   value={peakViewersWeek}
                   onChange={(e) => setPeakViewersWeek(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">Peak Viewers (Month)</label>
+                <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">Peak Viewers (Month)</label>
                 <input
                   type="number"
                   min={0}
                   value={peakViewersMonth}
                   onChange={(e) => setPeakViewersMonth(Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+                  className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Bio
             </label>
             <textarea
@@ -839,7 +839,7 @@ export function CreatorsManager({
               placeholder="Creator bio and streaming schedule..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full rounded-lg border border-[#4C4075] bg-[#0B0816] p-3 text-sm text-[#F4F1FA]"
+              className="w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-3 text-sm text-[#F4F1FA]"
             />
           </div>
 
@@ -879,7 +879,7 @@ export function CreatorsManager({
             <button
               type="button"
               onClick={() => setArchiveTarget(null)}
-              className="h-11 rounded-lg border border-[#3B315E] bg-[#0B0816] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+              className="h-11 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-5 text-sm font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
             >
               Cancel
             </button>
@@ -894,7 +894,7 @@ export function CreatorsManager({
           </>
         }
       >
-        <p className="rounded-lg border border-[#3B315E] bg-[#0B0816] p-4 text-sm text-[#A79EC2]">
+        <p className="rounded-lg border border-[#24242F] bg-[#0A0A0F] p-4 text-sm text-[#9A96A8]">
           Archive <strong className="text-[#F4F1FA]">{archiveTarget?.name}</strong>?
         </p>
       </ModalDialog>

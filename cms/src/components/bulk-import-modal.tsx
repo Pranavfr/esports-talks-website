@@ -512,7 +512,7 @@ export function BulkImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-lg border border-[#3B315E] px-4 text-xs font-semibold text-[#A79EC2]"
+            className="h-10 rounded-lg border border-[#24242F] px-4 text-xs font-semibold text-[#9A96A8]"
           >
             Close
           </button>
@@ -535,7 +535,7 @@ export function BulkImportModal({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white">
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white">
               <Upload className="h-3.5 w-3.5" />
               <span>Upload .CSV</span>
               <input
@@ -556,7 +556,7 @@ export function BulkImportModal({
                       : ORG_SAMPLE
                 )
               }
-              className="h-9 rounded-lg border border-[#3B315E] bg-[#0B0816] px-3 text-xs font-semibold text-[#A79EC2] hover:text-white"
+              className="h-9 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-3 text-xs font-semibold text-[#9A96A8] hover:text-white"
             >
               Load Sample Template
             </button>
@@ -574,14 +574,14 @@ export function BulkImportModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase text-[#A79EC2]">
+          <label className="mb-1 block text-[11px] font-semibold uppercase text-[#9A96A8]">
             Shared Proof / Source URL (optional fallback for rows without URL)
           </label>
           <input
             value={sharedSourceUrl}
             onChange={(e) => setSharedSourceUrl(e.target.value)}
             placeholder="https://liquipedia.net/..."
-            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+            className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
           />
         </div>
 
@@ -596,7 +596,7 @@ export function BulkImportModal({
                 ? CREATOR_SAMPLE
                 : ORG_SAMPLE
           }
-          className="w-full rounded-xl border border-[#4C4075] bg-[#0B0816] p-3 font-mono text-xs text-[#F4F1FA]"
+          className="w-full rounded-xl border border-[#2E2E3D] bg-[#0A0A0F] p-3 font-mono text-xs text-[#F4F1FA]"
         />
 
         {resultMsg && (
@@ -619,9 +619,9 @@ export function BulkImportModal({
         )}
 
         {parsedRows.length > 0 && (
-          <div className="max-h-60 overflow-auto rounded-xl border border-[#3B315E] bg-[#0B0816]">
+          <div className="max-h-60 overflow-auto rounded-xl border border-[#24242F] bg-[#0A0A0F]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#3B315E] bg-[#1A142D] text-[10px] uppercase text-[#C4B5FD]">
+              <thead className="border-b border-[#24242F] bg-[#16161F] text-[10px] uppercase text-[#C4B5FD]">
                 <tr>
                   <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">Record</th>
@@ -629,16 +629,16 @@ export function BulkImportModal({
                   <th className="px-3 py-2">Check</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#3B315E]/60">
+              <tbody className="divide-y divide-[#24242F]/60">
                 {parsedRows.map((row) => (
                   <tr key={row.index}>
-                    <td className="px-3 py-2 font-mono text-[#A79EC2]">
+                    <td className="px-3 py-2 font-mono text-[#9A96A8]">
                       {row.index}
                     </td>
                     <td className="px-3 py-2 font-semibold text-[#F4F1FA]">
                       {row.label}
                     </td>
-                    <td className="px-3 py-2 text-[#A79EC2]">{row.sublabel}</td>
+                    <td className="px-3 py-2 text-[#9A96A8]">{row.sublabel}</td>
                     <td className="px-3 py-2">
                       {row.error ? (
                         <span className="inline-flex items-center gap-1 text-[#FCA5A5]">

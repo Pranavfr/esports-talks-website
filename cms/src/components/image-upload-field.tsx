@@ -56,7 +56,7 @@ export function ImageUploadField({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+      <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
         {label}
       </label>
       <div className="flex items-center gap-2">
@@ -64,20 +64,20 @@ export function ImageUploadField({
           <img
             src={value}
             alt={label}
-            className="h-11 w-11 shrink-0 rounded-lg border border-[#3B315E] bg-[#1A142D] object-cover"
+            className="h-11 w-11 shrink-0 rounded-lg border border-[#24242F] bg-[#16161F] object-cover"
           />
         )}
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-[#3B305E] bg-[#130F21] px-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-[#24242F] bg-[#0F0F15] px-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
         />
         <button
           type="button"
           onClick={() => setLibraryOpen(true)}
           title="Pick from Media Library"
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
         >
           <FolderOpen className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Library</span>

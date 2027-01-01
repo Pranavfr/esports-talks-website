@@ -151,7 +151,7 @@ export function RoleDashboard({
   return (
     <div className="space-y-6">
       {/* Personalized Welcome Hero */}
-      <section className="rounded-2xl border border-[#3B315E] bg-gradient-to-br from-[#1A1233] via-[#130F21] to-[#0B0816] p-6">
+      <section className="rounded-2xl border border-[#24242F] bg-gradient-to-br from-[#1A1233] via-[#0F0F15] to-[#0A0A0F] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -171,7 +171,7 @@ export function RoleDashboard({
             <h1 className="mt-2 font-display text-3xl font-extrabold text-white">
               Welcome back, {name}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-[#A79EC2]">{roleSummary}</p>
+            <p className="mt-1 max-w-2xl text-sm text-[#9A96A8]">{roleSummary}</p>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D7499]">
                 Your Games:
@@ -184,7 +184,7 @@ export function RoleDashboard({
                 assignedGames.map((g) => (
                   <span
                     key={g.id}
-                    className="rounded border border-[#3B315E] bg-[#1A142D] px-2 py-0.5 text-[11px] font-semibold text-[#E8DEFF]"
+                    className="rounded border border-[#24242F] bg-[#16161F] px-2 py-0.5 text-[11px] font-semibold text-[#E8DEFF]"
                   >
                     {g.shortName || g.name}
                   </span>
@@ -203,7 +203,7 @@ export function RoleDashboard({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/activity"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#3B315E] bg-[#1A142D] px-3.5 text-xs font-bold text-[#F4F1FA] hover:border-[#8E5CF6]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#24242F] bg-[#16161F] px-3.5 text-xs font-bold text-[#F4F1FA] hover:border-[#8E5CF6]"
             >
               <Bell className="h-3.5 w-3.5 text-[#C4A8FF]" />
               My Activity {myStats.unreadNotifications > 0 ? `(${myStats.unreadNotifications})` : ''}
@@ -224,10 +224,10 @@ export function RoleDashboard({
             { label: 'My Edits (7d)', value: myStats.edits7d, tone: 'text-[#C4A8FF]' },
             { label: 'Approved Total', value: myStats.approved, tone: 'text-emerald-300' },
             { label: 'Pending Review', value: myStats.pending, tone: 'text-amber-300' },
-            { label: 'Returned Tasks', value: myStats.returned, tone: myStats.returned > 0 ? 'text-rose-300' : 'text-[#A79EC2]' },
+            { label: 'Returned Tasks', value: myStats.returned, tone: myStats.returned > 0 ? 'text-rose-300' : 'text-[#9A96A8]' },
           ].map((k) => (
-            <div key={k.label} className="rounded-xl border border-white/10 bg-[#0B0816]/80 p-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#A79EC2]">{k.label}</p>
+            <div key={k.label} className="rounded-xl border border-white/10 bg-[#0A0A0F]/80 p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A96A8]">{k.label}</p>
               <p className={`mt-1.5 font-display text-2xl font-extrabold tabular-nums ${k.tone}`}>{k.value}</p>
             </div>
           ))}
@@ -267,7 +267,7 @@ export function RoleDashboard({
           <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#C4A8FF]">
             Your Workspace Tools ({myTools.length})
           </h2>
-          <Link href="/profile" className="text-xs font-semibold text-[#A79EC2] hover:text-white">
+          <Link href="/profile" className="text-xs font-semibold text-[#9A96A8] hover:text-white">
             Need more access? Request it →
           </Link>
         </div>
@@ -278,16 +278,16 @@ export function RoleDashboard({
               <Link
                 key={t.title}
                 href={t.href}
-                className="group flex items-start gap-3 rounded-xl border border-[#3B315E] bg-[#130F21] p-4 transition hover:-translate-y-0.5 hover:border-[#8E5CF6]"
+                className="group flex items-start gap-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 transition hover:-translate-y-0.5 hover:border-[#8E5CF6]"
               >
-                <div className="rounded-lg border border-white/10 bg-[#0B0816] p-2.5">
+                <div className="rounded-lg border border-white/10 bg-[#0A0A0F] p-2.5">
                   <Icon className={`h-4 w-4 ${t.accent}`} />
                 </div>
                 <div className="min-w-0">
                   <p className="font-display text-sm font-bold text-white group-hover:text-[#E8DEFF]">
                     {t.title}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#A79EC2]">{t.desc}</p>
+                  <p className="mt-0.5 text-xs text-[#9A96A8]">{t.desc}</p>
                 </div>
               </Link>
             )
@@ -297,7 +297,7 @@ export function RoleDashboard({
 
       {/* Around the Site */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+        <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="flex items-center gap-2 font-display text-sm font-bold text-white">
               <Trophy className="h-4 w-4 text-amber-300" />
@@ -314,7 +314,7 @@ export function RoleDashboard({
               {liveTournaments.map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-center justify-between rounded-lg border border-[#2B2348] bg-[#0B0816] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-[#2B2348] bg-[#0A0A0F] px-3 py-2 text-xs"
                 >
                   <span className="truncate font-semibold text-white">{t.name}</span>
                   <div className="flex shrink-0 items-center gap-2">
@@ -335,7 +335,7 @@ export function RoleDashboard({
           )}
         </section>
 
-        <section className="rounded-2xl border border-[#3B315E] bg-[#130F21] p-5">
+        <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="flex items-center gap-2 font-display text-sm font-bold text-white">
               <FileText className="h-4 w-4 text-sky-300" />
@@ -352,11 +352,11 @@ export function RoleDashboard({
               {recentTransfers.map((tr) => (
                 <div
                   key={tr.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#2B2348] bg-[#0B0816] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#2B2348] bg-[#0A0A0F] px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 truncate">
                     <span className="font-bold text-white">{tr.playerIgn}</span>
-                    <span className="ml-2 text-[#A79EC2]">
+                    <span className="ml-2 text-[#9A96A8]">
                       {tr.fromLabel} → {tr.toLabel}
                     </span>
                   </div>
@@ -369,7 +369,7 @@ export function RoleDashboard({
       </div>
 
       {myStats.edits7d === 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#3B315E] bg-[#130F21] px-4 py-3 text-xs text-[#A79EC2]">
+        <div className="flex items-center gap-2 rounded-xl border border-[#24242F] bg-[#0F0F15] px-4 py-3 text-xs text-[#9A96A8]">
           <CheckCircle2 className="h-4 w-4 text-[#A78BFA]" />
           <span>Tip: Pick any tool above to make your first update this week — your progress shows up automatically on your contributor profile!</span>
         </div>

@@ -69,8 +69,8 @@ export default async function EwcHubPage({
           )}
         </div>
 
-        {/* KPIs */}
-        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-4">
+        {/* KPIs (Games Prize + Separate Club Championship Pool = Combined Total) */}
+        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-3 lg:grid-cols-5">
           <div>
             <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
               Titles
@@ -81,7 +81,23 @@ export default async function EwcHubPage({
           </div>
           <div>
             <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
-              Combined Prize
+              Games Prize Pool
+            </p>
+            <p className="mt-0.5 font-heading text-2xl font-extrabold tabular-nums text-white">
+              {formatPrizePool(data.totals.gamesPrizeInr, data.totals.gamesPrizeUsd) ?? 'TBD'}
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
+              Club Championship
+            </p>
+            <p className="mt-0.5 font-heading text-2xl font-extrabold tabular-nums text-amber-200">
+              {formatPrizePool(data.totals.clubChampionshipPrizeInr, data.totals.clubChampionshipPrizeUsd) ?? 'TBD'}
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
+              Combined Total
             </p>
             <p className="mt-0.5 font-heading text-2xl font-extrabold tabular-nums text-amber-300">
               {formatPrizePool(data.totals.prizeInr, data.totals.prizeUsd) ?? 'TBD'}
@@ -91,16 +107,8 @@ export default async function EwcHubPage({
             <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
               Clubs Tracked
             </p>
-            <p className="mt-0.5 font-heading text-2xl font-extrabold tabular-nums text-white">
-              {data.totals.orgs}
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] tracking-wider text-white/50 uppercase">
-              Live Events
-            </p>
             <p className="mt-0.5 font-heading text-2xl font-extrabold tabular-nums text-emerald-300">
-              {data.totals.liveCount}
+              {data.totals.orgs}
             </p>
           </div>
         </div>

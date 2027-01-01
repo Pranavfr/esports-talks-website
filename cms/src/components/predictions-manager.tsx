@@ -381,7 +381,7 @@ export function PredictionsManager({
   return (
     <div className="space-y-5 text-white">
       {/* HEADER + KPI STRIP */}
-      <header className="rounded-2xl border border-white/10 bg-[#120E21] p-5">
+      <header className="rounded-2xl border border-white/10 bg-[#0F0F15] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-violet-300 uppercase">
@@ -443,19 +443,19 @@ export function PredictionsManager({
               </span>
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#0B0814] p-3">
+          <div className="rounded-xl border border-white/10 bg-[#0A0A0F] p-3">
             <p className="font-mono text-[10px] text-white/50 uppercase">Coins In Wallets</p>
             <p className="mt-0.5 font-mono text-xl font-extrabold text-amber-300 tabular-nums">
               {data.stats.circulatingCoins.toLocaleString()}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#0B0814] p-3">
+          <div className="rounded-xl border border-white/10 bg-[#0A0A0F] p-3">
             <p className="font-mono text-[10px] text-white/50 uppercase">Open Jackpot Pot</p>
             <p className="mt-0.5 font-mono text-xl font-extrabold text-violet-300 tabular-nums">
               {data.stats.totalStakedOpenPot.toLocaleString()}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#0B0814] p-3">
+          <div className="rounded-xl border border-white/10 bg-[#0A0A0F] p-3">
             <p className="font-mono text-[10px] text-white/50 uppercase">Predictors</p>
             <p className="mt-0.5 font-mono text-xl font-extrabold text-white tabular-nums">
               {data.stats.totalUsers}
@@ -470,7 +470,7 @@ export function PredictionsManager({
       </header>
 
       {/* CLEAN 5-TAB NAVIGATION */}
-      <nav className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#120E21] p-1.5">
+      <nav className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#0F0F15] p-1.5">
         {(
           [
             { id: 'markets', label: `Markets (${data.contests.length})`, icon: Trophy },
@@ -501,7 +501,7 @@ export function PredictionsManager({
               <Icon className="h-3.5 w-3.5" />
               {t.label}
               {'badge' in t && t.badge > 0 && (
-                <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#0B0814]">
+                <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#0A0A0F]">
                   {t.badge}
                 </span>
               )}
@@ -528,7 +528,7 @@ export function PredictionsManager({
       {/* ==================== TAB 1: MARKETS ==================== */}
       {tab === 'markets' && (
         <div className="space-y-4">
-          <div className="flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#120E21] p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#0F0F15] p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -559,13 +559,13 @@ export function PredictionsManager({
                 value={marketSearch}
                 onChange={(e) => setMarketSearch(e.target.value)}
                 placeholder="Search market or tournament..."
-                className="w-full rounded-lg border border-white/10 bg-[#0B0814] py-1.5 pr-3 pl-8 text-xs text-white"
+                className="w-full rounded-lg border border-white/10 bg-[#0A0A0F] py-1.5 pr-3 pl-8 text-xs text-white"
               />
             </div>
           </div>
 
           {filteredMarkets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-[#120E21]/60 p-10 text-center">
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#0F0F15]/60 p-10 text-center">
               <p className="text-sm font-bold text-white/80">No markets found</p>
               <button
                 type="button"
@@ -583,7 +583,7 @@ export function PredictionsManager({
                 return (
                   <div
                     key={c.id}
-                    className="rounded-2xl border border-white/10 bg-[#120E21] p-4"
+                    className="rounded-2xl border border-white/10 bg-[#0F0F15] p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -604,7 +604,7 @@ export function PredictionsManager({
                           <span
                             className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                               c.mode === 'jackpot'
-                                ? 'bg-amber-400 text-[#0B0814]'
+                                ? 'bg-amber-400 text-[#0A0A0F]'
                                 : 'bg-white/10 text-violet-300'
                             }`}
                           >
@@ -641,7 +641,7 @@ export function PredictionsManager({
                             className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
                               isWinner
                                 ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                                : 'border-white/8 bg-[#0B0814]'
+                                : 'border-white/8 bg-[#0A0A0F]'
                             }`}
                           >
                             <span className="truncate font-semibold">
@@ -713,7 +713,7 @@ export function PredictionsManager({
                                 [c.id]: e.target.value,
                               }))
                             }
-                            className="rounded-lg border border-white/12 bg-[#0B0814] px-2.5 py-1.5 text-xs text-white"
+                            className="rounded-lg border border-white/12 bg-[#0A0A0F] px-2.5 py-1.5 text-xs text-white"
                           >
                             <option value="">Pick winner to settle...</option>
                             {c.options.map((o) => (
@@ -794,7 +794,7 @@ export function PredictionsManager({
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
           <form
             onSubmit={handlePublish}
-            className="space-y-4 rounded-2xl border border-white/10 bg-[#120E21] p-5"
+            className="space-y-4 rounded-2xl border border-white/10 bg-[#0F0F15] p-5"
           >
             <div>
               <h2 className="text-lg font-extrabold">Create &amp; Publish Live Market</h2>
@@ -814,7 +814,7 @@ export function PredictionsManager({
                     setTournamentId(e.target.value)
                     setOptions([])
                   }}
-                  className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2.5 text-sm text-white"
                 >
                   <option value="">Standalone / Any Game</option>
                   {data.tournaments.map((t) => (
@@ -856,7 +856,7 @@ export function PredictionsManager({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Match 3 Erangel — Who gets WWCD?"
-                  className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2.5 text-sm text-white"
                 />
               </div>
 
@@ -869,7 +869,7 @@ export function PredictionsManager({
                   value={matchLabel}
                   onChange={(e) => setMatchLabel(e.target.value)}
                   placeholder="e.g. Day 2 · Match 4"
-                  className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
                 />
               </div>
 
@@ -897,7 +897,7 @@ export function PredictionsManager({
                       }
                       setLockMinutes(Number(e.target.value))
                     }}
-                    className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
                   >
                     <option value={5}>5 minutes</option>
                     <option value={15}>15 minutes</option>
@@ -913,14 +913,14 @@ export function PredictionsManager({
                     type="datetime-local"
                     value={customLockIso}
                     onChange={(e) => setCustomLockIso(e.target.value)}
-                    className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
                   />
                 )}
               </div>
             </div>
 
             {/* Entry & Coin Payout Settings */}
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#0B0814] p-4">
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[#0A0A0F] p-4">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -938,7 +938,7 @@ export function PredictionsManager({
                   onClick={() => setMode('jackpot')}
                   className={`rounded-lg py-2 text-xs font-extrabold transition ${
                     mode === 'jackpot'
-                      ? 'bg-amber-400 text-[#0B0814]'
+                      ? 'bg-amber-400 text-[#0A0A0F]'
                       : 'bg-white/5 text-white/60'
                   }`}
                 >
@@ -954,7 +954,7 @@ export function PredictionsManager({
                     step={10}
                     value={rewardCoins}
                     onChange={(e) => setRewardCoins(Number(e.target.value))}
-                    className="w-28 rounded-lg border border-white/15 bg-[#120E21] px-3 py-1.5 text-right font-mono text-sm font-bold text-emerald-300"
+                    className="w-28 rounded-lg border border-white/15 bg-[#0F0F15] px-3 py-1.5 text-right font-mono text-sm font-bold text-emerald-300"
                   />
                 </div>
               ) : (
@@ -966,7 +966,7 @@ export function PredictionsManager({
                       min={10}
                       value={minStake}
                       onChange={(e) => setMinStake(Number(e.target.value))}
-                      className="w-full rounded-lg border border-white/15 bg-[#120E21] px-2.5 py-1.5 font-mono text-sm font-bold text-amber-300"
+                      className="w-full rounded-lg border border-white/15 bg-[#0F0F15] px-2.5 py-1.5 font-mono text-sm font-bold text-amber-300"
                     />
                   </div>
                   <div>
@@ -976,7 +976,7 @@ export function PredictionsManager({
                       min={20}
                       value={maxStake}
                       onChange={(e) => setMaxStake(Number(e.target.value))}
-                      className="w-full rounded-lg border border-white/15 bg-[#120E21] px-2.5 py-1.5 font-mono text-sm font-bold text-amber-300"
+                      className="w-full rounded-lg border border-white/15 bg-[#0F0F15] px-2.5 py-1.5 font-mono text-sm font-bold text-amber-300"
                     />
                   </div>
                   <div>
@@ -987,7 +987,7 @@ export function PredictionsManager({
                       max={10}
                       value={multiplier}
                       onChange={(e) => setMultiplier(Number(e.target.value))}
-                      className="w-full rounded-lg border border-white/15 bg-[#120E21] px-2.5 py-1.5 font-mono text-sm font-bold text-emerald-300"
+                      className="w-full rounded-lg border border-white/15 bg-[#0F0F15] px-2.5 py-1.5 font-mono text-sm font-bold text-emerald-300"
                     />
                   </div>
                 </div>
@@ -999,7 +999,7 @@ export function PredictionsManager({
 
             {/* Roster Quick-Pick */}
             {selectedTournament && (selectedTournament.teams.length > 0 || selectedTournament.players.length > 0) && (
-              <div className="space-y-3 rounded-xl border border-white/10 bg-[#0B0814] p-4">
+              <div className="space-y-3 rounded-xl border border-white/10 bg-[#0A0A0F] p-4">
                 {selectedTournament.teams.length > 0 && (
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
@@ -1084,7 +1084,7 @@ export function PredictionsManager({
                   value={customOptLabel}
                   onChange={(e) => setCustomOptLabel(e.target.value)}
                   placeholder="Add custom option (e.g. Over 12 Kills / Under 12 Kills)..."
-                  className="flex-1 rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-xs text-white"
+                  className="flex-1 rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
                 />
                 <button
                   type="button"
@@ -1103,7 +1103,7 @@ export function PredictionsManager({
                   {options.map((o, idx) => (
                     <div
                       key={`${o.label}-${idx}`}
-                      className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0B0814] px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0A0A0F] px-3 py-1.5 text-xs"
                     >
                       <span className="truncate font-semibold">{o.label}</span>
                       <button
@@ -1130,7 +1130,7 @@ export function PredictionsManager({
 
           {/* LIVE PREVIEW CARD */}
           <aside className="space-y-3">
-            <div className="rounded-2xl border border-white/10 bg-[#120E21] p-4">
+            <div className="rounded-2xl border border-white/10 bg-[#0F0F15] p-4">
               <p className="font-mono text-[10px] font-bold tracking-wider text-violet-300 uppercase">
                 Live Arena Preview
               </p>
@@ -1175,7 +1175,7 @@ export function PredictionsManager({
       {tab === 'redeems' && (
         <div className="space-y-3">
           {data.redeemRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-[#120E21]/60 p-10 text-center text-sm text-white/55">
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#0F0F15]/60 p-10 text-center text-sm text-white/55">
               No redeem requests yet.
             </div>
           ) : (
@@ -1188,7 +1188,7 @@ export function PredictionsManager({
               return (
                 <div
                   key={r.id}
-                  className="rounded-2xl border border-white/10 bg-[#120E21] p-4"
+                  className="rounded-2xl border border-white/10 bg-[#0F0F15] p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
@@ -1294,7 +1294,7 @@ export function PredictionsManager({
                 setRewardDesc('')
               }
             }}
-            className="space-y-3 rounded-2xl border border-white/10 bg-[#120E21] p-5"
+            className="space-y-3 rounded-2xl border border-white/10 bg-[#0F0F15] p-5"
           >
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <Gift className="h-4 w-4 text-amber-300" />
@@ -1305,13 +1305,13 @@ export function PredictionsManager({
               value={rewardTitle}
               onChange={(e) => setRewardTitle(e.target.value)}
               placeholder="e.g. Google Play ₹250 Voucher"
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
             />
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={rewardCategory}
                 onChange={(e) => setRewardCategory(e.target.value)}
-                className="rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+                className="rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
               >
                 <option value="voucher">Voucher</option>
                 <option value="gaming">Gaming / RP</option>
@@ -1325,7 +1325,7 @@ export function PredictionsManager({
                 value={rewardCost}
                 onChange={(e) => setRewardCost(Number(e.target.value))}
                 placeholder="Coin Cost"
-                className="rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 font-mono text-sm font-bold text-amber-300"
+                className="rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 font-mono text-sm font-bold text-amber-300"
               />
             </div>
             <input
@@ -1334,14 +1334,14 @@ export function PredictionsManager({
               value={rewardStock}
               onChange={(e) => setRewardStock(e.target.value)}
               placeholder="Stock cap (blank = unlimited)"
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
             />
             <textarea
               value={rewardDesc}
               onChange={(e) => setRewardDesc(e.target.value)}
               rows={2}
               placeholder="Delivery rules & details..."
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
             />
             <button
               type="submit"
@@ -1358,8 +1358,8 @@ export function PredictionsManager({
                 key={rw.id}
                 className={`flex flex-col justify-between rounded-2xl border p-4 ${
                   rw.isActive
-                    ? 'border-white/10 bg-[#120E21]'
-                    : 'border-white/5 bg-[#120E21]/50 opacity-70'
+                    ? 'border-white/10 bg-[#0F0F15]'
+                    : 'border-white/5 bg-[#0F0F15]/50 opacity-70'
                 }`}
               >
                 <div>
@@ -1421,7 +1421,7 @@ export function PredictionsManager({
       {/* ==================== TAB 5: USERS & COIN AUDIT LEDGER ==================== */}
       {tab === 'users' && (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
-          <div className="space-y-3 rounded-2xl border border-white/10 bg-[#120E21] p-4">
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0F0F15] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-extrabold">Predictor Accounts &amp; Anti-Cheat</h2>
               <input
@@ -1429,7 +1429,7 @@ export function PredictionsManager({
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="Search @id or email..."
-                className="w-56 rounded-lg border border-white/12 bg-[#0B0814] px-3 py-1.5 text-xs text-white"
+                className="w-56 rounded-lg border border-white/12 bg-[#0A0A0F] px-3 py-1.5 text-xs text-white"
               />
             </div>
 
@@ -1512,7 +1512,7 @@ export function PredictionsManager({
           </div>
 
           {/* Audit Ledger */}
-          <div className="rounded-2xl border border-white/10 bg-[#120E21] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0F0F15] p-4">
             <h2 className="mb-3 flex items-center gap-2 text-base font-extrabold">
               <History className="h-4 w-4 text-violet-300" />
               Recent Coin Audit Ledger
@@ -1524,7 +1524,7 @@ export function PredictionsManager({
                 data.recentTransactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex items-start justify-between gap-2 rounded-lg bg-[#0B0814] px-3 py-2 text-xs"
+                    className="flex items-start justify-between gap-2 rounded-lg bg-[#0A0A0F] px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-white/90">{tx.description}</p>
@@ -1550,7 +1550,7 @@ export function PredictionsManager({
       {/* ==================== CONFIRM SETTLE MODAL ==================== */}
       {confirmSettle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-emerald-400/35 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-emerald-400/35 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-white">
               <Flame className="h-5 w-5 text-emerald-400" />
               Confirm Settlement &amp; Payout
@@ -1558,7 +1558,7 @@ export function PredictionsManager({
             <p className="mt-2 text-xs text-white/75">
               This action is <strong>irreversible</strong> and will immediately credit ET Coins to all winning wallets.
             </p>
-            <div className="mt-3 space-y-1.5 rounded-xl bg-[#0B0814] p-3 text-xs">
+            <div className="mt-3 space-y-1.5 rounded-xl bg-[#0A0A0F] p-3 text-xs">
               <p><span className="text-white/50">Market:</span> <strong>{confirmSettle.contest.title}</strong></p>
               <p><span className="text-white/50">Winner:</span> <strong className="text-emerald-300">{confirmSettle.option.label}</strong></p>
               <p><span className="text-white/50">Winning Users:</span> <strong>{confirmSettle.option.votesCount}</strong> of {confirmSettle.contest.totalVotes}</p>
@@ -1605,7 +1605,7 @@ export function PredictionsManager({
       {/* ==================== CONFIRM VOID MODAL ==================== */}
       {confirmVoid && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-rose-400/35 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-rose-400/35 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="text-lg font-extrabold text-white">Void Market &amp; Refund?</h3>
             <p className="mt-2 text-xs text-white/75">
               <strong>{confirmVoid.title}</strong> will be marked Void. Any ET Coins staked on Jackpot picks ({confirmVoid.totalPot} ET) will be automatically refunded. Streaks are preserved.
@@ -1636,7 +1636,7 @@ export function PredictionsManager({
       {/* ==================== REDEEM FULFILL/REJECT MODAL ==================== */}
       {redeemModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="text-lg font-extrabold text-white">
               {redeemModal.action === 'fulfilled' ? 'Mark Reward Fulfilled' : 'Reject & Refund Coins'}
             </h3>
@@ -1652,7 +1652,7 @@ export function PredictionsManager({
                   ? 'Record voucher code / UPI UTR / proof note...'
                   : 'Reason for rejection (coins will auto-refund)...'
               }
-              className="mt-3 w-full rounded-xl border border-white/15 bg-[#0B0814] px-3 py-2 text-xs text-white"
+              className="mt-3 w-full rounded-xl border border-white/15 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
             />
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setRedeemModal(null)} className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold">
@@ -1689,13 +1689,13 @@ export function PredictionsManager({
       {/* ==================== EDIT REWARD MODAL ==================== */}
       {editReward && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-2xl border border-white/15 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md space-y-3 rounded-2xl border border-white/15 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="text-lg font-extrabold">Edit Reward</h3>
             <input
               type="text"
               value={editReward.title}
               onChange={(e) => setEditReward({ ...editReward, title: e.target.value })}
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -1703,7 +1703,7 @@ export function PredictionsManager({
                 min={50}
                 value={editReward.coinCost}
                 onChange={(e) => setEditReward({ ...editReward, coinCost: Number(e.target.value) })}
-                className="rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 font-mono text-sm text-amber-300"
+                className="rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 font-mono text-sm text-amber-300"
               />
               <input
                 type="number"
@@ -1716,14 +1716,14 @@ export function PredictionsManager({
                   })
                 }
                 placeholder="Unlimited"
-                className="rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+                className="rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
               />
             </div>
             <textarea
               value={editReward.description ?? ''}
               onChange={(e) => setEditReward({ ...editReward, description: e.target.value })}
               rows={2}
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEditReward(null)} className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold">
@@ -1758,7 +1758,7 @@ export function PredictionsManager({
       {/* ==================== ADJUST COINS MODAL ==================== */}
       {adjustModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-2xl border border-white/15 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md space-y-3 rounded-2xl border border-white/15 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="text-lg font-extrabold">Adjust ET Coins · @{adjustModal.username}</h3>
             <p className="font-mono text-xs text-amber-300">Current Balance: {adjustModal.etCoins} ET</p>
             <input
@@ -1766,14 +1766,14 @@ export function PredictionsManager({
               value={adjustAmount}
               onChange={(e) => setAdjustAmount(Number(e.target.value))}
               placeholder="e.g. 100 or -50"
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 font-mono text-sm text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 font-mono text-sm text-white"
             />
             <input
               type="text"
               value={adjustReason}
               onChange={(e) => setAdjustReason(e.target.value)}
               placeholder="Mandatory audit reason..."
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setAdjustModal(null)} className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold">
@@ -1794,7 +1794,7 @@ export function PredictionsManager({
                   )
                   if (ok) setAdjustModal(null)
                 }}
-                className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-[#0B0814]"
+                className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-[#0A0A0F]"
               >
                 Apply Adjustment
               </button>
@@ -1806,7 +1806,7 @@ export function PredictionsManager({
       {/* ==================== BAN USER MODAL ==================== */}
       {banModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-2xl border border-rose-500/35 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md space-y-3 rounded-2xl border border-rose-500/35 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-rose-300">
               <Ban className="h-5 w-5" />
               Restrict Account · @{banModal.username}
@@ -1819,7 +1819,7 @@ export function PredictionsManager({
               value={banReason}
               onChange={(e) => setBanReason(e.target.value)}
               placeholder="Reason (e.g. Multiple accounts / suspicious activity)"
-              className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-xs text-white"
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setBanModal(null)} className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold">
@@ -1847,7 +1847,7 @@ export function PredictionsManager({
       {/* ==================== CUSTOM LOCK TIME MODAL ==================== */}
       {editLockModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-violet-500/35 bg-[#120E21] p-5 shadow-2xl">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-violet-500/35 bg-[#0F0F15] p-5 shadow-2xl">
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-violet-200">
               <Clock className="h-5 w-5" />
               Set Custom Lock Time
@@ -1893,7 +1893,7 @@ export function PredictionsManager({
                 onChange={(e) =>
                   setEditLockModal({ ...editLockModal, value: e.target.value })
                 }
-                className="w-full rounded-xl border border-white/12 bg-[#0B0814] px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/12 bg-[#0A0A0F] px-3 py-2 text-sm text-white"
               />
             </div>
             <div className="flex justify-end gap-2">

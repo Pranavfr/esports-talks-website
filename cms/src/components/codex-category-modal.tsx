@@ -233,7 +233,7 @@ export function CodexCategoryModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-lg border border-[#3B315E] bg-[#0B0816] px-4 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
+            className="h-10 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-4 text-xs font-semibold text-[#F4F1FA] hover:border-[#6B2CD9]"
           >
             Cancel
           </button>
@@ -266,7 +266,7 @@ export function CodexCategoryModal({
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Category Name *
             </label>
             <input
@@ -274,11 +274,11 @@ export function CodexCategoryModal({
               placeholder="e.g. Weapons & Guns"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Singular Item Label *
             </label>
             <input
@@ -286,31 +286,31 @@ export function CodexCategoryModal({
               placeholder="e.g. Weapon"
               value={singularName}
               onChange={(e) => setSingularName(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               URL Slug (optional)
             </label>
             <input
               placeholder="auto from name (e.g. weapons)"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-xs text-[#F4F1FA]"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Icon
             </label>
             <select
               value={iconKey}
               onChange={(e) => setIconKey(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             >
               {CODEX_ICON_LABELS.map((opt) => (
                 <option key={opt.key} value={opt.key}>
@@ -320,18 +320,18 @@ export function CodexCategoryModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Accent Color
             </label>
             <input
               type="color"
               value={accentColor}
               onChange={(e) => setAccentColor(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-lg border border-[#4C4075] bg-[#0B0816] p-1"
+              className="h-10 w-full cursor-pointer rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] p-1"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Sort Order
             </label>
             <input
@@ -339,7 +339,7 @@ export function CodexCategoryModal({
               min={0}
               value={sortOrder}
               onChange={(e) => setSortOrder(Number(e.target.value))}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 font-mono text-sm text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 font-mono text-sm text-[#F4F1FA]"
             />
           </div>
           <div className="flex items-end pb-2">
@@ -356,50 +356,50 @@ export function CodexCategoryModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
             Description
           </label>
           <input
             placeholder="Brief description of what is tracked in this category..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]"
+            className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]"
           />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Sub-Categories (comma-separated)
             </label>
             <input
               placeholder="e.g. Assault Rifle, SMG, Sniper, DMR, Shotgun"
               value={subCategoriesText}
               onChange={(e) => setSubCategoriesText(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
               Variant / Breakdown Table Columns (comma-separated)
             </label>
             <input
               placeholder="e.g. Hit Zone, No Armor, Level 1, Level 2, Level 3"
               value={variantColsText}
               onChange={(e) => setVariantColsText(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-xs text-[#F4F1FA]"
+              className="h-10 w-full rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-xs text-[#F4F1FA]"
             />
           </div>
         </div>
 
         {/* Dynamic Attribute Schema Builder */}
-        <div className="space-y-3 rounded-xl border border-[#3B315E] bg-[#0B0816] p-4">
+        <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-sm font-bold text-[#F4F1FA]">
                 Custom Spec Fields ({fields.length})
               </h3>
-              <p className="text-[11px] text-[#A79EC2]">
+              <p className="text-[11px] text-[#9A96A8]">
                 These fields automatically build the Add/Edit form and Spec Table columns for items in this category.
               </p>
             </div>
@@ -422,11 +422,11 @@ export function CodexCategoryModal({
               {fields.map((field, idx) => (
                 <div
                   key={`${idx}-${field.key}`}
-                  className="rounded-lg border border-[#3B315E] bg-[#130F21] p-3"
+                  className="rounded-lg border border-[#24242F] bg-[#0F0F15] p-3"
                 >
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
                     <div className="sm:col-span-3">
-                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
                         Label
                       </label>
                       <input
@@ -436,11 +436,11 @@ export function CodexCategoryModal({
                           updateField(idx, { label: e.target.value })
                         }
                         placeholder="e.g. Ammo Type"
-                        className="h-9 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+                        className="h-9 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA]"
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
                         Key (alphanumeric)
                       </label>
                       <input
@@ -452,11 +452,11 @@ export function CodexCategoryModal({
                           })
                         }
                         placeholder="e.g. ammoType"
-                        className="h-9 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2.5 font-mono text-xs text-[#C4B5FD]"
+                        className="h-9 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 font-mono text-xs text-[#C4B5FD]"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
                         Type
                       </label>
                       <select
@@ -466,7 +466,7 @@ export function CodexCategoryModal({
                             type: e.target.value as CodexFieldType,
                           })
                         }
-                        className="h-9 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2 text-xs text-[#F4F1FA]"
+                        className="h-9 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2 text-xs text-[#F4F1FA]"
                       >
                         <option value="text">Text</option>
                         <option value="number">Number</option>
@@ -477,7 +477,7 @@ export function CodexCategoryModal({
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#A79EC2]">
+                      <label className="mb-1 block text-[10px] font-semibold uppercase text-[#9A96A8]">
                         Unit (opt.)
                       </label>
                       <input
@@ -486,7 +486,7 @@ export function CodexCategoryModal({
                           updateField(idx, { unit: e.target.value })
                         }
                         placeholder="km/h, m, s"
-                        className="h-9 w-full rounded border border-[#4C4075] bg-[#0B0816] px-2.5 text-xs text-[#F4F1FA]"
+                        className="h-9 w-full rounded border border-[#2E2E3D] bg-[#0A0A0F] px-2.5 text-xs text-[#F4F1FA]"
                       />
                     </div>
                     <div className="flex items-end justify-end gap-1 sm:col-span-2">
@@ -495,7 +495,7 @@ export function CodexCategoryModal({
                         onClick={() => moveField(idx, -1)}
                         disabled={idx === 0}
                         title="Move up"
-                        className="inline-flex h-9 w-8 items-center justify-center rounded border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white disabled:opacity-40"
+                        className="inline-flex h-9 w-8 items-center justify-center rounded border border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white disabled:opacity-40"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
                       </button>
@@ -504,7 +504,7 @@ export function CodexCategoryModal({
                         onClick={() => moveField(idx, 1)}
                         disabled={idx === fields.length - 1}
                         title="Move down"
-                        className="inline-flex h-9 w-8 items-center justify-center rounded border border-[#3B315E] bg-[#1A142D] text-[#A79EC2] hover:text-white disabled:opacity-40"
+                        className="inline-flex h-9 w-8 items-center justify-center rounded border border-[#24242F] bg-[#16161F] text-[#9A96A8] hover:text-white disabled:opacity-40"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
@@ -532,7 +532,7 @@ export function CodexCategoryModal({
                             })
                           }
                           placeholder="Dropdown options (comma-separated, e.g. 5.56mm, 7.62mm, 9mm)"
-                          className="h-8 w-full rounded border border-[#3B315E] bg-[#0B0816] px-2.5 text-[11px] text-[#F4F1FA]"
+                          className="h-8 w-full rounded border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] text-[#F4F1FA]"
                         />
                       </div>
                     ) : (
@@ -543,7 +543,7 @@ export function CodexCategoryModal({
                             updateField(idx, { placeholder: e.target.value })
                           }
                           placeholder="Placeholder hint (optional)"
-                          className="h-8 w-full rounded border border-[#3B315E] bg-[#0B0816] px-2.5 text-[11px] text-[#F4F1FA]"
+                          className="h-8 w-full rounded border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] text-[#F4F1FA]"
                         />
                       </div>
                     )}
@@ -554,7 +554,7 @@ export function CodexCategoryModal({
                           updateField(idx, { group: e.target.value })
                         }
                         placeholder="Group (e.g. Ballistics)"
-                        className="h-8 w-full rounded border border-[#3B315E] bg-[#0B0816] px-2.5 text-[11px] text-[#F4F1FA]"
+                        className="h-8 w-full rounded border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] text-[#F4F1FA]"
                       />
                     </div>
                     <div className="flex items-center gap-3 sm:col-span-3">
@@ -569,7 +569,7 @@ export function CodexCategoryModal({
                         />
                         <span>In Table</span>
                       </label>
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#A79EC2]">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#9A96A8]">
                         <input
                           type="checkbox"
                           checked={Boolean(field.required)}

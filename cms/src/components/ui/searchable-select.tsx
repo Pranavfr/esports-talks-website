@@ -56,7 +56,7 @@ export function SearchableSelect({
   required = false,
   id,
   ariaLabel,
-  className = 'h-11 rounded-lg border border-[#4C4075] bg-[#0B0816] px-3 text-sm text-[#F4F1FA]',
+  className = 'h-11 rounded-lg border border-[#2E2E3D] bg-[#0A0A0F] px-3 text-sm text-[#F4F1FA]',
 }: SearchableSelectProps) {
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
@@ -244,7 +244,7 @@ export function SearchableSelect({
             <>
               <span className="font-medium">{selectedOption.label}</span>
               {selectedOption.subtitle && (
-                <span className="ml-1.5 text-[11px] text-[#A79EC2]">
+                <span className="ml-1.5 text-[11px] text-[#9A96A8]">
                   · {selectedOption.subtitle}
                 </span>
               )}
@@ -254,7 +254,7 @@ export function SearchableSelect({
           )}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#A79EC2] transition-transform ${
+          className={`h-4 w-4 shrink-0 text-[#9A96A8] transition-transform ${
             open ? 'rotate-180 text-[#C4B5FD]' : ''
           }`}
         />
@@ -276,10 +276,10 @@ export function SearchableSelect({
                 ? { top: coords.top }
                 : { bottom: coords.bottom }),
             }}
-            className="z-[80] overflow-hidden rounded-xl border border-[#6B2CD9]/80 bg-[#0D0A18] shadow-2xl"
+            className="z-[80] overflow-hidden rounded-xl border border-[#6B2CD9]/80 bg-[#0B0B10] shadow-2xl"
           >
             <div className="flex items-center gap-2 border-b border-[#2D244B] bg-[#140F26] px-3 py-2">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[#A79EC2]" />
+              <Search className="h-3.5 w-3.5 shrink-0 text-[#9A96A8]" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -301,7 +301,7 @@ export function SearchableSelect({
                     searchInputRef.current?.focus()
                   }}
                   aria-label="Clear search"
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#A79EC2] hover:bg-[#231B3B] hover:text-white"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#9A96A8] hover:bg-[#1E1E29] hover:text-white"
                 >
                   <X className="h-3 w-3" />
                 </button>

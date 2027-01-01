@@ -125,11 +125,11 @@ export function GalleryUploadField({
   }
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-[#3B315E] bg-[#0B0816] p-3.5">
+    <div className="space-y-2.5 rounded-xl border border-[#24242F] bg-[#0A0A0F] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Images className="h-3.5 w-3.5 text-[#C4B5FD]" />
-          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A79EC2]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A96A8]">
             {label} ({value.length})
           </span>
         </div>
@@ -138,7 +138,7 @@ export function GalleryUploadField({
           <button
             type="button"
             onClick={() => setLibraryOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#4C4075] bg-[#1A142D] px-2.5 text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
           >
             <FolderOpen className="h-3.5 w-3.5" />
             <span>Library</span>
@@ -173,13 +173,13 @@ export function GalleryUploadField({
               }
             }}
             placeholder="Or paste an image URL and click Add..."
-            className="h-9 w-full rounded-lg border border-[#3B305E] bg-[#130F21] pl-8 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
+            className="h-9 w-full rounded-lg border border-[#24242F] bg-[#0F0F15] pl-8 pr-3 text-xs text-[#F4F1FA] placeholder-[#8B82A8]"
           />
         </div>
         <button
           type="button"
           onClick={handleAddUrl}
-          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#4C4075] bg-[#1A142D] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add</span>
@@ -199,7 +199,7 @@ export function GalleryUploadField({
           {value.map((item, idx) => (
             <div
               key={`${item.url}-${idx}`}
-              className="group flex flex-col justify-between overflow-hidden rounded-lg border border-[#3B315E] bg-[#130F21]"
+              className="group flex flex-col justify-between overflow-hidden rounded-lg border border-[#24242F] bg-[#0F0F15]"
             >
               <div className="relative h-24 w-full bg-[#090414]">
                 <img
@@ -241,7 +241,7 @@ export function GalleryUploadField({
                   value={item.caption ?? ''}
                   onChange={(e) => updateCaption(idx, e.target.value)}
                   placeholder="Caption (optional)"
-                  className="h-7 w-full rounded border border-[#3B315E] bg-[#0B0816] px-2 text-[11px] text-[#F4F1FA] placeholder-[#8B82A8]"
+                  className="h-7 w-full rounded border border-[#24242F] bg-[#0A0A0F] px-2 text-[11px] text-[#F4F1FA] placeholder-[#8B82A8]"
                 />
               </div>
             </div>
