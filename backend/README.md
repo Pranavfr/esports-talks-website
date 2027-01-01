@@ -84,8 +84,9 @@ npm run dev:backend
 npm run db:push
 npm run db:seed
 
-# For Cloudflare D1, apply the additive creator-audience schema before deploying (from repo root)
+# For Cloudflare D1, apply additive migrations before deploying (from repo root, in order)
 (cd backend && npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0003_creator_audience.sql)
+(cd backend && npx wrangler d1 execute esportstalks --remote --file=drizzle-d1/0004_social_identity_claims.sql)
 
 # Typecheck
 npm run typecheck --workspace=@esportstalks/backend
