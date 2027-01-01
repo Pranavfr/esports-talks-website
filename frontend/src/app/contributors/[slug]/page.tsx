@@ -216,10 +216,10 @@ export default async function ContributorProfilePage({
   )
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1440px] space-y-5 px-4 py-7 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1440px] space-y-5 px-2 py-5 sm:px-6 sm:py-7">
       <PageBackdrop src="/Moody Purple Esports Arena Background.webp" />
 
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
+      <div className="px-2 sm:px-0 [&_a]:text-[#C4A8FF] [&_span]:text-white/80">
         <Breadcrumbs
           items={[
             { label: 'Contributors', href: '/contributors' },
@@ -249,9 +249,9 @@ export default async function ContributorProfilePage({
             />
           </div>
 
-          <div className="px-4 pb-4">
-            {/* Overlapping Avatar + Right-Aligned Discord Badge Pill Tray */}
-            <div className="relative z-10 flex items-end justify-between gap-3">
+          <div className="px-2 pb-2 sm:px-4 sm:pb-4">
+            {/* Overlapping Avatar + Connected Status Bubble Below PFP */}
+            <div className="relative z-10 flex flex-col items-start px-2 sm:px-0">
               <div className="relative -mt-12 shrink-0">
                 <div className="h-24 w-24 overflow-hidden rounded-full border-[6px] border-[#111115] bg-[#15151A] shadow-xl">
                   <Media
@@ -269,28 +269,41 @@ export default async function ContributorProfilePage({
                 />
               </div>
               {contributor.customStatus && (
-                <div className="mb-1 max-w-[280px] rounded-2xl border border-white/10 bg-[#09090D] px-3.5 py-1.5 text-xs leading-snug text-white/90 shadow-lg">
-                  <span className="line-clamp-2">{contributor.customStatus}</span>
+                <div className="mt-1 ml-3 flex flex-col items-start">
+                  {/* Small connector dots linking status pill directly below the avatar */}
+                  <span
+                    aria-hidden="true"
+                    className="ml-5 h-2 w-2 rounded-full border border-white/15 bg-[#09090D]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 ml-3.5 h-3 w-3 rounded-full border border-white/15 bg-[#09090D]"
+                  />
+                  <div className="-mt-1 inline-flex max-w-full items-center rounded-2xl border border-white/12 bg-[#09090D] px-3.5 py-2 text-xs leading-snug text-white/95 shadow-lg">
+                    <span>{contributor.customStatus}</span>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Inner Discord-style dark panel (expanded width & breathing room) */}
-            <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-5">
+            {/* Inner dark details panel (uses full card width on mobile) */}
+            <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-[#0B0B10] p-4 sm:p-5">
               {/* Name & Role */}
               <div>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <h1 className="shrink-0 font-heading text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                    @{contributor.handle}
-                  </h1>
-                  <BadgeCheck
-                    className="h-5 w-5 shrink-0 text-[#C4A8FF]"
-                    aria-label="Verified contributor"
-                  />
+                <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <h1 className="font-heading text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                      @{contributor.handle}
+                    </h1>
+                    <BadgeCheck
+                      className="h-5 w-5 shrink-0 text-[#C4A8FF]"
+                      aria-label="Verified contributor"
+                    />
+                  </div>
                   {earnedBadges.length > 0 && (
                     <div
                       aria-label="Earned badges"
-                      className="ml-0.5 inline-flex shrink-0 flex-nowrap items-center gap-1 rounded-xl border border-white/10 bg-[#09090D] px-1.5 py-1"
+                      className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090D] px-2 py-1 sm:ml-0.5 sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:px-1.5"
                     >
                       {earnedBadges.map((badge) => (
                         <div key={badge.id} className="group relative shrink-0">
@@ -300,7 +313,7 @@ export default async function ContributorProfilePage({
                             alt={badge.name}
                             width={26}
                             height={26}
-                            className="h-[26px] w-[26px] rounded-md object-cover transition-transform duration-150 group-hover:scale-125"
+                            className="h-7 w-7 rounded-md object-cover transition-transform duration-150 group-hover:scale-125 sm:h-[26px] sm:w-[26px]"
                           />
                           <div className="pointer-events-none absolute right-0 bottom-full z-40 mb-2 hidden w-44 rounded-lg border border-white/15 bg-[#09090D] px-2.5 py-1.5 text-left shadow-xl group-hover:block">
                             <p className="text-[11px] font-bold text-white">{badge.name}</p>
