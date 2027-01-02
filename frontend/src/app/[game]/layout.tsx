@@ -34,40 +34,38 @@ export default async function GameLayout({
 
   return (
     <div style={{ '--game-accent': gameAccent } as CSSProperties}>
-      {/* Single canonical breadcrumb sits immediately below the top navbar */}
-      <div className="pt-16">
-        <GameHeaderBreadcrumb
-          gameSlug={gameSlug}
-          gameName={game.name}
-          shortName={game.shortName || game.name}
-        />
-      </div>
-
-      {/* Distinct Two-Row Game Hub Bar — zero clipping on any laptop/desktop */}
+      {/* Unified Game Hub Section — breadcrumb, game identity, and tabs in one seamless surface */}
       <section
         aria-label={`${game.name} hub`}
-        className="relative z-10 overflow-hidden border-t-2 border-b border-white/[0.09] bg-[#0B0A11] text-white shadow-[0_12px_32px_-20px_rgba(0,0,0,0.95)]"
-        style={{ borderTopColor: gameAccent }}
+        className="relative z-10 overflow-hidden border-b border-white/[0.09] bg-[#0B0A11] pt-16 text-white shadow-[0_12px_32px_-20px_rgba(0,0,0,0.95)]"
       >
-        {/* Subtle game artwork backdrop */}
+        {/* Subtle game artwork backdrop spanning the entire unified header */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={theme.backdrop}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.2]"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.22]"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background: `linear-gradient(90deg, rgba(11,10,17,0.96) 0%, rgba(11,10,17,0.84) 55%, ${theme.washRgba} 100%)`,
+            background: `linear-gradient(90deg, rgba(11,10,17,0.95) 0%, rgba(11,10,17,0.82) 55%, ${theme.washRgba} 100%)`,
           }}
         />
 
         <div className="relative z-10 mx-auto max-w-[1600px] px-3.5 sm:px-6 lg:px-8">
-          {/* Row 1: Game identity */}
-          <div className="flex items-center gap-3 pt-3 pb-2 sm:gap-3.5 sm:pt-3.5 sm:pb-2.5">
+          {/* Integrated breadcrumb — no separate strip or accent line */}
+          <GameHeaderBreadcrumb
+            gameSlug={gameSlug}
+            gameName={game.name}
+            shortName={game.shortName || game.name}
+            embedded
+          />
+
+          {/* Game identity */}
+          <div className="flex items-center gap-3 pt-1.5 pb-2.5 sm:gap-3.5 sm:pt-2 sm:pb-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-11 sm:w-11">
               {game.logoUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -102,7 +100,7 @@ export default async function GameLayout({
             </div>
           </div>
 
-          {/* Row 2: Full-width tab bar — all tabs fit cleanly with zero cutoff */}
+          {/* Full-width tab bar */}
           <div className="border-t border-white/[0.08]">
             <GameTabs gameSlug={gameSlug} />
           </div>

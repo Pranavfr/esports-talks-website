@@ -8,6 +8,7 @@ interface GameHeaderBreadcrumbProps {
   gameSlug: string
   gameName: string
   shortName: string
+  embedded?: boolean
 }
 
 const SECTION_LABELS: Record<string, { label: string; globalHref?: string }> = {
@@ -26,6 +27,7 @@ export function GameHeaderBreadcrumb({
   gameSlug,
   gameName,
   shortName,
+  embedded = false,
 }: GameHeaderBreadcrumbProps) {
   const pathname = usePathname() ?? ''
   const parts = pathname.split('/').filter(Boolean)
@@ -54,9 +56,19 @@ export function GameHeaderBreadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] bg-[#07060B] px-3.5 py-2 font-mono text-[11px] sm:px-6 lg:px-8"
+      className={
+        embedded
+          ? 'no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-3 pb-1 font-mono text-[11px]'
+          : 'flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] bg-[#07060B] px-3.5 py-2 font-mono text-[11px] sm:px-6 lg:px-8'
+      }
     >
-      <div className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div
+        className={
+          embedded
+            ? 'flex items-center gap-1.5'
+            : 'mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto no-scrollbar'
+        }
+      >
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1
           return (
