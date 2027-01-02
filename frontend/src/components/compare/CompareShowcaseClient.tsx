@@ -1,0 +1,670 @@
+'use client'
+
+import Link from 'next/link'
+import { Award, Crown, Flame, Medal, ShieldCheck, Trophy } from 'lucide-react'
+import { Media } from '@/components/ui/Media'
+import { getGameCardTheme } from '@/lib/game-theme'
+import { playerProfileHref } from '@/lib/player-profile'
+import { tournamentProfileHref } from '@/lib/profile-hrefs'
+import type { GameComparisonResult } from '@/lib/compare-metrics'
+
+export interface ComparePlayerCardData {
+  id: string
+  slug: string
+  ign: string
+  role: string
+  teamName: string | null
+  orgLogoUrl?: string | null
+  photoUrl: string | null
+  titles: number
+  podiums: number
+  mvps: number
+  awardsCount: number
+  topEvents: Array<{
+    id: string
+    tournamentName: string
+    tournamentSlug: string | null
+    tournamentLogoUrl: string | null
+    tournamentTier: string
+    teamPlacement: number | null
+    elims: number
+  }>
+  topAwards: Array<{
+    title: string
+    tournamentName?: string | null
+    year?: string | number | null
+    tournamentLogoUrl?: string | null
+  }>
+}
+
+interface CompareShowcaseClientProps {
+  gameSlug: string
+  gameName: string
+  gameLogoUrl?: string | null
+  playerA: ComparePlayerCardData
+  playerB: ComparePlayerCardData
+  comparison: GameComparisonResult
+}
+
+function polar(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)] as const
+}
+
+function polygonPoints(cx: number, cy: number, maxR: number, ratios: number[]) {
+  const step = 360 / ratios.length
+  return ratios
+    .map((ratio, i) => {
+      const [x, y] = polar(cx, cy, maxR * Math.max(0.08, Math.min(1, ratio)), i * step)
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+}
+
+export function CompareShowcaseClient({
+  gameSlug,
+  gameName,
+  gameLogoUrl,
+  playerA,
+  playerB,
+  comparison,
+}: CompareShowcaseClientProps) {
+  const theme = getGameCardTheme(gameSlug)
+
+  const totalScore =
+    comparison.scoreA + comparison.scoreB > 0
+      ? comparison.scoreA + comparison.scoreB
+      : 1
+  const shareA = Math.round((comparison.scoreA / totalScore) * 100)
+  const shareB = 100 - shareA
+
+  const winsA = comparison.rows.filter((r) => r.winner === 'a').length
+  const winsB = comparison.rows.filter((r) => r.winner === 'b').length
+
+  // Build radar axes from up to 6 key rows
+  const radarRows = comparison.rows.slice(0, 6)
+  const radarA: number[] = []
+  const radarB: number[] = []
+  for (const r of radarRows) {
+    const mx = Math.max(1, r.valA, r.valB)
+    if (!r.hasData) {
+      radarA.push(0.12)
+      radarB.push(0.12)
+    } else if (r.higherIsBetter) {
+      radarA.push(r.valA / mx)
+      radarB.push(r.valB / mx)
+    } else {
+      const best = Math.min(r.valA || mx, r.valB || mx)
+      radarA.push(r.valA > 0 ? best / r.valA : 0.1)
+      radarB.push(r.valB > 0 ? best / r.valB : 0.1)
+    }
+  }
+
+  // Deep automatic verdict
+  const trophyScoreA = playerA.titles * 3 + playerA.podiums + playerA.awardsCount
+  const trophyScoreB = playerB.titles * 3 + playerB.podiums + playerB.awardsCount
+  const trophyLeader =
+    trophyScoreA === trophyScoreB ? 'Deadlock' : trophyScoreA > trophyScoreB ? playerA.ign : playerB.ign
+
+  const statLeader =
+    comparison.overallWinner === 'a'
+      ? playerA.ign
+      : comparison.overallWinner === 'b'
+        ? playerB.ign
+        : 'Even'
+
+  const cx = 160
+  const cy = 140
+  const maxR = 92
+  const canDrawRadar = radarRows.length >= 3
+
+  return (
+    <div className="space-y-6">
+      {/* ================================================================= */}
+      {/* SCREENSHOT-READY BROADCAST VERSUS POSTER                          */}
+      {/* ================================================================= */}
+      <article
+        aria-label={`${playerA.ign} vs ${playerB.ign} broadcast poster`}
+        className={`relative overflow-hidden rounded-3xl border border-t-2 border-white/[0.12] bg-[#09090E] text-white shadow-[0_30px_80px_-24px_rgba(0,0,0,0.85)] ${theme.topRailClass}`}
+      >
+        {/* Ambient Dual-Color Broadcast Arena Lighting */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={theme.backdrop}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.16]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 55% 65% at 15% 30%, rgba(196,181,253,0.22), transparent 70%), radial-gradient(ellipse 55% 65% at 85% 30%, rgba(56,189,248,0.22), transparent 70%), linear-gradient(180deg, rgba(9,9,14,0.45) 0%, rgba(9,9,14,0.92) 72%, #09090E 100%)',
+          }}
+        />
+        {/* Subtle Tactical Dot Grid */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+
+        {/* Branded Poster Top Bar */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-black/40 px-5 py-3 backdrop-blur-sm sm:px-7">
+          <div className="flex items-center gap-2.5">
+            {gameLogoUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={gameLogoUrl}
+                alt={gameName}
+                className="h-5 w-5 object-contain"
+              />
+            )}
+            <span className={`font-mono text-[10px] font-black tracking-[0.2em] uppercase ${theme.textClass}`}>
+              {gameName} · Head-to-Head Comparison
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md border border-white/[0.1] bg-white/[0.05] px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.16em] text-zinc-300 uppercase">
+              {comparison.genre.replace('_', ' ')}
+            </span>
+            <span className="font-heading text-xs font-black tracking-tight text-white/80 uppercase">
+              EsportsTalks
+            </span>
+          </div>
+        </div>
+
+        {/* DRAMATIC VERSUS STAGE */}
+        <div className="relative z-10 grid grid-cols-1 items-stretch md:grid-cols-[1fr_auto_1fr]">
+          {/* PLAYER A SIDE (Violet Corner) */}
+          <div className="relative flex min-h-[240px] flex-col justify-end overflow-hidden sm:min-h-[290px]">
+            <Link
+              href={playerProfileHref(gameSlug, playerA.slug)}
+              className="group relative flex h-full w-full items-end gap-4 p-5 sm:p-7"
+            >
+              {/* Huge Atmospheric Left Portrait */}
+              <div className="relative h-44 w-32 shrink-0 overflow-hidden sm:h-56 sm:w-44">
+                <Media
+                  src={playerA.photoUrl}
+                  alt={playerA.ign}
+                  fallbackText={playerA.ign}
+                  className="h-full w-full bg-transparent"
+                  imgClassName="h-full w-full object-cover object-top drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] transition duration-500 group-hover:scale-105"
+                  rounded="none"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#09090E] to-transparent"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1 pb-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#C4B5FD]" aria-hidden="true" />
+                  <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+                    {playerA.role || 'Pro Player'}
+                  </span>
+                  {comparison.overallWinner === 'a' && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-300 uppercase">
+                      <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+                      Edge
+                    </span>
+                  )}
+                </div>
+                <h2 className="mt-1.5 truncate font-heading text-3xl font-black leading-none tracking-tight text-white uppercase group-hover:text-[#DDD6FE] sm:text-4xl lg:text-5xl">
+                  {playerA.ign}
+                </h2>
+                <div className="mt-2 flex items-center gap-2">
+                  {playerA.orgLogoUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={playerA.orgLogoUrl}
+                      alt=""
+                      className="h-5 w-5 shrink-0 object-contain"
+                    />
+                  )}
+                  <span className="truncate font-mono text-xs font-bold text-zinc-300 uppercase">
+                    {playerA.teamName ?? 'Free Agent'}
+                  </span>
+                </div>
+
+                {/* Quick Honours Tiles */}
+                <div className="mt-4 grid max-w-[260px] grid-cols-3 gap-1.5 font-mono">
+                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
+                    <p className="text-sm font-black text-amber-300 tabular-nums">{playerA.titles}</p>
+                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Titles</p>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
+                    <p className="text-sm font-black text-white tabular-nums">{playerA.podiums}</p>
+                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Top 3</p>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
+                    <p className="text-sm font-black text-[#C4B5FD] tabular-nums">{playerA.awardsCount}</p>
+                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Awards</p>
+                  </div>
+                </div>
+              </div>
+            </Link>
+          </div>
+
+          {/* CENTER VS CLASH EMBLEM */}
+          <div className="relative flex flex-row items-center justify-center gap-4 px-4 py-3 md:flex-col md:py-6">
+            <div aria-hidden="true" className="hidden h-full w-px bg-gradient-to-b from-transparent via-white/20 to-transparent md:block" />
+            <div className="flex shrink-0 flex-col items-center gap-2">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-white/20 bg-gradient-to-br from-[#C4B5FD]/25 via-[#0F0E16] to-sky-400/25 shadow-[0_0_32px_rgba(196,181,253,0.22)]">
+                <span className="font-heading text-xl font-black tracking-wider text-white uppercase">
+                  VS
+                </span>
+              </div>
+              <div className="rounded-lg border border-white/[0.1] bg-black/60 px-2.5 py-1 font-mono text-[10px] font-black tabular-nums">
+                <span className="text-[#C4B5FD]">{winsA}</span>
+                <span className="mx-1.5 text-zinc-500">–</span>
+                <span className="text-sky-300">{winsB}</span>
+              </div>
+            </div>
+            <div aria-hidden="true" className="hidden h-full w-px bg-gradient-to-b from-transparent via-white/20 to-transparent md:block" />
+          </div>
+
+          {/* PLAYER B SIDE (Sky Corner) */}
+          <div className="relative flex min-h-[240px] flex-col justify-end overflow-hidden sm:min-h-[290px]">
+            <Link
+              href={playerProfileHref(gameSlug, playerB.slug)}
+              className="group relative flex h-full w-full flex-row-reverse items-end gap-4 p-5 text-right sm:p-7"
+            >
+              {/* Huge Atmospheric Right Portrait */}
+              <div className="relative h-44 w-32 shrink-0 overflow-hidden sm:h-56 sm:w-44">
+                <Media
+                  src={playerB.photoUrl}
+                  alt={playerB.ign}
+                  fallbackText={playerB.ign}
+                  className="h-full w-full bg-transparent"
+                  imgClassName="h-full w-full object-cover object-top drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] transition duration-500 group-hover:scale-105"
+                  rounded="none"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#09090E] to-transparent"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1 pb-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {comparison.overallWinner === 'b' && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-300 uppercase">
+                      <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+                      Edge
+                    </span>
+                  )}
+                  <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-sky-300 uppercase">
+                    {playerB.role || 'Pro Player'}
+                  </span>
+                  <span className="h-2 w-2 rounded-full bg-sky-400" aria-hidden="true" />
+                </div>
+                <h2 className="mt-1.5 truncate font-heading text-3xl font-black leading-none tracking-tight text-white uppercase group-hover:text-sky-200 sm:text-4xl lg:text-5xl">
+                  {playerB.ign}
+                </h2>
+                <div className="mt-2 flex items-center justify-end gap-2">
+                  <span className="truncate font-mono text-xs font-bold text-zinc-300 uppercase">
+                    {playerB.teamName ?? 'Free Agent'}
+                  </span>
+                  {playerB.orgLogoUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={playerB.orgLogoUrl}
+                      alt=""
+                      className="h-5 w-5 shrink-0 object-contain"
+                    />
+                  )}
+                </div>
+
+                {/* Quick Honours Tiles */}
+                <div className="mt-4 ml-auto grid max-w-[260px] grid-cols-3 gap-1.5 font-mono">
+                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
+                    <p className="text-sm font-black text-amber-300 tabular-nums">{playerB.titles}</p>
+                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Titles</p>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
+                    <p className="text-sm font-black text-white tabular-nums">{playerB.podiums}</p>
+                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Top 3</p>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
+                    <p className="text-sm font-black text-sky-300 tabular-nums">{playerB.awardsCount}</p>
+                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Awards</p>
+                  </div>
+                </div>
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        {/* OVERALL DOMINANCE METER */}
+        <div className="relative z-10 border-t border-white/[0.08] bg-black/45 px-5 py-3.5 sm:px-7">
+          <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] font-bold uppercase tabular-nums">
+            <span className="text-[#C4B5FD]">{playerA.ign} · {shareA}%</span>
+            <span className="text-zinc-400">Overall Power Share</span>
+            <span className="text-sky-300">{shareB}% · {playerB.ign}</span>
+          </div>
+          <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.07]">
+            <div
+              className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#C4B5FD] transition-all duration-700"
+              style={{ width: `${shareA}%` }}
+            />
+            <div
+              className="h-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-700"
+              style={{ width: `${shareB}%` }}
+            />
+          </div>
+        </div>
+
+        {/* IN-DEPTH VISUAL CORE: RADAR OVERLAY + STAT BARS */}
+        <div className="relative z-10 grid grid-cols-1 gap-6 border-t border-white/[0.08] p-5 sm:p-7 lg:grid-cols-12">
+          {/* Dual-Player Overlaid Radar Chart */}
+          {canDrawRadar && (
+            <div className="flex flex-col items-center justify-between rounded-2xl border border-white/[0.08] bg-black/40 p-4 lg:col-span-5">
+              <div className="flex w-full items-center justify-between">
+                <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-zinc-400 uppercase">
+                  Tactical Fingerprint
+                </p>
+                <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase">
+                  <span className="flex items-center gap-1 text-[#C4B5FD]">
+                    <span className="h-2 w-2 rounded-full bg-[#C4B5FD]" />
+                    {playerA.ign}
+                  </span>
+                  <span className="flex items-center gap-1 text-sky-300">
+                    <span className="h-2 w-2 rounded-full bg-sky-400" />
+                    {playerB.ign}
+                  </span>
+                </div>
+              </div>
+
+              <svg
+                viewBox="0 0 320 280"
+                className="my-2 h-auto w-full max-w-[320px]"
+                role="img"
+                aria-label={`Radar chart comparing ${playerA.ign} and ${playerB.ign}`}
+              >
+                {/* Concentric Grid Rings */}
+                {[0.25, 0.5, 0.75, 1].map((scale) => (
+                  <polygon
+                    key={scale}
+                    points={polygonPoints(cx, cy, maxR * scale, radarRows.map(() => 1))}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.1)"
+                    strokeWidth="1"
+                  />
+                ))}
+                {/* Axis Spokes & Labels */}
+                {radarRows.map((row, idx) => {
+                  const angle = (360 / radarRows.length) * idx
+                  const [ax, ay] = polar(cx, cy, maxR, angle)
+                  const [lx, ly] = polar(cx, cy, maxR + 24, angle)
+                  return (
+                    <g key={row.key}>
+                      <line x1={cx} y1={cy} x2={ax} y2={ay} stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                      <text
+                        x={lx}
+                        y={ly}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                        fill="#A1A1AA"
+                        fontSize="9.5"
+                        fontFamily="monospace"
+                        fontWeight="700"
+                      >
+                        {row.label.length > 14 ? row.label.slice(0, 12) : row.label}
+                      </text>
+                    </g>
+                  )
+                })}
+                {/* Player A Polygon (Violet) */}
+                <polygon
+                  points={polygonPoints(cx, cy, maxR, radarA)}
+                  fill="rgba(196,181,253,0.24)"
+                  stroke="#C4B5FD"
+                  strokeWidth="2"
+                />
+                {/* Player B Polygon (Sky) */}
+                <polygon
+                  points={polygonPoints(cx, cy, maxR, radarB)}
+                  fill="rgba(56,189,248,0.22)"
+                  stroke="#38BDF8"
+                  strokeWidth="2"
+                />
+              </svg>
+
+              {/* Quick Verdict Strip */}
+              <div className="grid w-full grid-cols-2 gap-2 border-t border-white/[0.08] pt-3">
+                <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-center">
+                  <p className="font-mono text-[8px] font-bold tracking-wider text-zinc-400 uppercase">
+                    Stat Edge
+                  </p>
+                  <p className="mt-0.5 truncate font-heading text-xs font-black text-white uppercase">
+                    {statLeader}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-center">
+                  <p className="font-mono text-[8px] font-bold tracking-wider text-zinc-400 uppercase">
+                    Honours Edge
+                  </p>
+                  <p className="mt-0.5 truncate font-heading text-xs font-black text-amber-300 uppercase">
+                    {trophyLeader}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Opposing Head-to-Head Stat Bars */}
+          <div className={`flex flex-col justify-center space-y-4 ${canDrawRadar ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+            {comparison.rows.map((row) => {
+              const aBetter = row.winner === 'a'
+              const bBetter = row.winner === 'b'
+              const maxVal = Math.max(1, row.valA, row.valB)
+              const pctA = row.hasData
+                ? row.higherIsBetter
+                  ? Math.max(6, Math.round((row.valA / maxVal) * 100))
+                  : row.valA > 0
+                    ? Math.max(12, Math.round((Math.min(row.valA || maxVal, row.valB || maxVal) / row.valA) * 100))
+                    : 0
+                : 0
+              const pctB = row.hasData
+                ? row.higherIsBetter
+                  ? Math.max(6, Math.round((row.valB / maxVal) * 100))
+                  : row.valB > 0
+                    ? Math.max(12, Math.round((Math.min(row.valA || maxVal, row.valB || maxVal) / row.valB) * 100))
+                    : 0
+                : 0
+
+              return (
+                <div key={row.key} className="space-y-1.5">
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                    <span
+                      className={`font-mono text-sm tabular-nums sm:text-base ${
+                        aBetter ? 'font-black text-[#C4B5FD]' : 'font-semibold text-zinc-400'
+                      }`}
+                    >
+                      {row.displayA}
+                    </span>
+                    <span className="text-center font-mono text-[10px] font-bold tracking-[0.12em] text-zinc-300 uppercase">
+                      {row.label}
+                    </span>
+                    <span
+                      className={`text-right font-mono text-sm tabular-nums sm:text-base ${
+                        bBetter ? 'font-black text-sky-300' : 'font-semibold text-zinc-400'
+                      }`}
+                    >
+                      {row.displayB}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="flex h-2.5 justify-end overflow-hidden rounded-l-full bg-white/[0.06]">
+                      <div
+                        className={`h-full rounded-l-full transition-all duration-500 ${
+                          aBetter ? 'bg-[#C4B5FD]' : 'bg-[#C4B5FD]/30'
+                        }`}
+                        style={{ width: `${pctA}%` }}
+                      />
+                    </div>
+                    <div className="flex h-2.5 justify-start overflow-hidden rounded-r-full bg-white/[0.06]">
+                      <div
+                        className={`h-full rounded-r-full transition-all duration-500 ${
+                          bBetter ? 'bg-sky-400' : 'bg-sky-400/30'
+                        }`}
+                        style={{ width: `${pctB}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Shareable Poster Footer Strip */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] bg-black/50 px-5 py-2.5 font-mono text-[10px] text-zinc-400 sm:px-7">
+          <span className="flex items-center gap-1.5">
+            <Flame className="h-3 w-3 text-amber-300" aria-hidden="true" />
+            Verified EsportsTalks Database · Screenshot Ready
+          </span>
+          <span className="text-zinc-500 uppercase">esportstalks.com/{gameSlug}/compare</span>
+        </div>
+      </article>
+
+      {/* ================================================================= */}
+      {/* FULL TOURNAMENT & INDIVIDUAL ACHIEVEMENTS BREAKDOWN               */}
+      {/* ================================================================= */}
+      <section aria-label="Tournament achievements comparison" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {[
+          { player: playerA, accent: 'text-[#C4B5FD]', border: 'border-t-[#C4B5FD]/65' },
+          { player: playerB, accent: 'text-sky-300', border: 'border-t-sky-400/65' },
+        ].map(({ player, accent, border }) => (
+          <div
+            key={`honours-${player.id}`}
+            className={`overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] bg-[#101014] p-5 ${border}`}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3.5">
+              <div>
+                <p className={`flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.16em] uppercase ${accent}`}>
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Tournament &amp; Individual Honours
+                </p>
+                <h3 className="mt-0.5 font-heading text-lg font-black text-white uppercase">
+                  {player.ign}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-[10px] font-bold tabular-nums">
+                <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-amber-300">
+                  {player.titles} × #1
+                </span>
+                <span className="rounded-md border border-white/[0.1] bg-[#16161D] px-2 py-1 text-zinc-200">
+                  {player.awardsCount} Awards
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                Top Divisional Tournament Finishes
+              </p>
+              {player.topEvents.length === 0 ? (
+                <p className="text-xs text-[#71717A]">No tournament placements logged yet.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {player.topEvents.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0B0B0F] px-3 py-2"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`inline-flex h-6 min-w-[28px] shrink-0 items-center justify-center rounded font-mono text-[10px] font-black tabular-nums ${
+                            ev.teamPlacement === 1
+                              ? 'bg-amber-300 text-[#07060B]'
+                              : ev.teamPlacement === 2
+                                ? 'bg-zinc-200 text-[#07060B]'
+                                : ev.teamPlacement === 3
+                                  ? 'bg-orange-400 text-[#07060B]'
+                                  : 'bg-[#16161D] text-zinc-400'
+                          }`}
+                        >
+                          #{ev.teamPlacement}
+                        </span>
+                        {ev.tournamentLogoUrl && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={ev.tournamentLogoUrl}
+                            alt=""
+                            className="h-5 w-5 shrink-0 object-contain"
+                          />
+                        )}
+                        {ev.tournamentSlug ? (
+                          <Link
+                            href={tournamentProfileHref(gameSlug, ev.tournamentSlug)}
+                            className="truncate text-xs font-bold text-white hover:underline"
+                          >
+                            {ev.tournamentName}
+                          </Link>
+                        ) : (
+                          <span className="truncate text-xs font-bold text-white">
+                            {ev.tournamentName}
+                          </span>
+                        )}
+                      </div>
+                      <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-400 tabular-nums">
+                        {ev.elims > 0 ? `${ev.elims} K` : ev.tournamentTier}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 space-y-2 border-t border-white/[0.07] pt-4">
+              <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                <Award className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                Individual Awards &amp; Achievements
+              </p>
+              {player.topAwards.length === 0 ? (
+                <p className="text-xs text-[#71717A]">No individual awards logged yet.</p>
+              ) : (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {player.topAwards.map((ach, idx) => (
+                    <div
+                      key={`${ach.title}-${idx}`}
+                      className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#0B0B0F] p-2.5"
+                    >
+                      {ach.tournamentLogoUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={ach.tournamentLogoUrl}
+                          alt=""
+                          className="h-7 w-7 shrink-0 object-contain"
+                        />
+                      ) : (
+                        <Medal className="h-5 w-5 shrink-0 text-amber-300/80" aria-hidden="true" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-heading text-xs font-black text-white uppercase">
+                          {ach.title}
+                        </p>
+                        <p className="truncate font-mono text-[9px] text-[#9CA3AF]">
+                          {[ach.tournamentName, ach.year].filter(Boolean).join(' · ') || 'Award'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
+  )
+}
