@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { Calendar, Clock, User } from 'lucide-react'
 import { cachedArticleBySlug, cachedPublishedArticles } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { ShareButton } from '@/components/ui/ShareButton'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { InShort } from '@/components/wiki/InShort'
 import { Media } from '@/components/ui/Media'
@@ -139,6 +140,7 @@ export default async function ArticleDetailPage({
             <Clock className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
             {readTime}
           </span>
+          <ShareButton title={article.title} text={article.excerpt} size="sm" className="ml-auto" />
         </div>
       </header>
 

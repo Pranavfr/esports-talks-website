@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ShareButton } from '@/components/ui/ShareButton'
 import {
   Award,
   Crosshair,
@@ -447,6 +448,7 @@ export default async function PlayerProfileContent({
                   }}
                   variant="compact"
                 />
+                <ShareButton title={player.ign} size="sm" />
               </div>
             </div>
           </div>

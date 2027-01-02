@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ShareButton } from '@/components/ui/ShareButton'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -279,6 +280,7 @@ export default async function OrgDetailPage({
                       </a>
                     )
                   })}
+                  <ShareButton title={org.name} size="sm" />
                   <SuggestDataButton
                     entityType="org"
                     entityId={org.id}

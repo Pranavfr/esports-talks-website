@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Crown, Crosshair, Flame, Trophy } from 'lucide-react'
 import { HowItWorks } from '@/components/ui/HowItWorks'
+import { ShareButton } from '@/components/ui/ShareButton'
 import { Term } from '@/components/ui/Term'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Media } from '@/components/ui/Media'
@@ -559,11 +560,14 @@ export function BattleRoyaleEngine({
             </h2>
 
             {displayedStandings.length > 0 && (
-              <DownloadStandingsButton
-                gameSlug={gameSlug}
-                standings={displayedStandings}
-                stageName={activeStageName}
-              />
+              <>
+                <DownloadStandingsButton
+                  gameSlug={gameSlug}
+                  standings={displayedStandings}
+                  stageName={activeStageName}
+                />
+                <ShareButton label="Share Standings" size="sm" />
+              </>
             )}
 
             {matchMatrix.scoredMatches.length > 0 && (

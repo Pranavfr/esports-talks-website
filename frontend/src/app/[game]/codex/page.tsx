@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { BookOpen, Search } from 'lucide-react'
 import { cachedCodexByGame, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
+import { ShareButton } from '@/components/ui/ShareButton'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 
@@ -162,16 +163,19 @@ export default async function GameCodexPage({
       </div>
 
       {/* HERO */}
-      <header className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
-        <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
-          Encyclopedia &amp; Meta Guide
-        </p>
-        <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          {gameName} Codex
-        </h1>
-        <p className="mt-1.5 text-sm text-white/75">
-          Every weapon, map, agent, and mechanic explained in plain language.
-        </p>
+      <header className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <div>
+          <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
+            Encyclopedia &amp; Meta Guide
+          </p>
+          <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            {gameName} Codex
+          </h1>
+          <p className="mt-1.5 text-sm text-white/75">
+            Every weapon, map, agent, and mechanic explained in plain language.
+          </p>
+        </div>
+        <ShareButton title={`${gameName} Codex`} size="sm" />
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start">

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ShareButton } from '@/components/ui/ShareButton'
 import {
   cachedCodexByGame,
   cachedEntityCredits,
@@ -320,7 +321,8 @@ export default async function TournamentProfileContent({
                 </div>
               </div>
 
-              <div className="shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <ShareButton title={tournament.name} size="sm" />
                 <SuggestDataButton
                   entityType="tournament"
                   entityId={tournament.id}

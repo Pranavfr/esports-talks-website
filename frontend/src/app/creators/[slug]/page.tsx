@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ShareButton } from '@/components/ui/ShareButton'
 import {
   ArrowRight,
   Building2,
@@ -158,6 +159,9 @@ export default async function CreatorDetailPage({
                 )}
               </div>
             )}
+            <div className="mt-4 flex justify-center sm:justify-start">
+              <ShareButton title={creator.name} size="sm" />
+            </div>
           </div>
         </div>
       </section>

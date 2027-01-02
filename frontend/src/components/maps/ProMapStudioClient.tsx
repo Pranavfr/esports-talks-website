@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ShareButton } from '@/components/ui/ShareButton'
 import {
   ArrowLeft,
   Check,
@@ -963,6 +964,7 @@ export function ProMapStudioClient({
               <span>{exporting ? 'Saving…' : 'Download'}</span>
             </button>
           </div>
+          <ShareButton title={`${gameName} Map Analysis`} size="sm" />
           <button
             type="button"
             onClick={() => setShowRightPanel((v) => !v)}

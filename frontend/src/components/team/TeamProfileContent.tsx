@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ShareButton } from '@/components/ui/ShareButton'
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -159,16 +160,19 @@ export default async function TeamProfileContent({
                 </div>
               </div>
 
-              {parentOrg && (
-                <Link
-                  href={`/orgs/${parentOrg.slug}`}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.1] bg-[#15151A] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/[0.22] hover:bg-white/[0.06]"
-                >
-                  <Building2 className={`h-4 w-4 ${theme.textClass}`} aria-hidden="true" />
-                  <span>{parentOrg.name}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9CA3AF]" aria-hidden="true" />
-                </Link>
-              )}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <ShareButton title={team.name} size="sm" />
+                {parentOrg && (
+                  <Link
+                    href={`/orgs/${parentOrg.slug}`}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.1] bg-[#15151A] px-4 py-2.5 text-xs font-bold text-white transition hover:border-white/[0.22] hover:bg-white/[0.06]"
+                  >
+                    <Building2 className={`h-4 w-4 ${theme.textClass}`} aria-hidden="true" />
+                    <span>{parentOrg.name}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#9CA3AF]" aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
 
