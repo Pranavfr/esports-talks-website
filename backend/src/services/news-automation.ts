@@ -21,7 +21,7 @@ export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
     name: 'Counter-Strike 2 Official Updates',
     kind: 'steam_news',
     steamAppId: 730,
-    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=730&count=4&maxlength=3500&feeds=steam_community_announcements',
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=730&count=3&maxlength=3500&feeds=steam_community_announcements',
     defaultCategory: 'Patch Notes',
     gameHints: ['cs2', 'counter-strike-2', 'counter-strike'],
   },
@@ -30,7 +30,7 @@ export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
     name: 'Dota 2 Official Updates',
     kind: 'steam_news',
     steamAppId: 570,
-    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=570&count=4&maxlength=3500&feeds=steam_community_announcements',
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=570&count=3&maxlength=3500&feeds=steam_community_announcements',
     defaultCategory: 'Patch Notes',
     gameHints: ['dota-2', 'dota2', 'dota'],
   },
@@ -61,6 +61,51 @@ export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
     defaultCategory: 'Patch Notes',
     gameHints: ['rainbow-six-siege', 'r6', 'siege'],
   },
+  {
+    id: 'steam-pubg',
+    name: 'PUBG Battlegrounds Official Updates',
+    kind: 'steam_news',
+    steamAppId: 578080,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=578080&count=2&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['pubg', 'pubg-pc'],
+  },
+  {
+    id: 'steam-ow2',
+    name: 'Overwatch 2 Official Updates',
+    kind: 'steam_news',
+    steamAppId: 2357570,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2357570&count=2&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['overwatch-2', 'ow2', 'overwatch'],
+  },
+  {
+    id: 'steam-tekken8',
+    name: 'Tekken 8 Official Updates',
+    kind: 'steam_news',
+    steamAppId: 1778820,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1778820&count=2&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['tekken-8', 'tekken'],
+  },
+  {
+    id: 'steam-sf6',
+    name: 'Street Fighter 6 Official Updates',
+    kind: 'steam_news',
+    steamAppId: 1364780,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1364780&count=2&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['street-fighter-6', 'sf6'],
+  },
+  {
+    id: 'steam-deadlock',
+    name: 'Deadlock Official Updates',
+    kind: 'steam_news',
+    steamAppId: 1422450,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1422450&count=2&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['deadlock'],
+  },
   // Top Global & India Esports RSS Feeds
   {
     id: 'rss-hltv',
@@ -69,6 +114,14 @@ export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
     url: 'https://www.hltv.org/rss/news',
     defaultCategory: 'Esports News',
     gameHints: ['cs2', 'counter-strike-2'],
+  },
+  {
+    id: 'rss-vlr',
+    name: 'VLR.gg Valorant News',
+    kind: 'rss',
+    url: 'https://www.vlr.gg/rss',
+    defaultCategory: 'Esports News',
+    gameHints: ['valorant'],
   },
   {
     id: 'rss-dotesports',
@@ -95,6 +148,22 @@ export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
     gameHints: [],
   },
   {
+    id: 'rss-esportsnet',
+    name: 'Esports.net',
+    kind: 'rss',
+    url: 'https://www.esports.net/feed/',
+    defaultCategory: 'Esports News',
+    gameHints: [],
+  },
+  {
+    id: 'rss-oneesports',
+    name: 'ONE Esports',
+    kind: 'rss',
+    url: 'https://www.oneesports.gg/feed/',
+    defaultCategory: 'Esports News',
+    gameHints: [],
+  },
+  {
     id: 'rss-talkesport',
     name: 'TalkEsport',
     kind: 'rss',
@@ -111,6 +180,69 @@ export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
     gameHints: ['bgmi', 'valorant'],
   },
 ]
+
+function buildPerGameSources(
+  game: { id: string; slug: string; name: string; shortName: string }
+): NewsSourceSpec[] {
+  const queryName = game.name.replace(/"/g, '').trim()
+  const patchQuery = encodeURIComponent(`"${queryName}" ("patch notes" OR "update" OR "balance changes") when:7d`)
+  const esportsQuery = encodeURIComponent(`"${queryName}" (esports OR tournament OR roster OR championship) when:7d`)
+  return [
+    {
+      id: `gnews-patch-${game.slug}`,
+      name: `${game.shortName || game.name} Patch & Updates Feed`,
+      kind: 'rss',
+      url: `https://news.google.com/rss/search?q=${patchQuery}&hl=en-US&gl=US&ceid=US:en`,
+      defaultCategory: 'Patch Notes',
+      gameHints: [game.slug.toLowerCase()],
+    },
+    {
+      id: `gnews-esports-${game.slug}`,
+      name: `${game.shortName || game.name} Esports Feed`,
+      kind: 'rss',
+      url: `https://news.google.com/rss/search?q=${esportsQuery}&hl=en-US&gl=US&ceid=US:en`,
+      defaultCategory: 'Esports News',
+      gameHints: [game.slug.toLowerCase()],
+    },
+  ]
+}
+
+function normalizeUrlForDedup(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl.trim())
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref', 'fbclid', 'oc', 'guccounter']) {
+      u.searchParams.delete(key)
+    }
+    u.hash = ''
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}${u.search}`.toLowerCase()
+  } catch {
+    return rawUrl.trim().toLowerCase()
+  }
+}
+
+const TITLE_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'at', 'with',
+  'by', 'from', 'is', 'are', 'was', 'has', 'have', 'new', 'update', 'news',
+])
+
+function tokenizeTitle(title: string): Set<string> {
+  const words = title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !TITLE_STOPWORDS.has(w))
+  return new Set(words)
+}
+
+function isSimilarTitle(aTokens: Set<string>, bTokens: Set<string>): boolean {
+  if (aTokens.size === 0 || bTokens.size === 0) return false
+  let overlap = 0
+  for (const t of aTokens) {
+    if (bTokens.has(t)) overlap++
+  }
+  const union = aTokens.size + bTokens.size - overlap
+  return union > 0 && overlap / union >= 0.6
+}
 
 interface RawFeedItem {
   sourceId: string
@@ -607,9 +739,17 @@ export async function runNewsAndPatchNotesAutomation(options?: {
         !botAccount.canPublishDirectly)
   )
 
-  // Load existing slugs & sourceUrls for zero-token deduplication
+  // Load existing slugs, embedded source URLs, & recent title tokens for 4-layer deduplication
   const [existingArticles, existingReviews, gameRows] = await Promise.all([
-    db.select({ slug: articles.slug, title: articles.title }).from(articles),
+    db
+      .select({
+        slug: articles.slug,
+        title: articles.title,
+        contentMarkdown: articles.contentMarkdown,
+      })
+      .from(articles)
+      .orderBy(desc(articles.publishedAt))
+      .limit(250),
     db
       .select({ sourceUrl: reviewQueue.sourceUrl, payload: reviewQueue.payload })
       .from(reviewQueue)
@@ -628,12 +768,38 @@ export async function runNewsAndPatchNotesAutomation(options?: {
   ])
 
   const seenUrls = new Set<string>()
-  const seenSlugs = new Set<string>(existingArticles.map((a) => a.slug.toLowerCase()))
+  const seenSlugs = new Set<string>()
+  const seenTitleTokens: Set<string>[] = []
+
+  for (const a of existingArticles) {
+    seenSlugs.add(a.slug.toLowerCase())
+    seenTitleTokens.push(tokenizeTitle(a.title))
+    const srcMatches = a.contentMarkdown.match(/\*Source:\s*\[[^\]]+\]\((https?:\/\/[^)]+)\)\*/gi) ?? []
+    for (const m of srcMatches) {
+      const urlMatch = m.match(/\((https?:\/\/[^)]+)\)/i)
+      if (urlMatch?.[1]) seenUrls.add(normalizeUrlForDedup(urlMatch[1]))
+    }
+  }
   for (const r of existingReviews) {
-    if (r.sourceUrl) seenUrls.add(r.sourceUrl.trim().toLowerCase())
+    if (r.sourceUrl) seenUrls.add(normalizeUrlForDedup(r.sourceUrl))
     const p = (r.payload ?? {}) as Record<string, unknown>
     if (typeof p.slug === 'string') seenSlugs.add(p.slug.toLowerCase())
-    if (typeof p.sourceUrl === 'string') seenUrls.add(p.sourceUrl.trim().toLowerCase())
+    if (typeof p.title === 'string') seenTitleTokens.push(tokenizeTitle(p.title))
+    if (typeof p.sourceUrl === 'string') seenUrls.add(normalizeUrlForDedup(p.sourceUrl))
+  }
+
+  // Rotate across all 158 games (6 games x 2 sources = 12 dynamic per-game feeds per 3h run) + top static sources
+  let activeSources = sources
+  if (!options?.sourceIds?.length && gameRows.length > 0) {
+    const slot = Math.floor(Date.now() / (3 * 60 * 60 * 1000))
+    const batchSize = Math.min(6, gameRows.length)
+    const startIdx = (slot * batchSize) % gameRows.length
+    const rotatedGames: typeof gameRows = []
+    for (let i = 0; i < batchSize; i++) {
+      rotatedGames.push(gameRows[(startIdx + i) % gameRows.length]!)
+    }
+    const perGameSources = rotatedGames.flatMap((g) => buildPerGameSources(g))
+    activeSources = [...sources.slice(0, 14), ...perGameSources]
   }
 
   const resolveGameId = (hints: string[], text: string): string | null => {
@@ -656,16 +822,32 @@ export async function runNewsAndPatchNotesAutomation(options?: {
     return null
   }
 
-  // Fetch all feeds in parallel
-  const feedResults = await Promise.all(sources.map((s) => fetchSourceItems(s)))
-  const candidates = feedResults
-    .flat()
-    .filter((item) => {
-      const normUrl = item.url.trim().toLowerCase()
-      const approxSlug = toSlug(item.title)
-      return !seenUrls.has(normUrl) && !seenSlugs.has(approxSlug)
-    })
-    .slice(0, maxItems)
+  // Fetch all active feeds in parallel
+  const feedResults = await Promise.all(activeSources.map((s) => fetchSourceItems(s)))
+  const candidates: RawFeedItem[] = []
+  let skippedDuplicates = 0
+
+  for (const item of feedResults.flat()) {
+    if (candidates.length >= maxItems) break
+    const normUrl = normalizeUrlForDedup(item.url)
+    const approxSlug = toSlug(item.title)
+    const tokens = tokenizeTitle(item.title)
+
+    const isDupUrl = seenUrls.has(normUrl)
+    const isDupSlug = seenSlugs.has(approxSlug)
+    const isDupTitle = seenTitleTokens.some((prev) => isSimilarTitle(tokens, prev))
+
+    if (isDupUrl || isDupSlug || isDupTitle) {
+      skippedDuplicates++
+      continue
+    }
+
+    // Reserve immediately in memory for in-batch deduplication across sources
+    seenUrls.add(normUrl)
+    seenSlugs.add(approxSlug)
+    seenTitleTokens.push(tokens)
+    candidates.push(item)
+  }
 
   const publishedDirect: { id: string; slug: string; title: string; source: string; category: string; provider: string; url: string }[] = []
   const queued: { title: string; source: string; category: string; provider: string; url: string }[] = []
@@ -806,7 +988,10 @@ export async function runNewsAndPatchNotesAutomation(options?: {
 
   return {
     mode: mustQueueForReview ? 'review_queue' : 'direct_publish',
-    sourcesChecked: sources.length,
+    sourcesChecked: activeSources.length,
+    totalGamesCovered: gameRows.length,
+    sourcesPerGame: 2,
+    skippedDuplicates,
     candidatesFound: candidates.length,
     publishedDirectly: publishedDirect.length,
     queuedForReview: queued.length,
