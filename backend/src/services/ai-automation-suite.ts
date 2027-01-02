@@ -606,6 +606,15 @@ export async function runArticleSeoAndLinker(options?: { maxArticles?: number })
     }
   }
 
+  if (articlesUpdated > 0) {
+    await recordBotAudit(
+      'article_seo_linker',
+      'article',
+      null,
+      `Updated ${articlesUpdated} articles (${linksInjected} internal links, ${seoGenerated} SEO excerpts)`
+    )
+  }
+
   return { checked: recentArticles.length, articlesUpdated, linksInjected, seoGenerated }
 }
 
@@ -761,7 +770,7 @@ export async function runTournamentLifecycleAndRecap(options?: { maxRecaps?: num
         tags: Array.isArray(parsed.tags) ? parsed.tags.slice(0, 5).map(String) : [g?.slug ?? 'esports', 'Recap'],
         gameId: t.gameId,
         tournamentId: t.id,
-        authorName: 'EsportsTalks Desk',
+        authorName: 'EsportsTalks AI Desk',
         status: 'published',
         publishedAt: now,
         updatedAt: now,
