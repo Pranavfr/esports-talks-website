@@ -21,6 +21,7 @@ import { StatusPill } from '@/components/ui/StatusPill'
 import { Term } from '@/components/ui/Term'
 import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref } from '@/lib/profile-hrefs'
+import { getGameCardTheme } from '@/lib/game-theme'
 import { normalizeBracketMetadata } from '@esportstalks/backend/brackets'
 import type {
   TournamentMatchItem,
@@ -126,19 +127,20 @@ function FixtureMatchCard({
   const bQual =
     qualifiedTeamIds && match.teamBId && qualifiedTeamIds.has(match.teamBId)
 
+  const theme = getGameCardTheme(gameSlug)
   const roundLabel =
     match.fixture?.round || match.title || `Match ${match.matchNumber}`
 
   const ribbonBg = isGrandFinal
-    ? 'bg-[#3A2C11]'
+    ? 'bg-gradient-to-b from-amber-500/30 to-amber-500/10'
     : isLive
-      ? 'bg-[#3C1E21]'
-      : 'bg-[#23212C]'
+      ? 'bg-gradient-to-b from-rose-500/30 to-rose-500/10'
+      : 'bg-[#171720]'
   const ribbonText = isGrandFinal
     ? 'text-amber-300'
     : isLive
-      ? 'text-[#FF5A52]'
-      : 'text-[#9CA3AF]'
+      ? 'text-rose-300'
+      : 'text-zinc-400'
   const ribbonLabel = isLive
     ? 'LIVE'
     : isGrandFinal
@@ -149,17 +151,36 @@ function FixtureMatchCard({
     <button
       type="button"
       onClick={() => onSelect(match)}
-      className={`group relative flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition duration-150 hover:-translate-y-0.5 ${
+      className={`group relative flex w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-all duration-200 hover:-translate-y-0.5 ${
         isGrandFinal
-          ? 'border-amber-400/40 bg-[#1A181F] hover:border-amber-300/70'
+          ? 'border-amber-400/45 bg-gradient-to-br from-[#1B1710] via-[#131218] to-[#0E0E13] shadow-[0_12px_32px_-12px_rgba(245,158,11,0.3)] hover:border-amber-300/80'
           : isLive
-            ? 'border-[#FF5A52]/40 bg-[#1A181F] hover:border-[#FF5A52]/70'
-            : 'border-white/[0.08] bg-[#1A181F] hover:border-white/[0.22]'
+            ? 'border-rose-500/45 bg-gradient-to-br from-[#1D1216] via-[#131218] to-[#0E0E13] shadow-[0_10px_28px_-12px_rgba(244,63,94,0.32)] hover:border-rose-400/80'
+            : 'border-white/[0.09] bg-[#121218] hover:border-white/[0.24] hover:bg-[#16161E]'
       }`}
     >
-      {/* Signature Homepage Vertical Left Ribbon (LIVE / FINAL / BO3 / BO5) */}
-      <div className={`flex w-7 shrink-0 items-center justify-center border-r border-white/[0.06] ${ribbonBg}`}>
-        <span className={`-rotate-90 whitespace-nowrap font-mono text-[9px] font-black tracking-[0.16em] uppercase ${ribbonText}`}>
+      {/* Top Precision Accent Line */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px]"
+        style={{
+          background: isGrandFinal
+            ? 'linear-gradient(90deg, transparent, #F5C84B, transparent)'
+            : isLive
+              ? 'linear-gradient(90deg, transparent, #F43F5E, transparent)'
+              : `linear-gradient(90deg, ${theme.accentHex}88, transparent)`,
+        }}
+      />
+
+      {/* Signature Broadcast Vertical Left Ribbon */}
+      <div className={`relative flex w-7 shrink-0 items-center justify-center border-r border-white/[0.07] ${ribbonBg}`}>
+        {isLive && (
+          <span
+            aria-hidden="true"
+            className="absolute top-2 h-1.5 w-1.5 animate-pulse rounded-full bg-rose-400"
+          />
+        )}
+        <span className={`-rotate-90 whitespace-nowrap font-mono text-[9px] font-black tracking-[0.18em] uppercase ${ribbonText}`}>
           {ribbonLabel}
         </span>
       </div>
@@ -168,48 +189,50 @@ function FixtureMatchCard({
       <div className="min-w-0 flex-1">
         {/* Micro round label strip */}
         <div
-          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-2.5 py-1 font-mono text-[9px] font-bold tracking-wider uppercase ${
+          className={`flex items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.12em] uppercase ${
             isGrandFinal
-              ? 'bg-amber-400/[0.06] text-amber-300'
+              ? 'bg-amber-400/[0.07] text-amber-300'
               : isLive
-                ? 'bg-[#3C1E21]/40 text-[#FF8A84]'
-                : 'bg-white/[0.02] text-[#9CA3AF]'
+                ? 'bg-rose-500/[0.08] text-rose-300'
+                : 'bg-white/[0.025] text-[#9CA3AF]'
           }`}
         >
-          <span className="flex min-w-0 items-center gap-1 truncate">
+          <span className="flex min-w-0 items-center gap-1.5 truncate">
             {isGrandFinal && (
-              <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <Crown className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
             )}
             <span className="truncate">{roundLabel}</span>
           </span>
           {match.streamUrl && (
-            <Play className="h-2.5 w-2.5 shrink-0 text-[#FF5A52]" aria-label="VOD" />
+            <span className="inline-flex shrink-0 items-center gap-1 text-[8px] text-rose-300">
+              <Play className="h-2.5 w-2.5 fill-rose-400 text-rose-400" aria-label="VOD" />
+            </span>
           )}
         </div>
 
         {/* Team A Row */}
         <div
-          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-2.5 py-2 ${
+          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2.5 transition-colors ${
             aWon
               ? isGrandFinal
-                ? 'bg-amber-400/[0.08]'
-                : 'bg-emerald-500/[0.08]'
+                ? 'bg-gradient-to-r from-amber-400/[0.12] to-transparent'
+                : 'bg-gradient-to-r from-emerald-500/[0.1] to-transparent'
               : isCompleted && bWon
-                ? 'opacity-55'
+                ? 'opacity-50'
                 : ''
           }`}
         >
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <TeamBadge logoUrl={logoA} tag={match.teamATag} name={match.teamAName} />
             <span
-              className={`truncate font-heading text-xs tracking-tight ${
+              className={`truncate font-heading text-xs tracking-tight uppercase ${
                 aWon ? 'font-black text-white' : 'font-bold text-zinc-200'
               }`}
             >
               {match.teamAName ?? match.fixture?.teamATbdLabel ?? 'TBD'}
             </span>
             {aQual && (
-              <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
+              <span className="shrink-0 rounded border border-emerald-400/35 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
                 Q
               </span>
             )}
@@ -217,17 +240,17 @@ function FixtureMatchCard({
           <div className="flex shrink-0 items-center gap-1.5">
             {aWon && (
               <CheckCircle2
-                className={`h-3 w-3 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
+                className={`h-3.5 w-3.5 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
                 aria-hidden="true"
               />
             )}
             <span
-              className={`min-w-[18px] text-right font-mono text-sm font-black tabular-nums ${
+              className={`inline-flex h-6 min-w-[28px] items-center justify-center rounded-md px-1.5 font-mono text-xs font-black tabular-nums ${
                 aWon
                   ? isGrandFinal
-                    ? 'text-amber-300'
-                    : 'text-emerald-400'
-                  : 'text-[#9CA3AF]'
+                    ? 'bg-amber-400/20 text-amber-300'
+                    : 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-white/[0.04] text-[#9CA3AF]'
               }`}
             >
               {isCompleted || isLive ? sA : '–'}
@@ -237,27 +260,27 @@ function FixtureMatchCard({
 
         {/* Team B Row */}
         <div
-          className={`flex items-center justify-between gap-2 px-2.5 py-2 ${
+          className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-colors ${
             bWon
               ? isGrandFinal
-                ? 'bg-amber-400/[0.08]'
-                : 'bg-emerald-500/[0.08]'
+                ? 'bg-gradient-to-r from-amber-400/[0.12] to-transparent'
+                : 'bg-gradient-to-r from-emerald-500/[0.1] to-transparent'
               : isCompleted && aWon
-                ? 'opacity-55'
+                ? 'opacity-50'
                 : ''
           }`}
         >
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <TeamBadge logoUrl={logoB} tag={match.teamBTag} name={match.teamBName} />
             <span
-              className={`truncate font-heading text-xs tracking-tight ${
+              className={`truncate font-heading text-xs tracking-tight uppercase ${
                 bWon ? 'font-black text-white' : 'font-bold text-zinc-200'
               }`}
             >
               {match.teamBName ?? match.fixture?.teamBTbdLabel ?? 'TBD'}
             </span>
             {bQual && (
-              <span className="shrink-0 rounded border border-emerald-400/30 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
+              <span className="shrink-0 rounded border border-emerald-400/35 bg-emerald-500/15 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-300">
                 Q
               </span>
             )}
@@ -265,17 +288,17 @@ function FixtureMatchCard({
           <div className="flex shrink-0 items-center gap-1.5">
             {bWon && (
               <CheckCircle2
-                className={`h-3 w-3 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
+                className={`h-3.5 w-3.5 ${isGrandFinal ? 'text-amber-300' : 'text-emerald-400'}`}
                 aria-hidden="true"
               />
             )}
             <span
-              className={`min-w-[18px] text-right font-mono text-sm font-black tabular-nums ${
+              className={`inline-flex h-6 min-w-[28px] items-center justify-center rounded-md px-1.5 font-mono text-xs font-black tabular-nums ${
                 bWon
                   ? isGrandFinal
-                    ? 'text-amber-300'
-                    : 'text-emerald-400'
-                  : 'text-[#9CA3AF]'
+                    ? 'bg-amber-400/20 text-amber-300'
+                    : 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-white/[0.04] text-[#9CA3AF]'
               }`}
             >
               {isCompleted || isLive ? sB : '–'}
@@ -283,13 +306,16 @@ function FixtureMatchCard({
           </div>
         </div>
 
-        {/* Per-map score strip */}
+        {/* Per-map score chips */}
         {match.seriesMaps.length > 0 && (
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-white/[0.06] bg-[#141219] px-2.5 py-1 font-mono text-[9px] text-[#9CA3AF]">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.06] bg-[#0C0C11] px-2.5 py-1.5 font-mono text-[9px] text-[#9CA3AF]">
             {match.seriesMaps.slice(0, 5).map((mp, idx) => (
-              <span key={idx} className="shrink-0 whitespace-nowrap">
+              <span
+                key={idx}
+                className="shrink-0 whitespace-nowrap rounded border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5"
+              >
                 {mp.map}{' '}
-                <strong className="text-zinc-200 tabular-nums">
+                <strong className="text-zinc-100 tabular-nums">
                   {mp.teamA}-{mp.teamB}
                 </strong>
               </span>
@@ -340,6 +366,7 @@ function BracketColumns({
           ? 'bg-emerald-400/35'
           : 'bg-white/[0.16]'
 
+  const theme = getGameCardTheme(gameSlug)
   const IconEl =
     icon === 'flame'
       ? Flame
@@ -350,8 +377,14 @@ function BracketColumns({
           : GitBranch
 
   return (
-    <div className="space-y-3.5">
-      <div className="flex items-center gap-3">
+    <div
+      className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-4 sm:p-5"
+      style={{
+        backgroundImage: `radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), radial-gradient(circle at 85% 15%, ${theme.washRgba}, transparent 55%)`,
+        backgroundSize: '20px 20px, 100% 100%',
+      }}
+    >
+      <div className="mb-4 flex items-center gap-3">
         <span
           className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-[10px] font-bold tracking-[0.14em] uppercase ${badgeCls}`}
         >
@@ -359,9 +392,12 @@ function BracketColumns({
           {title}
         </span>
         <div className="h-px flex-1 bg-white/[0.08]" />
+        <span className="hidden font-mono text-[9px] font-bold tracking-[0.14em] text-[#71717A] uppercase sm:inline">
+          {roundColumns.length} {roundColumns.length === 1 ? 'Round' : 'Rounds'}
+        </span>
       </div>
 
-      {/* Horizontal scrollable bracket tree with crisp connector rails */}
+      {/* Horizontal scrollable broadcast bracket tree with crisp connector rails */}
       <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-2">
         <div className="flex min-w-max items-stretch gap-0">
           {roundColumns.map((col, colIdx) => {
@@ -376,23 +412,28 @@ function BracketColumns({
             return (
               <div key={col.key} className="flex items-stretch">
                 {/* Round column */}
-                <div className="flex w-[252px] flex-col sm:w-[272px]">
+                <div className="flex w-[262px] flex-col sm:w-[286px]">
                   <div
-                    className={`mb-3 rounded-lg border px-3 py-2 text-center font-mono text-[10px] font-bold tracking-[0.14em] uppercase ${
+                    className={`mb-3.5 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 ${
                       isFinalCol
-                        ? 'border-amber-400/30 bg-amber-400/[0.08] text-amber-300'
-                        : 'border-white/[0.08] bg-[#15151A] text-zinc-300'
+                        ? 'border-amber-400/35 bg-gradient-to-r from-amber-400/[0.12] to-transparent text-amber-300'
+                        : 'border-white/[0.09] bg-[#14141B] text-zinc-200'
                     }`}
                   >
-                    {isFinalCol && (
-                      <Trophy
-                        className="mr-1.5 inline h-3 w-3 -translate-y-px text-amber-300"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {col.label}
+                    <span className="flex items-center gap-1.5 font-heading text-[11px] font-black tracking-wider uppercase">
+                      {isFinalCol && (
+                        <Trophy
+                          className="h-3.5 w-3.5 text-amber-300"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {col.label}
+                    </span>
+                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[8px] font-bold text-[#9CA3AF] tabular-nums">
+                      {col.matches.length}M
+                    </span>
                   </div>
-                  <div className="flex flex-1 flex-col justify-around gap-3.5 py-1">
+                  <div className="flex flex-1 flex-col justify-around gap-4 py-1">
                     {col.matches.map((m) => (
                       <div key={m.id} className="relative flex items-center">
                         <div className="w-full">
