@@ -677,12 +677,12 @@ export function BattleRoyaleEngine({
                         {row.rank}
                       </span>
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <div className="h-[18px] w-[18px] shrink-0">
+                        <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/[0.08] bg-black p-0.5">
                           <Media
                             src={row.teamLogoUrl}
                             alt={row.teamName}
                             fallbackText={row.teamTag || row.teamName}
-                            className="h-full w-full"
+                            className="h-full w-full bg-transparent"
                             imgClassName="h-full w-full object-contain"
                             rounded="none"
                           />
@@ -780,12 +780,12 @@ export function BattleRoyaleEngine({
                             </td>
                             <td className="sticky left-[34px] z-10 bg-[#111115] px-3 py-2.5">
                               <div className="flex items-center gap-2">
-                                <div className="h-6 w-6 shrink-0">
+                                <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-black p-1">
                                   <Media
                                     src={row.teamLogoUrl}
                                     alt={row.teamName}
                                     fallbackText={row.teamTag || row.teamName}
-                                    className="h-full w-full"
+                                    className="h-full w-full bg-transparent"
                                     imgClassName="h-full w-full object-contain"
                                     rounded="none"
                                   />
@@ -953,12 +953,12 @@ export function BattleRoyaleEngine({
                             </td>
                             <td className="px-3 py-1.5">
                               <div className="flex min-w-0 items-center gap-2.5">
-                                <div className="h-6 w-6 shrink-0">
+                                <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-black p-1">
                                   <Media
                                     src={row.teamLogoUrl}
                                     alt={row.teamName}
                                     fallbackText={row.teamTag || row.teamName}
-                                    className="h-full w-full"
+                                    className="h-full w-full bg-transparent"
                                     imgClassName="h-full w-full object-contain"
                                     rounded="none"
                                   />
@@ -1150,12 +1150,12 @@ export function BattleRoyaleEngine({
                                   >
                                     #{idx + 1}
                                   </span>
-                                  <div className="h-6 w-6 shrink-0">
+                                  <div className="h-8 w-8 shrink-0 overflow-hidden rounded-md border border-white/[0.08] bg-black p-0.5">
                                     <Media
                                       src={t.teamLogoUrl}
                                       alt={t.teamName}
                                       fallbackText={t.teamTag || t.teamName}
-                                      className="h-full w-full"
+                                      className="h-full w-full bg-transparent"
                                       imgClassName="h-full w-full object-contain"
                                       rounded="none"
                                     />
@@ -1518,12 +1518,12 @@ export function BattleRoyaleEngine({
                       >
                         #{idx + 1}
                       </span>
-                      <div className="h-7 w-7 shrink-0">
+                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-black p-1">
                         <Media
                           src={t.teamLogoUrl}
                           alt={t.teamName}
                           fallbackText={t.teamTag || t.teamName}
-                          className="h-full w-full"
+                          className="h-full w-full bg-transparent"
                           imgClassName="h-full w-full object-contain"
                           rounded="none"
                         />
