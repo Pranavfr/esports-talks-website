@@ -2,6 +2,7 @@ import { desc, eq } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
 import { articles, auditLogs, reviewQueue } from '../db/schema/editorial'
 import { games } from '../db/schema/esports'
+import { isR2Configured, uploadMediaBuffer } from '../storage/r2'
 
 export interface NewsSourceSpec {
   id: string
@@ -120,6 +121,7 @@ interface RawFeedItem {
   publishedAt: string | null
   defaultCategory: 'Patch Notes' | 'Esports News'
   gameHints: string[]
+  imageUrl: string | null
 }
 
 interface GeneratedArticleDraft {
@@ -159,6 +161,15 @@ function extractAtomLink(block: string): string {
   return m?.[1]?.trim() ?? ''
 }
 
+function extractRssImage(block: string): string | null {
+  const mediaMatch =
+    block.match(/<media:(?:content|thumbnail)[^>]+url=["'](https?:\/\/[^"']+)["']/i) ||
+    block.match(/<enclosure[^>]+type=["']image\/[^"']+["'][^>]+url=["'](https?:\/\/[^"']+)["']/i) ||
+    block.match(/<enclosure[^>]+url=["'](https?:\/\/[^"']+)["'][^>]+type=["']image\//i) ||
+    block.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i)
+  return mediaMatch?.[1]?.trim() ?? null
+}
+
 function toSlug(text: string): string {
   return (
     text
@@ -195,6 +206,9 @@ async function fetchSourceItems(source: NewsSourceSpec): Promise<RawFeedItem[]> 
         }
       }
       const items = json.appnews?.newsitems ?? []
+      const steamHeader = source.steamAppId
+        ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${source.steamAppId}/header.jpg`
+        : null
       return items
         .filter((it) => it.title && it.url)
         .slice(0, 3)
@@ -207,6 +221,7 @@ async function fetchSourceItems(source: NewsSourceSpec): Promise<RawFeedItem[]> 
           publishedAt: it.date ? new Date(it.date * 1000).toISOString() : null,
           defaultCategory: source.defaultCategory,
           gameHints: source.gameHints,
+          imageUrl: steamHeader,
         }))
     }
 
@@ -234,6 +249,7 @@ async function fetchSourceItems(source: NewsSourceSpec): Promise<RawFeedItem[]> 
           ? 'Patch Notes'
           : source.defaultCategory,
         gameHints: source.gameHints,
+        imageUrl: extractRssImage(blk),
       })
     }
     return out
@@ -399,6 +415,133 @@ async function rewriteWithFreeLlm(item: RawFeedItem): Promise<{
   return null
 }
 
+async function generateAndUploadCoverImage(params: {
+  title: string
+  category: string
+  slug: string
+  gameName?: string | null
+}): Promise<{ url: string; provider: string } | null> {
+  if (!isR2Configured()) return null
+
+  const imagePrompt = `Minimalist matte-black and deep-purple esports editorial cover art for "${params.title}"${
+    params.gameName ? ` (${params.gameName})` : ''
+  }, ${params.category}, dramatic arena lighting, sleek geometric trophy and HUD lines, ultra clean, no text, no watermark, 16:9 widescreen.`
+
+  const tryUpload = async (
+    buf: Buffer,
+    mimeType: string,
+    provider: string
+  ): Promise<{ url: string; provider: string } | null> => {
+    if (buf.length < 2048) return null
+    try {
+      const uploaded = await uploadMediaBuffer({
+        buffer: buf,
+        filename: `${params.slug.slice(0, 48)}.${mimeType.includes('png') ? 'png' : 'jpg'}`,
+        mimeType,
+        folder: 'articles',
+      })
+      return { url: uploaded.url, provider }
+    } catch {
+      return null
+    }
+  }
+
+  // 1. Cloudflare Workers AI (FLUX.1-schnell)
+  const cfAccount = process.env.R2_ACCOUNT_ID?.trim()
+  const cfToken = (process.env.CF_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN)?.trim()
+  if (cfAccount && cfToken) {
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ prompt: imagePrompt, num_steps: 4 }),
+        }
+      )
+      if (res.ok) {
+        const ct = res.headers.get('content-type') ?? ''
+        if (ct.includes('application/json')) {
+          const json = (await res.json()) as { result?: { image?: string } }
+          if (json.result?.image) {
+            const out = await tryUpload(
+              Buffer.from(json.result.image, 'base64'),
+              'image/jpeg',
+              'cloudflare-flux'
+            )
+            if (out) return out
+          }
+        } else if (ct.startsWith('image/')) {
+          const out = await tryUpload(
+            Buffer.from(await res.arrayBuffer()),
+            ct.split(';')[0] || 'image/png',
+            'cloudflare-flux'
+          )
+          if (out) return out
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  // 2. Hugging Face Inference API (FLUX.1-schnell)
+  const hfToken = process.env.HF_API_TOKEN?.trim()
+  if (hfToken) {
+    try {
+      const res = await fetch(
+        'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${hfToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ inputs: imagePrompt }),
+        }
+      )
+      if (res.ok) {
+        const ct = res.headers.get('content-type') ?? 'image/jpeg'
+        if (ct.startsWith('image/')) {
+          const out = await tryUpload(
+            Buffer.from(await res.arrayBuffer()),
+            ct.split(';')[0] || 'image/jpeg',
+            'huggingface-flux'
+          )
+          if (out) return out
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  // 3. Pollinations.ai (zero-key fallback)
+  try {
+    const res = await fetch(
+      `https://image.pollinations.ai/prompt/${encodeURIComponent(imagePrompt)}?width=1280&height=720&nologo=true`
+    )
+    if (res.ok) {
+      const ct = res.headers.get('content-type') ?? 'image/jpeg'
+      if (ct.startsWith('image/')) {
+        const out = await tryUpload(
+          Buffer.from(await res.arrayBuffer()),
+          ct.split(';')[0] || 'image/jpeg',
+          'pollinations'
+        )
+        if (out) return out
+      }
+    }
+  } catch {
+    // fall through
+  }
+
+  return null
+}
+
 export async function runNewsAndPatchNotesAutomation(options?: {
   maxItems?: number
   sourceIds?: string[]
@@ -436,7 +579,13 @@ export async function runNewsAndPatchNotesAutomation(options?: {
       .orderBy(desc(reviewQueue.createdAt))
       .limit(300),
     db
-      .select({ id: games.id, slug: games.slug, name: games.name, shortName: games.shortName })
+      .select({
+        id: games.id,
+        slug: games.slug,
+        name: games.name,
+        shortName: games.shortName,
+        bannerUrl: games.bannerUrl,
+      })
       .from(games),
   ])
 
@@ -501,6 +650,26 @@ export async function runNewsAndPatchNotesAutomation(options?: {
       ...(draft.detectedGameKeyword ? [draft.detectedGameKeyword] : []),
     ]
     const gameId = resolveGameId(hints, `${draft.title} ${draft.tags.join(' ')}`)
+    const matchedGame = gameId ? gameRows.find((g) => g.id === gameId) : undefined
+
+    // Image priority: 1) Official/RSS real image -> 2) AI-generated cover uploaded to R2 -> 3) Game banner
+    let coverImageUrl: string | null = item.imageUrl
+    let imageProvider: string | null = item.imageUrl ? 'source-real-image' : null
+    if (!coverImageUrl) {
+      const generated = await generateAndUploadCoverImage({
+        title: draft.title,
+        category: draft.category,
+        slug: draft.slug,
+        gameName: matchedGame?.name ?? null,
+      })
+      if (generated) {
+        coverImageUrl = generated.url
+        imageProvider = generated.provider
+      } else if (matchedGame?.bannerUrl) {
+        coverImageUrl = matchedGame.bannerUrl
+        imageProvider = 'game-banner-fallback'
+      }
+    }
 
     await db.insert(reviewQueue).values({
       submittedById: null,
@@ -515,6 +684,7 @@ export async function runNewsAndPatchNotesAutomation(options?: {
         slug: draft.slug,
         excerpt: draft.excerpt,
         contentMarkdown: draft.contentMarkdown,
+        coverImageUrl,
         category: draft.category,
         tags: draft.tags,
         gameId,
@@ -522,6 +692,7 @@ export async function runNewsAndPatchNotesAutomation(options?: {
         status: 'published',
         sourceUrl: item.url,
         generatedBy: provider,
+        imageProvider,
       },
     })
 
