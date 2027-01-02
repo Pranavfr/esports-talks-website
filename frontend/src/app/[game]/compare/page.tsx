@@ -136,24 +136,28 @@ export default async function GameComparePage({
           />
         </div>
 
-        {/* GAME-THEMED HERO + SELECTORS */}
+        {/* GAME-THEMED HERO + SELECTORS (overflow-visible so player dropdowns never clip!) */}
         <header
-          className={`relative z-20 overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] bg-[#0B0B10] p-5 text-white sm:p-7 ${theme.topRailClass}`}
+          className={`relative z-30 overflow-visible rounded-2xl border border-t-2 border-white/[0.09] bg-[#0B0B10] p-5 text-white sm:p-7 ${theme.topRailClass}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={theme.backdrop}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
-          />
+          {/* Clipped background artwork wrapper */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: `linear-gradient(100deg, rgba(11,11,16,0.96) 0%, rgba(11,11,16,0.85) 55%, ${theme.washRgba} 100%)`,
-            }}
-          />
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={theme.backdrop}
+              alt=""
+              className="h-full w-full object-cover opacity-25"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `linear-gradient(100deg, rgba(11,11,16,0.96) 0%, rgba(11,11,16,0.85) 55%, ${theme.washRgba} 100%)`,
+              }}
+            />
+          </div>
 
           <div className="relative z-10">
             <div className="flex flex-wrap items-start justify-between gap-3">
