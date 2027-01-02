@@ -2,15 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { resolveOgImage } from '@/lib/seo'
-import { ArrowRight, ArrowUpRight, Calendar } from 'lucide-react'
+import { ArrowRight, Calendar } from 'lucide-react'
 import {
-  EtCodexCrest,
-  EtCompareCrest,
-  EtMapCrest,
-  EtPatchCrest,
   EtPlayersIcon,
   EtPrizeIcon,
-  EtRankingsCrest,
   EtRostermaniaCrest,
   EtTeamsIcon,
   EtTrophyIcon,
@@ -34,8 +29,6 @@ import { playerProfileHref } from '@/lib/player-profile'
 import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 300
-
-const BR_MAP_GAMES = new Set(['bgmi', 'pubg', 'pubgm'])
 
 export async function generateMetadata({
   params,
@@ -103,7 +96,6 @@ export default async function GameOverviewPage({
   if (!game) notFound()
 
   const theme = getGameCardTheme(gameSlug)
-  const isBrMapGame = BR_MAP_GAMES.has(gameSlug.toLowerCase())
 
   const featuredTournaments = [
     ...tournaments.filter((t) => t.status === 'live'),
@@ -114,6 +106,8 @@ export default async function GameOverviewPage({
   const moreTournaments = featuredTournaments.slice(1, 5)
 
   const liveCount = tournaments.filter((t) => t.status === 'live').length
+  const upcomingCount = tournaments.filter((t) => t.status === 'upcoming').length
+  const completedCount = tournaments.filter((t) => t.status === 'completed').length
   const totalPrizeUsd = tournaments.reduce((sum, t) => sum + (t.prizePoolUsd || 0), 0)
   const totalPrizeInr = tournaments.reduce((sum, t) => sum + (t.prizePoolInr || 0), 0)
   const totalPrizeLabel = formatPrizePool(totalPrizeInr, totalPrizeUsd)
@@ -259,179 +253,177 @@ export default async function GameOverviewPage({
             </div>
           )}
 
-          {/* RIGHT: Live Telemetry + 2x2 Image-Backed Action Deck */}
-          <div className="flex flex-col gap-3.5">
-            {/* 4 Live KPI Counters + Total Views */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              <div className="rounded-2xl border border-white/[0.08] bg-[#101014] px-4 py-3.5">
-                <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
-                  <EtTrophyIcon className="h-3.5 w-3.5 shrink-0" />
-                  Events
+          {/* RIGHT: Clean Scene Telemetry Panel (No redundant nav tiles) */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.09] bg-[#0D0D12] p-4 sm:p-5">
+            {/* Panel header */}
+            <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
+              <div>
+                <p className={`font-mono text-[10px] font-bold tracking-[0.18em] uppercase ${theme.textClass}`}>
+                  {gameName} Telemetry
                 </p>
-                <p className="mt-1 flex items-baseline gap-2 font-mono text-2xl font-black text-white tabular-nums">
-                  {tournaments.length}
-                  {liveCount > 0 && (
-                    <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-400">
-                      {liveCount} LIVE
-                    </span>
-                  )}
+                <h2 className="mt-0.5 font-heading text-lg font-black tracking-tight text-white uppercase">
+                  Circuit Snapshot
+                </h2>
+              </div>
+              {liveCount > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-rose-300 uppercase">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400" aria-hidden="true" />
+                  {liveCount} Live
+                </span>
+              ) : (
+                <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-400 uppercase">
+                  Active Hub
+                </span>
+              )}
+            </div>
+
+            {/* Primary Spotlight Metrics: Prize Pool & Total Views */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="rounded-xl border border-amber-400/20 bg-[#121118] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.15em] text-amber-300 uppercase">
+                    Tracked Prize
+                  </p>
+                  <EtPrizeIcon className="h-5 w-5 shrink-0" />
+                </div>
+                <p className="mt-2 truncate font-mono text-2xl font-black text-white tabular-nums sm:text-[26px]">
+                  {totalPrizeLabel || `${tournaments.length} Events`}
+                </p>
+                <p className="mt-1 font-mono text-[10px] text-[#9CA3AF]">
+                  Across {tournaments.length} tracked tournaments
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.08] bg-[#101014] px-4 py-3.5">
-                <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
+
+              <div className="rounded-xl border border-sky-400/20 bg-[#10141C] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.15em] text-sky-300 uppercase">
+                    Total Views
+                  </p>
+                  <EtViewsIcon className="h-5 w-5 shrink-0" />
+                </div>
+                <p className="mt-2 font-mono text-2xl font-black text-white tabular-nums sm:text-[26px]">
+                  {formatViews(totalViews)}
+                </p>
+                <p className="mt-1 font-mono text-[10px] text-[#9CA3AF]">
+                  {articles.length} published {articles.length === 1 ? 'story' : 'stories'} read
+                </p>
+              </div>
+            </div>
+
+            {/* Core Ecosystem Counters */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-white/[0.08] bg-[#121218] px-3.5 py-3">
+                <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
+                  <EtTrophyIcon className="h-3.5 w-3.5 shrink-0" />
+                  Events
+                </div>
+                <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums">
+                  {tournaments.length}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.08] bg-[#121218] px-3.5 py-3">
+                <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
                   <EtTeamsIcon className="h-3.5 w-3.5 shrink-0" accent={theme.accentHex} />
                   Teams
-                </p>
+                </div>
                 <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums">
                   {teams.length}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.08] bg-[#101014] px-4 py-3.5">
-                <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
+
+              <div className="rounded-xl border border-white/[0.08] bg-[#121218] px-3.5 py-3">
+                <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
                   <EtPlayersIcon className="h-3.5 w-3.5 shrink-0" />
                   Players
-                </p>
+                </div>
                 <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums">
                   {players.length}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.08] bg-[#101014] px-4 py-3.5">
-                <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[#9CA3AF] uppercase">
-                  <EtPrizeIcon className="h-3.5 w-3.5 shrink-0" />
-                  Tracked Prize
-                </p>
-                <p className="mt-1 truncate font-mono text-xl font-black text-amber-300 tabular-nums sm:text-2xl">
-                  {totalPrizeLabel || `${transfers.length} moves`}
-                </p>
-              </div>
-              <div className="col-span-2 rounded-2xl border border-sky-400/20 bg-gradient-to-r from-[#0F131B] via-[#101014] to-[#101014] px-4 py-3.5 sm:col-span-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-sky-300 uppercase">
-                      <EtViewsIcon className="h-3.5 w-3.5 shrink-0" />
-                      Total Views
-                    </p>
-                    <p className="mt-1 font-mono text-2xl font-black text-white tabular-nums">
-                      {formatViews(totalViews)}
-                      <span className="ml-2 text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase">
-                        {articles.length} {articles.length === 1 ? 'Story' : 'Stories'} Read
-                      </span>
-                    </p>
-                  </div>
-                  <EtViewsIcon className="h-7 w-7 shrink-0 opacity-65" />
-                </div>
-              </div>
             </div>
 
-            {/* 2x2 Image-Backed Quick Command Tiles */}
-            <div className="grid flex-1 grid-cols-2 gap-2.5">
-              <Link
-                href={`/${gameSlug}/rankings`}
-                className="group relative flex min-h-[122px] flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014] p-4 transition hover:-translate-y-0.5 hover:border-white/[0.28]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/Triumphant Purple Esports Arena.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-45"
-                />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A090F] via-[#0A090F]/70 to-[#0A090F]/35" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <EtRankingsCrest className="h-8 w-8 shrink-0" accent={theme.accentHex} />
-                  <ArrowUpRight className="h-4 w-4 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" aria-hidden="true" />
-                </div>
-                <div className="relative z-10 mt-3">
-                  <h2 className="font-heading text-sm font-black tracking-tight text-white uppercase sm:text-base">
-                    Power Rankings
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-zinc-300">
-                    {rankings.length} teams · {playerRankings.length} pros
-                  </p>
-                </div>
-              </Link>
+            {/* Current #1 Leaders Strip */}
+            {(rankings[0] || topPlayers[0]) && (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {rankings[0] && (
+                  <Link
+                    href={teamProfileHref(gameSlug, rankings[0].teamSlug)}
+                    className="group flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#121218] p-3 transition hover:border-amber-400/40"
+                  >
+                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-black p-1">
+                      <Media
+                        src={teamLogoById.get(rankings[0].teamId) ?? null}
+                        alt={rankings[0].teamName}
+                        fallbackText={rankings[0].teamName}
+                        className="h-full w-full bg-transparent"
+                        imgClassName="h-full w-full object-contain"
+                        rounded="none"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[9px] font-bold tracking-[0.14em] text-amber-300 uppercase">
+                        #1 Team
+                      </p>
+                      <p className="truncate font-heading text-sm font-black text-white uppercase group-hover:text-amber-100">
+                        {rankings[0].teamName}
+                      </p>
+                      <p className="font-mono text-[10px] font-bold text-emerald-400 tabular-nums">
+                        {rankings[0].points} PTS
+                      </p>
+                    </div>
+                  </Link>
+                )}
 
-              <Link
-                href={`/${gameSlug}/compare`}
-                className="group relative flex min-h-[122px] flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014] p-4 transition hover:-translate-y-0.5 hover:border-white/[0.28]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/Purple Esports Arena Showdown.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-45"
-                />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A090F] via-[#0A090F]/70 to-[#0A090F]/35" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <EtCompareCrest className="h-8 w-8 shrink-0" />
-                  <ArrowUpRight className="h-4 w-4 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" aria-hidden="true" />
-                </div>
-                <div className="relative z-10 mt-3">
-                  <h2 className="font-heading text-sm font-black tracking-tight text-white uppercase sm:text-base">
-                    Compare Pros
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-zinc-300">
-                    Broadcast VS poster
-                  </p>
-                </div>
-              </Link>
+                {topPlayers[0] && (
+                  <Link
+                    href={playerProfileHref(gameSlug, topPlayers[0].playerSlug)}
+                    className="group flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#121218] p-3 transition hover:border-emerald-400/40"
+                  >
+                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-transparent">
+                      <Media
+                        src={topPlayers[0].photoUrl}
+                        alt={topPlayers[0].playerIgn}
+                        fallbackText={topPlayers[0].playerIgn}
+                        className="h-full w-full bg-transparent"
+                        imgClassName="h-full w-full object-cover object-top"
+                        rounded="none"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[9px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
+                        #1 Player
+                      </p>
+                      <p className="truncate font-heading text-sm font-black text-white uppercase group-hover:text-emerald-100">
+                        {topPlayers[0].playerIgn}
+                      </p>
+                      <p className="font-mono text-[10px] font-bold text-emerald-400 tabular-nums">
+                        {topPlayers[0].points} PTS
+                      </p>
+                    </div>
+                  </Link>
+                )}
+              </div>
+            )}
 
-              <Link
-                href={`/${gameSlug}/codex`}
-                className="group relative flex min-h-[122px] flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014] p-4 transition hover:-translate-y-0.5 hover:border-white/[0.28]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/Modern Purple Esports Broadcast Backdrop.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-45"
-                />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A090F] via-[#0A090F]/70 to-[#0A090F]/35" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <EtCodexCrest className="h-8 w-8 shrink-0" />
-                  <ArrowUpRight className="h-4 w-4 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" aria-hidden="true" />
-                </div>
-                <div className="relative z-10 mt-3">
-                  <h2 className="font-heading text-sm font-black tracking-tight text-white uppercase sm:text-base">
-                    Game Codex
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-zinc-300">
-                    Weapons, maps &amp; meta
-                  </p>
-                </div>
-              </Link>
-
-              <Link
-                href={isBrMapGame ? `/${gameSlug}/maps` : `/${gameSlug}/patches`}
-                className="group relative flex min-h-[122px] flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.1] bg-[#101014] p-4 transition hover:-translate-y-0.5 hover:border-white/[0.28]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={isBrMapGame ? '/home-map-studio-bg.webp' : '/Esports Arena Collage Banner.webp'}
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-50"
-                />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A090F] via-[#0A090F]/70 to-[#0A090F]/35" />
-                <div className="relative z-10 flex items-center justify-between">
-                  {isBrMapGame ? (
-                    <EtMapCrest className="h-8 w-8 shrink-0" />
-                  ) : (
-                    <EtPatchCrest className="h-8 w-8 shrink-0" />
-                  )}
-                  <ArrowUpRight className="h-4 w-4 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" aria-hidden="true" />
-                </div>
-                <div className="relative z-10 mt-3">
-                  <h2 className="font-heading text-sm font-black tracking-tight text-white uppercase sm:text-base">
-                    {isBrMapGame ? 'Map Studio' : 'Patch Notes'}
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-zinc-300">
-                    {isBrMapGame ? '8K drops & rotations' : 'Latest meta updates'}
-                  </p>
-                </div>
-              </Link>
+            {/* Compact Circuit Breakdown Footer */}
+            <div className="grid grid-cols-4 divide-x divide-white/[0.07] rounded-xl border border-white/[0.07] bg-[#0A0A0E] py-2.5 text-center font-mono">
+              <div className="px-2">
+                <p className="text-sm font-black text-white tabular-nums">{upcomingCount}</p>
+                <p className="text-[9px] text-[#9CA3AF] uppercase">Upcoming</p>
+              </div>
+              <div className="px-2">
+                <p className="text-sm font-black text-white tabular-nums">{completedCount}</p>
+                <p className="text-[9px] text-[#9CA3AF] uppercase">Finished</p>
+              </div>
+              <div className="px-2">
+                <p className="text-sm font-black text-white tabular-nums">{transfers.length}</p>
+                <p className="text-[9px] text-[#9CA3AF] uppercase">Moves</p>
+              </div>
+              <div className="px-2">
+                <p className="text-sm font-black text-white tabular-nums">{articles.length}</p>
+                <p className="text-[9px] text-[#9CA3AF] uppercase">Stories</p>
+              </div>
             </div>
           </div>
         </section>
