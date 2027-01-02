@@ -3,9 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Crown, Crosshair, Flame, Trophy } from 'lucide-react'
-import { HowItWorks } from '@/components/ui/HowItWorks'
 import { ShareButton } from '@/components/ui/ShareButton'
-import { Term } from '@/components/ui/Term'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Media } from '@/components/ui/Media'
 import { BrPerformanceRadar } from './BrPerformanceRadar'
@@ -469,13 +467,6 @@ export function BattleRoyaleEngine({
 
   return (
     <div className="space-y-6">
-      <HowItWorks title="How Battle Royale scoring works">
-        Teams earn <Term term="Placement Points">placement points</Term> based on
-        their final rank in each lobby plus{' '}
-        <Term term="Finish Points">finish points</Term> for every elimination.
-        A 1st-place match win is called a <Term term="WWCD">WWCD</Term>.
-      </HowItWorks>
-
       {/* Stage / Event Telemetry Snapshot Strip */}
       {displayedStandings.length > 0 && (
         <section

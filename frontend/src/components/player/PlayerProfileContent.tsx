@@ -23,7 +23,6 @@ import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { Term } from '@/components/ui/Term'
-import { HowItWorks } from '@/components/ui/HowItWorks'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { GalleryLightbox } from '@/components/ui/GalleryLightbox'
 import { CopySensitivityButton } from '@/components/player/CopySensitivityButton'
@@ -1048,14 +1047,6 @@ export default async function PlayerProfileContent({
                 </h2>
               </div>
             </div>
-
-            {(gear.sensitivityCode || gear.gyroSensitivity) && (
-              <HowItWorks title="About sensitivity codes">
-                Sensitivity codes let you import a player&apos;s exact aim and{' '}
-                <Term term="Gyroscope">gyroscope</Term> layout inside the game.
-                Treat them as a starting point and adjust for your own screen size.
-              </HowItWorks>
-            )}
 
             {!hasGear ? (
               <EmptyState

@@ -1,6 +1,5 @@
 import { ListOrdered, Trophy } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { HowItWorks } from '@/components/ui/HowItWorks'
 import { Media } from '@/components/ui/Media'
 import type { BrStandingRow } from '@esportstalks/backend'
 import type { TournamentMatchItem } from './BattleRoyaleEngine'
@@ -71,12 +70,6 @@ export function LeaguePointsEngine({
     const leader = standings[0]
     return (
       <div className="space-y-4">
-        <HowItWorks title="League standings legend">
-          <strong>M</strong> = Matches · <strong>WWCD</strong> = Wins ·{' '}
-          <strong>Kills</strong> = Eliminations · <strong>Points</strong> = Total
-          points.
-        </HowItWorks>
-
         {/* Snapshot Strip */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-2xl border border-white/[0.08] bg-[#111115] px-4 py-3">
@@ -224,11 +217,6 @@ export function LeaguePointsEngine({
 
   return (
     <div className="space-y-4">
-      <HowItWorks title="League table legend">
-        <strong>P</strong> = Played · <strong>W</strong> = Wins (3 pts) ·{' '}
-        <strong>D</strong> = Draws (1 pt) · <strong>L</strong> = Losses (0 pts).
-      </HowItWorks>
-
       {rows.length === 0 ? (
         <EmptyState
           title="League table not populated yet"
