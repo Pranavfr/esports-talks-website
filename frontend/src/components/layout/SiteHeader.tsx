@@ -20,9 +20,9 @@ const FALLBACK_NAV = [
   { id: 'creators', label: 'Creators', href: '/creators' },
   { id: 'rankings', label: 'Rankings', href: '/rankings' },
   { id: 'rostermania', label: 'Rostermania', href: '/transfers' },
+  { id: 'ewc', label: 'EWC', href: '/ewc' },
   { id: 'news', label: 'News', href: '/news' },
   { id: 'codex', label: 'Codex', href: '/codex' },
-  { id: 'ewc', label: 'EWC', href: '/ewc' },
   { id: 'predictions', label: 'Predictions', href: '/predictions' },
 ]
 
@@ -110,6 +110,13 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
           continue
         }
       }
+      if (req.href === '/ewc') {
+        const transfersIdx = mergedLinks.findIndex((item) => item.href.toLowerCase() === '/transfers')
+        if (transfersIdx !== -1) {
+          mergedLinks.splice(transfersIdx + 1, 0, entry)
+          continue
+        }
+      }
       mergedLinks.push(entry)
     }
   }
@@ -169,9 +176,9 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                   <img
                     src="/ewc-nav.webp"
                     alt="EWC"
-                    width={60}
-                    height={12}
-                    className="h-3 w-auto object-contain xl:h-3.5"
+                    width={52}
+                    height={10}
+                    className="h-[10px] w-auto object-contain xl:h-[11px]"
                   />
                 ) : (
                   <span>{item.label}</span>
@@ -234,9 +241,9 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                   <img
                     src="/ewc-nav.webp"
                     alt="EWC"
-                    width={60}
-                    height={12}
-                    className="h-3 w-auto object-contain xl:h-3.5"
+                    width={52}
+                    height={10}
+                    className="h-[10px] w-auto object-contain xl:h-[11px]"
                   />
                 ) : (
                   <span>{item.label}</span>
