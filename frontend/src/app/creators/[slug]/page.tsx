@@ -14,7 +14,6 @@ import {
 } from 'lucide-react'
 import { cachedCreatorBySlug, cachedEntityCredits } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
@@ -62,23 +61,26 @@ export default async function CreatorDetailPage({
     : []
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
-      <PageBackdrop src="/Moody Purple Esports Arena Background.webp" />
+    <div className="min-h-screen w-full bg-[#07060B] pb-16 text-white">
+      <div className="mx-auto w-full max-w-[1600px] px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <div className="mb-4 [&_a]:text-[#C4B5FD] [&_a:hover]:text-white [&_span]:text-[#9CA3AF]">
+          <Breadcrumbs
+            items={[
+              { label: 'Creators', href: '/creators' },
+              { label: creator.name },
+            ]}
+          />
+        </div>
 
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: 'Creators', href: '/creators' },
-            { label: creator.name },
-          ]}
-        />
-      </div>
-
-      {/* HERO DOSSIER */}
-      <section
-        aria-label="Creator dossier"
-        className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-8"
-      >
+        {/* HERO DOSSIER */}
+        <section
+          aria-label="Creator dossier"
+          className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10] p-5 text-white sm:p-8"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/60 to-transparent"
+          />
         <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:text-left">
           <div className="relative h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926] shadow-xl sm:h-44 sm:w-44">
             <Media
@@ -94,22 +96,22 @@ export default async function CreatorDetailPage({
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <span className="rounded-md bg-[#5B2FA3] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
+              <span className="rounded-md border border-[#C4B5FD]/30 bg-[#C4B5FD]/10 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#C4B5FD] uppercase">
                 {creator.category}
               </span>
               <StatusPill status={creator.status} />
               {creator.game && (
                 <Link
                   href={`/${creator.game.slug}`}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase transition hover:border-[#C4A8FF]"
+                  className="inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-zinc-200 uppercase transition hover:border-white/25 hover:text-white"
                 >
-                  <Gamepad2 className="h-3 w-3" aria-hidden="true" />
+                  <Gamepad2 className="h-3 w-3 text-[#C4B5FD]" aria-hidden="true" />
                   {creator.game.shortName}
                 </Link>
               )}
             </div>
 
-            <h1 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="mt-3 font-heading text-3xl font-black tracking-tight text-white uppercase sm:text-4xl lg:text-5xl">
               {creator.name}
             </h1>
 
@@ -361,6 +363,7 @@ export default async function CreatorDetailPage({
           <CreditsBar credits={credits} />
         </div>
       )}
+      </div>
     </div>
   )
 }

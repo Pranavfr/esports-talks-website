@@ -6,7 +6,6 @@ import {
   cachedShellData,
 } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import {
   CreatorsDirectoryClient,
   type CreatorCardItem,
@@ -47,14 +46,14 @@ export default async function CreatorsPage() {
   }))
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-      <PageBackdrop src="/Misty Violet Mountain Wave Landscape.webp" />
+    <div className="min-h-screen w-full bg-[#07060B] pb-16 text-white">
+      <div className="mx-auto w-full max-w-[1600px] space-y-5 px-3.5 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="[&_a]:text-[#C4B5FD] [&_a:hover]:text-white [&_span]:text-[#9CA3AF]">
+          <Breadcrumbs items={[{ label: 'Creators' }]} />
+        </div>
 
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs items={[{ label: 'Creators' }]} />
+        <CreatorsDirectoryClient items={items} />
       </div>
-
-      <CreatorsDirectoryClient items={items} />
     </div>
   )
 }

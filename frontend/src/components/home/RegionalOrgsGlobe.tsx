@@ -379,7 +379,10 @@ export function RegionalOrgsGlobe({
   const [isDragging, setIsDragging] = useState(false)
   const [hoveredCountry, setHoveredCountry] = useState<string | null>(null)
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null)
-  const [viewportMode, setViewportMode] = useState<'unknown' | 'mobile' | 'desktop'>('unknown')
+  const [viewportMode, setViewportMode] = useState<'unknown' | 'mobile' | 'desktop'>(() => {
+    if (typeof window === 'undefined') return 'unknown'
+    return window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'
+  })
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)')
@@ -635,7 +638,7 @@ export function RegionalOrgsGlobe({
 
   // Continuous d3-geo orthographic rendering + zoom + projected pins (desktop only!)
   useEffect(() => {
-    if (viewportMode !== 'desktop') return
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -1024,7 +1027,8 @@ export function RegionalOrgsGlobe({
     return null
   }
 
-  // On mobile phones (< 768px) AND during SSR, render MobileWorldMap immediately so the 3D globe NEVER flashes on mobile refresh!
+  // On mobile phones (< 768px), render MobileWorldMap immediately.
+  // On desktop & initial SSR render, mount the real globe canvas right away so there's zero delayed flash!
   if (viewportMode === 'mobile') {
     return (
       <MobileWorldMap
@@ -1033,22 +1037,6 @@ export function RegionalOrgsGlobe({
         totalOrgs={totalOrgs}
         totalTeams={totalTeams}
       />
-    )
-  }
-
-  if (viewportMode === 'unknown') {
-    return (
-      <>
-        <div className="block md:hidden">
-          <MobileWorldMap
-            regions={sortedRegions}
-            allEntities={entityPool}
-            totalOrgs={totalOrgs}
-            totalTeams={totalTeams}
-          />
-        </div>
-        <div className="hidden aspect-square w-full md:block" aria-hidden="true" />
-      </>
     )
   }
 
@@ -1147,21 +1135,45 @@ export function RegionalOrgsGlobe({
   if (variant === 'hero') {
     return (
       <div className="relative flex flex-col items-center text-white">
-        {/* Auto-spinning globe with the matte-black and purple hero background */}
-        <div className="relative flex w-full items-center justify-center">
+        {/* Render mobile map strictly on <768px via CSS while desktop globe renders on Frame 1 */}
+        <div className="block w-full md:hidden">
+          <MobileWorldMap
+            regions={sortedRegions}
+            allEntities={entityPool}
+            totalOrgs={totalOrgs}
+            totalTeams={totalTeams}
+          />
+        </div>
+        <div className="relative hidden w-full items-center justify-center md:flex">
           {renderGlobeStage('max-w-[340px] sm:max-w-[400px]')}
         </div>
 
         {/* Shown only when a user clicks a country on the globe */}
         {selectedCountry && (
-          <div className="relative z-20 mt-2.5 flex w-full max-w-[460px] items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+          <div className="relative z-20 mt-2.5 flex w-full max-w-[460px] flex-col gap-1.5 rounded-xl border border-[#8B5CF6]/35 bg-[#0D0A16]/90 p-2.5 sm:backdrop-blur-md">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
+                <MapPin className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                <span>{selectedCountry.name}</span>
+                <span className="rounded-full bg-[#8B5CF6]/20 px-1.5 py-0.5 font-mono text-[9px] text-[#DDD6FE]">
+                  {countryMatchResult?.items.length ?? 0} tracked
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={resetGlobe}
+                className="shrink-0 rounded-full border border-[#8B5CF6]/45 bg-[#8B5CF6]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#DDD6FE] transition hover:bg-[#8B5CF6] hover:text-white"
+              >
+                Reset
+              </button>
+            </div>
+            <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none]">
               {visibleCards.length > 0 ? (
-                visibleCards.slice(0, 4).map((item) => (
+                visibleCards.slice(0, 5).map((item) => (
                   <Link
                     key={item.id}
                     href={item.href}
-                    className="group flex shrink-0 items-center gap-2 rounded-full border border-[#8B5CF6]/35 bg-[#120C22]/90 px-2.5 py-1 sm:backdrop-blur-md transition hover:border-[#C4B5FD]"
+                    className="group flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 transition hover:border-[#C4B5FD]"
                   >
                     <EntityLogoAvatar item={item} sizeClass="h-5 w-5" />
                     <span className="max-w-[96px] truncate text-[10px] font-semibold text-white group-hover:text-[#C4B5FD]">
@@ -1175,13 +1187,6 @@ export function RegionalOrgsGlobe({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={resetGlobe}
-              className="shrink-0 rounded-full border border-[#8B5CF6]/45 bg-[#8B5CF6]/20 px-2.5 py-1 font-mono text-[10px] font-bold text-[#DDD6FE] transition hover:bg-[#8B5CF6] hover:text-white"
-            >
-              Reset
-            </button>
           </div>
         )}
       </div>

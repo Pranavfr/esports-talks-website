@@ -10,6 +10,7 @@ import { InteractiveDropMapClient } from '@/components/codex/InteractiveDropMapC
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
+import { getGameCardTheme } from '@/lib/game-theme'
 
 export const revalidate = 300
 
@@ -230,6 +231,7 @@ export default async function GlobalCodexPage({
 
   // SELECTED GAME CODEX VIEW
   const gameSlug = selectedGame.slug
+  const gameTheme = getGameCardTheme(gameSlug)
   const gameName = selectedGame.shortName || selectedGame.name || gameSlug.toUpperCase()
   const codex = await cachedCodexByGame(gameSlug, category)
   const query = (q ?? '').trim().toLowerCase()
@@ -300,10 +302,21 @@ export default async function GlobalCodexPage({
       </div>
 
       {/* HERO + GAME SWITCHER */}
-      <header className="rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white shadow-2xl sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115] p-4 text-white sm:p-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={gameTheme.backdrop}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090D]/95 via-[#09090D]/80 to-[#09090D]/60"
+        />
+        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-transparent p-1.5 shadow-lg sm:h-16 sm:w-16">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-black/50 p-1.5 backdrop-blur-sm sm:h-16 sm:w-16">
               {selectedGame.logoUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -318,10 +331,10 @@ export default async function GlobalCodexPage({
               )}
             </div>
             <div>
-              <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#C4A8FF] uppercase">
+              <p className={`font-mono text-[10px] font-bold tracking-[0.2em] uppercase ${gameTheme.textClass}`}>
                 Encyclopedia &amp; Meta Guide
               </p>
-              <h1 className="mt-1 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              <h1 className="mt-1 font-heading text-2xl font-black tracking-tight text-white uppercase sm:text-4xl">
                 {selectedGame.name} Codex
               </h1>
             </div>
@@ -330,14 +343,14 @@ export default async function GlobalCodexPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/codex"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-white transition hover:border-white/30 hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-black/50 px-3.5 py-2 font-mono text-xs font-bold text-white uppercase backdrop-blur-sm transition hover:border-white/30 hover:bg-white/10"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               All Games
             </Link>
             <Link
               href={`/${gameSlug}`}
-              className="inline-flex items-center rounded-xl border border-[#C4B5FD]/30 bg-[#15151A] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#5B2FA3]"
+              className="inline-flex items-center rounded-xl border border-white/[0.12] bg-[#15151A]/90 px-3.5 py-2 font-mono text-xs font-bold text-white uppercase transition hover:border-white/30 hover:bg-white/15"
             >
               {gameName} Hub →
             </Link>
@@ -345,16 +358,18 @@ export default async function GlobalCodexPage({
         </div>
 
         {games.length > 1 && (
-          <CodexGameSwitcherClient
-            activeSlug={gameSlug}
-            games={games.map((g) => ({
-              id: g.id,
-              slug: g.slug,
-              name: g.name,
-              shortName: g.shortName || g.name,
-              logoUrl: g.logoUrl,
-            }))}
-          />
+          <div className="relative z-10">
+            <CodexGameSwitcherClient
+              activeSlug={gameSlug}
+              games={games.map((g) => ({
+                id: g.id,
+                slug: g.slug,
+                name: g.name,
+                shortName: g.shortName || g.name,
+                logoUrl: g.logoUrl,
+              }))}
+            />
+          </div>
         )}
       </header>
 

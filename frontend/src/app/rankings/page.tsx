@@ -2,11 +2,8 @@ import type { Metadata } from 'next'
 import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import {
-  Database,
   Edit3,
-  Shield,
   TrendingUp,
-  Users,
 } from 'lucide-react'
 import {
   cachedPlayerRankings,
@@ -85,37 +82,9 @@ export default async function GlobalRankingsPage({
             </Link>
           </div>
 
-          <div className="relative mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
-              <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
-                <Shield className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
-                How Team Rankings Work
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                Teams earn points from official tournament placements, event tier weightings (S-Tier, A-Tier, B-Tier), and recent roster consistency. The Change column tracks movement (▲/▼) since the previous snapshot.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
-              <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
-                <Users className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                How Player Rankings Work
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                Players are scored on individual tournament impact—eliminations, survival/objective contribution, MVP finishes, and team placement—across tracked events.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
-              <div className="flex items-center gap-2 font-heading text-sm font-bold text-white">
-                <Database className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                Where Data Comes From
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                Points are compiled from verified match logs, official standings, and reviewed CMS ranking snapshots. Spot a missing team, player, or result? Use the Suggest Update button anytime.
-              </p>
-            </div>
-          </div>
+          <p className="relative mt-4 border-t border-white/[0.08] pt-3.5 text-xs leading-relaxed text-white/60">
+            <strong className="font-semibold text-white/85">Data sources:</strong> Rankings are compiled from official tournament standings, circuit results, and reviewed EsportsTalks snapshots. Spot something missing? Use the button above to suggest an update.
+          </p>
         </header>
 
         {/* GAME PICKER GRID WITH INSTANT SEARCH */}

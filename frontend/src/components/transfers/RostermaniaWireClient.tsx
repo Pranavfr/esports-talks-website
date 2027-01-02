@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { Media } from '@/components/ui/Media'
+import { getGameCardTheme } from '@/lib/game-theme'
 
 export interface TransferCardItem {
   id: string
@@ -169,21 +170,21 @@ export function RostermaniaWireClient({
   return (
     <div className="space-y-6">
       {/* HERO */}
-      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B0B10] p-5 text-white sm:p-7">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/60 to-transparent"
         />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#5B2FA3] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
-              <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
               Rostermania Wire · {activeGameLabel}
-            </span>
-            <h1 className="mt-2.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            </p>
+            <h1 className="mt-1.5 font-heading text-2xl font-black tracking-tight text-white uppercase sm:text-4xl">
               {activeGameLabel} Transfers
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-white/70">
+            <p className="mt-1.5 max-w-2xl text-xs text-[#9CA3AF] sm:text-sm">
               Verified signings, loan spells, releases, and reported roster moves across {activeGameLabel}.
             </p>
           </div>
@@ -191,9 +192,9 @@ export function RostermaniaWireClient({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
             {[
               { label: 'Total', value: counts.total, filter: '' },
-              { label: 'Confirmed', value: counts.confirmed, filter: 'confirmed', accent: 'text-emerald-300' },
+              { label: 'Confirmed', value: counts.confirmed, filter: 'confirmed', accent: 'text-emerald-400' },
               { label: 'Rumours', value: counts.rumours, filter: 'rumour', accent: 'text-amber-300' },
-              { label: 'Releases', value: counts.releases, filter: 'released', accent: 'text-rose-300' },
+              { label: 'Releases', value: counts.releases, filter: 'released', accent: 'text-rose-400' },
             ].map((stat) => {
               const active = typeFilter === stat.filter
               return (
@@ -201,16 +202,16 @@ export function RostermaniaWireClient({
                   key={stat.label}
                   type="button"
                   onClick={() => setTypeFilter(stat.filter)}
-                  className={`rounded-2xl border px-3 py-2 text-left transition sm:px-4 sm:py-2.5 ${
+                  className={`rounded-xl border px-3 py-2 text-left transition sm:px-4 sm:py-2.5 ${
                     active
-                      ? 'border-[#8E5CF6] bg-[#15151A]'
-                      : 'border-white/[0.08] bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'
+                      ? 'border-white/30 bg-white/[0.08]'
+                      : 'border-white/[0.08] bg-[#15151A] hover:border-white/20'
                   }`}
                 >
-                  <p className="font-mono text-[10px] font-bold tracking-wider text-white/55 uppercase">
+                  <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase sm:text-[10px]">
                     {stat.label}
                   </p>
-                  <p className={`mt-0.5 font-heading text-lg font-extrabold sm:text-xl ${stat.accent ?? 'text-white'}`}>
+                  <p className={`mt-0.5 font-mono text-lg font-black tabular-nums sm:text-xl ${stat.accent ?? 'text-white'}`}>
                     {stat.value}
                   </p>
                 </button>
@@ -382,147 +383,177 @@ export function RostermaniaWireClient({
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {visibleItems.map((tr) => {
-            const theme = getMoveTheme(tr.transferType, tr.credibility)
-            const MoveIcon = theme.icon
-            const isConfirmed = !tr.credibility.toLowerCase().includes('rumo')
+              const theme = getMoveTheme(tr.transferType, tr.credibility)
+              const gameTheme = getGameCardTheme(tr.gameSlug ?? '')
+              const MoveIcon = theme.icon
+              const isConfirmed = !tr.credibility.toLowerCase().includes('rumo')
 
-            return (
-              <article
-                key={tr.id}
-                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-xl transition hover:border-[#C4B5FD]/30 hover:bg-[#100A1E]/90"
-              >
-                {/* Top Color Accent Rail */}
-                <div className={`h-1 w-full bg-gradient-to-r ${theme.rail}`} />
+              return (
+                <article
+                  key={tr.id}
+                  className="group relative flex min-h-[196px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115] text-white transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.22]"
+                >
+                  {/* Top Color Accent Rail */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r ${theme.rail}`}
+                  />
 
-                <div className="p-5">
-                  {/* Top Status & Date Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-extrabold tracking-wider uppercase ${theme.badge}`}
-                      >
-                        <MoveIcon className="h-3 w-3" aria-hidden="true" />
-                        {theme.label}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white/75">
-                        {isConfirmed ? (
-                          <CheckCircle2 className="h-3 w-3 text-emerald-300" aria-hidden="true" />
-                        ) : (
-                          <Sparkles className="h-3 w-3 text-amber-300" aria-hidden="true" />
-                        )}
-                        {tr.credibility}
-                      </span>
-                    </div>
+                  {/* Subtle Downloaded Game Banner Backdrop on Card Body */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={gameTheme.backdrop}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.14] transition-transform duration-500 group-hover:scale-105 group-hover:opacity-[0.22]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111115]/40 via-[#111115]/88 to-[#111115]/95"
+                  />
 
-                    {tr.announcedLabel && (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-white/55">
-                        <Calendar className="h-3 w-3" aria-hidden="true" />
-                        {tr.announcedLabel}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Player Identity */}
-                  <div className="mt-4 flex items-center justify-between gap-3">
-                    <Link
-                      href={tr.playerHref}
-                      className="flex min-w-0 items-center gap-3"
-                    >
-                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#120926]">
-                        <Media
-                          src={tr.playerPhotoUrl}
-                          alt={tr.playerIgn}
-                          fallbackText={tr.playerIgn}
-                          className="h-full w-full"
-                          imgClassName="h-full w-full object-cover object-top"
-                          rounded="none"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <h2 className="truncate font-heading text-lg font-extrabold text-white transition group-hover:text-[#C4A8FF]">
-                          {tr.playerIgn}
-                        </h2>
-                        <p className="font-mono text-[11px] font-semibold text-white/55">
-                          {tr.playerRole || 'Esports Athlete'}
-                        </p>
-                      </div>
-                    </Link>
-
-                    {tr.sourceUrl && (
-                      <a
-                        href={tr.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-[#C4A8FF] transition hover:border-[#8E5CF6] hover:bg-[#15151A] hover:text-white"
-                      >
-                        Source
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-
-                  {/* Boarding-Pass Transfer Route: FROM -> TO */}
-                  <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#120926] p-1">
-                        {tr.fromTeamLogoUrl ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={tr.fromTeamLogoUrl}
-                            alt=""
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center font-mono text-[10px] font-bold text-white/45">
-                            FA
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-mono text-[9px] font-bold tracking-wider text-white/40 uppercase">
-                          From
-                        </p>
-                        <p className="truncate text-xs font-bold text-white/80">
-                          {tr.fromTeamName ?? 'Free Agent'}
-                        </p>
-                      </div>
-                    </div>
-
+                  {/* FULL-HEIGHT LEFT PLAYER PORTRAIT (No extra background box!) */}
+                  <Link
+                    href={tr.playerHref}
+                    aria-label={tr.playerIgn}
+                    className="relative z-10 w-[124px] shrink-0 overflow-hidden sm:w-[158px]"
+                  >
+                    <Media
+                      src={tr.playerPhotoUrl}
+                      alt={tr.playerIgn}
+                      fallbackText={tr.playerIgn}
+                      className="h-full w-full"
+                      imgClassName="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                      rounded="none"
+                    />
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${theme.arrow}`}
-                    >
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </div>
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#111115] to-transparent"
+                    />
+                  </Link>
 
-                    <div className="flex min-w-0 items-center justify-end gap-2.5 text-right">
-                      <div className="min-w-0">
-                        <p className="font-mono text-[9px] font-bold tracking-wider text-white/40 uppercase">
-                          To
-                        </p>
-                        <p className="truncate text-xs font-extrabold text-white">
-                          {tr.toTeamName ?? 'Free Agent'}
-                        </p>
+                  {/* RIGHT CONTENT COLUMN */}
+                  <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-5">
+                    <div>
+                      {/* Status & Date Row */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider uppercase ${theme.badge}`}
+                          >
+                            <MoveIcon className="h-2.5 w-2.5" aria-hidden="true" />
+                            {theme.label}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.09] bg-[#15151A]/90 px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider text-zinc-300 uppercase">
+                            {isConfirmed ? (
+                              <CheckCircle2 className="h-2.5 w-2.5 text-emerald-400" aria-hidden="true" />
+                            ) : (
+                              <Sparkles className="h-2.5 w-2.5 text-amber-300" aria-hidden="true" />
+                            )}
+                            {tr.credibility}
+                          </span>
+                        </div>
+
+                        {tr.announcedLabel && (
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#9CA3AF] tabular-nums">
+                            <Calendar className="h-3 w-3" aria-hidden="true" />
+                            {tr.announcedLabel}
+                          </span>
+                        )}
                       </div>
-                      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#120926] p-1">
-                        {tr.toTeamLogoUrl ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={tr.toTeamLogoUrl}
-                            alt=""
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center font-mono text-[10px] font-bold text-white/45">
-                            FA
-                          </div>
+
+                      {/* Player Heading + Role + Source */}
+                      <div className="mt-3 flex items-start justify-between gap-2">
+                        <Link href={tr.playerHref} className="min-w-0">
+                          <p className={`font-mono text-[10px] font-bold tracking-[0.14em] uppercase ${gameTheme.textClass}`}>
+                            {tr.gameName || activeGameLabel}
+                          </p>
+                          <h2 className="mt-0.5 truncate font-heading text-xl font-black tracking-tight text-white uppercase transition group-hover:text-amber-200 sm:text-2xl">
+                            {tr.playerIgn}
+                          </h2>
+                          <p className="font-mono text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase">
+                            {tr.playerRole || 'Esports Athlete'}
+                          </p>
+                        </Link>
+
+                        {tr.sourceUrl && (
+                          <a
+                            href={tr.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] bg-[#15151A]/90 px-2.5 py-1 font-mono text-[10px] font-bold text-[#C4B5FD] uppercase transition hover:border-white/25 hover:text-white"
+                          >
+                            Source
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
                         )}
                       </div>
                     </div>
+
+                    {/* Transfer Route: FROM -> TO */}
+                    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0B0B10]/85 p-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/[0.08] bg-[#15151A] p-0.5">
+                          {tr.fromTeamLogoUrl ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={tr.fromTeamLogoUrl}
+                              alt=""
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center font-mono text-[9px] font-bold text-zinc-500">
+                              FA
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-mono text-[8px] font-bold tracking-wider text-[#71717A] uppercase">
+                            From
+                          </p>
+                          <p className="truncate font-heading text-xs font-bold text-zinc-300 uppercase">
+                            {tr.fromTeamName ?? 'Free Agent'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${theme.arrow}`}
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </div>
+
+                      <div className="flex min-w-0 items-center justify-end gap-2 text-right">
+                        <div className="min-w-0">
+                          <p className="font-mono text-[8px] font-bold tracking-wider text-[#71717A] uppercase">
+                            To
+                          </p>
+                          <p className="truncate font-heading text-xs font-black text-white uppercase">
+                            {tr.toTeamName ?? 'Free Agent'}
+                          </p>
+                        </div>
+                        <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/[0.08] bg-[#15151A] p-0.5">
+                          {tr.toTeamLogoUrl ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={tr.toTeamLogoUrl}
+                              alt=""
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center font-mono text-[9px] font-bold text-zinc-500">
+                              FA
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </article>
-            )
-          })}
+                </article>
+              )
+            })}
           </div>
           {hasMore && (
             <div className="flex justify-center pt-2">

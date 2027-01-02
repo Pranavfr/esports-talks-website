@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Search, Trophy, X } from 'lucide-react'
 import { getGameCardTheme } from '@/lib/game-theme'
@@ -36,6 +36,7 @@ const PAGE_STEP = 20
 export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[] }) {
   const [query, setQuery] = useState('')
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   const ordered = useMemo(
     () =>
@@ -59,6 +60,21 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
   const isSearching = query.trim().length > 0
   const visibleGames = isSearching ? filtered : filtered.slice(0, visibleCount)
   const hasMore = !isSearching && visibleGames.length < filtered.length
+
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || !hasMore) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(filtered.length, c + PAGE_STEP))
+        }
+      },
+      { rootMargin: '320px' }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [hasMore, filtered.length])
 
   return (
     <section aria-label="Choose a game for rankings" className="space-y-5">
@@ -171,20 +187,16 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
       )}
 
       {hasMore && (
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <div ref={sentinelRef} className="flex flex-col items-center gap-2 pt-3">
+          <p className="font-mono text-[11px] text-[#9CA3AF]">
+            Loading more games… ({filtered.length - visibleGames.length} remaining)
+          </p>
           <button
             type="button"
             onClick={() => setVisibleCount((c) => c + PAGE_STEP)}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#15151A] px-5 py-2.5 font-mono text-xs font-bold text-white transition hover:border-[#8E5CF6] hover:bg-[#1E1B2E]"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#15151A] px-4 py-2 font-mono text-[11px] font-bold text-white transition hover:border-[#8E5CF6] hover:bg-[#1E1B2E]"
           >
-            Load More Games ({filtered.length - visibleGames.length} remaining)
-          </button>
-          <button
-            type="button"
-            onClick={() => setVisibleCount(filtered.length)}
-            className="inline-flex items-center rounded-xl border border-white/[0.08] bg-transparent px-4 py-2.5 font-mono text-xs font-semibold text-[#9CA3AF] transition hover:border-white/25 hover:text-white"
-          >
-            Show All ({filtered.length})
+            Load More
           </button>
         </div>
       )}

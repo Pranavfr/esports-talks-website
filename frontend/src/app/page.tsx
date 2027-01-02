@@ -5,7 +5,6 @@ import {
   Calendar,
   ChevronRight,
   Crown,
-  Flame,
   Map as MapIcon,
   Newspaper,
   Radio,
@@ -540,6 +539,11 @@ export default async function HomePage() {
       ukraine: 'Ukraine',
       ru: 'Russia',
       russia: 'Russia',
+      'russian federation': 'Russia',
+      by: 'Belarus',
+      belarus: 'Belarus',
+      uz: 'Uzbekistan',
+      uzbekistan: 'Uzbekistan',
       tr: 'Turkey',
       tur: 'Turkey',
       turkey: 'Turkey',
@@ -616,20 +620,26 @@ export default async function HomePage() {
 
   const allGlobeEntities: GlobeEntityItem[] = []
   const seenGlobalIds = new Set<string>()
+  const perCountryCount = new Map<string, number>()
 
-  for (const o of sortedOrgsForGlobe) {
+  // Pass 1: Ensure every country gets represented first (up to 12 orgs per country, logo preferred)
+  // Pass 2: Fill remaining capacity with top-ranked orgs across the globe
+  const appendOrgToGlobe = (o: (typeof sortedOrgsForGlobe)[number], requireLogo: boolean) => {
     const resolvedCountry = resolveOrgCountry(o.region, o.country)
     const rKey = normalizeGlobeRegion(o.region, resolvedCountry)
     const countryName = normalizeNaturalEarthCountry(o.region, o.country)
-    const bucket = bucketMap.get(rKey)!
-    bucket.totalCount += 1
-    if (!o.logoUrl) continue
+    if (requireLogo && !o.logoUrl) return
     const cleanName = o.name.trim().toLowerCase()
+    if (seenGlobalIds.has(cleanName)) return
+    const cKey = (countryName || rKey).toLowerCase()
+    const currentInCountry = perCountryCount.get(cKey) ?? 0
+    if (currentInCountry >= 12 && allGlobeEntities.length >= 600) return
+
     const item: GlobeEntityItem = {
       id: `org-${o.id}`,
       name: o.name,
       shortCode: o.shortCode || o.name.slice(0, 4).toUpperCase(),
-      logoUrl: o.logoUrl,
+      logoUrl: o.logoUrl || '',
       href: `/orgs/${o.slug}`,
       regionKey: rKey,
       regionLabel: GLOBE_REGION_META[rKey].label,
@@ -637,27 +647,44 @@ export default async function HomePage() {
       kind: 'org',
       metricLabel: o.teamsCount > 0 ? `${o.teamsCount} squads` : undefined,
     }
-    if (!seenGlobalIds.has(cleanName) && allGlobeEntities.length < 220) {
+    if (allGlobeEntities.length < 1200) {
       seenGlobalIds.add(cleanName)
+      perCountryCount.set(cKey, currentInCountry + 1)
       allGlobeEntities.push(item)
     }
-    if (!bucket.seenNames.has(cleanName) && bucket.items.length < 18) {
+    const bucket = bucketMap.get(rKey)!
+    if (o.logoUrl && !bucket.seenNames.has(cleanName) && bucket.items.length < 18) {
       bucket.seenNames.add(cleanName)
       bucket.items.push(item)
     }
+  }
+
+  // Count total orgs per region
+  for (const o of sortedOrgsForGlobe) {
+    const resolvedCountry = resolveOrgCountry(o.region, o.country)
+    const rKey = normalizeGlobeRegion(o.region, resolvedCountry)
+    bucketMap.get(rKey)!.totalCount += 1
+  }
+
+  // Pass 1: orgs with logos across all countries
+  for (const o of sortedOrgsForGlobe) {
+    appendOrgToGlobe(o, true)
+  }
+  // Pass 2: include orgs without logos too so smaller countries (e.g. Russia, KZ, etc.) still show details
+  for (const o of sortedOrgsForGlobe) {
+    appendOrgToGlobe(o, false)
   }
 
   for (const t of teamsList) {
     const rKey = normalizeGlobeRegion(t.region, null)
     const countryName = normalizeNaturalEarthCountry(t.region, null)
     const bucket = bucketMap.get(rKey)!
-    if (!t.logoUrl) continue
     const cleanName = t.name.trim().toLowerCase()
     const item: GlobeEntityItem = {
       id: `team-${t.id}`,
       name: t.name,
       shortCode: t.tag || t.name.slice(0, 4).toUpperCase(),
-      logoUrl: t.logoUrl,
+      logoUrl: t.logoUrl || '',
       href: `/team/${t.slug}?game=${t.gameSlug}`,
       regionKey: rKey,
       regionLabel: GLOBE_REGION_META[rKey].label,
@@ -665,11 +692,11 @@ export default async function HomePage() {
       kind: 'team',
       metricLabel: t.gameSlug.toUpperCase(),
     }
-    if (!seenGlobalIds.has(cleanName) && allGlobeEntities.length < 260) {
+    if (!seenGlobalIds.has(cleanName) && allGlobeEntities.length < 1500) {
       seenGlobalIds.add(cleanName)
       allGlobeEntities.push(item)
     }
-    if (!bucket.seenNames.has(cleanName) && bucket.items.length < 18) {
+    if (t.logoUrl && !bucket.seenNames.has(cleanName) && bucket.items.length < 18) {
       bucket.seenNames.add(cleanName)
       bucket.items.push(item)
     }
@@ -1001,19 +1028,25 @@ export default async function HomePage() {
                           Full Leaderboard <ChevronRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                      <div className="w-full overflow-x-auto sm:overflow-x-visible">
+                        <table className="w-full table-fixed text-left text-xs sm:table-auto">
                           <thead>
-                            <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[10px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
-                              <th className="py-2.5 pl-4 sm:pl-5">#</th>
-                              <th className="py-2.5 pr-2 sm:pr-3">Team</th>
-                              <th className="py-2.5 px-1.5 text-center sm:px-2">M</th>
-                              <th className="py-2.5 px-1.5 text-center sm:px-2">WWCD</th>
-                              <th className="hidden py-2.5 px-2 text-center md:table-cell">Rank</th>
-                              <th className="py-2.5 px-1.5 text-center sm:px-2">Kills</th>
-                              <th className="hidden py-2.5 px-3 text-center sm:table-cell">Playstyle Split</th>
-                              <th className="hidden py-2.5 px-2 text-center sm:table-cell">Avg/M</th>
-                              <th className="py-2.5 pr-4 text-right sm:pr-5">Total</th>
+                            <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[9.5px] font-bold tracking-[0.1em] text-[#9CA3AF] uppercase sm:text-[10px] sm:tracking-[0.14em]">
+                              <th className="w-8 py-2.5 pl-2.5 sm:w-auto sm:pl-5">#</th>
+                              <th className="py-2.5 pr-1 sm:pr-3">Team</th>
+                              <th className="w-8 px-1 py-2.5 text-center sm:w-auto sm:px-2">M</th>
+                              <th className="w-9 px-1 py-2.5 text-center sm:w-auto sm:px-2">
+                                <span className="sm:hidden">W</span>
+                                <span className="hidden sm:inline">WWCD</span>
+                              </th>
+                              <th className="hidden px-2 py-2.5 text-center md:table-cell">Rank</th>
+                              <th className="w-9 px-1 py-2.5 text-center sm:w-auto sm:px-2">
+                                <span className="sm:hidden">K</span>
+                                <span className="hidden sm:inline">Kills</span>
+                              </th>
+                              <th className="hidden px-3 py-2.5 text-center sm:table-cell">Playstyle Split</th>
+                              <th className="hidden px-2 py-2.5 text-center sm:table-cell">Avg/M</th>
+                              <th className="w-12 py-2.5 pr-2.5 text-right sm:w-auto sm:pr-5">Total</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/[0.05]">
@@ -1041,24 +1074,24 @@ export default async function HomePage() {
                                         : 'border-l-transparent'
                                     }`}
                                 >
-                                  <td className="py-3 pl-4 font-heading text-sm font-black tabular-nums">
+                                  <td className="py-2.5 pl-2.5 font-heading text-xs font-black tabular-nums sm:py-3 sm:pl-4 sm:text-sm">
                                     <span className={isGold ? 'text-amber-300' : isSilver ? 'text-zinc-200' : isBronze ? 'text-orange-400' : 'text-[#9CA3AF]'}>
                                       #{idx + 1}
                                     </span>
                                   </td>
-                                  <td className="py-3 pr-3">
-                                    <div className="flex items-center gap-2.5">
+                                  <td className="min-w-0 py-2.5 pr-1 sm:py-3 sm:pr-3">
+                                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                                       <LogoMark name={row.teamName} logoUrl={resolveLogo(row.teamName, row.teamId)} size="sm" />
-                                      <span className="truncate font-heading text-[13px] font-bold tracking-tight text-white">
+                                      <span className="truncate font-heading text-[12px] font-bold tracking-tight text-white sm:text-[13px]">
                                         {row.teamName}
                                       </span>
                                     </div>
                                   </td>
-                                  <td className="py-3 px-1.5 text-center font-mono text-xs text-[#A1A1AA] tabular-nums sm:px-2">{row.matchesPlayed ?? 0}</td>
-                                  <td className="py-3 px-1.5 text-center font-mono text-xs font-bold text-amber-300 tabular-nums sm:px-2">{row.wwcd ?? 0}</td>
-                                  <td className="hidden py-3 px-2 text-center font-mono text-xs text-[#C4B5FD] tabular-nums md:table-cell">{rankPts}</td>
-                                  <td className="py-3 px-1.5 text-center font-mono text-xs font-bold text-white tabular-nums sm:px-2">{elims}</td>
-                                  <td className="hidden py-3 px-3 sm:table-cell">
+                                  <td className="px-1 py-2.5 text-center font-mono text-[11px] text-[#A1A1AA] tabular-nums sm:px-2 sm:py-3 sm:text-xs">{row.matchesPlayed ?? 0}</td>
+                                  <td className="px-1 py-2.5 text-center font-mono text-[11px] font-bold text-amber-300 tabular-nums sm:px-2 sm:py-3 sm:text-xs">{row.wwcd ?? 0}</td>
+                                  <td className="hidden px-2 py-3 text-center font-mono text-xs text-[#C4B5FD] tabular-nums md:table-cell">{rankPts}</td>
+                                  <td className="px-1 py-2.5 text-center font-mono text-[11px] font-bold text-white tabular-nums sm:px-2 sm:py-3 sm:text-xs">{elims}</td>
+                                  <td className="hidden px-3 py-3 sm:table-cell">
                                     <div className="mx-auto flex w-24 flex-col gap-1">
                                       <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                                         <div className="bg-[#8B5CF6]" style={{ width: `${placeShare}%` }} title={`Placement: ${placeShare}%`} />
@@ -1070,10 +1103,10 @@ export default async function HomePage() {
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="hidden py-3 px-2 text-center font-mono text-xs text-[#D4D4D8] tabular-nums sm:table-cell">{avgPts}</td>
-                                  <td className="py-3 pr-5 text-right">
-                                    <div className="ml-auto flex w-16 flex-col items-end gap-1">
-                                      <span className={`font-heading text-sm font-black tabular-nums ${isGold ? 'text-amber-300' : 'text-white'}`}>
+                                  <td className="hidden px-2 py-3 text-center font-mono text-xs text-[#D4D4D8] tabular-nums sm:table-cell">{avgPts}</td>
+                                  <td className="py-2.5 pr-2.5 text-right sm:py-3 sm:pr-5">
+                                    <div className="ml-auto flex w-10 flex-col items-end gap-1 sm:w-16">
+                                      <span className={`font-heading text-[13px] font-black tabular-nums sm:text-sm ${isGold ? 'text-amber-300' : 'text-white'}`}>
                                         {total}
                                       </span>
                                       <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
@@ -1136,7 +1169,22 @@ export default async function HomePage() {
                   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-rose-500/80 via-amber-400/50 to-transparent" />
                   <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#15151A] px-5 py-3.5">
                     <h2 className="flex items-center gap-2 font-heading text-sm font-black tracking-tight text-white uppercase">
-                      <Flame className="h-4 w-4 text-rose-400" />
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0"
+                      >
+                        <defs>
+                          <linearGradient id="rm-grad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#FBBF24" />
+                            <stop offset="100%" stopColor="#F43F5E" />
+                          </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#rm-grad)" fillOpacity="0.16" stroke="url(#rm-grad)" strokeWidth="1.5" />
+                        <path d="M6.5 9.2h9.2l-2-2M17.5 14.8H8.3l2 2" fill="none" stroke="url(#rm-grad)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        <circle cx="17.2" cy="9.2" r="1.2" fill="#FBBF24" />
+                        <circle cx="6.8" cy="14.8" r="1.2" fill="#F43F5E" />
+                      </svg>
                       Rostermania Wire
                     </h2>
                     <Link href="/transfers" className="font-mono text-[10px] font-semibold text-[#A1A1AA] transition hover:text-white">
@@ -1645,14 +1693,16 @@ export default async function HomePage() {
                           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-extrabold ${idx === 0 ? 'bg-white text-[#09090D]' : 'text-[#9CA3AF]'}`}>
                             {p.rank}
                           </span>
-                          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-[#181820]">
-                            {p.photoUrl ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img src={p.photoUrl} alt={p.ign} className="h-full w-full object-cover object-top" />
-                            ) : (
-                              <LogoMark name={p.teamName || p.ign} logoUrl={p.logoUrl} size="sm" />
-                            )}
-                          </span>
+                          {p.photoUrl ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={p.photoUrl}
+                              alt={p.ign}
+                              className="h-11 w-11 shrink-0 object-cover object-top drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)] transition-transform duration-200 group-hover:scale-110 sm:h-12 sm:w-12"
+                            />
+                          ) : (
+                            <LogoMark name={p.teamName || p.ign} logoUrl={p.logoUrl} size="md" />
+                          )}
                           <div className="min-w-0">
                             <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{p.ign}</p>
                             {p.teamName && (

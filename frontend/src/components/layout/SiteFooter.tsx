@@ -278,12 +278,9 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
 
         {/* Bottom Legal & Detailed Social Bar */}
         <div className="flex flex-col items-start justify-between gap-4 border-t border-white/[0.07] pt-6 text-xs text-[#9CA3AF] lg:flex-row lg:items-center">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <p>© {new Date().getFullYear()} {settings.siteName || 'EsportsTalks'}. All rights reserved.</p>
-            <Link prefetch={false} href="/about" className="transition hover:text-white">About</Link>
-            <Link prefetch={false} href="/contact" className="transition hover:text-white">Contact</Link>
-            <Link prefetch={false} href="/privacy" className="transition hover:text-white">Privacy</Link>
-          </div>
+          <p className="font-mono text-[11px] tracking-wide text-[#9CA3AF]">
+            © {new Date().getFullYear()} {settings.siteName || 'EsportsTalks'}. All rights reserved.
+          </p>
 
           {settings.socials && settings.socials.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">

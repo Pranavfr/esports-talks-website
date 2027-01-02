@@ -9,88 +9,92 @@ const STATUS_STYLES: Record<
 > = {
   live: {
     label: 'LIVE',
-    bg: 'bg-[#FEE2E2]',
-    text: 'text-[#991B1B]',
-    dot: 'bg-[#DC2626]',
-    border: 'border-[#FCA5A5]',
+    bg: 'bg-rose-500/15',
+    text: 'text-rose-400',
+    dot: 'bg-rose-400 animate-pulse',
+    border: 'border-rose-500/35',
   },
   active: {
     label: 'Active',
-    bg: 'bg-[#DCFCE7]',
-    text: 'text-[#166534]',
-    border: 'border-[#86EFAC]',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-400',
+    dot: 'bg-emerald-400',
+    border: 'border-emerald-500/30',
   },
   upcoming: {
     label: 'Upcoming',
-    bg: 'bg-[#FEF3C7]',
-    text: 'text-[#92400E]',
-    border: 'border-[#FCD34D]',
+    bg: 'bg-amber-500/12',
+    text: 'text-amber-300',
+    border: 'border-amber-400/30',
   },
   completed: {
     label: 'Completed',
-    bg: 'bg-[#F3F4F6]',
-    text: 'text-[#374151]',
-    border: 'border-[#D1D5DB]',
+    bg: 'bg-[#15151A]',
+    text: 'text-zinc-400',
+    border: 'border-white/[0.1]',
   },
   confirmed: {
     label: 'Confirmed',
-    bg: 'bg-[#DCFCE7]',
-    text: 'text-[#166534]',
-    border: 'border-[#86EFAC]',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-400',
+    dot: 'bg-emerald-400',
+    border: 'border-emerald-500/30',
   },
   official: {
     label: 'Confirmed',
-    bg: 'bg-[#DCFCE7]',
-    text: 'text-[#166534]',
-    border: 'border-[#86EFAC]',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-400',
+    dot: 'bg-emerald-400',
+    border: 'border-emerald-500/30',
   },
   rumour: {
     label: 'Rumour',
-    bg: 'bg-[#FEF3C7]',
-    text: 'text-[#92400E]',
-    border: 'border-[#FCD34D]',
+    bg: 'bg-amber-500/12',
+    text: 'text-amber-300',
+    border: 'border-amber-400/30',
   },
   rumor: {
     label: 'Rumour',
-    bg: 'bg-[#FEF3C7]',
-    text: 'text-[#92400E]',
-    border: 'border-[#FCD34D]',
+    bg: 'bg-amber-500/12',
+    text: 'text-amber-300',
+    border: 'border-amber-400/30',
   },
   disbanded: {
     label: 'Disbanded',
-    bg: 'bg-[#F3F4F6]',
-    text: 'text-[#4B5563]',
-    border: 'border-[#D1D5DB]',
+    bg: 'bg-[#15151A]',
+    text: 'text-zinc-400',
+    border: 'border-white/[0.1]',
   },
   inactive: {
     label: 'Inactive',
-    bg: 'bg-[#F3F4F6]',
-    text: 'text-[#4B5563]',
-    border: 'border-[#D1D5DB]',
+    bg: 'bg-[#15151A]',
+    text: 'text-zinc-400',
+    border: 'border-white/[0.1]',
   },
   retired: {
     label: 'Retired',
-    bg: 'bg-[#F3F4F6]',
-    text: 'text-[#4B5563]',
-    border: 'border-[#D1D5DB]',
+    bg: 'bg-[#15151A]',
+    text: 'text-zinc-400',
+    border: 'border-white/[0.1]',
   },
   finalised: {
     label: 'Results finalised',
-    bg: 'bg-[#EDE6FA]',
-    text: 'text-[#3B1D6E]',
-    border: 'border-[#C4B5FD]',
+    bg: 'bg-[#C4B5FD]/12',
+    text: 'text-[#C4B5FD]',
+    border: 'border-[#C4B5FD]/30',
   },
   signed: {
     label: 'Signed',
-    bg: 'bg-[#DCFCE7]',
-    text: 'text-[#166534]',
-    border: 'border-[#86EFAC]',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-400',
+    dot: 'bg-emerald-400',
+    border: 'border-emerald-500/30',
   },
   released: {
     label: 'Released',
-    bg: 'bg-[#FEE2E2]',
-    text: 'text-[#991B1B]',
-    border: 'border-[#FCA5A5]',
+    bg: 'bg-rose-500/15',
+    text: 'text-rose-400',
+    border: 'border-rose-500/35',
   },
 }
 
@@ -98,19 +102,19 @@ export function StatusPill({ status, className = '' }: StatusPillProps) {
   const key = (status ?? 'active').toLowerCase().trim()
   const style = STATUS_STYLES[key] ?? {
     label: status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Active',
-    bg: 'bg-[#F3F4F6]',
-    text: 'text-[#374151]',
-    border: 'border-[#D1D5DB]',
+    bg: 'bg-[#15151A]',
+    text: 'text-zinc-300',
+    border: 'border-white/[0.1]',
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5 whitespace-nowrap ${style.bg} ${style.text} ${style.border} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider whitespace-nowrap uppercase ${style.bg} ${style.text} ${style.border} ${className}`}
     >
       {style.dot && (
         <span
           aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
+          className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`}
         />
       )}
       {style.label}

@@ -179,14 +179,20 @@ export function CreatorsDirectoryClient({
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setVisibleCount(INITIAL_VISIBLE)
+            }}
             placeholder="Search creator, org, or game..."
             className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#15151A] pr-9 pl-10 text-sm text-white placeholder:text-[#71717A] focus:border-[#C4B5FD]/60 focus:outline-none"
           />
           {query && (
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={() => {
+                setQuery('')
+                setVisibleCount(INITIAL_VISIBLE)
+              }}
               aria-label="Clear search"
               className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white"
             >
@@ -198,11 +204,7 @@ export function CreatorsDirectoryClient({
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {CATEGORIES.map((cat) => {
             const active = categoryFilter === cat.value
-            const isSearching = query.trim().length > 0
-  const visibleItems = isSearching ? filtered : filtered.slice(0, visibleCount)
-  const hasMore = !isSearching && visibleItems.length < filtered.length
-
-  return (
+            return (
               <button
                 key={cat.label}
                 type="button"
@@ -248,14 +250,10 @@ export function CreatorsDirectoryClient({
         <>
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {visibleItems.map((creator) => {
-            const style = getCategoryStyle(creator.category)
-            const CatIcon = style.icon
+              const style = getCategoryStyle(creator.category)
+              const CatIcon = style.icon
 
-            const isSearching = query.trim().length > 0
-  const visibleItems = isSearching ? filtered : filtered.slice(0, visibleCount)
-  const hasMore = !isSearching && visibleItems.length < filtered.length
-
-  return (
+              return (
               <Link
                 key={creator.id}
                 href={`/creators/${creator.slug}`}
@@ -273,11 +271,11 @@ export function CreatorsDirectoryClient({
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/15 to-transparent"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/10 to-transparent"
                     />
                   </div>
 
-                  <div className="px-3.5 pt-2">
+                  <div className="px-3.5 pt-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h2 className="truncate font-heading text-sm font-black tracking-tight text-white uppercase group-hover:text-[#C4B5FD] sm:text-base">
@@ -297,13 +295,13 @@ export function CreatorsDirectoryClient({
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${style.pill}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider uppercase ${style.pill}`}
                       >
                         <CatIcon className="h-2.5 w-2.5" aria-hidden="true" />
                         {creator.category}
                       </span>
                       {creator.gameName && (
-                        <span className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#0B0B10] px-1.5 py-0.5 font-mono text-[9px] font-bold text-zinc-300 uppercase">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-[#0B0B10] px-1.5 py-0.5 font-mono text-[9px] font-bold text-zinc-300 uppercase">
                           {creator.gameLogoUrl && (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img src={creator.gameLogoUrl} alt="" className="h-2.5 w-2.5 object-contain" />
@@ -325,31 +323,31 @@ export function CreatorsDirectoryClient({
                       className="h-4 w-4 shrink-0 object-contain"
                     />
                   )}
-                  <span className="truncate font-mono text-[10px] font-semibold text-[#9CA3AF]">
+                  <span className="truncate font-mono text-[10px] font-semibold tracking-wide text-[#9CA3AF] uppercase">
                     {creator.orgName
                       ? creator.orgShortCode
-                        ? `${creator.orgName} [${creator.orgShortCode}]`
+                        ? `${creator.orgName} · ${creator.orgShortCode}`
                         : creator.orgName
                       : 'Independent'}
                   </span>
                 </div>
               </Link>
-            )
-          })}
+              )
+            })}
           </div>
           {hasMore && (
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + PAGE_STEP)}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#15151A] px-5 py-2.5 font-mono text-xs font-bold text-white transition hover:border-[#8E5CF6] hover:bg-[#1E1B2E]"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#15151A] px-5 py-2.5 font-mono text-xs font-bold text-white uppercase transition hover:border-white/30 hover:bg-[#1E1E26]"
               >
                 Load More Creators ({filtered.length - visibleItems.length} remaining)
               </button>
               <button
                 type="button"
                 onClick={() => setVisibleCount(filtered.length)}
-                className="inline-flex items-center rounded-xl border border-white/[0.08] bg-transparent px-4 py-2.5 font-mono text-xs font-semibold text-[#9CA3AF] transition hover:border-white/25 hover:text-white"
+                className="inline-flex items-center rounded-xl border border-white/[0.08] bg-transparent px-4 py-2.5 font-mono text-xs font-semibold text-[#9CA3AF] uppercase transition hover:border-white/25 hover:text-white"
               >
                 Show All ({filtered.length})
               </button>

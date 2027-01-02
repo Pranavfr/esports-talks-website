@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -77,10 +77,13 @@ export function RankingsHubClient({
 }: RankingsHubClientProps) {
   const [query, setQuery] = useState('')
   const [activeBoard, setActiveBoard] = useState<'teams' | 'players'>(board)
+  const [visibleCount, setVisibleCount] = useState(30)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     setActiveBoard(board)
-  }, [board])
+    setVisibleCount(30)
+  }, [board, gameSlug])
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('type')
@@ -99,6 +102,24 @@ export function RankingsHubClient({
   }, [activeRows, query])
 
   const podium = !query.trim() && filtered.length >= 3 ? filtered.slice(0, 3) : []
+  const isSearching = query.trim().length > 0
+  const visibleRows = isSearching ? filtered : filtered.slice(0, visibleCount)
+  const hasMoreRows = !isSearching && visibleRows.length < filtered.length
+
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || !hasMoreRows) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(filtered.length, c + 30))
+        }
+      },
+      { rootMargin: '320px' }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [hasMoreRows, filtered.length])
   const baseHref = showGameSwitcher ? '/rankings' : `/${gameSlug}/rankings`
   const buildBoardHref = (targetBoard: 'teams' | 'players') => {
     const p = new URLSearchParams()
@@ -360,7 +381,7 @@ export function RankingsHubClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {filtered.map((r) => (
+              {visibleRows.map((r) => (
                 <tr key={r.id} className="transition hover:bg-white/[0.04]">
                   <td className="px-4 py-3.5 font-mono font-extrabold tabular-nums sm:px-5">
                     <span
@@ -414,6 +435,17 @@ export function RankingsHubClient({
               ))}
             </tbody>
           </table>
+          {hasMoreRows && (
+            <div ref={sentinelRef} className="flex items-center justify-center border-t border-white/[0.08] py-4">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 30)}
+                className="rounded-lg border border-white/[0.12] bg-[#15151A] px-4 py-1.5 font-mono text-[11px] font-semibold text-[#C4B5FD] transition hover:border-[#8E5CF6] hover:text-white"
+              >
+                Loading more rankings… ({filtered.length - visibleRows.length} remaining)
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

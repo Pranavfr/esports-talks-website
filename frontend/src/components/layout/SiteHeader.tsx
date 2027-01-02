@@ -14,6 +14,7 @@ interface SiteHeaderProps {
 }
 
 const FALLBACK_NAV = [
+  { id: 'games', label: 'Games', href: '/games' },
   { id: 'tournaments', label: 'Tournaments', href: '/tournaments' },
   { id: 'orgs', label: 'Orgs', href: '/orgs' },
   { id: 'players', label: 'Players', href: '/players' },
@@ -28,6 +29,7 @@ const FALLBACK_NAV = [
 
 function resolveEtNavLabel(href: string, originalLabel: string): string {
   const path = href.toLowerCase()
+  if (path === '/games') return 'Games'
   if (path === '/news') return 'News'
   if (path === '/players') return 'Players'
   if (path === '/orgs') return 'Orgs'
@@ -75,6 +77,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
         }))
 
   const requiredMvpLinks = [
+    { id: 'mvp-games', label: 'Games', href: '/games' },
     { id: 'mvp-tournaments', label: 'Tournaments', href: '/tournaments' },
     { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
     { id: 'mvp-players', label: 'Players', href: '/players' },
@@ -102,6 +105,15 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
         sortOrder: mergedLinks.length,
         isVisible: true,
         openInNewTab: false,
+      }
+      if (req.href === '/games') {
+        const tournamentsIdx = mergedLinks.findIndex((item) => item.href.toLowerCase() === '/tournaments')
+        if (tournamentsIdx !== -1) {
+          mergedLinks.splice(tournamentsIdx, 0, entry)
+          continue
+        }
+        mergedLinks.unshift(entry)
+        continue
       }
       if (req.href === '/creators') {
         const playersIdx = mergedLinks.findIndex((item) => item.href.toLowerCase() === '/players')
@@ -138,7 +150,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     >
 
       <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6 xl:px-8">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-5 xl:gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5 xl:gap-6">
           <Link
             href="/"
             className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg pr-1 focus-visible:outline-white sm:gap-2.5 sm:pr-2"
@@ -156,14 +168,17 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
+          <nav
+            aria-label="Primary navigation"
+            className="no-scrollbar hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex xl:gap-1"
+          >
             {linksWithPlayers.map((item) => (
               <Link
                 key={item.id}
                 href={item.href}
                 target={item.openInNewTab ? '_blank' : undefined}
                 rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:px-2.5 xl:text-sm"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:px-2.5 xl:text-sm"
               >
                 {item.href === '/live' && (
                   <span className="relative flex h-2 w-2" aria-hidden="true">

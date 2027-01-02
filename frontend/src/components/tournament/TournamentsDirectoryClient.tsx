@@ -5,6 +5,8 @@ import Link from 'next/link'
 import {
   ArrowUpRight,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Search,
   Trophy,
   X,
@@ -80,6 +82,8 @@ export function TournamentsDirectoryClient({
   const [tierFilter, setTierFilter] = useState('')
   const [gameFilter, setGameFilter] = useState(initialGame)
   const [query, setQuery] = useState('')
+  const [spotlightIndex, setSpotlightIndex] = useState(0)
+  const [isSpotlightPaused, setIsSpotlightPaused] = useState(false)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -145,8 +149,23 @@ export function TournamentsDirectoryClient({
 
   const showSpotlight =
     !statusFilter && !tierFilter && !gameFilter && !query.trim() && filtered.length > 0
-  const spotlight = showSpotlight ? filtered[0] : null
-  const gridItems = spotlight ? filtered.slice(1) : filtered
+  const spotlightItems = useMemo(() => {
+    if (!showSpotlight) return []
+    const live = filtered.filter((t) => t.status === 'live')
+    return live.length > 0 ? live : [filtered[0]]
+  }, [showSpotlight, filtered])
+  const safeSpotlightIndex =
+    spotlightItems.length > 0 ? spotlightIndex % spotlightItems.length : 0
+
+  useEffect(() => {
+    if (spotlightItems.length <= 1 || isSpotlightPaused) return
+    const timer = window.setInterval(() => {
+      setSpotlightIndex((prev) => (prev + 1) % spotlightItems.length)
+    }, 4500)
+    return () => window.clearInterval(timer)
+  }, [spotlightItems.length, isSpotlightPaused])
+
+  const gridItems = filtered
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -201,96 +220,169 @@ export function TournamentsDirectoryClient({
         </div>
       </header>
 
-      {/* FEATURED SPOTLIGHT */}
-      {spotlight && (
-        <Link
-          href={spotlight.href}
-          className="group relative grid overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111115] text-white transition hover:border-white/[0.22] md:grid-cols-[1.15fr_1fr]"
+      {/* FEATURED SPOTLIGHT CAROUSEL */}
+      {spotlightItems.length > 0 && (
+        <section
+          aria-label="Featured ongoing tournaments"
+          onMouseEnter={() => setIsSpotlightPaused(true)}
+          onMouseLeave={() => setIsSpotlightPaused(false)}
+          className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111115] text-white transition hover:border-white/[0.22]"
         >
-          <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] md:aspect-auto md:min-h-[240px] md:border-r md:border-b-0">
-            {spotlight.bannerUrl && spotlight.bannerUrl !== '/hero-banner.webp' ? (
-              <Media
-                src={spotlight.bannerUrl}
-                alt={spotlight.name}
-                fallbackText={spotlight.shortName || spotlight.name}
-                className="h-full w-full"
-                imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                rounded="none"
-              />
-            ) : spotlight.logoUrl ? (
-              <div className="flex h-full w-full items-center justify-center bg-[#0F0E14] p-8">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={spotlight.logoUrl}
-                  alt={spotlight.name}
-                  className="max-h-32 max-w-[70%] object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)] transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-[#0F0E14] p-8">
-                <Trophy className="h-14 w-14 text-amber-300/40" aria-hidden="true" />
-              </div>
-            )}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115]/80 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-[#111115]/60"
-            />
-            <span className="absolute top-3.5 left-3.5 rounded-md border border-white/15 bg-black/75 px-2.5 py-1 font-mono text-[9px] font-bold tracking-[0.16em] text-amber-300 uppercase">
-              Featured Event
-            </span>
-          </div>
-
-          <div className="flex flex-col justify-between p-4 sm:p-6">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <MatteStatusBadge status={spotlight.status} />
-                {showGameFilter && spotlight.gameName && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase">
-                    {spotlight.gameLogoUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={spotlight.gameLogoUrl} alt="" className="h-3.5 w-3.5 object-contain" />
+          <div className="grid">
+            {spotlightItems.map((spotlight, idx) => {
+              const isActive = idx === safeSpotlightIndex
+              return (
+                <Link
+                  key={spotlight.id}
+                  href={spotlight.href}
+                  aria-hidden={!isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  className={`group col-start-1 row-start-1 grid transition-all duration-700 ease-out md:grid-cols-[1.15fr_1fr] ${
+                    isActive
+                      ? 'z-10 translate-x-0 scale-100 opacity-100'
+                      : 'pointer-events-none z-0 translate-x-3 scale-[1.01] opacity-0'
+                  }`}
+                >
+                  <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] md:aspect-auto md:min-h-[260px] md:border-r md:border-b-0">
+                    {spotlight.bannerUrl && spotlight.bannerUrl !== '/hero-banner.webp' ? (
+                      <Media
+                        src={spotlight.bannerUrl}
+                        alt={spotlight.name}
+                        fallbackText={spotlight.shortName || spotlight.name}
+                        className="h-full w-full"
+                        imgClassName="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        rounded="none"
+                      />
+                    ) : spotlight.logoUrl ? (
+                      <div className="flex h-full w-full items-center justify-center bg-[#0F0E14] p-8">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={spotlight.logoUrl}
+                          alt={spotlight.name}
+                          className="max-h-32 max-w-[70%] object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)] transition-transform duration-700 group-hover:scale-105"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#0F0E14] p-8">
+                        <Trophy className="h-14 w-14 text-amber-300/40" aria-hidden="true" />
+                      </div>
                     )}
-                    {spotlight.gameName}
-                  </span>
-                )}
-                <span className="rounded-md border border-white/[0.08] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4B5FD] uppercase">
-                  {spotlight.tier}
-                </span>
-              </div>
-              <h2 className="mt-3 font-heading text-xl font-black tracking-tight text-white uppercase transition group-hover:text-amber-200 sm:text-3xl">
-                {spotlight.name}
-              </h2>
-            </div>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115]/80 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-[#111115]/60"
+                    />
+                  </div>
 
-            <div className="mt-5 space-y-3.5">
-              <div className="grid grid-cols-2 divide-x divide-white/[0.07] rounded-xl border border-white/[0.08] bg-[#15151A]">
-                <div className="p-3">
-                  <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
-                    Prize Pool
-                  </p>
-                  <p className="mt-0.5 font-mono text-base font-black text-amber-300 tabular-nums">
-                    {spotlight.prizeLabel || 'TBA'}
-                  </p>
-                </div>
-                <div className="p-3">
-                  <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
-                    Schedule
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-xs font-bold text-zinc-200">
-                    {spotlight.dateLabel || 'Dates TBA'}
-                  </p>
-                </div>
-              </div>
+                  <div className="flex flex-col justify-between p-4 pb-14 sm:p-6 sm:pb-14">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md border border-amber-400/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.16em] text-amber-300 uppercase">
+                          Featured Event
+                        </span>
+                        <MatteStatusBadge status={spotlight.status} />
+                        {showGameFilter && spotlight.gameName && (
+                          <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase">
+                            {spotlight.gameLogoUrl && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={spotlight.gameLogoUrl} alt="" className="h-3.5 w-3.5 object-contain" />
+                            )}
+                            {spotlight.gameName}
+                          </span>
+                        )}
+                        <span className="rounded-md border border-white/[0.08] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4B5FD] uppercase">
+                          {spotlight.tier}
+                        </span>
+                      </div>
+                      <h2 className="mt-3 font-heading text-xl font-black tracking-tight text-white uppercase transition group-hover:text-amber-200 sm:text-3xl">
+                        {spotlight.name}
+                      </h2>
+                    </div>
 
-              <div className="flex items-center justify-between font-mono text-[11px] font-bold text-[#D4D4D8] uppercase">
-                <span>Open Standings &amp; Matches</span>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.1] bg-[#15151A] transition group-hover:border-white/30 group-hover:text-white">
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </div>
-            </div>
+                    <div className="mt-5 space-y-3.5">
+                      <div className="grid grid-cols-2 divide-x divide-white/[0.07] rounded-xl border border-white/[0.08] bg-[#15151A]">
+                        <div className="p-3">
+                          <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                            Prize Pool
+                          </p>
+                          <p className="mt-0.5 font-mono text-base font-black text-amber-300 tabular-nums">
+                            {spotlight.prizeLabel || 'TBA'}
+                          </p>
+                        </div>
+                        <div className="p-3">
+                          <p className="font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
+                            Schedule
+                          </p>
+                          <p className="mt-0.5 truncate font-mono text-xs font-bold text-zinc-200">
+                            {spotlight.dateLabel || 'Dates TBA'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between font-mono text-[11px] font-bold text-[#D4D4D8] uppercase">
+                        <span>Open Standings &amp; Matches</span>
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.1] bg-[#15151A] transition group-hover:border-white/30 group-hover:text-white">
+                          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              )
+            })}
           </div>
-        </Link>
+
+          {spotlightItems.length > 1 && (
+            <div className="absolute right-4 bottom-3.5 z-20 flex items-center gap-3 sm:right-6">
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="Spotlight slides">
+                {spotlightItems.map((item, idx) => {
+                  const active = idx === safeSpotlightIndex
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      aria-label={`View featured event ${idx + 1}: ${item.name}`}
+                      onClick={() => setSpotlightIndex(idx)}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        active
+                          ? 'w-6 bg-amber-300'
+                          : 'w-1.5 bg-white/25 hover:bg-white/50'
+                      }`}
+                    />
+                  )
+                })}
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="mr-1 font-mono text-[10px] font-bold text-[#9CA3AF] tabular-nums">
+                  {safeSpotlightIndex + 1}/{spotlightItems.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Previous featured tournament"
+                  onClick={() =>
+                    setSpotlightIndex(
+                      (prev) => (prev - 1 + spotlightItems.length) % spotlightItems.length
+                    )
+                  }
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-[#15151A] text-zinc-300 transition hover:border-white/25 hover:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next featured tournament"
+                  onClick={() =>
+                    setSpotlightIndex((prev) => (prev + 1) % spotlightItems.length)
+                  }
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-[#15151A] text-zinc-300 transition hover:border-white/25 hover:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {/* SEARCH & FILTER BAR */}
@@ -462,12 +554,13 @@ export function TournamentsDirectoryClient({
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#111115]/90 to-transparent"
                     />
-                    <div className="absolute top-2.5 left-2.5">
+                  </div>
+
+                  <div className="p-3.5 pb-2.5">
+                    <div className="mb-2 flex flex-wrap items-center gap-1.5">
                       <MatteStatusBadge status={t.status} />
-                    </div>
-                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
                       {showGameFilter && t.gameName && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white uppercase">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-white uppercase">
                           {t.gameLogoUrl && (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img src={t.gameLogoUrl} alt="" className="h-3 w-3 object-contain" />
@@ -475,13 +568,10 @@ export function TournamentsDirectoryClient({
                           {t.gameName}
                         </span>
                       )}
-                      <span className="rounded-md border border-white/[0.1] bg-black/75 px-2 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
+                      <span className="rounded-md border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#C4B5FD] uppercase">
                         {t.tier}
                       </span>
                     </div>
-                  </div>
-
-                  <div className="p-3.5 pb-2.5">
                     <h2 className="line-clamp-2 font-heading text-sm font-black leading-snug tracking-tight text-white uppercase transition group-hover:text-amber-200 sm:text-[15px]">
                       {t.name}
                     </h2>

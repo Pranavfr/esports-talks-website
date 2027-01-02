@@ -4,12 +4,12 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink, Trophy } from 'lucide-react'
 import { getEwcGameData } from '@esportstalks/backend'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
-import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { BattleRoyaleEngine } from '@/components/tournament/engines/BattleRoyaleEngine'
 import { SeriesBracketEngine } from '@/components/tournament/engines/SeriesBracketEngine'
 import { formatDateRange, formatPrizePool } from '@/lib/format'
+import { getGameCardTheme } from '@/lib/game-theme'
 import { teamProfileHref, tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 300
@@ -60,23 +60,38 @@ export default async function EwcGamePage({
   const { game, tournament, seasonYear, availableYears, qualificationMeta, clubPointsTable } = data
   const qualByParticipant = new Map(qualificationMeta.map((q) => [q.participantId, q]))
   const isBr = ['bgmi', 'pubg', 'pubgm', 'free-fire', 'apex'].includes(game.slug.toLowerCase())
+  const gameTheme = getGameCardTheme(game.slug)
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
-      <PageBackdrop src="/Triumphant Purple Esports Arena.webp" />
+    <div className="min-h-screen w-full bg-[#07060B] pb-16 text-white">
+      <div className="mx-auto w-full max-w-[1600px] space-y-6 px-3.5 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="[&_a]:text-[#F5C84B] [&_a:hover]:text-white [&_span]:text-[#9CA3AF]">
+          <Breadcrumbs
+            items={[
+              { label: 'Esports World Cup', href: `/ewc?year=${seasonYear}` },
+              { label: game.shortName || game.name },
+            ]}
+          />
+        </div>
 
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: 'Esports World Cup', href: `/ewc?year=${seasonYear}` },
-            { label: game.shortName || game.name },
-          ]}
-        />
-      </div>
-
-      {/* HERO */}
-      <header className="rounded-2xl border border-amber-400/25 bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        {/* HERO */}
+        <header className="relative overflow-hidden rounded-2xl border border-[#F5C84B]/25 bg-[#09090D] p-5 text-white sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-[#F5C84B] to-transparent"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={gameTheme.backdrop}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060B]/95 via-[#07060B]/80 to-[#07060B]/45"
+          />
+          <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex items-start gap-4">
             <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-amber-400/30 bg-transparent p-1.5 shadow-lg">
               <Media
@@ -225,6 +240,7 @@ export default async function EwcGamePage({
             ))}
           </div>
         </aside>
+      </div>
       </div>
     </div>
   )
