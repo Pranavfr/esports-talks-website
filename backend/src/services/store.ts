@@ -227,6 +227,7 @@ export async function getPublishedArticles(
     authorName: a.authorName,
     isEditorsPick: a.isEditorsPick,
     status: a.status,
+    viewCount: a.viewCount ?? 0,
     publishedAt: a.publishedAt.toISOString(),
   }))
   return gameSlug ? mapped.filter((a) => a.gameSlug === gameSlug) : mapped
@@ -265,8 +266,22 @@ export async function getArticleBySlug(
     authorName: a.authorName,
     isEditorsPick: a.isEditorsPick,
     status: a.status,
+    viewCount: a.viewCount ?? 0,
     publishedAt: a.publishedAt.toISOString(),
   }
+}
+
+export async function incrementArticleView(slug: string): Promise<number | null> {
+  if (!isDatabaseConfigured() || !slug.trim()) return null
+  const db = getDb()
+  const [updated] = await db
+    .update(articles)
+    .set({
+      viewCount: sql`${articles.viewCount} + 1`,
+    })
+    .where(and(eq(articles.slug, slug.trim()), eq(articles.status, 'published')))
+    .returning({ viewCount: articles.viewCount })
+  return updated?.viewCount ?? null
 }
 
 export async function getTournamentsList(

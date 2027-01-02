@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText, Pencil, Plus, Rocket, Search, Trash2 } from 'lucide-react'
+import { Eye, FileText, Pencil, Plus, Rocket, Search, Trash2 } from 'lucide-react'
 import type { DemoArticle, DemoGame } from '@esportstalks/backend'
 import { ImageUploadField } from '@/components/image-upload-field'
 import { ModalDialog } from '@/components/ui/modal-dialog'
@@ -508,6 +508,7 @@ export function NewsEditor({
                 <th className="px-6 py-3.5">Article</th>
                 <th className="px-4 py-3.5">Category</th>
                 <th className="px-4 py-3.5">Game</th>
+                <th className="px-4 py-3.5">Reads</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-6 py-3.5 text-right">Action</th>
               </tr>
@@ -516,7 +517,7 @@ export function NewsEditor({
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-6 py-10 text-center text-sm text-[#9A96A8]"
                   >
                     No articles match the current filter.
@@ -552,6 +553,12 @@ export function NewsEditor({
                     </td>
                     <td className="px-4 py-4 font-mono text-xs uppercase text-[#9A96A8]">
                       {a.gameSlug}
+                    </td>
+                    <td className="px-4 py-4 font-mono text-xs font-semibold text-slate-300 tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Eye className="h-3.5 w-3.5 text-slate-500" />
+                        {(a.viewCount ?? 0).toLocaleString()}
+                      </span>
                     </td>
                     <td className="px-4 py-4">
                       {(a.status ?? 'published') === 'draft' ? (

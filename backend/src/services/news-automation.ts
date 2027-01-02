@@ -264,13 +264,17 @@ async function rewriteWithFreeLlm(item: RawFeedItem): Promise<{
   provider: string
 } | null> {
   const prompt = [
-    'You are an esports journalist for EsportsTalks.',
-    'Rewrite the source update below into original, clean, plain-language EsportsTalks markdown.',
-    'Rules:',
-    '- Never copy sentences verbatim; summarize clearly with bullet points for key changes, buffs/nerfs, dates, or roster moves.',
-    '- Do NOT invent any stats, dates, or facts not present in the source.',
+    'You are a senior esports journalist for EsportsTalks — known for "Esports, explained simply".',
+    'Rewrite the source update below into an engaging, original, easy-to-read EsportsTalks article in clean Markdown.',
+    '',
+    'Editorial Style & Pre-Written Guidelines:',
+    '- Hook: Open with 1–2 punchy sentences explaining what happened and why fans or players should care right now.',
+    '- Plain-Language Clarity: Briefly explain competitive terms, formats, or meta impact so both hardcore fans and newcomers understand immediately.',
+    '- Structure: Use clear Markdown headings (`## What Changed` / `## Key Details` / `## Why It Matters`) and scannable bullet points for patch buffs/nerfs, map tweaks, roster moves, or prize splits.',
+    '- Precision: Keep exact numbers, dates, teams, players, weapons, maps, and prize pools from the source. NEVER invent stats, quotes, or facts not in the source.',
+    '- Originality & Tone: Never copy sentences verbatim. Zero clickbait, zero generic AI filler ("In the ever-evolving world of esports..."), and stay concise (250–550 words).',
     '- Return STRICT JSON only (no markdown fences) with keys:',
-    '  {"title": string (max 110 chars), "excerpt": string (max 220 chars), "contentMarkdown": string (200-600 words, well-structured with ## headings & bullets), "category": "Patch Notes" | "Esports News" | "Rostermania", "tags": string[] (2-5 short tags), "detectedGameKeyword": string | null (e.g. "bgmi", "cs2", "valorant", "dota-2", "lol", "apex-legends", "marvel-rivals", "r6", "fortnite", "mlbb", "free-fire", or null)}',
+    '  {"title": string (sharp SEO headline, max 110 chars), "excerpt": string (1-2 sentence summary hook, max 220 chars), "contentMarkdown": string, "category": "Patch Notes" | "Esports News" | "Rostermania", "tags": string[] (2-5 short tags), "detectedGameKeyword": string | null (e.g. "bgmi", "cs2", "valorant", "dota-2", "lol", "apex-legends", "marvel-rivals", "r6", "fortnite", "mlbb", "free-fire", or null)}',
     '',
     `Source: ${item.sourceName}`,
     `Default Category: ${item.defaultCategory}`,

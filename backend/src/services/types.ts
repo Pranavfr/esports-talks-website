@@ -178,6 +178,7 @@ export interface ArticleData {
   authorName: string
   isEditorsPick: boolean
   status: string
+  viewCount?: number
   publishedAt: string
 }
 

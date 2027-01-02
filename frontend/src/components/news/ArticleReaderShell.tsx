@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bold, Check, Copy, Type } from 'lucide-react'
 import { Media } from '@/components/ui/Media'
 import { MarkdownBody } from '@/components/ui/MarkdownBody'
 
 interface ArticleReaderShellProps {
+  slug?: string
   content: string
   coverImageUrl?: string | null
   title: string
@@ -13,6 +14,7 @@ interface ArticleReaderShellProps {
 }
 
 export function ArticleReaderShell({
+  slug,
   content,
   coverImageUrl,
   title,
@@ -21,6 +23,24 @@ export function ArticleReaderShell({
   const [isBold, setIsBold] = useState(false)
   const [largeText, setLargeText] = useState(false)
   const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!slug) return
+    try {
+      const key = `et_read_${slug}`
+      if (sessionStorage.getItem(key) === '1') return
+      sessionStorage.setItem(key, '1')
+    } catch {
+      /* ignore sessionStorage restrictions */
+    }
+    const base =
+      process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, '') ||
+      'https://api.esportstalks.com'
+    fetch(`${base}/api/v1/articles/${encodeURIComponent(slug)}/view`, {
+      method: 'POST',
+      keepalive: true,
+    }).catch(() => {})
+  }, [slug])
 
   async function onCopyLink() {
     try {

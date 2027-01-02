@@ -5846,6 +5846,7 @@ export async function listArticlesAll(gameSlug?: string) {
     authorName: a.authorName,
     isEditorsPick: a.isEditorsPick,
     status: a.status,
+    viewCount: a.viewCount ?? 0,
     publishedAt: a.publishedAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   }))

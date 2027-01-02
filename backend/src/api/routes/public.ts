@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import {
   getPublicShellData,
   getPublishedArticles,
+  incrementArticleView,
   getTournamentsList,
   getTeamsList,
   getPublicTeamHistoryAndAchievements,
@@ -27,6 +28,12 @@ publicRoutes.get('/shell', async (c) => c.json(await getPublicShellData()))
 publicRoutes.get('/articles', async (c) => {
   const game = c.req.query('game')
   return c.json(await getPublishedArticles(game))
+})
+
+publicRoutes.post('/articles/:slug/view', async (c) => {
+  const slug = c.req.param('slug')
+  const viewCount = await incrementArticleView(slug)
+  return c.json({ ok: viewCount !== null, viewCount })
 })
 
 publicRoutes.get('/tournaments', async (c) => {
