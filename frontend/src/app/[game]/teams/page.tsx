@@ -3,7 +3,6 @@ import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Search, Shield } from 'lucide-react'
 import { cachedTeamsList, cachedShellData, cachedOrgsList } from '@/lib/cache'
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
@@ -66,15 +65,6 @@ export default async function GameTeamsPage({
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/Teams and Organizations Banner.jpg" />
-
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: gameName, href: `/${gameSlug}` },
-            { label: 'Teams' },
-          ]}
-        />
-      </div>
 
       {/* HERO & FILTERS */}
       <header className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:p-7">

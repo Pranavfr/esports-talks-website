@@ -7,7 +7,6 @@ import {
   cachedTeamRankings,
   cachedTeamsList,
 } from '@/lib/cache'
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import {
   RankingsHubClient,
@@ -83,14 +82,6 @@ export default async function GameRankingsPage({
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
       <PageBackdrop src="/Triumphant Purple Esports Arena.webp" />
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: gameName, href: `/${gameSlug}` },
-            { label: 'Rankings' },
-          ]}
-        />
-      </div>
 
       <RankingsHubClient
         gameSlug={gameSlug}

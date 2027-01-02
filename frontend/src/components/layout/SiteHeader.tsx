@@ -149,8 +149,8 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
       }`}
     >
 
-      <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6 xl:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5 xl:gap-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:px-5 xl:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4 xl:gap-6">
           <Link
             href="/"
             className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg pr-1 focus-visible:outline-white sm:gap-2.5 sm:pr-2"
@@ -178,7 +178,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                 href={item.href}
                 target={item.openInNewTab ? '_blank' : undefined}
                 rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:px-2.5 xl:text-sm"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg px-1.5 py-2 text-[12.5px] font-semibold whitespace-nowrap text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-white xl:gap-1.5 xl:px-2.5 xl:text-[13.5px]"
               >
                 {item.href === '/live' && (
                   <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -216,7 +216,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-sm font-medium text-white transition hover:bg-white/20 focus-visible:outline-white"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Search</span>
+            <span className="hidden xl:inline">Search</span>
             <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] lg:inline">
               ⌘K
             </kbd>

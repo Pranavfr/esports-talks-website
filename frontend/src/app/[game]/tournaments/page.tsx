@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { buildPageMetadata } from '@/lib/seo'
 import { cachedTournamentsList, cachedShellData } from '@/lib/cache'
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import {
   TournamentsDirectoryClient,
@@ -69,14 +68,6 @@ export default async function GameTournamentsPage({
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
       <PageBackdrop src="/Tournament Brackets Stage.jpg" />
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: gameName, href: `/${gameSlug}` },
-            { label: 'Tournaments' },
-          ]}
-        />
-      </div>
 
       <TournamentsDirectoryClient
         gameSlug={gameSlug}

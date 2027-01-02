@@ -31,7 +31,7 @@ export function GameTabs({ gameSlug }: GameTabsProps) {
   return (
     <nav
       aria-label="Game sections"
-      className="no-scrollbar flex min-w-0 snap-x items-center gap-0.5 overflow-x-auto"
+      className="no-scrollbar flex min-w-0 snap-x items-center gap-1 overflow-x-auto sm:gap-1.5"
     >
       {tabs.map((tab) => {
         const href = `${base}${tab.path}`
@@ -48,15 +48,15 @@ export function GameTabs({ gameSlug }: GameTabsProps) {
             style={
               isActive
                 ? {
-                    backgroundColor: 'var(--game-accent)',
-                    color: '#07060B',
+                    borderBottomColor: 'var(--game-accent)',
+                    color: '#FFFFFF',
                   }
                 : undefined
             }
-            className={`inline-flex h-9 shrink-0 snap-start items-center rounded-lg px-2.5 font-mono text-[11px] font-bold tracking-wider whitespace-nowrap uppercase transition lg:px-3 ${
+            className={`relative inline-flex h-10 shrink-0 snap-start items-center border-b-2 px-2.5 font-mono text-[11px] font-bold tracking-[0.1em] whitespace-nowrap uppercase transition sm:px-3 ${
               isActive
-                ? 'shadow-sm'
-                : 'text-zinc-300 hover:bg-white/[0.08] hover:text-white'
+                ? 'bg-white/[0.06] text-white'
+                : 'border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'
             }`}
           >
             {tab.label}

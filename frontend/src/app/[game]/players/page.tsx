@@ -3,7 +3,6 @@ import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Search, Users } from 'lucide-react'
 import { cachedPlayersList, cachedTeamsList, cachedShellData } from '@/lib/cache'
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { Media } from '@/components/ui/Media'
 import { Pagination } from '@/components/ui/Pagination'
 import { paginate } from '@/lib/format'
@@ -67,15 +66,6 @@ export default async function GamePlayersPage({
   return (
     <div className="min-h-screen w-full bg-[#07060B] pb-16 text-white">
       <div className="mx-auto w-full max-w-[1600px] px-3.5 pt-4 sm:px-6 sm:pt-5 lg:px-8">
-        <div className="mb-3 [&_a]:text-[#C4B5FD] [&_a:hover]:text-white [&_span]:text-[#9CA3AF]">
-          <Breadcrumbs
-            items={[
-              { label: gameName, href: `/${gameSlug}` },
-              { label: 'Players' },
-            ]}
-          />
-        </div>
-
         {/* GAME-THEMED MATTE HERO HEADER */}
         <header
           className={`mb-6 overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#0B0B10] ${theme.topRailClass}`}

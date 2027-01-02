@@ -3,7 +3,6 @@ import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { BookOpen, Search } from 'lucide-react'
 import { cachedCodexByGame, cachedShellData } from '@/lib/cache'
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { ShareButton } from '@/components/ui/ShareButton'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
@@ -155,15 +154,6 @@ export default async function GameCodexPage({
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6">
       <PageBackdrop src="/Modern Purple Esports Broadcast Backdrop.webp" />
-
-      <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
-        <Breadcrumbs
-          items={[
-            { label: gameName, href: `/${gameSlug}` },
-            { label: 'Codex' },
-          ]}
-        />
-      </div>
 
       {/* HERO */}
       <header className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-7">
