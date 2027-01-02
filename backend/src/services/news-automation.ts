@@ -187,8 +187,9 @@ async function fetchSourceItems(source: NewsSourceSpec): Promise<RawFeedItem[]> 
     const res = await fetch(source.url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'EsportsTalksBot/1.0 (+https://esportstalks.com)',
-        Accept: source.kind === 'steam_news' ? 'application/json' : 'application/rss+xml, application/xml, text/xml',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: source.kind === 'steam_news' ? 'application/json' : 'application/rss+xml, application/xml, text/xml, */*',
       },
     })
     clearTimeout(timer)
@@ -314,37 +315,6 @@ async function rewriteWithFreeLlm(item: RawFeedItem): Promise<{
     }
   }
 
-  // 1. Google Gemini Free Tier (Recommended)
-  if (geminiKey) {
-    try {
-      const model = process.env.NEWS_GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.3,
-              responseMimeType: 'application/json',
-            },
-          }),
-        }
-      )
-      if (res.ok) {
-        const json = (await res.json()) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[]
-        }
-        const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
-        const draft = parseDraft(text)
-        if (draft) return { draft, provider: `gemini:${model}` }
-      }
-    } catch {
-      // fall through to next provider
-    }
-  }
-
   // OpenAI-compatible helper for Groq / OpenRouter / OpenAI
   const callOpenAiCompatible = async (
     endpoint: string,
@@ -377,15 +347,56 @@ async function rewriteWithFreeLlm(item: RawFeedItem): Promise<{
     }
   }
 
-  // 2. Groq Free Tier (Llama 3.3 70B)
+  // 1. Groq Free Tier (Verified: openai/gpt-oss-120b, fallback openai/gpt-oss-20b)
   if (groqKey) {
-    const model = process.env.NEWS_GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile'
-    const draft = await callOpenAiCompatible(
-      'https://api.groq.com/openai/v1/chat/completions',
-      groqKey,
-      model
-    )
-    if (draft) return { draft, provider: `groq:${model}` }
+    const models = [
+      process.env.NEWS_GROQ_MODEL?.trim() || 'openai/gpt-oss-120b',
+      'openai/gpt-oss-20b',
+    ]
+    for (const model of models) {
+      const draft = await callOpenAiCompatible(
+        'https://api.groq.com/openai/v1/chat/completions',
+        groqKey,
+        model
+      )
+      if (draft) return { draft, provider: `groq:${model}` }
+    }
+  }
+
+  // 2. Google Gemini Free Tier (gemini-flash-latest -> gemma-4-31b-it)
+  if (geminiKey) {
+    const models = [
+      process.env.NEWS_GEMINI_MODEL?.trim() || 'gemini-flash-latest',
+      'gemma-4-31b-it',
+    ]
+    for (const model of models) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.3,
+                ...(model.startsWith('gemini') ? { responseMimeType: 'application/json' } : {}),
+              },
+            }),
+          }
+        )
+        if (res.ok) {
+          const json = (await res.json()) as {
+            candidates?: { content?: { parts?: { text?: string }[] } }[]
+          }
+          const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
+          const draft = parseDraft(text)
+          if (draft) return { draft, provider: `gemini:${model}` }
+        }
+      } catch {
+        // fall through to next model
+      }
+    }
   }
 
   // 3. OpenRouter Free Tier
