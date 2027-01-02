@@ -126,23 +126,23 @@ export default async function NewsPage({
               href={`/news/${leadArticle.slug}`}
               className="group relative grid grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl transition duration-300 hover:-translate-y-1 hover:border-[#C4B5FD]/30 hover:bg-[#15151A] lg:grid-cols-12"
             >
-              <div className="relative aspect-video w-full overflow-hidden bg-[#120926] lg:col-span-7">
+              <div className="relative aspect-video w-full overflow-hidden bg-[#120926] lg:col-span-7 lg:min-h-[300px] lg:h-full">
                 <Media
                   src={leadArticle.coverImageUrl}
                   alt={leadArticle.title}
                   fallbackText={leadArticle.category}
                   priority
-                  className="h-full w-full"
+                  className="absolute inset-0 h-full w-full"
                   imgClassName="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-103"
                   rounded="none"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115]/55 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#111115]/45"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115]/60 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#111115]/45"
                 />
               </div>
 
-              <div className="flex flex-col justify-between p-5 sm:p-7 lg:col-span-5 lg:p-8">
+              <div className="flex flex-col justify-between p-4 sm:p-6 lg:col-span-5 lg:p-8">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-[#5B2FA3] px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
@@ -153,29 +153,29 @@ export default async function NewsPage({
                         {leadArticle.gameSlug}
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-white/60 sm:text-xs">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                       {estimateReadTime(leadArticle.contentMarkdown)}
                     </span>
                   </div>
 
-                  <h2 className="mt-3.5 font-heading text-2xl font-extrabold leading-tight text-white transition-colors group-hover:text-[#C4A8FF] sm:text-3xl">
+                  <h2 className="mt-3 font-heading text-xl font-extrabold leading-snug text-white transition-colors group-hover:text-[#C4A8FF] sm:mt-3.5 sm:text-2xl sm:leading-tight lg:text-3xl">
                     {leadArticle.title}
                   </h2>
 
                   {leadArticle.excerpt && (
-                    <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-white/75">
+                    <p className="mt-2.5 line-clamp-3 text-[13px] leading-relaxed text-white/75 sm:mt-3 sm:line-clamp-4 sm:text-sm">
                       {leadArticle.excerpt}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
-                  <span className="text-white/65">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-white/10 pt-3 text-xs sm:mt-6 sm:pt-4">
+                  <span className="min-w-0 truncate text-white/65">
                     By <strong className="text-white">{leadArticle.authorName}</strong> ·{' '}
                     {formatDateShort(leadArticle.publishedAt)}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[#C4A8FF]">
+                  <span className="inline-flex shrink-0 items-center gap-1 font-bold text-[#C4A8FF]">
                     Read story
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
