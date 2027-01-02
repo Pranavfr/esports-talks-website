@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import {
+  ArrowRight,
   Ban,
   Database,
   FileWarning,
@@ -118,98 +119,156 @@ export function PrivacyPolicyView() {
         </div>
       </header>
 
-      {/* STRICT ANTI-SCRAPING & NO-API ALERT BANNER */}
-      <section
-        aria-label="Anti-scraping and data usage restrictions"
-        className="rounded-2xl border border-rose-400/35 bg-gradient-to-br from-rose-500/15 via-[#0B0814]/90 to-[#0B0B10]/95 p-6 text-white shadow-xl sm:p-7"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-300">
-              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-rose-300 uppercase">
-                Mandatory Notice
-              </p>
-              <h2 className="font-heading text-lg font-extrabold text-white sm:text-xl">
-                Restricted Data Access · No Public API · No Scraping
-              </h2>
-            </div>
-          </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/15 px-3 py-1 font-mono text-[10px] font-bold text-rose-200 uppercase">
-            <FileWarning className="h-3 w-3" aria-hidden="true" />
-            Zero Tolerance
-          </span>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {DATA_PROTECTION_PILLARS.map((item) => {
-            const Icon = item.icon
-            return (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${item.accent}`}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <h3 className="font-heading text-sm font-extrabold text-white">
-                    {item.title}
-                  </h3>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-white/75">
-                  {item.body}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* NUMBERED POLICY SECTIONS */}
-      <div className="space-y-4">
-        {POLICY_SECTIONS.map((sec) => (
+      {/* 12-COLUMN RESPONSIVE BODY */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-6 lg:col-span-8">
+          {/* STRICT ANTI-SCRAPING & NO-API ALERT BANNER */}
           <section
-            key={sec.number}
-            className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white shadow-lg sm:p-7"
+            aria-label="Anti-scraping and data usage restrictions"
+            className="rounded-2xl border border-rose-400/35 bg-gradient-to-br from-rose-500/15 via-[#0B0814]/90 to-[#0B0B10]/95 p-5 text-white shadow-xl sm:p-7"
           >
-            <div className="flex items-center gap-3">
-              <span className="inline-flex h-7 items-center rounded-lg border border-[#C4B5FD]/30 bg-[#15151A] px-2.5 font-mono text-xs font-extrabold text-[#C4A8FF]">
-                {sec.number}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-300">
+                  <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-rose-300 uppercase">
+                    Mandatory Notice
+                  </p>
+                  <h2 className="font-heading text-lg font-extrabold text-white sm:text-xl">
+                    Restricted Data Access · No Public API · No Scraping
+                  </h2>
+                </div>
+              </div>
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/15 px-3 py-1 font-mono text-[10px] font-bold text-rose-200 uppercase">
+                <FileWarning className="h-3 w-3" aria-hidden="true" />
+                Zero Tolerance
               </span>
-              <h2 className="font-heading text-lg font-extrabold text-white sm:text-xl">
-                {sec.title}
-              </h2>
             </div>
-            <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-white/80">
-              {sec.paragraphs.map((p, idx) => (
-                <p key={idx}>{p}</p>
-              ))}
+
+            <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              {DATA_PROTECTION_PILLARS.map((item) => {
+                const Icon = item.icon
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${item.accent}`}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <h3 className="font-heading text-sm font-extrabold text-white">
+                        {item.title}
+                      </h3>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-white/75">
+                      {item.body}
+                    </p>
+                  </div>
+                )
+              })}
             </div>
           </section>
-        ))}
-      </div>
 
-      {/* FOOTER CTA */}
-      <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white sm:flex-row sm:items-center sm:p-6">
-        <div>
-          <h2 className="font-heading text-base font-extrabold text-white">
-            Questions about data usage or partnerships?
-          </h2>
-          <p className="mt-0.5 text-xs text-white/65">
-            Reach out to our team for official licensing, sponsorships, or privacy inquiries.
-          </p>
+          {/* NUMBERED POLICY SECTIONS IN UNIFIED DOCUMENT CARD */}
+          <div className="divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-xl">
+            {POLICY_SECTIONS.map((sec) => (
+              <section
+                key={sec.number}
+                id={`policy-${sec.number}`}
+                className="scroll-mt-24 p-5 sm:p-7"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-7 shrink-0 items-center rounded-lg border border-[#C4B5FD]/30 bg-[#16161C] px-2.5 font-mono text-xs font-extrabold text-[#C4A8FF] tabular-nums">
+                    {sec.number}
+                  </span>
+                  <h2 className="font-heading text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                    {sec.title}
+                  </h2>
+                </div>
+                <div className="mt-3.5 max-w-3xl space-y-3 pl-0 text-sm leading-relaxed text-white/80 sm:pl-10">
+                  {sec.paragraphs.map((p, idx) => (
+                    <p key={idx}>{p}</p>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
-        <Link
-          href="/contact"
-          className="inline-flex shrink-0 items-center rounded-xl bg-[#5B2FA3] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#6E3BC2]"
-        >
-          Contact EsportsTalks →
-        </Link>
+
+        {/* STICKY SIDEBAR */}
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:col-span-4">
+          <nav
+            aria-label="Policy sections"
+            className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white"
+          >
+            <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+              On This Page
+            </p>
+            <ul className="mt-3 space-y-1.5">
+              {POLICY_SECTIONS.map((sec) => (
+                <li key={sec.number}>
+                  <a
+                    href={`#policy-${sec.number}`}
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/75 transition hover:bg-white/[0.05] hover:text-white"
+                  >
+                    <span className="font-mono text-[11px] font-bold text-[#C4A8FF] tabular-nums">
+                      {sec.number}
+                    </span>
+                    <span className="truncate">{sec.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+            <h2 className="font-heading text-sm font-extrabold text-white">
+              Questions about data usage or partnerships?
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
+              Reach out to our team for official licensing, sponsorships, or privacy inquiries.
+            </p>
+            <Link
+              href="/contact"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#5B2FA3] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#6E3BC2]"
+            >
+              Contact EsportsTalks
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+            <div className="flex items-center gap-2">
+              <Scale className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
+              <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                Related Policies
+              </p>
+            </div>
+            <ul className="mt-3 space-y-1">
+              {[
+                { label: 'Terms of Service', href: '/terms' },
+                { label: 'Third-Party Disclaimer', href: '/third-party-disclaimer' },
+                { label: 'Data Methodology', href: '/data-methodology' },
+                { label: 'Data Requests', href: '/data-requests' },
+              ].map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/75 transition hover:bg-white/[0.05] hover:text-white"
+                  >
+                    <span>{item.label}</span>
+                    <ArrowRight className="h-3 w-3 text-white/40" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
       </div>
     </div>
   )
