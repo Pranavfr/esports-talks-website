@@ -6,6 +6,7 @@ import { cachedPublishedArticles, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
+import { NewsFilterBar } from '@/components/news/NewsFilterBar'
 import { CyberFeatureCard } from '@/components/ui/EsportsCards'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Pagination } from '@/components/ui/Pagination'
@@ -22,41 +23,52 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function NewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; game?: string; page?: string }>
+  searchParams: Promise<{ category?: string; game?: string; q?: string; page?: string }>
 }) {
-  const { category, game, page } = await searchParams
+  const { category, game, q, page } = await searchParams
   const [articles, shell] = await Promise.all([
     cachedPublishedArticles(),
     cachedShellData(),
   ])
 
-  const categories = Array.from(
-    new Set(articles.map((a) => a.category).filter(Boolean))
-  )
+  const catMap = new Map<string, string>()
+  for (const a of articles) {
+    const raw = a.category?.trim()
+    if (!raw) continue
+    const key = raw.toLowerCase()
+    if (!catMap.has(key)) catMap.set(key, raw)
+  }
+  const categories = Array.from(catMap.values())
 
-  // Only show game filter pills for games that actually have published articles
-  const activeGameSlugs = new Set(
-    articles.map((a) => a.gameSlug).filter((s): s is string => Boolean(s))
-  )
-  const activeGames = shell.games.filter((g) => activeGameSlugs.has(g.slug))
+  const gameCountMap = new Map<string, number>()
+  for (const a of articles) {
+    if (!a.gameSlug) continue
+    const slug = a.gameSlug.toLowerCase()
+    gameCountMap.set(slug, (gameCountMap.get(slug) ?? 0) + 1)
+  }
+  const activeGames = shell.games
+    .filter((g) => gameCountMap.has(g.slug.toLowerCase()))
+    .map((g) => ({
+      slug: g.slug,
+      name: g.shortName || g.name,
+      count: gameCountMap.get(g.slug.toLowerCase()) ?? 0,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 
+  const searchLower = q?.trim().toLowerCase() ?? ''
   const filtered = articles.filter((a) => {
     if (category && a.category.toLowerCase() !== category.toLowerCase()) return false
-    if (game && a.gameSlug !== game) return false
+    if (game && a.gameSlug?.toLowerCase() !== game.toLowerCase()) return false
+    if (searchLower) {
+      const hay = `${a.title} ${a.excerpt ?? ''} ${a.category} ${a.authorName ?? ''} ${(a.tags ?? []).join(' ')}`.toLowerCase()
+      if (!hay.includes(searchLower)) return false
+    }
     return true
   })
 
   const { items, currentPage, totalPages } = paginate(filtered, page)
 
-  const buildFilterHref = (nextCat?: string, nextGame?: string) => {
-    const p = new URLSearchParams()
-    if (nextCat) p.set('category', nextCat)
-    if (nextGame) p.set('game', nextGame)
-    const qs = p.toString()
-    return qs ? `/news?${qs}` : '/news'
-  }
-
-  const showLeadFeature = currentPage === 1 && !category && !game && items.length > 0
+  const showLeadFeature = currentPage === 1 && !category && !game && !searchLower && items.length > 0
   const leadArticle = showLeadFeature ? items[0] : null
   const gridArticles = showLeadFeature ? items.slice(1) : items
 
@@ -90,53 +102,14 @@ export default async function NewsPage({
         </span>
       </header>
 
-      {/* Clean Filter Bar (only active categories + games with stories) */}
-      <div className="no-scrollbar -mx-4 mb-7 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-        <Link
-          href="/news"
-          className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition ${
-            !category && !game
-              ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-              : 'border-white/20 bg-white/10 text-white/90 backdrop-blur-xs hover:bg-white/20'
-          }`}
-        >
-          All Stories
-        </Link>
-
-        {categories.map((cat) => {
-          const active = category?.toLowerCase() === cat.toLowerCase()
-          return (
-            <Link
-              key={cat}
-              href={buildFilterHref(active ? undefined : cat, game)}
-              className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition ${
-                active
-                  ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                  : 'border-white/20 bg-white/10 text-white/90 backdrop-blur-xs hover:bg-white/20'
-              }`}
-            >
-              {cat}
-            </Link>
-          )
-        })}
-
-        {activeGames.map((g) => {
-          const active = game === g.slug
-          return (
-            <Link
-              key={g.id}
-              href={buildFilterHref(category, active ? undefined : g.slug)}
-              className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1.5 font-mono text-xs font-bold transition ${
-                active
-                  ? 'border-white bg-white text-[#190D33]'
-                  : 'border-white/20 bg-black/30 text-[#C4A8FF] backdrop-blur-xs hover:border-white/40 hover:text-white'
-              }`}
-            >
-              {g.shortName}
-            </Link>
-          )
-        })}
-      </div>
+      <NewsFilterBar
+        categories={categories}
+        games={activeGames}
+        activeCategory={category ?? ''}
+        activeGame={game ?? ''}
+        activeQuery={q ?? ''}
+        totalStories={articles.length}
+      />
 
       {items.length === 0 ? (
         <EmptyState
@@ -151,38 +124,47 @@ export default async function NewsPage({
           {leadArticle && (
             <Link
               href={`/news/${leadArticle.slug}`}
-              className="group relative grid grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl transition duration-300 hover:-translate-y-1 hover:border-[#C4B5FD]/30 hover:bg-[#15151A] lg:grid-cols-[1.25fr_1fr]"
+              className="group relative grid grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] text-white shadow-2xl transition duration-300 hover:-translate-y-1 hover:border-[#C4B5FD]/30 hover:bg-[#15151A] lg:grid-cols-12"
             >
-              <div className="aspect-video w-full overflow-hidden bg-[#120926] lg:aspect-auto lg:min-h-[320px]">
+              <div className="relative aspect-video w-full overflow-hidden bg-[#120926] lg:col-span-7">
                 <Media
                   src={leadArticle.coverImageUrl}
                   alt={leadArticle.title}
                   fallbackText={leadArticle.category}
                   priority
                   className="h-full w-full"
-                  imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-103"
+                  imgClassName="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-103"
                   rounded="none"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111115]/55 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#111115]/45"
                 />
               </div>
 
-              <div className="flex flex-col justify-between p-6 sm:p-8">
+              <div className="flex flex-col justify-between p-5 sm:p-7 lg:col-span-5 lg:p-8">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-[#5B2FA3] px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
                       {leadArticle.category}
                     </span>
+                    {leadArticle.gameSlug && (
+                      <span className="rounded-md border border-white/[0.12] bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C4A8FF] uppercase">
+                        {leadArticle.gameSlug}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                       {estimateReadTime(leadArticle.contentMarkdown)}
                     </span>
                   </div>
 
-                  <h2 className="mt-3 font-heading text-2xl font-extrabold leading-tight text-white transition-colors group-hover:text-[#C4A8FF] sm:text-3xl">
+                  <h2 className="mt-3.5 font-heading text-2xl font-extrabold leading-tight text-white transition-colors group-hover:text-[#C4A8FF] sm:text-3xl">
                     {leadArticle.title}
                   </h2>
 
                   {leadArticle.excerpt && (
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/75">
+                    <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-white/75">
                       {leadArticle.excerpt}
                     </p>
                   )}
@@ -230,7 +212,7 @@ export default async function NewsPage({
             currentPage={currentPage}
             totalPages={totalPages}
             basePath="/news"
-            searchParams={{ category, game }}
+            searchParams={{ category, game, q }}
           />
         </div>
       )}
