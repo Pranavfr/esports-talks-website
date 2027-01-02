@@ -73,7 +73,7 @@ export default async function NewsPage({
   const gridArticles = showLeadFeature ? items.slice(1) : items
 
   return (
-    <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
+    <div className="relative z-0 mx-auto max-w-[1600px] px-4 py-4 sm:px-6 sm:py-6">
       <PageBackdrop src="/Esports Arena Collage Banner.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
@@ -81,23 +81,23 @@ export default async function NewsPage({
       </div>
 
       {/* Editorial Header */}
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Newspaper className="h-4 w-4 text-[#C4A8FF]" aria-hidden="true" />
-            <span className="font-mono text-xs font-bold tracking-widest text-[#C4A8FF] uppercase">
+          <div className="flex items-center gap-1.5">
+            <Newspaper className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+            <span className="font-mono text-[11px] font-bold tracking-widest text-[#C4A8FF] uppercase">
               The EsportsTalks Journal
             </span>
           </div>
-          <h1 className="mt-1 font-heading text-3xl font-extrabold text-white sm:text-4xl">
+          <h1 className="mt-0.5 font-heading text-2xl font-extrabold text-white sm:text-3xl">
             Stories &amp; Deep Dives
           </h1>
-          <p className="mt-1.5 text-sm text-white/80">
+          <p className="mt-1 text-xs text-white/75 sm:text-sm">
             Tournament recaps, Rostermania reports, and plain-language tactical breakdowns.
           </p>
         </div>
 
-        <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
+        <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-[11px] font-bold text-white backdrop-blur-xs">
           {filtered.length} {filtered.length === 1 ? 'story' : 'stories'}
         </span>
       </header>
