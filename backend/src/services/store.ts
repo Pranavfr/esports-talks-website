@@ -2104,7 +2104,109 @@ export async function getPublicPlayerProfile(gameSlug: string, playerSlug: strin
     baselineCutoffDate: player.baselineCutoffDate,
     statsSourceNote: player.statsSourceNote,
     statsSourceUrls: player.statsSourceUrls,
-    achievements: player.achievements ?? [],
+    achievements: await (async () => {
+      const achList = player.achievements ?? []
+      if (achList.length === 0) return []
+
+      // If any achievement references another game (e.g. PUBGM awards on a BGMI player),
+      // load tournaments for those extra games too so logos always resolve.
+      const extraGameSlugs = Array.from(
+        new Set(
+          achList
+            .map((a) => (a.gameSlug ?? '').trim().toLowerCase())
+            .filter((s) => s && s !== game.slug.toLowerCase())
+        )
+      )
+      let allTourneyRows = tourneyRows
+      if (extraGameSlugs.length > 0) {
+        const extraGames = await db
+          .select({ id: games.id })
+          .from(games)
+          .where(inArray(games.slug, extraGameSlugs))
+        if (extraGames.length > 0) {
+          const extraTourneys = await db
+            .select()
+            .from(tournaments)
+            .where(
+              and(
+                inArray(
+                  tournaments.gameId,
+                  extraGames.map((g) => g.id)
+                ),
+                isNull(tournaments.archivedAt),
+                ne(tournaments.status, 'draft')
+              )
+            )
+          allTourneyRows = [...tourneyRows, ...extraTourneys]
+        }
+      }
+
+      const normalize = (value: string) =>
+        value
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()
+
+      const tourneyIndex = allTourneyRows.map((tr) => ({
+        slug: tr.slug,
+        logoUrl: tr.logoUrl ?? null,
+        nameNorm: normalize(tr.name),
+        shortNorm: tr.shortName ? normalize(tr.shortName) : '',
+      }))
+
+      const matchTourney = (rawName?: string | null, fallbackTitle?: string | null) => {
+        const candidates = [rawName, fallbackTitle].filter(
+          (v): v is string => typeof v === 'string' && v.trim().length > 0
+        )
+        for (const cand of candidates) {
+          const norm = normalize(cand)
+          if (!norm) continue
+          const exact = tourneyIndex.find(
+            (t) =>
+              (t.logoUrl && (t.nameNorm === norm || (t.shortNorm && t.shortNorm === norm)))
+          ) ?? tourneyIndex.find(
+            (t) => t.nameNorm === norm || (t.shortNorm && t.shortNorm === norm)
+          )
+          if (exact) return exact
+
+          const subMatches = tourneyIndex
+            .filter(
+              (t) =>
+                (t.nameNorm.length >= 4 && (norm.includes(t.nameNorm) || t.nameNorm.includes(norm))) ||
+                (t.shortNorm.length >= 4 && (norm.includes(t.shortNorm) || t.shortNorm.includes(norm)))
+            )
+            .sort((a, b) => Number(Boolean(b.logoUrl)) - Number(Boolean(a.logoUrl)) || b.nameNorm.length - a.nameNorm.length)
+          if (subMatches.length > 0) return subMatches[0]
+
+          const candTokens = norm.split(' ').filter((w) => w.length >= 2)
+          const candYear = candTokens.find((w) => /^20\d{2}$/.test(w))
+          let best: { item: (typeof tourneyIndex)[number]; score: number } | null = null
+          for (const t of tourneyIndex) {
+            if (!t.logoUrl) continue
+            const tTokens = `${t.nameNorm} ${t.shortNorm}`.split(' ').filter((w) => w.length >= 2)
+            const tYear = tTokens.find((w) => /^20\d{2}$/.test(w))
+            if (candYear && tYear && candYear !== tYear) continue
+            const tSet = new Set(tTokens)
+            const overlap = candTokens.filter((w) => tSet.has(w)).length
+            const minReq = candYear ? 2 : 3
+            if (overlap >= minReq && (!best || overlap > best.score)) {
+              best = { item: t, score: overlap }
+            }
+          }
+          if (best) return best.item
+        }
+        return null
+      }
+
+      return achList.map((ach) => {
+        const matched = matchTourney(ach.tournamentName, ach.title)
+        return {
+          ...ach,
+          tournamentSlug: matched?.slug ?? null,
+          tournamentLogoUrl: matched?.logoUrl ?? null,
+        }
+      })
+    })(),
     totalElims: player.totalElims,
     matchesPlayed: player.matchesPlayed,
     gearConfig: player.gearConfig,

@@ -27,6 +27,7 @@ import { SuggestDataButton } from '@/components/contribute/SuggestDataModal'
 import { CreditsBar } from '@/components/wiki/CreditsBar'
 import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
+import { CountryFlag } from '@/components/ui/CountryFlag'
 import { GalleryLightbox } from '@/components/ui/GalleryLightbox'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { teamProfileHref } from '@/lib/profile-hrefs'
@@ -169,7 +170,7 @@ export default async function OrgDetailPage({
       {/* 1. MATTE OBSIDIAN CLUB HERO */}
       <section
         aria-label="Organization overview"
-        className="relative overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] pt-16 sm:pt-20"
+        className="relative overflow-hidden border-b border-white/[0.08] bg-[#0B0B10] pt-0"
       >
         <div
           aria-hidden="true"
@@ -228,8 +229,8 @@ export default async function OrgDetailPage({
                   )}
                   <StatusPill status={org.status} />
                   {regionBadge && (
-                    <span className="rounded border border-white/[0.08] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-300 uppercase">
-                      {regionBadge}
+                    <span className="inline-flex items-center rounded-md border border-white/[0.09] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-zinc-200 uppercase">
+                      <CountryFlag value={regionBadge} />
                     </span>
                   )}
                 </div>
@@ -641,7 +642,7 @@ export default async function OrgDetailPage({
                         </div>
                       </Link>
 
-                      {/* Upgraded Active Roster Player Tiles */}
+                      {/* Upgraded Active Roster Player Tiles — Frameless Bigger Portrait */}
                       <div className="p-3.5 sm:p-4">
                         {divisionPlayers.length > 0 ? (
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -649,9 +650,9 @@ export default async function OrgDetailPage({
                               <Link
                                 key={p.id}
                                 href={playerProfileHref(p.gameSlug, p.slug)}
-                                className={`group/player flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#15151A]/85 p-2.5 transition duration-150 hover:bg-[#191922] ${theme.playerHoverBorder}`}
+                                className={`group/player flex min-h-[64px] min-w-0 items-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#15151A]/85 transition duration-150 hover:bg-[#191922] ${theme.playerHoverBorder}`}
                               >
-                                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/[0.12] bg-[#0B0B10]">
+                                <div className="relative h-16 w-14 shrink-0 overflow-hidden sm:h-[68px] sm:w-16">
                                   <Media
                                     src={p.photoUrl}
                                     alt={p.ign}
@@ -660,10 +661,14 @@ export default async function OrgDetailPage({
                                     imgClassName="h-full w-full object-cover object-top transition duration-300 group-hover/player:scale-105"
                                     rounded="none"
                                   />
+                                  <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-[#15151A]/90 to-transparent"
+                                  />
                                 </div>
-                                <div className="min-w-0 flex-1">
+                                <div className="min-w-0 flex-1 px-3 py-2">
                                   <div className="flex items-center gap-1.5">
-                                    <p className="truncate font-heading text-sm font-black tracking-tight text-white">
+                                    <p className="truncate font-heading text-sm font-black tracking-tight text-white uppercase">
                                       {p.ign}
                                     </p>
                                     {p.tenureType === 'loan' && (

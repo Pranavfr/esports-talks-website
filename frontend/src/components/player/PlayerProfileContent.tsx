@@ -204,7 +204,7 @@ export default async function PlayerProfileContent({
       {/* 1. GAME-THEMED MATTE OBSIDIAN HERO */}
       <section
         aria-label="Player dossier"
-        className={`relative overflow-hidden border-t-2 border-b border-white/[0.08] bg-[#0B0B10] pt-20 pb-0 sm:pt-24 ${theme.topRailClass}`}
+        className={`relative overflow-hidden border-t-2 border-b border-white/[0.08] bg-[#0B0B10] pt-4 pb-0 sm:pt-5 ${theme.topRailClass}`}
       >
         {/* Subtle game-world matte backdrop behind hero */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -254,23 +254,9 @@ export default async function PlayerProfileContent({
             {/* Identity & Affiliations */}
             <div className="min-w-0 flex-1 pb-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] uppercase ${theme.textClass}`}>
-                  {gameObj?.logoUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={gameObj.logoUrl}
-                      alt={gameName}
-                      className="h-4 w-4 object-contain"
-                    />
-                  )}
-                  {gameName}
-                </span>
-                <span className="rounded border border-white/[0.08] bg-[#15151A] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">
-                  {archMeta.badge}
-                </span>
                 <StatusPill status={player.status} />
                 {player.role && (
-                  <span className="rounded border border-white/[0.1] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#D4D4D8] uppercase">
+                  <span className="rounded-md border border-white/[0.1] bg-[#15151A] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#D4D4D8] uppercase">
                     <Term term={player.role}>{player.role}</Term>
                   </span>
                 )}
@@ -708,7 +694,7 @@ export default async function PlayerProfileContent({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#15151A] px-4 py-3 sm:px-5 sm:py-4">
             <div>
               <p className={`font-mono text-[9px] font-bold tracking-[0.18em] uppercase ${theme.textClass}`}>
-                Competitive Record · {archMeta.badge}
+                Competitive Record
               </p>
               <h2 className="mt-0.5 flex items-center gap-2 font-heading text-lg font-black tracking-tight text-white uppercase sm:text-xl">
                 <Trophy className="h-4 w-4 text-amber-300" aria-hidden="true" />
@@ -983,52 +969,123 @@ export default async function PlayerProfileContent({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {[...achievements]
-                .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0))
-                .map((ach, idx) => (
-                  <div
-                    key={`${ach.title}-${idx}`}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-l-[3px] border-white/[0.08] border-l-amber-400 bg-[#111115] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/35 hover:bg-[#15151A]"
-                  >
-                    <Award
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-2 -bottom-2 h-16 w-16 text-amber-400/[0.05] transition group-hover:text-amber-400/[0.1]"
-                    />
-                    <div className="relative z-10">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em] text-amber-300 uppercase">
-                          {ach.category ? ach.category.replace(/_/g, ' ') : 'Award'}
-                        </span>
-                        {ach.year && (
-                          <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums">
-                            {ach.year}
-                          </span>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {(() => {
+                const normalize = (v: string) =>
+                  v.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+                const fallbackTourneys = player.tournamentStats
+                  .filter((st) => st.tournamentLogoUrl || st.tournamentSlug)
+                  .map((st) => ({
+                    slug: st.tournamentSlug,
+                    logoUrl: st.tournamentLogoUrl,
+                    nameNorm: normalize(st.tournamentName),
+                    shortNorm: st.tournamentShortName ? normalize(st.tournamentShortName) : '',
+                  }))
+
+                const findFallbackLogo = (rawName?: string | null, fallbackTitle?: string | null) => {
+                  for (const cand of [rawName, fallbackTitle]) {
+                    if (!cand) continue
+                    const norm = normalize(cand)
+                    if (!norm) continue
+                    const exact = fallbackTourneys.find(
+                      (t) => t.nameNorm === norm || (t.shortNorm && t.shortNorm === norm)
+                    )
+                    if (exact) return exact
+                    const sub = fallbackTourneys.find(
+                      (t) =>
+                        (t.nameNorm.length >= 4 && (norm.includes(t.nameNorm) || t.nameNorm.includes(norm))) ||
+                        (t.shortNorm.length >= 4 && (norm.includes(t.shortNorm) || t.shortNorm.includes(norm)))
+                    )
+                    if (sub) return sub
+                  }
+                  return null
+                }
+
+                return [...achievements]
+                  .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0))
+                  .map((ach, idx) => {
+                    const achWithTourney = ach as typeof ach & {
+                      tournamentLogoUrl?: string | null
+                      tournamentSlug?: string | null
+                    }
+                    const fallbackMatch =
+                      !achWithTourney.tournamentLogoUrl || !achWithTourney.tournamentSlug
+                        ? findFallbackLogo(ach.tournamentName, ach.title)
+                        : null
+                    const logoUrl = achWithTourney.tournamentLogoUrl ?? fallbackMatch?.logoUrl ?? null
+                    const tourneySlug = achWithTourney.tournamentSlug ?? fallbackMatch?.slug ?? null
+
+                  return (
+                    <div
+                      key={`${ach.title}-${idx}`}
+                      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] border-t-amber-400/75 bg-[#0D0D12] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/45 hover:bg-[#13131A]"
+                    >
+                      {/* Subtle Tournament Logo or Award Watermark */}
+                      {logoUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={logoUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 object-contain opacity-[0.07] transition duration-300 group-hover:opacity-[0.14]"
+                        />
+                      ) : (
+                        <Award
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -right-2 -bottom-2 h-16 w-16 text-amber-400/[0.06] transition group-hover:text-amber-400/[0.12]"
+                        />
+                      )}
+
+                      <div className="relative z-10">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-400/25 bg-[#15151C] p-1.5 shadow-sm">
+                            {logoUrl ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={logoUrl}
+                                alt={ach.tournamentName || ach.title}
+                                className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
+                              />
+                            ) : (
+                              <Award className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                            )}
+                          </div>
+
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.12em] text-amber-300 uppercase">
+                              {ach.category ? ach.category.replace(/_/g, ' ') : 'Award'}
+                            </span>
+                            {ach.year && (
+                              <span className="font-mono text-[10px] font-bold text-[#9CA3AF] tabular-nums">
+                                {ach.year}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="mt-3.5 line-clamp-2 font-heading text-sm font-black leading-snug tracking-tight text-white uppercase group-hover:text-amber-100 sm:text-[15px]">
+                          {ach.title}
+                        </p>
+
+                        {ach.tournamentName && (
+                          tourneySlug ? (
+                            <Link
+                              href={tournamentProfileHref(gameSlug, tourneySlug)}
+                              className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-[#A1A1AA] transition hover:text-amber-300"
+                            >
+                              {ach.tournamentName}
+                            </Link>
+                          ) : (
+                            <p className="mt-1.5 truncate font-mono text-[11px] font-medium text-[#9CA3AF]">
+                              {ach.tournamentName}
+                            </p>
+                          )
                         )}
                       </div>
-                      <p className="mt-2.5 font-heading text-sm font-black tracking-tight text-white uppercase sm:text-base">
-                        {ach.title}
-                      </p>
-                      {(ach.tournamentName || ach.gameSlug) && (
-                        <p className="mt-1 font-mono text-[11px] text-[#9CA3AF]">
-                          {[ach.tournamentName, ach.gameSlug?.toUpperCase()]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      )}
                     </div>
-                    {ach.sourceUrl && (
-                      <a
-                        href={ach.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="relative z-10 mt-3 inline-flex w-fit items-center gap-1 border-t border-white/[0.07] pt-2.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#C4B5FD] uppercase transition hover:text-white"
-                      >
-                        Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                ))}
+                  )
+                })
+              })()}
             </div>
           </section>
         )}

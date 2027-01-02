@@ -173,12 +173,27 @@ export function RostermaniaWireClient({
       <header className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B0B10] p-5 text-white sm:p-7">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4B5FD]/60 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-rose-500/80 via-amber-400/50 to-transparent"
         />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
-              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <p className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0"
+              >
+                <defs>
+                  <linearGradient id="rm-page-grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#FBBF24" />
+                    <stop offset="100%" stopColor="#F43F5E" />
+                  </linearGradient>
+                </defs>
+                <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#rm-page-grad)" fillOpacity="0.16" stroke="url(#rm-page-grad)" strokeWidth="1.5" />
+                <path d="M6.5 9.2h9.2l-2-2M17.5 14.8H8.3l2 2" fill="none" stroke="url(#rm-page-grad)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="17.2" cy="9.2" r="1.2" fill="#FBBF24" />
+                <circle cx="6.8" cy="14.8" r="1.2" fill="#F43F5E" />
+              </svg>
               Rostermania Wire · {activeGameLabel}
             </p>
             <h1 className="mt-1.5 font-heading text-2xl font-black tracking-tight text-white uppercase sm:text-4xl">
@@ -391,12 +406,12 @@ export function RostermaniaWireClient({
               return (
                 <article
                   key={tr.id}
-                  className="group relative flex min-h-[196px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115] text-white transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.22]"
+                  className="group relative flex min-h-[196px] overflow-hidden rounded-2xl border border-l-2 border-white/[0.09] border-l-transparent bg-[#111115] text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.22] hover:border-l-amber-400"
                 >
-                  {/* Top Color Accent Rail */}
+                  {/* Top Color Accent Rail (Home Rostermania Wire Palette) */}
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r ${theme.rail}`}
+                    className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-rose-500/80 via-amber-400/50 to-transparent"
                   />
 
                   {/* Subtle Downloaded Game Banner Backdrop on Card Body */}

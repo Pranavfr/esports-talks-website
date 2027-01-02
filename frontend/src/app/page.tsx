@@ -361,7 +361,7 @@ export default async function HomePage() {
   const maxGameCount = Math.max(1, ...topGames.map((g) => g.count))
 
   const leadStandings = (leadTournament?.standings ?? []).slice(0, 8)
-  const activeTransfers = transfers.slice(0, 5)
+  const activeTransfers = transfers.slice(0, 7)
   const activeArticles = articles.slice(0, 5)
   const leadArticle = activeArticles[0] ?? null
   const sideArticles = activeArticles.slice(1, 5)
@@ -1129,7 +1129,7 @@ export default async function HomePage() {
               </div>
 
               {/* RIGHT: 8K Map Studio Visual Card + Rostermania Wire */}
-              <div className="space-y-4">
+              <div className="flex flex-col gap-4">
                 {/* ACTUAL VISUAL ARTWORK: 8K Map Studio Banner Card */}
                 {/* Clean Map Studio Card */}
                 <Link
@@ -1165,7 +1165,7 @@ export default async function HomePage() {
                 </Link>
 
                 {/* Rostermania Wire — Clean Editorial with Smooth Hover Motion */}
-                <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115]">
+                <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111115]">
                   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-rose-500/80 via-amber-400/50 to-transparent" />
                   <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#15151A] px-5 py-3.5">
                     <h2 className="flex items-center gap-2 font-heading text-sm font-black tracking-tight text-white uppercase">
@@ -1191,7 +1191,7 @@ export default async function HomePage() {
                       All Moves →
                     </Link>
                   </div>
-                  <div className="divide-y divide-white/[0.05]">
+                  <div className="flex flex-1 flex-col justify-between divide-y divide-white/[0.05]">
                     {activeTransfers.length === 0 ? (
                       <p className="px-5 py-6 text-center text-xs text-[#9CA3AF]">No recent transfers.</p>
                     ) : (
@@ -1201,7 +1201,7 @@ export default async function HomePage() {
                           <Link
                             key={tr.id}
                             href="/transfers"
-                            className="group relative flex items-center justify-between gap-3 border-l-2 border-l-transparent px-5 py-3 transition-all duration-200 hover:translate-x-1 hover:border-l-amber-400 hover:bg-white/[0.04]"
+                            className="group relative flex flex-1 items-center justify-between gap-3 border-l-2 border-l-transparent px-5 py-3.5 transition-all duration-200 hover:translate-x-1 hover:border-l-amber-400 hover:bg-white/[0.04]"
                           >
                             <div className="min-w-0">
                               <p className="truncate text-[13px] font-bold text-white transition-colors group-hover:text-amber-200">
