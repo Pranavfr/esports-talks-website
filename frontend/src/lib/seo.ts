@@ -17,6 +17,11 @@ export function resolveOgImage(
     if (UNSUPPORTED_OG_EXT_RE.test(trimmed)) continue
     return trimmed
   }
+  // If only an AVIF URL was provided, return it rather than discarding the entity image.
+  for (const candidate of [image, fallback]) {
+    const trimmed = candidate?.trim()
+    if (trimmed) return trimmed
+  }
   return DEFAULT_OG_IMAGE
 }
 

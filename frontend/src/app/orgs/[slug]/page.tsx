@@ -59,7 +59,10 @@ export async function generateMetadata({
     org.bio ||
     `${org.name} (${org.shortCode}) active rosters, creators, and club info.`
 
-  const img = resolveOgImage(org.logoUrl)
+  const img = resolveOgImage(
+    org.logoUrl,
+    org.teams?.find((t) => t.logoUrl)?.logoUrl
+  )
 
   return {
     title,
