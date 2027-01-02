@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, X, ArrowRight } from 'lucide-react'
+import { Search, X, ArrowRight, Sparkles } from 'lucide-react'
 
 interface SearchHit {
   id: string
@@ -46,7 +46,39 @@ export function CommandPalette() {
   const [results, setResults] = useState<SearchHit[]>([])
   const [loading, setLoading] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiResult, setAiResult] = useState<{
+    answer: string
+    links: Array<{ label: string; href: string; type: string }>
+  } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  async function askAi(qText: string) {
+    const trimmed = qText.trim()
+    if (trimmed.length < 3 || aiLoading) return
+    setAiLoading(true)
+    setAiResult(null)
+    try {
+      const res = await fetch('/api/ai-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: trimmed }),
+      })
+      if (res.ok) {
+        const data = (await res.json()) as {
+          answer?: string
+          links?: Array<{ label: string; href: string; type: string }>
+        }
+        if (data.answer) {
+          setAiResult({ answer: data.answer, links: data.links ?? [] })
+        }
+      }
+    } catch {
+      setAiResult({ answer: 'Could not reach AI search right now. Please try again.', links: [] })
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -189,6 +221,48 @@ export function CommandPalette() {
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-3">
+          {/* Smart Grounded AI Search Prompt */}
+          {query.trim().length >= 3 && (
+            <div className="mb-3 rounded-xl border border-[#C4B5FD]/25 bg-[#15151C] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#C4B5FD] uppercase">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  EsportsTalks Quick Answer
+                </span>
+                <button
+                  type="button"
+                  disabled={aiLoading}
+                  onClick={() => askAi(query)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#5B2FA3] px-3 py-1 font-mono text-[10px] font-bold text-white uppercase transition hover:bg-[#6E3BC2] disabled:opacity-60"
+                >
+                  {aiLoading ? 'Thinking…' : aiResult ? 'Ask Again' : 'Ask AI'}
+                </button>
+              </div>
+              {aiResult && (
+                <div className="mt-2.5 space-y-2 border-t border-white/[0.08] pt-2.5">
+                  <p className="text-xs leading-relaxed text-zinc-200">
+                    {aiResult.answer}
+                  </p>
+                  {aiResult.links.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiResult.links.map((lk) => (
+                        <button
+                          key={`${lk.href}-${lk.label}`}
+                          type="button"
+                          onClick={() => navigateTo(lk.href)}
+                          className="inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-[#0B0B10] px-2 py-1 font-mono text-[10px] font-bold text-[#C4B5FD] transition hover:border-white/25 hover:text-white"
+                        >
+                          {lk.label}
+                          <ArrowRight className="h-2.5 w-2.5" aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {loading && results.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-white/60">
               Searching…

@@ -1,0 +1,70 @@
+name: 24/7 AI Automation Suite
+
+on:
+  schedule:
+    # Runs every 4 hours 24/7 (offset from news bot)
+    - cron: '30 */4 * * *'
+  workflow_dispatch:
+
+jobs:
+  automate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      BACKEND_URL: ${{ secrets.BACKEND_URL || 'https://api.esportstalks.com' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Check CRON_SECRET
+        id: check
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET not set. Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: "#5 Tournament lifecycle auto-flip & recap"
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-tournament-lifecycle" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{"maxRecaps": 1}' \
+            -w "\nHTTP %{http_code}\n"
+
+      - name: "#1 Rostermania Wire auto-detector"
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-rostermania-ai" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{"maxArticles": 5}' \
+            -w "\nHTTP %{http_code}\n"
+
+      - name: "#4 Auto SEO & internal link injector"
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-article-seo" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{"maxArticles": 8}' \
+            -w "\nHTTP %{http_code}\n"
+
+      - name: "#6 Patch notes to Codex changelog sync"
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-patch-codex" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{"maxArticles": 4}' \
+            -w "\nHTTP %{http_code}\n"
+
+      - name: "#3 Missing bio enricher (players & orgs)"
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          curl -fsS -X POST "${BACKEND_URL%/}/api/sync-bio-enricher" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{"maxPlayers": 4, "maxOrgs": 3}' \
+            -w "\nHTTP %{http_code}\n"

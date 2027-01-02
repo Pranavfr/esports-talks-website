@@ -1048,13 +1048,13 @@ export function BattleRoyaleEngine({
                                   >
                                     #{idx + 1}
                                   </span>
-                                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-[#15151A]">
+                                  <div className="h-11 w-11 shrink-0 overflow-hidden">
                                     <Media
                                       src={p.playerPhotoUrl}
                                       alt={p.playerIgn}
                                       fallbackText={p.playerIgn}
-                                      className="h-full w-full"
-                                      imgClassName="h-full w-full object-cover object-top"
+                                      className="h-full w-full bg-transparent"
+                                      imgClassName="h-full w-full object-cover object-top drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
                                       rounded="none"
                                     />
                                   </div>
@@ -1276,21 +1276,24 @@ export function BattleRoyaleEngine({
               return (
                 <div
                   key={`podium-${p.playerId}`}
-                  className={`overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#111115] p-4 transition hover:border-white/[0.16] ${rail}`}
+                  className={`flex min-h-[124px] overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#111115] transition hover:border-white/[0.16] ${rail}`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/[0.12] bg-[#15151A]">
-                        <Media
-                          src={p.playerPhotoUrl}
-                          alt={p.playerIgn}
-                          fallbackText={p.playerIgn}
-                          className="h-full w-full"
-                          imgClassName="h-full w-full object-cover object-top"
-                          rounded="none"
-                        />
-                      </div>
-                      <div className="min-w-0">
+                  <div className="relative w-24 shrink-0 overflow-hidden sm:w-28">
+                    <Media
+                      src={p.playerPhotoUrl}
+                      alt={p.playerIgn}
+                      fallbackText={p.playerIgn}
+                      className="h-full w-full bg-transparent"
+                      imgClassName="h-full w-full object-cover object-top"
+                      rounded="none"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#111115] to-transparent"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-1 items-start justify-between gap-3 p-4">
+                    <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className={`font-mono text-xs font-bold tabular-nums ${rankText}`}>
                             #{idx + 1}
@@ -1319,7 +1322,6 @@ export function BattleRoyaleEngine({
                         <p className="truncate font-mono text-[10px] font-semibold text-[#9CA3AF] uppercase">
                           {p.teamTag || 'Pro Player'}
                         </p>
-                      </div>
                     </div>
 
                     <div className="shrink-0 text-right">

@@ -165,19 +165,19 @@ export function BrPerformanceRadar({
       </div>
 
       <div className="p-4">
-        {/* Player Identity */}
-        <div className="flex items-center gap-3.5">
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-[#15151A]">
+        {/* Player Identity — Bigger Frameless MVP Portrait */}
+        <div className="flex items-end gap-3.5">
+          <div className="h-28 w-24 shrink-0 overflow-hidden sm:h-32 sm:w-28">
             <Media
               src={player.playerPhotoUrl}
               alt={player.playerIgn}
               fallbackText={player.playerIgn}
-              className="h-full w-full"
-              imgClassName="h-full w-full object-cover object-top"
+              className="h-full w-full bg-transparent"
+              imgClassName="h-full w-full object-cover object-top drop-shadow-[0_6px_18px_rgba(0,0,0,0.7)]"
               rounded="none"
             />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pb-1">
             <Link
               href={playerProfileHref(gameSlug, player.playerSlug)}
               prefetch={false}

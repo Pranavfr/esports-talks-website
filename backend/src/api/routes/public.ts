@@ -15,6 +15,7 @@ import {
 } from '../../services/store'
 import { submitContributorApplication } from '../../services/cms-ops'
 import { getPublicCodexByGame } from '../../services/codex-ops'
+import { runAiSearch } from '../../services/ai-search'
 import {
   checkDuplicateEntities,
   createCommunitySubmission,
@@ -134,4 +135,21 @@ publicRoutes.get('/codex', async (c) => {
   const game = c.req.query('game') ?? 'bgmi'
   const category = c.req.query('category') ?? undefined
   return c.json(await getPublicCodexByGame(game, category))
+})
+
+publicRoutes.post('/ai-search', async (c) => {
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { question?: string }
+    const ip =
+      c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ||
+      c.req.header('x-real-ip') ||
+      null
+    const res = await runAiSearch(body.question ?? '', ip)
+    return c.json(res)
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'AI search failed' },
+      500
+    )
+  }
 })

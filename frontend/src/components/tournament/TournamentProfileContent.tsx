@@ -216,15 +216,24 @@ export default async function TournamentProfileContent({
 
         {/* Unified Matte Obsidian Tournament Hero (zero duplicate fields) */}
         <header className={`mb-5 overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#0B0B10] text-white sm:mb-6 ${gameTheme.topRailClass}`}>
-          {/* Top Visual Banner — clean image/artwork only, no repeated text */}
-          <div className="relative h-[170px] w-full overflow-hidden border-b border-white/[0.08] bg-[#111115] sm:h-[230px] md:h-[280px]">
+          {/* Top Visual Banner — full uncropped artwork centered over ambient fill */}
+          <div className="relative h-[180px] w-full overflow-hidden border-b border-white/[0.08] bg-[#111115] sm:h-[240px] md:h-[290px]">
             {hasCustomBanner ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={tournament.bannerUrl!}
-                alt={`${tournament.name} banner`}
-                className="h-full w-full object-cover object-[center_24%]"
-              />
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={tournament.bannerUrl!}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={tournament.bannerUrl!}
+                  alt={`${tournament.name} banner`}
+                  className="relative z-10 h-full w-full object-contain object-center"
+                />
+              </>
             ) : (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -263,14 +272,14 @@ export default async function TournamentProfileContent({
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/85 via-transparent to-transparent"
             />
 
-            {/* Single top-right status highlight (Champion / Leader) */}
+            {/* Clean generic editorial winner / leader tag */}
             {(tournament.status === 'completed' ? champion : leader) && (
-              <div className="pointer-events-none absolute right-3.5 top-3.5 sm:right-6 sm:top-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-[#0B0B10]/90 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-amber-300 uppercase">
-                  <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
+              <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 sm:right-5 sm:top-4">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[#0B0B10]/90 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-zinc-100 uppercase backdrop-blur-sm">
+                  <Trophy className="h-3 w-3 text-zinc-300" aria-hidden="true" />
                   {tournament.status === 'completed' && champion
-                    ? `Champion: ${champion.teamName}`
-                    : `Leader: ${leader}`}
+                    ? `Winner · ${champion.teamName}`
+                    : `Leader · ${leader}`}
                 </span>
               </div>
             )}
@@ -342,8 +351,8 @@ export default async function TournamentProfileContent({
             </div>
           </div>
 
-          {/* Unified Specs Strip — Every Data Point Printed ONCE */}
-          <dl className="grid grid-cols-2 border-t border-white/[0.08] bg-[#111115] sm:grid-cols-3 lg:grid-cols-6">
+          {/* Unified Specs Strip — Full Uncropped Schedule, Location & Organizer */}
+          <dl className="grid grid-cols-2 border-t border-white/[0.08] bg-[#111115] sm:grid-cols-3 lg:grid-cols-[0.95fr_0.55fr_1.45fr_1.35fr_1.1fr_0.65fr]">
             <div className="border-r border-b border-white/[0.08] px-4 py-3.5 sm:px-5 lg:border-b-0">
               <dt className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
                 Prize Pool
@@ -364,7 +373,7 @@ export default async function TournamentProfileContent({
               <dt className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
                 Schedule
               </dt>
-              <dd className="mt-1 truncate font-mono text-xs font-bold text-[#D4D4D8] tabular-nums sm:text-sm">
+              <dd className="mt-1 font-mono text-xs font-bold leading-snug text-[#D4D4D8] tabular-nums sm:text-[13px]">
                 {dateRange || 'Dates TBA'}
               </dd>
             </div>
@@ -372,11 +381,11 @@ export default async function TournamentProfileContent({
               <dt className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
                 Location
               </dt>
-              <dd className="mt-1 truncate font-heading text-sm font-bold text-white uppercase">
+              <dd className="mt-1 font-heading text-sm font-bold leading-snug text-white uppercase">
                 {tournament.venue || tournament.region || 'TBA'}
               </dd>
               {tournament.venue && tournament.region && (
-                <p className="mt-0.5 truncate font-mono text-[10px] text-[#9CA3AF]">
+                <p className="mt-0.5 font-mono text-[10px] text-[#9CA3AF]">
                   {tournament.region}
                 </p>
               )}
@@ -385,7 +394,7 @@ export default async function TournamentProfileContent({
               <dt className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
                 Organizer
               </dt>
-              <dd className="mt-1 truncate font-heading text-sm font-bold text-white">
+              <dd className="mt-1 font-heading text-sm font-bold leading-snug text-white">
                 {tournament.organizer || 'TBA'}
               </dd>
             </div>
@@ -393,7 +402,7 @@ export default async function TournamentProfileContent({
               <dt className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
                 Game
               </dt>
-              <dd className="mt-1 truncate font-heading text-sm font-bold text-white">
+              <dd className="mt-1 font-heading text-sm font-bold text-white">
                 <Link href={`/${gameSlug}`} className="text-[#C4B5FD] hover:text-white hover:underline">
                   {gameName}
                 </Link>

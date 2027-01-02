@@ -2256,3 +2256,112 @@ cmsApi.post('/sync-news-automation', async (c) => {
     return c.json({ error: msg }, errStatus(msg))
   }
 })
+
+async function authorizeCronOrAdmin(
+  c: Parameters<typeof requireActor>[0],
+  permission: Parameters<typeof assertPermission>[1]
+): Promise<Response | null> {
+  if (isValidCronSecret(c)) return null
+  const actor = await requireActor(c)
+  if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+  try {
+    assertPermission(actor, permission)
+    return null
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Forbidden'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+}
+
+// #1 — Rostermania Wire Auto-Detector
+cmsApi.post('/sync-rostermania-ai', async (c) => {
+  const denied = await authorizeCronOrAdmin(c, 'manage_players')
+  if (denied) return denied
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { maxArticles?: number }
+    const { runRostermaniaAutoDetector } = await import('../../services/ai-automation-suite')
+    const result = await runRostermaniaAutoDetector({ maxArticles: body.maxArticles })
+    if (result.insertedDirect > 0) {
+      await triggerFrontendRevalidate(['/', '/transfers'])
+    }
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to run Rostermania auto-detector'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// #3 — Data Health & Missing Bio Enricher
+cmsApi.post('/sync-bio-enricher', async (c) => {
+  const denied = await authorizeCronOrAdmin(c, 'manage_players')
+  if (denied) return denied
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      maxPlayers?: number
+      maxOrgs?: number
+    }
+    const { runBioEnricher } = await import('../../services/ai-automation-suite')
+    const result = await runBioEnricher({
+      maxPlayers: body.maxPlayers,
+      maxOrgs: body.maxOrgs,
+    })
+    if (result.enrichedPlayers > 0 || result.enrichedOrgs > 0) {
+      await triggerFrontendRevalidate(['/players', '/orgs'])
+    }
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to run bio enricher'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// #4 — Auto SEO & Internal Link Injector
+cmsApi.post('/sync-article-seo', async (c) => {
+  const denied = await authorizeCronOrAdmin(c, 'manage_articles')
+  if (denied) return denied
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { maxArticles?: number }
+    const { runArticleSeoAndLinker } = await import('../../services/ai-automation-suite')
+    const result = await runArticleSeoAndLinker({ maxArticles: body.maxArticles })
+    if (result.articlesUpdated > 0) {
+      await triggerFrontendRevalidate(['/news'])
+    }
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to run article SEO linker'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// #5 — Tournament Lifecycle Auto-Flip & Post-Event Recap Bot
+cmsApi.post('/sync-tournament-lifecycle', async (c) => {
+  const denied = await authorizeCronOrAdmin(c, 'manage_tournaments')
+  if (denied) return denied
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { maxRecaps?: number }
+    const { runTournamentLifecycleAndRecap } = await import('../../services/ai-automation-suite')
+    const result = await runTournamentLifecycleAndRecap({ maxRecaps: body.maxRecaps })
+    if (result.flippedToLive > 0 || result.flippedToCompleted > 0 || result.recapsPublished > 0) {
+      await triggerFrontendRevalidate(['/', '/live', '/tournaments', '/ewc', '/news'])
+    }
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to run tournament lifecycle sync'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
+
+// #6 — Patch Notes -> Codex Sync
+cmsApi.post('/sync-patch-codex', async (c) => {
+  const denied = await authorizeCronOrAdmin(c, 'manage_codex')
+  if (denied) return denied
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { maxArticles?: number }
+    const { runPatchNotesCodexSync } = await import('../../services/ai-automation-suite')
+    const result = await runPatchNotesCodexSync({ maxArticles: body.maxArticles })
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to run patch notes codex sync'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
