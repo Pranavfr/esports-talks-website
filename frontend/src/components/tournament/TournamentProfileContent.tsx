@@ -214,93 +214,59 @@ export default async function TournamentProfileContent({
           />
         </div>
 
-        {/* Unified Matte Obsidian Tournament Hero (zero duplicate fields) */}
+        {/* Unified Matte Obsidian Tournament Hero — Split 50/50 on Desktop */}
         <header className={`mb-5 overflow-hidden rounded-2xl border border-t-2 border-white/[0.08] bg-[#0B0B10] text-white sm:mb-6 ${gameTheme.topRailClass}`}>
-          {/* Top Visual Banner — full uncropped artwork centered over ambient fill */}
-          <div className="relative h-[180px] w-full overflow-hidden border-b border-white/[0.08] bg-[#111115] sm:h-[240px] md:h-[290px]">
-            {hasCustomBanner ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={tournament.bannerUrl!}
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl"
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={tournament.bannerUrl!}
-                  alt={`${tournament.name} banner`}
-                  className="relative z-10 h-full w-full object-contain object-center"
-                />
-              </>
-            ) : (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={fallbackBackdrop}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-full w-full object-cover object-center opacity-70"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background: `linear-gradient(110deg, rgba(11,11,16,0.92) 0%, rgba(11,11,16,0.52) 55%, ${gameTheme.washRgba} 100%)`,
-                  }}
-                />
-                {tournament.logoUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
+          <div className="grid grid-cols-1 lg:grid-cols-2">
+            {/* LEFT HALF: Uncropped Tournament Banner / Artwork */}
+            <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/[0.08] bg-[#0D0D12] lg:aspect-auto lg:min-h-[290px] lg:border-r lg:border-b-0">
+              {hasCustomBanner ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={tournament.logoUrl}
+                    src={tournament.bannerUrl!}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-6 top-1/2 h-32 w-32 -translate-y-1/2 object-contain opacity-[0.18] sm:right-12 sm:h-48 sm:w-48"
+                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-2xl"
                   />
-                )}
-              </>
-            )}
-
-            {/* Matte gradient fade into hero body */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B10] via-[#0B0B10]/55 to-[#0B0B10]/20"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/85 via-transparent to-transparent"
-            />
-
-            {/* Clean generic editorial winner / leader tag */}
-            {(tournament.status === 'completed' ? champion : leader) && (
-              <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 sm:right-5 sm:top-4">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[#0B0B10]/90 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-zinc-100 uppercase backdrop-blur-sm">
-                  <Trophy className="h-3 w-3 text-zinc-300" aria-hidden="true" />
-                  {tournament.status === 'completed' && champion
-                    ? `Winner · ${champion.teamName}`
-                    : `Leader · ${leader}`}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Identity Row — Tournament Title Printed ONCE */}
-          <div className="relative -mt-10 px-4 pb-5 sm:-mt-12 sm:px-6 sm:pb-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-end gap-3.5 sm:gap-5">
-                <div className="h-16 w-16 shrink-0 sm:h-24 sm:w-24">
-                  <Media
-                    src={tournament.logoUrl || tournament.bannerUrl}
-                    alt={tournament.name}
-                    fallbackText={tournament.shortName || tournament.name}
-                    priority
-                    className="h-full w-full"
-                    imgClassName="h-full w-full object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]"
-                    rounded="lg"
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={tournament.bannerUrl!}
+                    alt={`${tournament.name} banner`}
+                    className="relative z-10 h-full w-full object-contain object-center p-2 sm:p-3"
                   />
-                </div>
-                <div className="min-w-0 pb-0.5">
+                </>
+              ) : (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fallbackBackdrop}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-full w-full object-cover object-center opacity-55"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: `linear-gradient(110deg, rgba(11,11,16,0.85) 0%, rgba(11,11,16,0.45) 55%, ${gameTheme.washRgba} 100%)`,
+                    }}
+                  />
+                  {tournament.logoUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={tournament.logoUrl}
+                      alt={tournament.name}
+                      className="absolute inset-0 z-10 m-auto max-h-[65%] max-w-[65%] object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,0.8)]"
+                    />
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* RIGHT HALF: Logo, Badges, Title, Format/Description & Actions */}
+            <div className="flex flex-col justify-between p-4 sm:p-6 lg:p-7">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] uppercase ${statusBadgeClass}`}
@@ -324,13 +290,47 @@ export default async function TournamentProfileContent({
                       </span>
                     )}
                   </div>
-                  <h1 className="mt-2 font-heading text-2xl font-black uppercase leading-[1.05] tracking-tight text-white sm:text-3xl lg:text-4xl">
+
+                  {(tournament.status === 'completed' ? champion : leader) && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[#15151A] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.1em] text-zinc-100 uppercase">
+                      <Trophy className="h-3 w-3 text-zinc-300" aria-hidden="true" />
+                      {tournament.status === 'completed' && champion
+                        ? `Winner · ${champion.teamName}`
+                        : `Leader · ${leader}`}
+                    </span>
+                  )}
+                </div>
+
+                {/* Uncropped Logo + Title */}
+                <div className="mt-4 flex items-center gap-3.5 sm:gap-4">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center sm:h-16 sm:w-16">
+                    <Media
+                      src={tournament.logoUrl || tournament.bannerUrl}
+                      alt={tournament.name}
+                      fallbackText={tournament.shortName || tournament.name}
+                      priority
+                      className="h-full w-full bg-transparent"
+                      imgClassName="h-full w-full object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]"
+                      rounded="none"
+                    />
+                  </div>
+                  <h1 className="min-w-0 font-heading text-2xl font-black uppercase leading-[1.06] tracking-tight text-white sm:text-3xl">
                     {tournament.name}
                   </h1>
                 </div>
+
+                {/* Format & Description */}
+                {tournament.formatSummary && (
+                  <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#111115] p-3.5 text-xs leading-relaxed text-[#D4D4D8] sm:text-sm">
+                    <p className="mb-1 font-mono text-[9px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+                      Format &amp; Overview
+                    </p>
+                    <p>{tournament.formatSummary}</p>
+                  </div>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-4">
                 <ShareButton title={tournament.name} size="sm" />
                 <SuggestDataButton
                   entityType="tournament"
@@ -455,15 +455,6 @@ export default async function TournamentProfileContent({
             </div>
           )}
 
-          {/* Optional Format Summary Drawer */}
-          {tournament.formatSummary && (
-            <div className="border-t border-white/[0.08] bg-[#0B0B10] px-4 py-3 text-xs leading-relaxed text-[#D4D4D8] sm:px-5 sm:py-3.5 sm:text-sm">
-              <span className="mr-2 font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
-                Format:
-              </span>
-              {tournament.formatSummary}
-            </div>
-          )}
         </header>
 
         <div className="space-y-5 sm:space-y-6">
