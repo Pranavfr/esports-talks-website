@@ -21,14 +21,24 @@ export async function generateMetadata({
   const article = await cachedArticleBySlug(slug)
   if (!article) return { title: 'Article not found' }
 
+  const image = article.coverImageUrl || '/hero-banner.webp'
   return {
     title: article.title,
     description: article.excerpt,
+    alternates: { canonical: `/news/${article.slug}` },
     openGraph: {
       title: article.title,
       description: article.excerpt,
       type: 'article',
-      images: article.coverImageUrl ? [article.coverImageUrl] : ['/logo.png'],
+      siteName: 'EsportsTalks',
+      url: `/news/${article.slug}`,
+      images: [{ url: image, alt: article.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: article.title,
+      description: article.excerpt,
+      images: [image],
     },
   }
 }

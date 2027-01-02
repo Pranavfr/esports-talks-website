@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import {
   ArrowUpRight,
@@ -18,10 +19,11 @@ import { paginate } from '@/lib/format'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Organisations',
   description: 'Esports organisations, their active rosters, and creators.',
-}
+  path: '/orgs',
+})
 
 export default async function OrgsPage({
   searchParams,

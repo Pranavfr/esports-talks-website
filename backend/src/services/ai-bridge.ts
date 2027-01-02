@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { ciLike, getDb, isDatabaseConfigured } from '../db/client'
 import {
   adminUsers,
+  aiBatchProgress,
   articles,
   auditLogs,
   cmsAiKeys,
@@ -2073,6 +2074,245 @@ export async function listMissingDataForAi(params: {
   }
 }
 
+export async function inspectTableSchemaForAi(params: {
+  tableName?: string
+  includeCounts?: boolean
+}) {
+  if (!isDatabaseConfigured()) throw new Error('Database not configured')
+  const db = getDb()
+  const includeCounts = Boolean(params.includeCounts)
+  const requested = params.tableName?.trim()
+
+  const tableRows = (await db.all(
+    sql.raw(
+      `SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name ASC`
+    )
+  )) as Array<{ name: string; sql: string | null }>
+
+  const validNames = new Set(tableRows.map((r) => r.name))
+  const targets =
+    requested && requested.toLowerCase() !== 'all'
+      ? (() => {
+          if (!validNames.has(requested)) {
+            throw new Error(
+              `Unknown table "${requested}". Available tables: ${Array.from(validNames).join(', ')}`
+            )
+          }
+          return tableRows.filter((r) => r.name === requested)
+        })()
+      : tableRows
+
+  const tables = await Promise.all(
+    targets.map(async (tbl) => {
+      const quoted = `"${tbl.name.replace(/"/g, '""')}"`
+      const [cols, fks, idxs] = await Promise.all([
+        db.all(sql.raw(`PRAGMA table_info(${quoted})`)) as Promise<
+          Array<{
+            cid: number
+            name: string
+            type: string
+            notnull: number
+            dflt_value: string | null
+            pk: number
+          }>
+        >,
+        db.all(sql.raw(`PRAGMA foreign_key_list(${quoted})`)) as Promise<
+          Array<{
+            id: number
+            seq: number
+            table: string
+            from: string
+            to: string
+            on_update: string
+            on_delete: string
+          }>
+        >,
+        db.all(sql.raw(`PRAGMA index_list(${quoted})`)) as Promise<
+          Array<{
+            seq: number
+            name: string
+            unique: number
+            origin: string
+          }>
+        >,
+      ])
+
+      let rowCount: number | undefined
+      if (includeCounts || targets.length === 1) {
+        const countRows = (await db.all(
+          sql.raw(`SELECT COUNT(*) AS cnt FROM ${quoted}`)
+        )) as Array<{ cnt: number }>
+        rowCount = Number(countRows[0]?.cnt ?? 0)
+      }
+
+      return {
+        name: tbl.name,
+        ...(rowCount !== undefined ? { rowCount } : {}),
+        columns: cols.map((c) => ({
+          name: c.name,
+          type: c.type,
+          notNull: Boolean(c.notnull),
+          defaultValue: c.dflt_value,
+          primaryKey: c.pk > 0,
+        })),
+        foreignKeys: fks.map((fk) => ({
+          from: fk.from,
+          referencesTable: fk.table,
+          referencesColumn: fk.to,
+          onDelete: fk.on_delete,
+          onUpdate: fk.on_update,
+        })),
+        indexes: idxs.map((idx) => ({
+          name: idx.name,
+          unique: Boolean(idx.unique),
+        })),
+        ...(targets.length === 1 ? { createSql: tbl.sql } : {}),
+      }
+    })
+  )
+
+  return {
+    tableCount: tables.length,
+    tables,
+  }
+}
+
+export async function listBatchProgressForAi(params: {
+  status?: string
+  entityType?: string
+  limit?: number
+}) {
+  if (!isDatabaseConfigured()) throw new Error('Database not configured')
+  const db = getDb()
+  const limit = Math.min(Math.max(Number(params.limit ?? 30) || 30, 1), 100)
+  const conds = []
+  if (params.status?.trim()) {
+    conds.push(eq(aiBatchProgress.status, params.status.trim()))
+  }
+  if (params.entityType?.trim()) {
+    conds.push(eq(aiBatchProgress.entityType, params.entityType.trim()))
+  }
+  const rows = await db
+    .select()
+    .from(aiBatchProgress)
+    .where(conds.length ? and(...conds) : undefined)
+    .orderBy(desc(aiBatchProgress.updatedAt))
+    .limit(limit)
+
+  return { count: rows.length, jobs: rows }
+}
+
+export async function getBatchProgressForAi(jobKey: string) {
+  if (!isDatabaseConfigured()) throw new Error('Database not configured')
+  const key = jobKey.trim()
+  if (!key) throw new Error('jobKey is required')
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(aiBatchProgress)
+    .where(eq(aiBatchProgress.jobKey, key))
+    .limit(1)
+  if (!row) return { found: false, jobKey: key, job: null }
+  return { found: true, jobKey: key, job: row }
+}
+
+export async function upsertBatchProgressForAi(
+  actor: AdminActor,
+  args: Record<string, unknown>
+) {
+  if (!isDatabaseConfigured()) throw new Error('Database not configured')
+  const jobKey = typeof args.jobKey === 'string' ? args.jobKey.trim() : ''
+  if (!jobKey) throw new Error('jobKey is required')
+
+  const db = getDb()
+  const [existing] = await db
+    .select()
+    .from(aiBatchProgress)
+    .where(eq(aiBatchProgress.jobKey, jobKey))
+    .limit(1)
+
+  const now = new Date()
+  const incrementBy =
+    args.incrementProcessedBy !== undefined && args.incrementProcessedBy !== null
+      ? Number(args.incrementProcessedBy) || 0
+      : 0
+
+  const nextProcessed =
+    args.processedCount !== undefined && args.processedCount !== null
+      ? Math.max(0, Number(args.processedCount) || 0)
+      : Math.max(0, (existing?.processedCount ?? 0) + incrementBy)
+
+  const nextCursor =
+    args.cursorOffset !== undefined && args.cursorOffset !== null
+      ? Math.max(0, Number(args.cursorOffset) || 0)
+      : (existing?.cursorOffset ?? 0)
+
+  const nextStatus =
+    typeof args.status === 'string' && args.status.trim()
+      ? args.status.trim()
+      : (existing?.status ?? 'in_progress')
+
+  const nextEntityType =
+    typeof args.entityType === 'string' && args.entityType.trim()
+      ? args.entityType.trim()
+      : (existing?.entityType ?? 'player')
+
+  const nextTotal =
+    args.totalCount !== undefined
+      ? (args.totalCount === null ? null : Math.max(0, Number(args.totalCount) || 0))
+      : (existing?.totalCount ?? null)
+
+  const nextLastEntityId =
+    args.lastEntityId !== undefined
+      ? (args.lastEntityId ? String(args.lastEntityId).trim() : null)
+      : (existing?.lastEntityId ?? null)
+
+  const nextNotes =
+    args.notes !== undefined
+      ? (args.notes ? String(args.notes) : null)
+      : (existing?.notes ?? null)
+
+  const nextMetadata =
+    args.metadata && typeof args.metadata === 'object' && !Array.isArray(args.metadata)
+      ? { ...(existing?.metadata ?? {}), ...(args.metadata as Record<string, unknown>) }
+      : (existing?.metadata ?? {})
+
+  const [saved] = await db
+    .insert(aiBatchProgress)
+    .values({
+      jobKey,
+      entityType: nextEntityType,
+      status: nextStatus,
+      cursorOffset: nextCursor,
+      processedCount: nextProcessed,
+      totalCount: nextTotal,
+      lastEntityId: nextLastEntityId,
+      notes: nextNotes,
+      metadata: nextMetadata,
+      updatedByEmail: actor.email.toLowerCase(),
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: aiBatchProgress.jobKey,
+      set: {
+        entityType: nextEntityType,
+        status: nextStatus,
+        cursorOffset: nextCursor,
+        processedCount: nextProcessed,
+        totalCount: nextTotal,
+        lastEntityId: nextLastEntityId,
+        notes: nextNotes,
+        metadata: nextMetadata,
+        updatedByEmail: actor.email.toLowerCase(),
+        updatedAt: now,
+      },
+    })
+    .returning()
+
+  return { ok: true, job: saved }
+}
+
 export async function upsertTournamentStageForAi(
   actor: AdminActor,
   args: Record<string, unknown>
@@ -3631,6 +3871,69 @@ const RAW_AI_MCP_TOOLS = [
     },
   },
   {
+    name: 'inspect_table_schema',
+    description:
+      'Inspect the live SQLite/D1 database schema (columns, types, nullability, defaults, primary keys, foreign keys, indexes, and optional row counts) for a specific table or all tables.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tableName: {
+          type: 'string',
+          description: 'Optional table name (e.g. "players", "tournaments"). Omit or pass "all" to inspect every table.',
+        },
+        includeCounts: {
+          type: 'boolean',
+          description: 'Include row count for every table when listing all tables (default false; always included for a single table).',
+        },
+      },
+    },
+  },
+  {
+    name: 'list_batch_progress',
+    description:
+      'List persistent AI batch-progress tracker jobs stored in D1 so multi-turn backfills can resume cleanly.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['in_progress', 'completed', 'paused', 'failed'] },
+        entityType: { type: 'string', description: 'Optional entity filter (e.g. "player", "org", "creator")' },
+        limit: { type: 'number', description: 'Max jobs to return (1-100, default 30)' },
+      },
+    },
+  },
+  {
+    name: 'get_batch_progress',
+    description: 'Fetch a single persistent batch-progress tracker record by jobKey.',
+    inputSchema: {
+      type: 'object',
+      required: ['jobKey'],
+      properties: {
+        jobKey: { type: 'string', description: 'Unique job identifier (e.g. "bgmi-players-bio-fill").' },
+      },
+    },
+  },
+  {
+    name: 'upsert_batch_progress',
+    description:
+      'Create or update a persistent batch-progress tracker record in D1 (cursorOffset, processedCount, totalCount, status, lastEntityId, notes, metadata).',
+    inputSchema: {
+      type: 'object',
+      required: ['jobKey'],
+      properties: {
+        jobKey: { type: 'string', description: 'Unique job identifier.' },
+        entityType: { type: 'string', description: 'Entity type being processed (default "player").' },
+        status: { type: 'string', enum: ['in_progress', 'completed', 'paused', 'failed'] },
+        cursorOffset: { type: 'number', description: 'Next pagination offset to resume from.' },
+        processedCount: { type: 'number', description: 'Absolute count of processed items.' },
+        incrementProcessedBy: { type: 'number', description: 'Add this delta to existing processedCount when processedCount is omitted.' },
+        totalCount: { type: 'number', description: 'Optional total target count.' },
+        lastEntityId: { type: 'string', description: 'Last processed entity ID or slug.' },
+        notes: { type: 'string', description: 'Optional progress summary or error notes.' },
+        metadata: { type: 'object', description: 'Arbitrary JSON metadata merged into existing job metadata.' },
+      },
+    },
+  },
+  {
     name: 'upsert_tournament_stage',
     description:
       'Create or update a stage inside a tournament (e.g. League Stage, Grand Finals). Pass tournamentId or tournamentSlug.',
@@ -4696,6 +4999,7 @@ const AI_WRITE_TOOLS = new Set([
   'upsert_tier',
   'upload_image_from_url',
   'upload_image_base64',
+  'upsert_batch_progress',
   ...AI_EXTRA_WRITE_TOOLS,
 ])
 
@@ -6004,6 +6308,25 @@ export async function executeAiMcpTool(
           folder: args.folder ? String(args.folder) : undefined,
           mimeType: args.mimeType ? String(args.mimeType) : undefined,
         })
+        break
+      case 'inspect_table_schema':
+        result = await inspectTableSchemaForAi({
+          tableName: args.tableName ? String(args.tableName) : undefined,
+          includeCounts: Boolean(args.includeCounts),
+        })
+        break
+      case 'list_batch_progress':
+        result = await listBatchProgressForAi({
+          status: args.status ? String(args.status) : undefined,
+          entityType: args.entityType ? String(args.entityType) : undefined,
+          limit: args.limit !== undefined ? Number(args.limit) : undefined,
+        })
+        break
+      case 'get_batch_progress':
+        result = await getBatchProgressForAi(String(args.jobKey ?? ''))
+        break
+      case 'upsert_batch_progress':
+        result = await upsertBatchProgressForAi(actor, args)
         break
       default: {
         const extra = await executeAiExtraMcpTool(actor, name, args)

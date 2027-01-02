@@ -44,7 +44,24 @@ export const metadata: Metadata = {
     title: 'EsportsTalks — Esports, explained simply',
     description:
       'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
-    images: ['/logo.png'],
+    siteName: 'EsportsTalks',
+    type: 'website',
+    url: '/',
+    images: [
+      {
+        url: '/hero-banner.webp',
+        width: 1344,
+        height: 756,
+        alt: 'EsportsTalks — Esports, explained simply',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'EsportsTalks — Esports, explained simply',
+    description:
+      'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
+    images: ['/hero-banner.webp'],
   },
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import {
   cachedPlayersList,
   cachedShellData,
@@ -22,10 +23,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `${game.toUpperCase()} Transfers`,
     description: `Rostermania: signed, released, and rumoured transfers in ${game.toUpperCase()}.`,
-  }
+    path: `/${game}/transfers`,
+  })
 }
 
 export default async function GameTransfersPage({

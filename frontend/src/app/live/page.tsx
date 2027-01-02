@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowRight, Calendar, Radio, Tv } from 'lucide-react'
 import { cachedLiveStreams, cachedTournamentsList } from '@/lib/cache'
@@ -11,10 +12,11 @@ import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 60
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Live',
   description: 'Watch live esports broadcasts and upcoming tournament schedules.',
-}
+  path: '/live',
+})
 
 export default async function LivePage() {
   const [streams, tournaments] = await Promise.all([

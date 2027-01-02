@@ -29,18 +29,28 @@ export async function generateMetadata({
   const game = shell.games.find((g) => g.slug === gameSlug)
   if (!game) return { title: 'Game not found' }
 
+  const title = `${game.name} — Tournaments, Rankings & Guides`
+  const description =
+    game.description ||
+    `Live ${game.name} tournaments, team rankings, players, transfers, and Codex.`
+  const img = game.bannerUrl || game.logoUrl || '/hero-banner.webp'
+
   return {
-    title: `${game.name} — Tournaments, Rankings & Guides`,
-    description:
-      game.description ||
-      `Live ${game.name} tournaments, team rankings, players, transfers, and Codex.`,
+    title,
+    description,
+    alternates: { canonical: `/${game.slug}` },
     openGraph: {
-      title: game.name,
-      images: game.bannerUrl
-        ? [game.bannerUrl]
-        : game.logoUrl
-          ? [game.logoUrl]
-          : ['/logo.png'],
+      title: `${title} | EsportsTalks`,
+      description,
+      siteName: 'EsportsTalks',
+      url: `/${game.slug}`,
+      images: [{ url: img, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | EsportsTalks`,
+      description,
+      images: [img],
     },
   }
 }

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { InformationPage } from '@/components/legal/InformationPage'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Community Guidelines',
-  description:
-    'Standards for respectful participation, evidence-based esports submissions, and responsible community contributions.',
-}
+  description: 'Standards for respectful participation, evidence-based esports submissions, and responsible community contributions.',
+  path: '/community-guidelines',
+})
 
 export default function CommunityGuidelinesPage() {
   return (

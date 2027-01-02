@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { InformationPage } from '@/components/legal/InformationPage'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Our Platform',
-  description:
-    'How EsportsTalks organizes esports competitions, teams, players, creators, and game data.',
-}
+  description: 'How EsportsTalks organizes esports competitions, teams, players, creators, and game data.',
+  path: '/our-platform',
+})
 
 export default function OurPlatformPage() {
   return (

@@ -143,3 +143,28 @@ export const cmsAiKeys = sqliteTable('cms_ai_keys', {
     .$defaultFn(defaultNow),
   revokedAt: isoTimestamp('revoked_at'),
 })
+
+/**
+ * Persistent progress tracker for multi-step AI / MCP batch jobs across turns.
+ */
+export const aiBatchProgress = sqliteTable('ai_batch_progress', {
+  jobKey: text('job_key').primaryKey(),
+  entityType: text('entity_type').notNull().default('player'),
+  status: text('status').notNull().default('in_progress'),
+  cursorOffset: integer('cursor_offset').notNull().default(0),
+  processedCount: integer('processed_count').notNull().default(0),
+  totalCount: integer('total_count'),
+  lastEntityId: text('last_entity_id'),
+  notes: text('notes'),
+  metadata: text('metadata', { mode: 'json' })
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default({}),
+  updatedByEmail: text('updated_by_email'),
+  createdAt: isoTimestamp('created_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+  updatedAt: isoTimestamp('updated_at')
+    .notNull()
+    .$defaultFn(defaultNow),
+})

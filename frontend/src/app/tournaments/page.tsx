@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { cachedTournamentDirectoryList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import {
@@ -10,10 +11,11 @@ import { tournamentProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 180
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'All Tournaments',
   description: 'Live, upcoming, and completed esports tournaments across every game on EsportsTalks.',
-}
+  path: '/tournaments',
+})
 
 export default async function AllTournamentsPage() {
   const [tournaments, shell] = await Promise.all([

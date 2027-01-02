@@ -19,6 +19,7 @@ import { Media } from '@/components/ui/Media'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
+import { buildPageMetadata } from '@/lib/seo'
 
 export const revalidate = 300
 
@@ -31,17 +32,17 @@ export async function generateMetadata({
   const creator = await cachedCreatorBySlug(slug)
   if (!creator) return { title: 'Creator not found' }
 
-  return {
+  const desc =
+    creator.bio ||
+    `${creator.name} is a ${creator.category}${creator.org ? ` with ${creator.org.name}` : ''}.`
+
+  return buildPageMetadata({
     title: `${creator.name} — ${creator.category}`,
-    description:
-      creator.bio ||
-      `${creator.name} is a ${creator.category}${creator.org ? ` with ${creator.org.name}` : ''}.`,
-    openGraph: {
-      title: creator.name,
-      description: creator.bio || creator.name,
-      images: creator.photoUrl ? [creator.photoUrl] : ['/logo.png'],
-    },
-  }
+    description: desc,
+    path: `/creators/${creator.slug}`,
+    image: creator.photoUrl,
+    type: 'profile',
+  })
 }
 
 export default async function CreatorDetailPage({

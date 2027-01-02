@@ -1,15 +1,16 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { SuggestDataButton } from '@/components/contribute/SuggestDataModal'
 import { SubmissionTrackerClient } from '@/components/contribute/SubmissionTrackerClient'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Submit Missing Data & Track Edits',
-  description:
-    'Help complete EsportsTalks by submitting missing players, organizations, tournaments, or roster moves with proof.',
-}
+  description: 'Help complete EsportsTalks by submitting missing players, organizations, tournaments, or roster moves with proof.',
+  path: '/submit',
+})
 
 export default async function SubmitDataPage({
   searchParams,

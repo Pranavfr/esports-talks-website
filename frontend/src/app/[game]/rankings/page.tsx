@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import {
   cachedPlayerRankings,
   cachedPlayersList,
@@ -24,10 +25,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `${game.toUpperCase()} Rankings`,
     description: `Official ${game.toUpperCase()} team and player rankings.`,
-  }
+    path: `/${game}/rankings`,
+  })
 }
 
 export default async function GameRankingsPage({

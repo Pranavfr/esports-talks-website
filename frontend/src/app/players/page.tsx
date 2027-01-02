@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Crosshair, Globe2, Shield, Trophy, Users } from 'lucide-react'
 import { cachedPublicPlayersPage, cachedShellData } from '@/lib/cache'
@@ -12,10 +13,11 @@ import { playerProfileHref, isNonElimGame } from '@/lib/player-profile'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Players',
   description: 'Directory of esports players across all supported games.',
-}
+  path: '/players',
+})
 
 const TOP_SLUGS = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'free-fire', 'pubgm', 'mlbb']
 const TOP_IDX = new Map(TOP_SLUGS.map((s, i) => [s, i]))

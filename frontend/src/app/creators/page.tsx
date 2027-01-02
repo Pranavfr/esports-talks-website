@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import {
   cachedCreatorsList,
   cachedOrgsList,
@@ -13,10 +14,11 @@ import {
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Creators',
   description: 'Streamers, casters, coaches, and analysts in esports.',
-}
+  path: '/creators',
+})
 
 export default async function CreatorsPage() {
   const [creators, orgs, shell] = await Promise.all([

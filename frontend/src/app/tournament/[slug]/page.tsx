@@ -44,23 +44,31 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(' · ')
 
+  const title = `${tournament.name} — ${tournamentSummary.gameSlug.toUpperCase()} Tournament`
+  const img = tournament.bannerUrl || tournament.logoUrl || '/hero-banner.webp'
+  const canonical = tournamentProfileHref(
+    tournamentSummary.gameSlug,
+    tournament.slug
+  )
+
   return {
-    title: `${tournament.name} — ${tournamentSummary.gameSlug.toUpperCase()} Tournament`,
+    title,
     description,
     alternates: {
-      canonical: tournamentProfileHref(
-        tournamentSummary.gameSlug,
-        tournament.slug
-      ),
+      canonical,
     },
     openGraph: {
-      title: tournament.name,
+      title,
       description,
-      images: tournament.bannerUrl
-        ? [tournament.bannerUrl]
-        : tournament.logoUrl
-          ? [tournament.logoUrl]
-          : ['/logo.png'],
+      siteName: 'EsportsTalks',
+      url: canonical,
+      images: [{ url: img, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [img],
     },
   }
 }

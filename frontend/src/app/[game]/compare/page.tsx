@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowLeft, ArrowLeftRight, Trophy } from 'lucide-react'
 import {
@@ -21,10 +22,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `Compare ${game.toUpperCase()} Players`,
     description: `Side-by-side head-to-head comparison of ${game.toUpperCase()} players.`,
-  }
+    path: `/${game}/compare`,
+  })
 }
 
 export default async function GameComparePage({

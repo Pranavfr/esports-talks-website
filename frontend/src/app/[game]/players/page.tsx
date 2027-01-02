@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Search, Users } from 'lucide-react'
 import { cachedPlayersList, cachedTeamsList, cachedShellData } from '@/lib/cache'
@@ -17,10 +18,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `${game.toUpperCase()} Players`,
     description: `Pro players, roles, and sensitivity settings for ${game.toUpperCase()}.`,
-  }
+    path: `/${game}/players`,
+  })
 }
 
 export default async function GamePlayersPage({

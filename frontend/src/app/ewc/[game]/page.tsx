@@ -20,9 +20,26 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const title = `${game.toUpperCase()} — Esports World Cup (EWC)`
+  const description = `Qualified teams, live standings, brackets, and Club Championship points for ${game.toUpperCase()} at the Esports World Cup.`
   return {
-    title: `${game.toUpperCase()} — Esports World Cup (EWC)`,
-    description: `Qualified teams, live standings, brackets, and Club Championship points for ${game.toUpperCase()} at the Esports World Cup.`,
+    title,
+    description,
+    alternates: { canonical: `/ewc/${game}` },
+    openGraph: {
+      title: `${title} | EsportsTalks`,
+      description,
+      type: 'website',
+      siteName: 'EsportsTalks',
+      url: `/ewc/${game}`,
+      images: [{ url: '/hero-banner.webp', alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | EsportsTalks`,
+      description,
+      images: ['/hero-banner.webp'],
+    },
   }
 }
 

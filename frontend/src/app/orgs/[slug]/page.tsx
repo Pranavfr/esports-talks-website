@@ -57,13 +57,24 @@ export async function generateMetadata({
     org.bio ||
     `${org.name} (${org.shortCode}) active rosters, creators, and club info.`
 
+  const img = org.bannerUrl || org.logoUrl || '/hero-banner.webp'
+
   return {
     title,
     description,
+    alternates: { canonical: `/orgs/${org.slug}` },
     openGraph: {
       title,
       description,
-      images: org.logoUrl ? [org.logoUrl] : ['/logo.png'],
+      siteName: 'EsportsTalks',
+      url: `/orgs/${org.slug}`,
+      images: [{ url: img, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [img],
     },
   }
 }

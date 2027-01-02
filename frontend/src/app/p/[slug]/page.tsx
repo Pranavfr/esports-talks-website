@@ -44,13 +44,24 @@ export async function generateMetadata({
   const page = await cachedPageBySlug(slug)
   if (!page) return { title: 'Page not found' }
 
+  const img = page.coverImageUrl || '/hero-banner.webp'
+  const desc = page.metaDescription || `${page.title} — EsportsTalks`
   return {
     title: page.title,
     description: page.metaDescription || undefined,
+    alternates: { canonical: `/p/${slug}` },
     openGraph: {
       title: page.title,
-      description: page.metaDescription || undefined,
-      images: page.coverImageUrl ? [page.coverImageUrl] : ['/logo.png'],
+      description: desc,
+      siteName: 'EsportsTalks',
+      url: `/p/${slug}`,
+      images: [{ url: img, alt: page.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: page.title,
+      description: desc,
+      images: [img],
     },
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowUpRight, GitCompare, Shield, Swords, Trophy } from 'lucide-react'
 import { cachedShellData } from '@/lib/cache'
@@ -7,11 +8,11 @@ import { PageBackdrop } from '@/components/layout/PageBackdrop'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Compare Pros',
-  description:
-    'Head-to-head player comparison lab. Choose a game to compare pro players using stats tailored to that title.',
-}
+  description: 'Head-to-head player comparison lab. Choose a game to compare pro players using stats tailored to that title.',
+  path: '/compare',
+})
 
 export default async function CompareLandingPage() {
   const shell = await cachedShellData()

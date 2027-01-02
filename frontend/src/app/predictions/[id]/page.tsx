@@ -2,13 +2,16 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { loadPredictionArenaServer } from '@/lib/predictions-server'
 import { MarketDetailClient } from '@/components/predictions/MarketDetailClient'
+import { buildPageMetadata } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Prediction Market',
-  description: 'Deep prediction market breakdown, community sentiment split, and ET Coins pick slip.',
-}
+  description:
+    'Deep prediction market breakdown, community sentiment split, and ET Coins pick slip.',
+  path: '/predictions',
+})
 
 export default async function PredictionMarketDetailPage({
   params,

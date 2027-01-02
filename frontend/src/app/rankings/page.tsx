@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import {
   Database,
@@ -28,10 +29,11 @@ import { teamProfileHref } from '@/lib/profile-hrefs'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Power Rankings',
   description: 'Official team and player power rankings across esports titles on EsportsTalks.',
-}
+  path: '/rankings',
+})
 
 export default async function GlobalRankingsPage({
   searchParams,

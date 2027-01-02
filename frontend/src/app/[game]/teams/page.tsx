@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Search, Shield } from 'lucide-react'
 import { cachedTeamsList, cachedShellData, cachedOrgsList } from '@/lib/cache'
@@ -18,10 +19,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `${game.toUpperCase()} Teams`,
     description: `Active and historic ${game.toUpperCase()} esports teams.`,
-  }
+    path: `/${game}/teams`,
+  })
 }
 
 export default async function GameTeamsPage({

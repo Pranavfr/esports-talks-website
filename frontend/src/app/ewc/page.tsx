@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowUpRight, Globe2, Radio, Trophy } from 'lucide-react'
 import { getEwcHubData } from '@esportstalks/backend'
@@ -10,11 +11,11 @@ import { formatDateRange, formatPrizePool } from '@/lib/format'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Esports World Cup (EWC) Hub',
-  description:
-    'Club Championship standings, every EWC game tournament, prize pools, qualified orgs, and live cross-game schedules.',
-}
+  description: 'Club Championship standings, every EWC game tournament, prize pools, qualified orgs, and live cross-game schedules.',
+  path: '/ewc',
+})
 
 export default async function EwcHubPage({
   searchParams,

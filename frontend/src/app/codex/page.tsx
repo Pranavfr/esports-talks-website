@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, BookOpen, Crosshair, Map as MapIcon, Search, Shield } from 'lucide-react'
 import { cachedCodexByGame, cachedEntityCredits, cachedShellData, cachedTeamsList } from '@/lib/cache'
@@ -12,10 +13,11 @@ import { Media } from '@/components/ui/Media'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Game Codex',
   description: 'Plain-language encyclopedia of weapons, maps, agents, and mechanics across esports titles.',
-}
+  path: '/codex',
+})
 
 interface CodexSkill {
   name?: string

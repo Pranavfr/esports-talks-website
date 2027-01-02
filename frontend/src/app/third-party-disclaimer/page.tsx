@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { InformationPage } from '@/components/legal/InformationPage'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Third-Party Disclaimer',
-  description:
-    'EsportsTalks independence, trademark, data-source, and third-party API disclaimer.',
-}
+  description: 'EsportsTalks independence, trademark, data-source, and third-party API disclaimer.',
+  path: '/third-party-disclaimer',
+})
 
 export default function ThirdPartyDisclaimerPage() {
   return (

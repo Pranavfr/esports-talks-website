@@ -34,6 +34,7 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(' · ')
 
+  const img = player.photoUrl || '/hero-banner.webp'
   return {
     title,
     description,
@@ -43,7 +44,16 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      images: player.photoUrl ? [player.photoUrl] : ['/logo.png'],
+      type: 'profile',
+      siteName: 'EsportsTalks',
+      url: playerProfileHref(playerSummary.gameSlug, slug),
+      images: [{ url: img, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [img],
     },
   }
 }

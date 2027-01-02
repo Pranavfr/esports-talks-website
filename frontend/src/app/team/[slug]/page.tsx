@@ -23,17 +23,30 @@ export async function generateMetadata({
 
   const logoUrl = team.logoUrl
 
+  const title = `${team.name} (${team.tag}) — ${team.gameSlug.toUpperCase()} Team`
+  const description =
+    team.bio ||
+    `${team.name} ${team.gameSlug.toUpperCase()} roster and results.`
+  const img = logoUrl || '/hero-banner.webp'
+
   return {
-    title: `${team.name} (${team.tag}) — ${team.gameSlug.toUpperCase()} Team`,
-    description:
-      team.bio ||
-      `${team.name} ${team.gameSlug.toUpperCase()} roster and results.`,
+    title,
+    description,
     alternates: {
       canonical: teamProfileHref(team.gameSlug, team.slug),
     },
     openGraph: {
-      title: team.name,
-      images: logoUrl ? [logoUrl] : ['/logo.png'],
+      title,
+      description,
+      siteName: 'EsportsTalks',
+      url: teamProfileHref(team.gameSlug, team.slug),
+      images: [{ url: img, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [img],
     },
   }
 }

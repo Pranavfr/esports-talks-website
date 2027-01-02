@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Award, ChevronRight, Globe2, Megaphone, ShieldCheck, Sparkles, Zap } from 'lucide-react'
 import { cachedShellData } from '@/lib/cache'
@@ -7,11 +8,11 @@ import { ContributeForm } from '@/components/contribute/ContributeForm'
 
 export const revalidate = 3600
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Become a Contributor — EsportsTalks',
-  description:
-    'Join EsportsTalks as a founding contributor. Get your own public profile page, direct social links, edit credits on every tournament and player page, and a zero-code CMS.',
-}
+  description: 'Join EsportsTalks as a founding contributor. Get your own public profile page, direct social links, edit credits on every tournament and player page, and a zero-code CMS.',
+  path: '/contribute',
+})
 
 const RANK_TIERS = [
   { lvl: 'LV.1', label: 'Newcomer', color: 'text-slate-300 border-white/[0.08] bg-white/[0.04]' },

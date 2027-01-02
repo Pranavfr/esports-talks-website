@@ -14,6 +14,7 @@ import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { Media } from '@/components/ui/Media'
 import { formatDateShort } from '@/lib/format'
 import { siteBgUrl } from '@/lib/media-url'
+import { buildPageMetadata } from '@/lib/seo'
 
 export const revalidate = 21600 // 6 hours — protects D1 audit_logs reads
 
@@ -177,10 +178,13 @@ export async function generateMetadata({
   const contributor = await cachedContributorByHandle(slug)
   if (!contributor) return { title: 'Contributor not found' }
 
-  return {
+  return buildPageMetadata({
     title: `@${contributor.handle} — Contributor`,
     description: `${contributor.displayName} has ${contributor.totalEdits} credits on EsportsTalks.`,
-  }
+    path: `/contributors/${contributor.handle}`,
+    image: contributor.bannerUrl || contributor.avatarUrl,
+    type: 'profile',
+  })
 }
 
 export default async function ContributorProfilePage({

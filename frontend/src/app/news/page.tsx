@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowRight, Clock, Newspaper } from 'lucide-react'
 import { cachedPublishedArticles, cachedShellData } from '@/lib/cache'
@@ -12,11 +13,11 @@ import { estimateReadTime, formatDateShort, paginate } from '@/lib/format'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Stories & News',
-  description:
-    'Latest esports news, match recaps, roster updates, and plain-language explainers.',
-}
+  description: 'Latest esports news, match recaps, roster updates, and plain-language explainers.',
+  path: '/news',
+})
 
 export default async function NewsPage({
   searchParams,

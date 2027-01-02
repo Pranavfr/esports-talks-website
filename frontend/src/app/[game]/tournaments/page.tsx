@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { cachedTournamentsList, cachedShellData } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
@@ -17,10 +18,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `${game.toUpperCase()} Tournaments`,
     description: `Live, upcoming, and completed ${game.toUpperCase()} tournaments.`,
-  }
+    path: `/${game}/tournaments`,
+  })
 }
 
 export default async function GameTournamentsPage({

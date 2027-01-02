@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { InformationPage } from '@/components/legal/InformationPage'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Terms of Service',
-  description:
-    'Terms for accessing EsportsTalks, using its public information, and submitting community contributions.',
-}
+  description: 'Terms for accessing EsportsTalks, using its public information, and submitting community contributions.',
+  path: '/terms',
+})
 
 export default function TermsPage() {
   return (

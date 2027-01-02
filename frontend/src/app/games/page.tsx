@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Gamepad2 } from 'lucide-react'
 import { cachedShellData } from '@/lib/cache'
@@ -8,10 +9,11 @@ import { GamesDirectoryClient } from '@/components/game/GamesDirectoryClient'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Games',
   description: 'Browse all esports games covered by EsportsTalks.',
-}
+  path: '/games',
+})
 
 export default async function GamesPage() {
   const shell = await cachedShellData()

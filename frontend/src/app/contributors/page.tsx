@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { ArrowRight, Award } from 'lucide-react'
 import { cachedContributorsList } from '@/lib/cache'
@@ -8,10 +9,11 @@ import { Media } from '@/components/ui/Media'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Contributors',
   description: 'Community editors and researchers keeping EsportsTalks up to date.',
-}
+  path: '/contributors',
+})
 
 export default async function ContributorsPage() {
   const contributors = await cachedContributorsList()

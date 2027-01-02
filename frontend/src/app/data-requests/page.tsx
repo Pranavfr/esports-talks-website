@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { InformationPage } from '@/components/legal/InformationPage'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Data Requests',
-  description:
-    'Request an esports record correction, publisher API integration, data partnership, or privacy review from EsportsTalks.',
-}
+  description: 'Request an esports record correction, publisher API integration, data partnership, or privacy review from EsportsTalks.',
+  path: '/data-requests',
+})
 
 export default function DataRequestsPage() {
   return (

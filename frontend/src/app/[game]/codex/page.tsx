@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { BookOpen, Search } from 'lucide-react'
 import { cachedCodexByGame, cachedShellData } from '@/lib/cache'
@@ -14,10 +15,11 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
-  return {
+  return buildPageMetadata({
     title: `${game.toUpperCase()} Codex`,
     description: `Plain-language guide to weapons, maps, and mechanics in ${game.toUpperCase()}.`,
-  }
+    path: `/${game}/codex`,
+  })
 }
 
 interface CodexSkill {

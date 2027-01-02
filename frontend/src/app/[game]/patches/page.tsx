@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { FileText, ArrowUpRight, Sparkles } from 'lucide-react'
 import { cachedPublishedArticles, cachedShellData } from '@/lib/cache'
@@ -13,10 +14,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { game } = await params
   const label = game.toUpperCase()
-  return {
+  return buildPageMetadata({
     title: `${label} Patch Updates & Notes`,
     description: `Latest ${label} patch notes, balance changes, weapon updates, and meta breakdowns on EsportsTalks.`,
-  }
+    path: `/${game}/patches`,
+  })
 }
 
 export default async function GamePatchesPage({

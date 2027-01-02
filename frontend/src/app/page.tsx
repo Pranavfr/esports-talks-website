@@ -45,6 +45,14 @@ import { Media } from '@/components/ui/Media'
 import { formatDateShort } from '@/lib/format'
 import { playerProfileHref } from '@/lib/player-profile'
 import { resolveOrgCountry, tournamentProfileHref } from '@/lib/profile-hrefs'
+import { buildPageMetadata } from '@/lib/seo'
+
+export const metadata = buildPageMetadata({
+  title: 'EsportsTalks — Live Esports Tournaments, Rankings, Rosters & Stats',
+  description:
+    'Follow live esports tournaments, decay-weighted team power rankings, pro player profiles, roster transfers, EWC Hub, and trending creators across 148+ games.',
+  path: '/',
+})
 
 export const revalidate = 900
 

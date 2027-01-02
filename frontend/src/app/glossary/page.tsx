@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PageBackdrop } from '@/components/layout/PageBackdrop'
 import { GlossaryClient } from '@/components/glossary/GlossaryClient'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Glossary',
   description: 'Plain-language definitions for esports terms like WWCD, IGL, Gyro, and Rostermania.',
-}
+  path: '/glossary',
+})
 
 export default function GlossaryPage() {
   return (

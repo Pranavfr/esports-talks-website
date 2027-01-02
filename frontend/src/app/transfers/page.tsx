@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { buildPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import {
   cachedOrgsList,
@@ -18,11 +19,11 @@ import { playerProfileHref } from '@/lib/player-profile'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Rostermania & Transfers',
-  description:
-    'Global Rostermania wire: signed, released, loan, and rumoured esports transfers across every game on EsportsTalks.',
-}
+  description: 'Global Rostermania wire: signed, released, loan, and rumoured esports transfers across every game on EsportsTalks.',
+  path: '/transfers',
+})
 
 export default async function GlobalTransfersPage({
   searchParams,
