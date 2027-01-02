@@ -22,6 +22,7 @@ const FALLBACK_NAV = [
   { id: 'rostermania', label: 'Rostermania', href: '/transfers' },
   { id: 'news', label: 'News', href: '/news' },
   { id: 'codex', label: 'Codex', href: '/codex' },
+  { id: 'ewc', label: 'EWC', href: '/ewc' },
   { id: 'predictions', label: 'Predictions', href: '/predictions' },
 ]
 
@@ -79,6 +80,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     { id: 'mvp-players', label: 'Players', href: '/players' },
     { id: 'mvp-creators', label: 'Creators', href: '/creators' },
     { id: 'mvp-codex', label: 'Codex', href: '/codex' },
+    { id: 'mvp-ewc', label: 'EWC', href: '/ewc' },
     { id: 'mvp-rostermania', label: 'Rostermania', href: '/transfers' },
     { id: 'mvp-predictions', label: 'Predictions', href: '/predictions' },
   ]
@@ -162,7 +164,18 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
                   </span>
                 )}
-                <span>{item.label}</span>
+                {item.href === '/ewc' ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src="/ewc-nav.webp"
+                    alt="EWC"
+                    width={60}
+                    height={12}
+                    className="h-3 w-auto object-contain xl:h-3.5"
+                  />
+                ) : (
+                  <span>{item.label}</span>
+                )}
                 {item.badgeText && item.href !== '/live' && (
                   <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase">
                     {item.badgeText}
@@ -216,7 +229,18 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
                 onClick={() => setMobileOpen(false)}
                 className="flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
               >
-                <span>{item.label}</span>
+                {item.href === '/ewc' ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src="/ewc-nav.webp"
+                    alt="EWC"
+                    width={60}
+                    height={12}
+                    className="h-3 w-auto object-contain xl:h-3.5"
+                  />
+                ) : (
+                  <span>{item.label}</span>
+                )}
                 {item.badgeText && (
                   <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
                     {item.badgeText}
