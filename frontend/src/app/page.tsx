@@ -20,6 +20,7 @@ import {
   cachedTransfersList,
   cachedHomeCountsAndLogos,
   cachedPlayersBriefByIds,
+  cachedPlayerSummaryBySlug,
   cachedCreatorsList,
   cachedTopOrgsByEarnings,
   cachedLiveMatchesGlobal,
@@ -270,7 +271,7 @@ export default async function HomePage() {
       (a, b) => ((b.standings?.length ?? 0) > 0 ? 1 : 0) - ((a.standings?.length ?? 0) > 0 ? 1 : 0)
     )[0] ?? null
 
-  // Player lookups (including real portraits!)
+  // Player lookups (including real portraits for Top Players!)
   const neededPlayerIds = Array.from(
     new Set([
       ...playerRankings.slice(0, 10).map((p) => p.playerId),
@@ -361,7 +362,30 @@ export default async function HomePage() {
   const maxGameCount = Math.max(1, ...topGames.map((g) => g.count))
 
   const leadStandings = (leadTournament?.standings ?? []).slice(0, 8)
-  const activeTransfers = transfers.slice(0, 7)
+  const activeTransfers = transfers.slice(0, 5)
+  const transferSummaries = await Promise.all(
+    activeTransfers.map((tr) =>
+      cachedPlayerSummaryBySlug(tr.playerSlug, tr.gameSlug).catch(() => null)
+    )
+  )
+  const transferIds = Array.from(
+    new Set(
+      transferSummaries
+        .map((s) => s?.id)
+        .filter((id): id is string => Boolean(id) && !playerPhotoById.has(id!))
+    )
+  )
+  if (transferIds.length > 0) {
+    const extraBriefs = await cachedPlayersBriefByIds(transferIds).catch(() => [])
+    for (const pl of extraBriefs) {
+      if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
+    }
+  }
+  const transferPhotoById = new Map<string, string | null>()
+  activeTransfers.forEach((tr, idx) => {
+    const pid = transferSummaries[idx]?.id
+    transferPhotoById.set(tr.id, pid ? (playerPhotoById.get(pid) ?? null) : null)
+  })
   const activeArticles = articles.slice(0, 5)
   const leadArticle = activeArticles[0] ?? null
   const sideArticles = activeArticles.slice(1, 5)
@@ -1197,21 +1221,44 @@ export default async function HomePage() {
                     ) : (
                       activeTransfers.map((tr) => {
                         const gLogo = shell.games.find((g) => g.slug === tr.gameSlug)?.logoUrl ?? null
+                        const pPhoto = transferPhotoById.get(tr.id) ?? null
                         return (
                           <Link
                             key={tr.id}
                             href="/transfers"
-                            className="group relative flex flex-1 items-center justify-between gap-3 border-l-2 border-l-transparent px-5 py-3.5 transition-all duration-200 hover:translate-x-1 hover:border-l-amber-400 hover:bg-white/[0.04]"
+                            className="group relative flex min-h-[68px] flex-1 items-center justify-between gap-3 overflow-hidden border-l-2 border-l-transparent pr-5 transition-all duration-200 hover:border-l-amber-400 hover:bg-white/[0.04]"
                           >
-                            <div className="min-w-0">
-                              <p className="truncate text-[13px] font-bold text-white transition-colors group-hover:text-amber-200">
-                                {tr.playerIgn}
-                              </p>
-                              <p className="mt-1 flex items-center truncate font-mono text-[10px] text-[#A1A1AA]">
-                                <span className="truncate">{tr.fromTeamName || 'Free Agent'}</span>
-                                <span className="mx-1.5 inline-block text-amber-400 transition-transform duration-200 group-hover:translate-x-0.5">→</span>
-                                <span className="truncate font-semibold text-white">{tr.toTeamName || 'Free Agent'}</span>
-                              </p>
+                            <div className="flex min-w-0 flex-1 items-center gap-3 self-stretch">
+                              <div className="relative flex w-14 shrink-0 items-center justify-center self-stretch overflow-hidden sm:w-[68px]">
+                                {pPhoto ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={pPhoto}
+                                    alt={tr.playerIgn}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                ) : (
+                                  <span className="flex h-full w-full items-center justify-center bg-[#15151C] font-heading text-xs font-black text-[#9CA3AF] uppercase">
+                                    {tr.playerIgn.slice(0, 2)}
+                                  </span>
+                                )}
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#111115] to-transparent"
+                                />
+                              </div>
+                              <div className="min-w-0 py-2.5">
+                                <p className="truncate font-heading text-sm font-black tracking-tight text-white uppercase transition-colors group-hover:text-amber-200 sm:text-[15px]">
+                                  {tr.playerIgn}
+                                </p>
+                                <p className="mt-0.5 flex items-center truncate font-mono text-[10px] text-[#A1A1AA]">
+                                  <span className="truncate">{tr.fromTeamName || 'Free Agent'}</span>
+                                  <span className="mx-1.5 inline-block text-amber-400 transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+                                  <span className="truncate font-semibold text-white">{tr.toTeamName || 'Free Agent'}</span>
+                                </p>
+                              </div>
                             </div>
                             {gLogo ? (
                               <span className="flex h-8 w-8 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110">
@@ -1776,7 +1823,7 @@ export default async function HomePage() {
                       </p>
                     </div>
                   ) : (
-                    topOrgsByEarnings.slice(0, 5).map((org, idx) => {
+                    topOrgsByEarnings.slice(0, 6).map((org, idx) => {
                       const pct = Math.max(14, Math.round((org.estimatedTotalUsd / maxEarn) * 100))
                       const share = totalPool > 0 ? Math.round((org.estimatedTotalUsd / totalPool) * 100) : 0
                       const theme = barThemes[idx] ?? barThemes[4]!
@@ -1821,7 +1868,7 @@ export default async function HomePage() {
           })()}
 
               {/* Top Games Tracked */}
-              <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0F0D16]">
+              <div className="relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0F0D16]">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A78BFA]/70 to-transparent" />
                 <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
                   <div>
@@ -1836,19 +1883,27 @@ export default async function HomePage() {
                     Directory →
                   </Link>
                 </div>
-                <div className="space-y-3 p-4">
+                <div className="flex flex-1 flex-col justify-between gap-2 p-3">
                   {topGames.map((g, idx) => {
                     const pct = Math.max(8, Math.round((g.count / maxGameCount) * 100))
                     return (
-                      <Link key={g.slug} href={`/${g.slug}`} className="group block">
-                        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                          <span className="flex min-w-0 items-center gap-2 font-semibold text-white group-hover:text-[#DDD6FE]">
-                            <span className="w-3.5 font-mono text-[11px] text-[#9CA3AF]">{idx + 1}</span>
+                      <Link
+                        key={g.slug}
+                        href={`/${g.slug}`}
+                        className="group flex flex-1 flex-col justify-center rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2 transition hover:border-white/[0.14] hover:bg-white/[0.05]"
+                      >
+                        <div className="mb-1.5 flex items-center justify-between gap-2.5 text-xs">
+                          <span className="flex min-w-0 items-center gap-2.5 font-bold text-white group-hover:text-[#DDD6FE]">
+                            <span className="w-4 shrink-0 font-mono text-[11px] font-bold text-[#9CA3AF] tabular-nums">{idx + 1}</span>
                             {g.logoUrl && (
                               /* eslint-disable-next-line @next/next/no-img-element */
-                              <img src={g.logoUrl} alt="" className="h-3.5 w-3.5 rounded-xs object-contain" />
+                              <img
+                                src={g.logoUrl}
+                                alt={g.name}
+                                className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] transition-transform duration-200 group-hover:scale-110"
+                              />
                             )}
-                            <span className="truncate">{g.name}</span>
+                            <span className="truncate font-heading text-[13px] font-extrabold tracking-tight uppercase">{g.name}</span>
                           </span>
                           <span className="font-mono text-xs font-extrabold text-[#DDD6FE] tabular-nums">{g.count}</span>
                         </div>
