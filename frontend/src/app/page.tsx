@@ -927,7 +927,7 @@ export default async function HomePage() {
                               <div className="flex items-center gap-2 truncate text-sm font-bold text-white">
                                 <LogoMark name={m.teamATag || m.teamAName || 'A'} logoUrl={m.teamALogoUrl ?? resolveLogo(m.teamAName)} size="xs" />
                                 <span className="truncate">{m.teamATag || m.teamAName}</span>
-                                <span className="font-mono text-[11px] font-semibold text-[#71717A]">VS</span>
+                                <span className="font-mono text-[11px] font-semibold text-[#9CA3AF]">VS</span>
                                 <LogoMark name={m.teamBTag || m.teamBName || 'B'} logoUrl={m.teamBLogoUrl ?? resolveLogo(m.teamBName)} size="xs" />
                                 <span className="truncate">{m.teamBTag || m.teamBName}</span>
                               </div>
@@ -1004,7 +1004,7 @@ export default async function HomePage() {
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead>
-                            <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[10px] font-bold tracking-[0.14em] text-[#71717A] uppercase">
+                            <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[10px] font-bold tracking-[0.14em] text-[#9CA3AF] uppercase">
                               <th className="py-2.5 pl-4 sm:pl-5">#</th>
                               <th className="py-2.5 pr-2 sm:pr-3">Team</th>
                               <th className="py-2.5 px-1.5 text-center sm:px-2">M</th>
@@ -1042,7 +1042,7 @@ export default async function HomePage() {
                                     }`}
                                 >
                                   <td className="py-3 pl-4 font-heading text-sm font-black tabular-nums">
-                                    <span className={isGold ? 'text-amber-300' : isSilver ? 'text-zinc-200' : isBronze ? 'text-orange-400' : 'text-[#71717A]'}>
+                                    <span className={isGold ? 'text-amber-300' : isSilver ? 'text-zinc-200' : isBronze ? 'text-orange-400' : 'text-[#9CA3AF]'}>
                                       #{idx + 1}
                                     </span>
                                   </td>
@@ -1064,7 +1064,7 @@ export default async function HomePage() {
                                         <div className="bg-[#8B5CF6]" style={{ width: `${placeShare}%` }} title={`Placement: ${placeShare}%`} />
                                         <div className="bg-amber-400" style={{ width: `${killShare}%` }} title={`Kills: ${killShare}%`} />
                                       </div>
-                                      <div className="flex justify-between font-mono text-[8px] text-[#71717A] tabular-nums">
+                                      <div className="flex justify-between font-mono text-[8px] text-[#9CA3AF] tabular-nums">
                                         <span>P {placeShare}%</span>
                                         <span>K {killShare}%</span>
                                       </div>
@@ -1145,7 +1145,7 @@ export default async function HomePage() {
                   </div>
                   <div className="divide-y divide-white/[0.05]">
                     {activeTransfers.length === 0 ? (
-                      <p className="px-5 py-6 text-center text-xs text-[#71717A]">No recent transfers.</p>
+                      <p className="px-5 py-6 text-center text-xs text-[#9CA3AF]">No recent transfers.</p>
                     ) : (
                       activeTransfers.map((tr) => {
                         const gLogo = shell.games.find((g) => g.slug === tr.gameSlug)?.logoUrl ?? null
@@ -1246,9 +1246,9 @@ export default async function HomePage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate font-heading text-[11px] font-bold text-white uppercase">{item.label}</p>
-                      <p className="truncate text-[9px] text-[#71717A]">{item.sub}</p>
+                      <p className="truncate text-[9px] text-[#9CA3AF]">{item.sub}</p>
                     </div>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#71717A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
                   </Link>
                 ))}
               </div>
@@ -1326,11 +1326,11 @@ export default async function HomePage() {
 
                             <div className="flex flex-col items-center px-2">
                               <div className="flex items-center gap-1.5 font-mono text-sm font-extrabold tabular-nums">
-                                <span className={m.isWinA ? sc.scoreClass : 'text-[#71717A]'}>{m.scoreA}</span>
+                                <span className={m.isWinA ? sc.scoreClass : 'text-[#9CA3AF]'}>{m.scoreA}</span>
                                 <span className="text-[#52525B]">:</span>
-                                <span className={m.isWinB ? sc.scoreClass : 'text-[#71717A]'}>{m.scoreB}</span>
+                                <span className={m.isWinB ? sc.scoreClass : 'text-[#9CA3AF]'}>{m.scoreB}</span>
                               </div>
-                              <span className="font-mono text-[8px] font-bold tracking-wider text-[#71717A] uppercase">
+                              <span className="font-mono text-[8px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                                 {m.meta}
                               </span>
                             </div>
@@ -1346,7 +1346,7 @@ export default async function HomePage() {
                       </div>
                     ) : sc.topTwo.length === 2 ? (
                       <Link href={`/${sc.slug}`} className="relative z-10 block px-4 py-5 transition hover:bg-white/[0.04]">
-                        <p className="mb-3 text-center font-mono text-[9px] font-bold tracking-widest text-[#71717A] uppercase">
+                        <p className="mb-3 text-center font-mono text-[9px] font-bold tracking-widest text-[#9CA3AF] uppercase">
                           Top Ranked Showdown
                         </p>
                         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
@@ -1410,14 +1410,14 @@ export default async function HomePage() {
                         <p className="font-mono text-base font-extrabold text-amber-300 tabular-nums">
                           ${totalPrizeUsdEst >= 1_000_000 ? `${(totalPrizeUsdEst / 1_000_000).toFixed(1)}M+` : totalPrizeUsdEst.toLocaleString()}
                         </p>
-                        <p className="text-[9px] font-semibold tracking-wider text-[#71717A] uppercase">
+                        <p className="text-[9px] font-semibold tracking-wider text-[#9CA3AF] uppercase">
                           Total Tracked Pool
                         </p>
                       </div>
                     </div>
                     <div className="divide-y divide-white/[0.05]">
                       {topPrizeEvents.length === 0 ? (
-                        <p className="px-5 py-6 text-center text-xs text-[#71717A]">Prize pool data coming soon.</p>
+                        <p className="px-5 py-6 text-center text-xs text-[#9CA3AF]">Prize pool data coming soon.</p>
                       ) : (
                         topPrizeEvents.map((t, idx) => {
                           const score = (t.prizePoolUsd ?? 0) + (t.prizePoolInr ?? 0) / 84
@@ -1430,13 +1430,13 @@ export default async function HomePage() {
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-3">
-                                  <span className={`w-5 font-mono text-xs font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-[#71717A]'}`}>
+                                  <span className={`w-5 font-mono text-xs font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-[#9CA3AF]'}`}>
                                     #{idx + 1}
                                   </span>
                                   <LogoMark name={t.shortName || t.name} logoUrl={t.logoUrl} size="sm" />
                                   <div className="min-w-0">
                                     <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{t.name}</p>
-                                    <p className="font-mono text-[10px] text-[#71717A] uppercase">
+                                    <p className="font-mono text-[10px] text-[#9CA3AF] uppercase">
                                       {t.gameSlug} · {t.tier} · {formatDateShort(t.startsAt) ?? 'TBA'}
                                     </p>
                                   </div>
@@ -1445,7 +1445,7 @@ export default async function HomePage() {
                                   <p className={`font-mono text-sm font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
                                     {formatPrize(t.prizePoolUsd, t.prizePoolInr)}
                                   </p>
-                                  <p className="font-mono text-[9px] text-[#71717A] uppercase">
+                                  <p className="font-mono text-[9px] text-[#9CA3AF] uppercase">
                                     {Math.round((score / Math.max(1, totalPrizeUsdEst)) * 100)}% share
                                   </p>
                                 </div>
@@ -1527,7 +1527,7 @@ export default async function HomePage() {
                         {m.value}
                       </p>
                       <p className="mt-0.5 font-mono text-[9px] font-bold tracking-wider text-[#9CA3AF] uppercase">{m.label}</p>
-                      <p className="text-[9px] text-[#71717A]">{m.note}</p>
+                      <p className="text-[9px] text-[#9CA3AF]">{m.note}</p>
                     </div>
                   ))}
                 </div>
@@ -1545,7 +1545,7 @@ export default async function HomePage() {
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className={`w-5 font-mono text-xs font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-[#71717A]'}`}>
+                            <span className={`w-5 font-mono text-xs font-extrabold tabular-nums ${idx === 0 ? 'text-amber-300' : 'text-[#9CA3AF]'}`}>
                               #{idx + 1}
                             </span>
                             {gLogo ? (
@@ -1556,7 +1556,7 @@ export default async function HomePage() {
                             )}
                             <div className="min-w-0">
                               <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{t.name}</p>
-                              <p className="font-mono text-[9px] text-[#71717A] uppercase">
+                              <p className="font-mono text-[9px] text-[#9CA3AF] uppercase">
                                 {t.gameSlug} · {t.tier} · {t.standings?.length ? `${t.standings.length} teams` : t.status}
                               </p>
                             </div>
@@ -1567,7 +1567,7 @@ export default async function HomePage() {
                                 <p className={`font-mono text-sm font-black tracking-tight tabular-nums sm:text-base ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
                                   {pv.toLocaleString()}
                                 </p>
-                                <p className="font-mono text-[8px] font-bold tracking-wider text-[#71717A] uppercase">
+                                <p className="font-mono text-[8px] font-bold tracking-wider text-[#9CA3AF] uppercase">
                                   Peak Viewers
                                 </p>
                               </>
@@ -1642,7 +1642,7 @@ export default async function HomePage() {
                           style={{ width: `${fill}%` }}
                         />
                         <div className="relative z-10 flex min-w-0 items-center gap-2.5">
-                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-extrabold ${idx === 0 ? 'bg-white text-[#09090D]' : 'text-[#71717A]'}`}>
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-extrabold ${idx === 0 ? 'bg-white text-[#09090D]' : 'text-[#9CA3AF]'}`}>
                             {p.rank}
                           </span>
                           <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-[#181820]">
@@ -1715,7 +1715,7 @@ export default async function HomePage() {
                   {topOrgsByEarnings.length === 0 ? (
                     <div className="px-4 py-8 text-center">
                       <p className="text-xs text-[#9CA3AF]">No tournament payouts recorded yet.</p>
-                      <p className="mt-1 font-mono text-[9px] text-[#71717A]">
+                      <p className="mt-1 font-mono text-[9px] text-[#9CA3AF]">
                         Record via Tournament Placements or MCP <span className="text-white/70">record_tournament_earnings</span>.
                       </p>
                     </div>
@@ -1787,7 +1787,7 @@ export default async function HomePage() {
                       <Link key={g.slug} href={`/${g.slug}`} className="group block">
                         <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                           <span className="flex min-w-0 items-center gap-2 font-semibold text-white group-hover:text-[#DDD6FE]">
-                            <span className="w-3.5 font-mono text-[11px] text-[#71717A]">{idx + 1}</span>
+                            <span className="w-3.5 font-mono text-[11px] text-[#9CA3AF]">{idx + 1}</span>
                             {g.logoUrl && (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img src={g.logoUrl} alt="" className="h-3.5 w-3.5 rounded-xs object-contain" />
@@ -1922,7 +1922,7 @@ export default async function HomePage() {
                           <h4 className="mt-0.5 line-clamp-2 font-heading text-[13px] leading-snug font-bold text-white group-hover:text-[#C4B5FD]">
                             {a.title}
                           </h4>
-                          <span className="mt-1 block font-mono text-[10px] text-[#71717A]">
+                          <span className="mt-1 block font-mono text-[10px] text-[#9CA3AF]">
                             {formatDateShort(a.publishedAt) ?? 'Recent'}
                           </span>
                         </div>

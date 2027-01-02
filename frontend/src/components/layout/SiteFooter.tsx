@@ -158,8 +158,10 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
             <Link prefetch={false} href="/" className="inline-flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={settings.logoUrl || '/logo.png'}
+                src={settings.logoUrl || '/logo.webp'}
                 alt={settings.siteName || 'EsportsTalks'}
+                width={36}
+                height={36}
                 className="h-9 w-9 rounded-lg border border-white/15 object-cover"
               />
               <span className="font-heading text-xl font-black tracking-tight text-white uppercase">
@@ -204,7 +206,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
         <div className="grid grid-cols-2 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {CORE_FOOTER_COLUMNS.map((column) => (
             <div key={column.title}>
-              <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-[#9CA3AF] uppercase">
                 {column.title}
               </p>
               <ul className="mt-4 space-y-2.5 text-sm">
@@ -232,7 +234,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
             <div className="grid grid-cols-2 gap-8 pt-5 sm:grid-cols-2 lg:grid-cols-4">
               {supplementalColumns.map((col, idx) => (
                 <div key={`${col.title}-${idx}`}>
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
+                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#9CA3AF] uppercase">
                     {col.title}
                   </p>
                   <ul className="mt-4 space-y-2.5 text-sm">
@@ -252,7 +254,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
               ))}
               {footerNav.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
+                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#9CA3AF] uppercase">
                     More Links
                   </p>
                   <ul className="mt-4 space-y-2.5 text-sm">
@@ -275,7 +277,7 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
         )}
 
         {/* Bottom Legal & Detailed Social Bar */}
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-white/[0.07] pt-6 text-xs text-[#71717A] lg:flex-row lg:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-white/[0.07] pt-6 text-xs text-[#9CA3AF] lg:flex-row lg:items-center">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <p>© {new Date().getFullYear()} {settings.siteName || 'EsportsTalks'}. All rights reserved.</p>
             <Link prefetch={false} href="/about" className="transition hover:text-white">About</Link>

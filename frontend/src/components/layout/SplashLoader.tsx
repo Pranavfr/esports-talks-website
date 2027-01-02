@@ -83,7 +83,7 @@ export function SplashLoader() {
         <div className="et-splash-logo relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo.png"
+            src="/logo.webp"
             alt="EsportsTalks"
             width={88}
             height={88}

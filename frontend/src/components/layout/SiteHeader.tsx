@@ -126,7 +126,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={settings.logoUrl || '/logo.png'}
+              src={settings.logoUrl || '/logo.webp'}
               alt={settings.siteName || 'EsportsTalks'}
               width={36}
               height={36}

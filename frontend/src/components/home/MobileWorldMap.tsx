@@ -289,7 +289,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
               transform: 'translate(-50%, -50%)',
             }}
             className={`absolute flex items-center justify-center overflow-hidden rounded-full border bg-[#100D1B]/95 p-0.5 shadow-md transition active:scale-95 ${
-              pin.isPrimary ? 'z-20 h-7 w-7' : 'z-10 h-5.5 w-5.5 opacity-95'
+              pin.isPrimary ? 'z-20 h-7 w-7' : 'z-10 h-6 w-6 opacity-95'
             } ${
               isAct
                 ? 'scale-110 border-amber-300 ring-2 ring-amber-300/35'

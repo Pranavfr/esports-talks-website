@@ -1,0 +1,26 @@
+# EsportsTalks
+
+> Multi-game esports media, tournament standings, pro rosters, decay-weighted team power rankings, game codex, tactical 8K map studio, and Pick'em platform.
+
+## Core Sections
+
+- [Home](https://www.esportstalks.com/): Live tournaments, featured matches, power rankings, trending creators, and editorial news.
+- [Tournaments](https://www.esportstalks.com/tournaments): Live, upcoming, and completed esports tournaments with full stage-by-stage standings and brackets.
+- [Games](https://www.esportstalks.com/games): Directory of tracked esports titles with tournaments, teams, players, and codex guides.
+- [Organisations](https://www.esportstalks.com/orgs): Global esports organizations, regional atlas, divisions, and leadership.
+- [Players](https://www.esportstalks.com/players): Pro player profiles, career stats, tenures, and gear/sensitivity settings.
+- [Rankings](https://www.esportstalks.com/rankings): Decay-weighted team and player power rankings across games.
+- [Transfers](https://www.esportstalks.com/transfers): Verified signings, releases, loans, and roster moves.
+- [Esports World Cup (EWC) Hub](https://www.esportstalks.com/ewc): EWC Club Championship standings, qualified teams, and game circuits.
+- [Creators](https://www.esportstalks.com/creators): Esports streamers and content creators with YouTube, Twitch, and Kick telemetry.
+- [News](https://www.esportstalks.com/news): Esports journalism, tournament recaps, and patch breakdowns.
+- [Codex](https://www.esportstalks.com/codex): Weapons, maps, agents, and mechanics guides.
+- [Live & Pick'em](https://www.esportstalks.com/live): Active live broadcasts and community Pick'em predictions.
+
+## Policies & Info
+
+- [About](https://www.esportstalks.com/about)
+- [Data Methodology](https://www.esportstalks.com/data-methodology)
+- [Community Guidelines](https://www.esportstalks.com/community-guidelines)
+- [Privacy Policy](https://www.esportstalks.com/privacy)
+- [Terms of Service](https://www.esportstalks.com/terms)

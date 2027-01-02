@@ -204,7 +204,7 @@ export function PlatformTrendingClient({
                 </p>
               </div>
             </div>
-            <Toggle value={ytRange} onChange={setYtRange} activeClass="bg-[#FF0033] text-white" />
+            <Toggle value={ytRange} onChange={setYtRange} activeClass="bg-[#CC0029] text-white" />
           </div>
           {renderRows(ytCreators, ytRange, 'hover:bg-[#FF0033]/[0.07]', 'text-[#FF4D6D]', 'text-[#FF4D6D]')}
         </div>

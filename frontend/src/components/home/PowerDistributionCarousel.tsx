@@ -213,17 +213,21 @@ export function PowerDistributionCarousel({ slides }: { slides: PowerDistributio
 
       {/* Subtle Swipe / Slide Dots */}
       {slides.length > 1 && (
-        <div className="relative z-10 mt-4 flex items-center justify-center gap-1.5">
+        <div className="relative z-10 mt-3 flex items-center justify-center gap-0.5">
           {slides.map((s, i) => (
             <button
               key={`dot-${s.slug}`}
               type="button"
               onClick={() => setIndex(i)}
               aria-label={`Show ${s.name} rankings`}
-              className={`h-1.5 rounded-full transition-all ${
-                i === index ? 'w-5 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/50'
-              }`}
-            />
+              className="inline-flex h-6 min-w-[24px] items-center justify-center px-1"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-all ${
+                  i === index ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/60'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}
