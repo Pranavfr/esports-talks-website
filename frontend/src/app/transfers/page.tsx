@@ -66,9 +66,9 @@ export default async function GlobalTransfersPage({
   )
   const playerBySlug = new Map(players.map((p) => [p.slug, p]))
 
-  const filteredTransfers = activeGameSlug
-    ? transfers.filter((tr) => tr.gameSlug.toLowerCase() === activeGameSlug)
-    : transfers
+  const gameBySlug = new Map(
+    shell.games.map((g) => [g.slug.toLowerCase(), g.shortName || g.name])
+  )
 
   const gameCounts = new Map<string, number>()
   for (const tr of transfers) {
@@ -76,11 +76,21 @@ export default async function GlobalTransfersPage({
     gameCounts.set(slug, (gameCounts.get(slug) ?? 0) + 1)
   }
 
-  const items: TransferCardItem[] = filteredTransfers.map((tr) => {
+  const gameOptions = Array.from(gameCounts.entries())
+    .map(([slug, count]) => ({
+      slug,
+      name: gameBySlug.get(slug) ?? slug.toUpperCase(),
+      count,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+
+  const items: TransferCardItem[] = transfers.map((tr) => {
     const slugKey = `${tr.gameSlug.toLowerCase()}:${tr.playerSlug}`
     const p = playerByGameSlug.get(slugKey) ?? playerBySlug.get(tr.playerSlug)
     return {
       id: tr.id,
+      gameSlug: tr.gameSlug.toLowerCase(),
+      gameName: gameBySlug.get(tr.gameSlug.toLowerCase()) ?? tr.gameSlug.toUpperCase(),
       playerIgn: tr.playerIgn,
       playerSlug: tr.playerSlug,
       playerHref: playerProfileHref(tr.gameSlug, tr.playerSlug),
@@ -101,14 +111,6 @@ export default async function GlobalTransfersPage({
     }
   })
 
-  const buildFilterHref = (nextGame: string) => {
-    const qs = new URLSearchParams()
-    if (nextGame) qs.set('game', nextGame)
-    if (type) qs.set('type', type)
-    const queryStr = qs.toString()
-    return queryStr ? `/transfers?${queryStr}` : '/transfers'
-  }
-
   return (
     <div className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
       <PageBackdrop src="/Futuristic Purple Esports Arena (1).webp" />
@@ -126,50 +128,12 @@ export default async function GlobalTransfersPage({
         />
       </div>
 
-      {shell.games.length > 0 && (
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-4 text-white shadow-xl">
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <Link
-              href={buildFilterHref('')}
-              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-wider uppercase transition ${
-                !activeGameSlug
-                  ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                  : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
-              }`}
-            >
-              <span>All Games</span>
-              <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] tabular-nums">
-                {transfers.length}
-              </span>
-            </Link>
-            {shell.games.map((g) => {
-              const isActive = activeGameSlug === g.slug.toLowerCase()
-              const count = gameCounts.get(g.slug.toLowerCase()) ?? 0
-              return (
-                <Link
-                  key={g.id}
-                  href={buildFilterHref(g.slug)}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-wider uppercase transition ${
-                    isActive
-                      ? 'border-[#8E5CF6] bg-[#5B2FA3] text-white shadow-sm'
-                      : 'border-white/[0.08] bg-white/[0.04] text-white/75 hover:border-white/30 hover:text-white'
-                  }`}
-                >
-                  <span>{g.shortName || g.name}</span>
-                  <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] tabular-nums">
-                    {count}
-                  </span>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
       <RostermaniaWireClient
         gameName={gameName}
         items={items}
         initialType={type ?? ''}
+        initialGame={activeGameSlug}
+        gameOptions={gameOptions}
       />
     </div>
   )
