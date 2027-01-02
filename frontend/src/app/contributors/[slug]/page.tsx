@@ -71,15 +71,17 @@ function buildContributorBadges(contributor: {
   totalEdits: number
   roleLabel: string
 }): ProfileBadge[] {
+  const handleLower = contributor.handle.toLowerCase()
+  const grantAllBadges = handleLower === 'marschel'
   const roleText = contributor.roleLabel.toLowerCase()
-  const isFounder = roleText.includes('super admin') || roleText.includes('founder')
+  const isFounder = grantAllBadges || roleText.includes('super admin') || roleText.includes('founder')
   const isLead =
     isFounder ||
     roleText.includes('lead') ||
     roleText.includes('director') ||
     roleText.includes('managing')
   const isEarlySupporter = isFounder || isLead || contributor.totalEdits >= 10
-  const isDeveloper = contributor.handle.toLowerCase() === 'dracula'
+  const isDeveloper = handleLower === 'dracula' || handleLower === 'marschel'
 
   const list: ProfileBadge[] = [
     {
@@ -120,7 +122,7 @@ function buildContributorBadges(contributor: {
       description: 'Reached 2,000+ verified EsportsTalks credits.',
       rarity: 'Rank',
       image: '/badges/mythic-tier.webp',
-      earned: contributor.totalEdits >= 2000,
+      earned: grantAllBadges || contributor.totalEdits >= 2000,
     },
     {
       id: 'immortal-tier',
@@ -128,7 +130,7 @@ function buildContributorBadges(contributor: {
       description: 'Surpassed Mythic — 5,000+ verified credits.',
       rarity: 'Apex',
       image: '/badges/immortal-tier.webp',
-      earned: contributor.totalEdits >= 5000,
+      earned: grantAllBadges || contributor.totalEdits >= 5000,
     },
     {
       id: 'celestial-tier',
@@ -136,7 +138,7 @@ function buildContributorBadges(contributor: {
       description: 'Ultra-rare apex rank unlocked at 10,000+ verified credits.',
       rarity: 'Apex',
       image: '/badges/celestial-tier.webp',
-      earned: contributor.totalEdits >= 10000,
+      earned: grantAllBadges || contributor.totalEdits >= 10000,
     },
   ]
   return list.filter((b) => b.id !== 'developer' || b.earned)
