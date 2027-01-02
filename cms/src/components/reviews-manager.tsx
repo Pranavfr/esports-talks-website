@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Eye, Search, Trash2, X } from 'lucide-react'
+import { Check, Eye, Loader2, Search, Trash2, X } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { formatIstDateTime } from '@/lib/date-format'
 
@@ -581,13 +581,55 @@ function ReviewPreviewContent({
 
 export function ReviewsManager({
   initialItems,
+  totalPendingInDb,
   canDelete = false,
 }: {
   initialItems: ReviewItem[]
+  totalPendingInDb?: number
   canDelete?: boolean
 }) {
   const router = useRouter()
   const [items, setItems] = useState(initialItems)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMorePending, setHasMorePending] = useState(
+    (totalPendingInDb ?? 0) > initialItems.filter((i) => i.status === 'pending').length
+  )
+  const [hasMoreResolved, setHasMoreResolved] = useState(
+    initialItems.filter((i) => i.status !== 'pending').length >= 20
+  )
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+
+  async function loadMoreReviews(bucket: 'pending' | 'resolved') {
+    if (loadingMore) return
+    const currentOffset = items.filter((i) =>
+      bucket === 'pending' ? i.status === 'pending' : i.status !== 'pending'
+    ).length
+    setLoadingMore(true)
+    try {
+      const res = await fetch(
+        `/api/reviews/more?bucket=${bucket}&offset=${currentOffset}&limit=40`,
+        { cache: 'no-store' }
+      )
+      const json = (await res.json().catch(() => ({}))) as {
+        items?: ReviewItem[]
+        hasMore?: boolean
+      }
+      if (res.ok && Array.isArray(json.items)) {
+        setItems((prev) => {
+          const seen = new Set(prev.map((x) => x.id))
+          const next = [...prev]
+          for (const row of json.items!) {
+            if (!seen.has(row.id)) next.push(row)
+          }
+          return next
+        })
+        if (bucket === 'pending') setHasMorePending(Boolean(json.hasMore))
+        else setHasMoreResolved(Boolean(json.hasMore))
+      }
+    } finally {
+      setLoadingMore(false)
+    }
+  }
   const [activeTab, setActiveTab] = useState<FilterTab>('pending')
   const [entityFilter, setEntityFilter] = useState('all')
   const [actionFilter, setActionFilter] = useState('all')
@@ -774,6 +816,25 @@ export function ReviewsManager({
     () => visible.filter((i) => i.status === 'pending').map((i) => i.id),
     [visible]
   )
+
+  const activeBucket: 'pending' | 'resolved' =
+    activeTab === 'approved' || activeTab === 'rejected' ? 'resolved' : 'pending'
+  const canLoadMore = activeBucket === 'pending' ? hasMorePending : hasMoreResolved
+
+  useEffect(() => {
+    const el = loadMoreRef.current
+    if (!el || !canLoadMore) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void loadMoreReviews(activeBucket)
+        }
+      },
+      { rootMargin: '250px' }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  })
 
   return (
     <div className="space-y-6">
@@ -1119,6 +1180,22 @@ export function ReviewsManager({
               </div>
             )
           })}
+        </div>
+      )}
+
+      {canLoadMore && (
+        <div ref={loadMoreRef} className="flex justify-center py-2">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={() => void loadMoreReviews(activeBucket)}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#24242F] bg-[#0F0F15] px-5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white disabled:opacity-60"
+          >
+            {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {loadingMore
+              ? 'Loading more submissions...'
+              : `Load 40 more ${activeBucket} submissions`}
+          </button>
         </div>
       )}
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Eye, Loader2, Search } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { formatIstDateTime } from '@/lib/date-format'
@@ -16,7 +16,17 @@ export interface AuditLogRow {
   createdAt: Date | string
 }
 
-export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
+export function AuditLogsClient({
+  logs: initialLogs,
+  initialTotalCount,
+}: {
+  logs: AuditLogRow[]
+  initialTotalCount?: number
+}) {
+  const [logs, setLogs] = useState<AuditLogRow[]>(initialLogs)
+  const [totalCount, setTotalCount] = useState<number>(initialTotalCount ?? initialLogs.length)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const [search, setSearch] = useState('')
   const [actorFilter, setActorFilter] = useState('all')
   const [actionCategory, setActionCategory] = useState('all')
@@ -27,7 +37,53 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
   const [inspectLog, setInspectLog] = useState<AuditLogRow | null>(null)
   const [diffLoading, setDiffLoading] = useState(false)
   const [diffError, setDiffError] = useState<string | null>(null)
-  const [pageSize, setPageSize] = useState<number>(25)
+  const [pageSize, setPageSize] = useState<number>(50)
+
+  const hasMoreServer = logs.length < totalCount
+
+  async function fetchMoreLogs() {
+    if (loadingMore || !hasMoreServer) return
+    setLoadingMore(true)
+    try {
+      const res = await fetch(
+        `/api/audit/list?offset=${encodeURIComponent(logs.length)}&limit=50`,
+        { cache: 'no-store' }
+      )
+      const data = (await res.json().catch(() => ({}))) as {
+        logs?: AuditLogRow[]
+        totalCount?: number
+      }
+      if (res.ok && Array.isArray(data.logs) && data.logs.length > 0) {
+        setLogs((prev) => {
+          const seen = new Set(prev.map((x) => x.id))
+          const next = [...prev]
+          for (const row of data.logs!) {
+            if (!seen.has(row.id)) next.push(row)
+          }
+          return next
+        })
+        if (typeof data.totalCount === 'number') setTotalCount(data.totalCount)
+        setPageSize((prev) => (prev === 0 ? 0 : prev + data.logs!.length))
+      }
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  useEffect(() => {
+    const el = loadMoreRef.current
+    if (!el || !hasMoreServer) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void fetchMoreLogs()
+        }
+      },
+      { rootMargin: '200px' }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  })
 
   async function openDiff(log: AuditLogRow) {
     setInspectLog(log)
@@ -396,17 +452,29 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
         </table>
       </div>
 
-      {pageSize !== 0 && visibleLogs.length < filtered.length && (
-        <div className="flex justify-center">
+      {(pageSize !== 0 && visibleLogs.length < filtered.length) || hasMoreServer ? (
+        <div ref={loadMoreRef} className="flex flex-col items-center gap-2 py-2">
           <button
             type="button"
-            onClick={() => setPageSize((prev) => prev + 25)}
-            className="h-10 rounded-lg border border-[#24242F] bg-[#0F0F15] px-5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white"
+            disabled={loadingMore}
+            onClick={() => {
+              if (pageSize !== 0 && visibleLogs.length < filtered.length) {
+                setPageSize((prev) => prev + 50)
+              } else {
+                void fetchMoreLogs()
+              }
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#24242F] bg-[#0F0F15] px-5 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#6B2CD9] hover:text-white disabled:opacity-60"
           >
-            Load 25 more ({filtered.length - visibleLogs.length} remaining)
+            {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {loadingMore
+              ? 'Loading older audit events...'
+              : pageSize !== 0 && visibleLogs.length < filtered.length
+                ? `Show 50 more (${filtered.length - visibleLogs.length} loaded)`
+                : `Load 50 older from database (${(totalCount - logs.length).toLocaleString()} remaining)`}
           </button>
         </div>
-      )}
+      ) : null}
 
       <ModalDialog
         open={Boolean(inspectLog)}

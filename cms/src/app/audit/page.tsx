@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { desc } from 'drizzle-orm'
+import { desc, sql } from 'drizzle-orm'
 import {
   auditLogs,
   getDb,
@@ -23,9 +23,21 @@ export default async function CmsAuditPage() {
     )
   }
 
-  // Lightweight metadata only — beforeData/afterData/payload are fetched on demand when clicking Diff
-  const logs = isDatabaseConfigured()
-    ? await getDb()
+  // Initial load: only 50 lightweight metadata rows — older rows load on scroll, diffs load on click
+  let logs: {
+    id: string
+    actorEmail: string
+    action: string
+    entityType: string
+    entityId: string | null
+    createdAt: Date | string
+  }[] = []
+  let totalCount = 0
+
+  if (isDatabaseConfigured()) {
+    const db = getDb()
+    const [rows, [countRow]] = await Promise.all([
+      db
         .select({
           id: auditLogs.id,
           actorEmail: auditLogs.actorEmail,
@@ -36,8 +48,12 @@ export default async function CmsAuditPage() {
         })
         .from(auditLogs)
         .orderBy(desc(auditLogs.createdAt))
-        .limit(250)
-    : []
+        .limit(50),
+      db.select({ cnt: sql<number>`count(*)` }).from(auditLogs),
+    ])
+    logs = rows
+    totalCount = Number(countRow?.cnt) || rows.length
+  }
 
   return (
     <div className="space-y-6">
@@ -46,11 +62,11 @@ export default async function CmsAuditPage() {
           Audit Logs
         </h1>
         <p className="mt-1 text-xs text-[#9A96A8]">
-          Every CMS create, edit, MCP command, org switch, and stat verification is logged. Field diffs load on demand when you click Diff.
+          Showing the latest 50 events first ({totalCount.toLocaleString()} total in database). Older events load automatically as you scroll deeper, and Diff payloads load only on click.
         </p>
       </div>
 
-      <AuditLogsClient logs={logs} />
+      <AuditLogsClient logs={logs} initialTotalCount={totalCount} />
     </div>
   )
 }

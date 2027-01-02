@@ -6171,22 +6171,34 @@ export async function savePageWithRbac(
   return { slug: cleanSlug, isPublished: finalPublished }
 }
 
-export async function listReviewQueue(actor: AdminActor) {
+export async function listReviewQueue(
+  actor: AdminActor,
+  options?: { pendingLimit?: number; resolvedLimit?: number }
+) {
   assertPermission(actor, 'review_queue')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
+  const pendingLimit = options?.pendingLimit
+  const resolvedLimit = options?.resolvedLimit ?? 30
   const [pendingRows, recentResolvedRows] = await Promise.all([
-    db
-      .select()
-      .from(reviewQueue)
-      .where(eq(reviewQueue.status, 'pending'))
-      .orderBy(desc(reviewQueue.createdAt)),
+    pendingLimit
+      ? db
+          .select()
+          .from(reviewQueue)
+          .where(eq(reviewQueue.status, 'pending'))
+          .orderBy(desc(reviewQueue.createdAt))
+          .limit(pendingLimit)
+      : db
+          .select()
+          .from(reviewQueue)
+          .where(eq(reviewQueue.status, 'pending'))
+          .orderBy(desc(reviewQueue.createdAt)),
     db
       .select()
       .from(reviewQueue)
       .where(ne(reviewQueue.status, 'pending'))
       .orderBy(desc(reviewQueue.createdAt))
-      .limit(100),
+      .limit(resolvedLimit),
   ])
   const rows = [...pendingRows, ...recentResolvedRows].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
