@@ -30,8 +30,12 @@ const TOP_GAME_SLUGS = [
 ]
 const RANK_IDX = new Map(TOP_GAME_SLUGS.map((s, i) => [s, i]))
 
+const INITIAL_VISIBLE = 15
+const PAGE_STEP = 20
+
 export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[] }) {
   const [query, setQuery] = useState('')
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
 
   const ordered = useMemo(
     () =>
@@ -51,6 +55,10 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
       return hay.includes(q)
     })
   }, [ordered, query])
+
+  const isSearching = query.trim().length > 0
+  const visibleGames = isSearching ? filtered : filtered.slice(0, visibleCount)
+  const hasMore = !isSearching && visibleGames.length < filtered.length
 
   return (
     <section aria-label="Choose a game for rankings" className="space-y-5">
@@ -102,7 +110,7 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {filtered.map((g) => {
+          {visibleGames.map((g) => {
             const theme = getGameCardTheme(g.slug)
             return (
               <Link
@@ -159,6 +167,25 @@ export function RankingsGamePickerClient({ games }: { games: RankingsPickerGame[
               </Link>
             )
           })}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((c) => c + PAGE_STEP)}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#15151A] px-5 py-2.5 font-mono text-xs font-bold text-white transition hover:border-[#8E5CF6] hover:bg-[#1E1B2E]"
+          >
+            Load More Games ({filtered.length - visibleGames.length} remaining)
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisibleCount(filtered.length)}
+            className="inline-flex items-center rounded-xl border border-white/[0.08] bg-transparent px-4 py-2.5 font-mono text-xs font-semibold text-[#9CA3AF] transition hover:border-white/25 hover:text-white"
+          >
+            Show All ({filtered.length})
+          </button>
         </div>
       )}
     </section>
