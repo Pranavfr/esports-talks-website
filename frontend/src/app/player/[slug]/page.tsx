@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { resolveOgImage } from '@/lib/seo'
 import { cachedPlayerSummaryBySlug, cachedPlayerProfile } from '@/lib/cache'
 import { playerProfileHref } from '@/lib/player-profile'
 import PlayerProfileContent from '@/components/player/PlayerProfileContent'
@@ -34,7 +35,7 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(' · ')
 
-  const img = player.photoUrl || '/hero-banner.webp'
+  const img = resolveOgImage(player.photoUrl)
   return {
     title,
     description,

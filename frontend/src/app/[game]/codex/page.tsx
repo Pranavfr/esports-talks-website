@@ -16,10 +16,13 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const shell = await cachedShellData()
+  const gameObj = shell.games.find((g) => g.slug === game)
   return buildPageMetadata({
     title: `${game.toUpperCase()} Codex`,
     description: `Plain-language guide to weapons, maps, and mechanics in ${game.toUpperCase()}.`,
     path: `/${game}/codex`,
+      image: gameObj?.bannerUrl || gameObj?.logoUrl,
   })
 }
 

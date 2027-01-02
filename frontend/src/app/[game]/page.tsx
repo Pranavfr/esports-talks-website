@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { resolveOgImage } from '@/lib/seo'
 import { ArrowRight, ArrowUpRight, Trophy, BarChart3, BookOpen, GitCompare } from 'lucide-react'
 import {
   cachedShellData,
@@ -33,7 +34,7 @@ export async function generateMetadata({
   const description =
     game.description ||
     `Live ${game.name} tournaments, team rankings, players, transfers, and Codex.`
-  const img = game.bannerUrl || game.logoUrl || '/hero-banner.webp'
+  const img = resolveOgImage(game.bannerUrl, game.logoUrl)
 
   return {
     title,

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { resolveOgImage } from '@/lib/seo'
 import { cachedTeamBySlug } from '@/lib/cache'
 import { teamProfileHref } from '@/lib/profile-hrefs'
 import TeamProfileContent from '@/components/team/TeamProfileContent'
@@ -27,7 +28,7 @@ export async function generateMetadata({
   const description =
     team.bio ||
     `${team.name} ${team.gameSlug.toUpperCase()} roster and results.`
-  const img = logoUrl || '/hero-banner.webp'
+  const img = resolveOgImage(logoUrl)
 
   return {
     title,

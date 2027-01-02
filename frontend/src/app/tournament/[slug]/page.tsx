@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { resolveOgImage } from '@/lib/seo'
 import {
   cachedTournamentDetail,
   cachedTournamentSummaryBySlug,
@@ -45,7 +46,7 @@ export async function generateMetadata({
     .join(' · ')
 
   const title = `${tournament.name} — ${tournamentSummary.gameSlug.toUpperCase()} Tournament`
-  const img = tournament.bannerUrl || tournament.logoUrl || '/hero-banner.webp'
+  const img = resolveOgImage(tournament.bannerUrl, tournament.logoUrl)
   const canonical = tournamentProfileHref(
     tournamentSummary.gameSlug,
     tournament.slug

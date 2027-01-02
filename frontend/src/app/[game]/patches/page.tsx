@@ -13,11 +13,14 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const shell = await cachedShellData()
+  const gameObj = shell.games.find((g) => g.slug === game)
   const label = game.toUpperCase()
   return buildPageMetadata({
     title: `${label} Patch Updates & Notes`,
     description: `Latest ${label} patch notes, balance changes, weapon updates, and meta breakdowns on EsportsTalks.`,
     path: `/${game}/patches`,
+      image: gameObj?.bannerUrl || gameObj?.logoUrl,
   })
 }
 

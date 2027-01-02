@@ -3,12 +3,21 @@ import type { Metadata } from 'next'
 export const DEFAULT_SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportstalks.com'
 
-export const DEFAULT_OG_IMAGE = '/hero-banner.webp'
+export const DEFAULT_OG_IMAGE = '/og-default.jpg'
 
-export function resolveOgImage(image?: string | null): string {
-  const trimmed = image?.trim()
-  if (!trimmed) return DEFAULT_OG_IMAGE
-  return trimmed
+const UNSUPPORTED_OG_EXT_RE = /\.avif(?:$|\?)/i
+
+export function resolveOgImage(
+  image?: string | null,
+  fallback?: string | null
+): string {
+  for (const candidate of [image, fallback]) {
+    const trimmed = candidate?.trim()
+    if (!trimmed) continue
+    if (UNSUPPORTED_OG_EXT_RE.test(trimmed)) continue
+    return trimmed
+  }
+  return DEFAULT_OG_IMAGE
 }
 
 export function buildPageMetadata({

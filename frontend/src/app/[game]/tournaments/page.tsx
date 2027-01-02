@@ -18,10 +18,13 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const shell = await cachedShellData()
+  const gameObj = shell.games.find((g) => g.slug === game)
   return buildPageMetadata({
     title: `${game.toUpperCase()} Tournaments`,
     description: `Live, upcoming, and completed ${game.toUpperCase()} tournaments.`,
     path: `/${game}/tournaments`,
+      image: gameObj?.bannerUrl || gameObj?.logoUrl,
   })
 }
 

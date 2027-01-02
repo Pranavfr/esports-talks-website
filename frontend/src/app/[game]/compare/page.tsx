@@ -22,10 +22,13 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const shell = await cachedShellData()
+  const gameObj = shell.games.find((g) => g.slug === game)
   return buildPageMetadata({
     title: `Compare ${game.toUpperCase()} Players`,
     description: `Side-by-side head-to-head comparison of ${game.toUpperCase()} players.`,
     path: `/${game}/compare`,
+      image: gameObj?.bannerUrl || gameObj?.logoUrl,
   })
 }
 

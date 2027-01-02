@@ -23,10 +23,13 @@ export async function generateMetadata({
   params: Promise<{ game: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const shell = await cachedShellData()
+  const gameObj = shell.games.find((g) => g.slug === game)
   return buildPageMetadata({
     title: `${game.toUpperCase()} Transfers`,
     description: `Rostermania: signed, released, and rumoured transfers in ${game.toUpperCase()}.`,
     path: `/${game}/transfers`,
+      image: gameObj?.bannerUrl || gameObj?.logoUrl,
   })
 }
 

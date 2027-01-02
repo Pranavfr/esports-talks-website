@@ -49,9 +49,9 @@ export const metadata: Metadata = {
     url: '/',
     images: [
       {
-        url: '/hero-banner.webp',
-        width: 1344,
-        height: 756,
+        url: '/og-default.jpg',
+        width: 1200,
+        height: 630,
         alt: 'EsportsTalks — Esports, explained simply',
       },
     ],
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     title: 'EsportsTalks — Esports, explained simply',
     description:
       'Tournaments, live scores, player profiles, team rankings, and plain-language esports guides.',
-    images: ['/hero-banner.webp'],
+    images: ['/og-default.jpg'],
   },
 }
 

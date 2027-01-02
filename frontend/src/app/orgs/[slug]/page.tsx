@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { resolveOgImage } from '@/lib/seo'
 import { ShareButton } from '@/components/ui/ShareButton'
 import {
   ArrowRight,
@@ -58,7 +59,7 @@ export async function generateMetadata({
     org.bio ||
     `${org.name} (${org.shortCode}) active rosters, creators, and club info.`
 
-  const img = org.bannerUrl || org.logoUrl || '/hero-banner.webp'
+  const img = resolveOgImage(org.bannerUrl, org.logoUrl)
 
   return {
     title,
