@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { cachedShellData } from '@/lib/cache'
 import { GameTabs } from '@/components/game/GameTabs'
 import { GameHeaderBreadcrumb } from '@/components/game/GameHeaderBreadcrumb'
+import { getGameCardTheme } from '@/lib/game-theme'
 
 export default async function GameLayout({
   children,
@@ -19,8 +20,11 @@ export default async function GameLayout({
     notFound()
   }
 
+  const theme = getGameCardTheme(gameSlug)
+  const gameAccent = game.accentColor || theme.accentHex || '#8B5CF6'
+
   return (
-    <div style={{ '--game-accent': game.accentColor || '#5B2FA3' } as CSSProperties}>
+    <div style={{ '--game-accent': gameAccent } as CSSProperties}>
       {/* Breadcrumb sits immediately below the top navbar */}
       <div className="pt-16">
         <GameHeaderBreadcrumb
@@ -30,13 +34,30 @@ export default async function GameLayout({
         />
       </div>
 
-      {/* Prominent Game Identity & Hub Navigation directly below breadcrumb */}
+      {/* Distinct Game Hub Navigation Bar — themed with game artwork & accent */}
       <section
         aria-label={`${game.name} hub`}
-        className="relative z-10 border-b border-white/[0.08] bg-[#0B0B10] text-white"
+        className="relative z-10 overflow-hidden border-t-2 border-b border-white/[0.1] bg-[#0D0B14] text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.9)]"
+        style={{ borderTopColor: gameAccent }}
       >
-        <div className="mx-auto max-w-[1600px] px-3.5 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* Subtle game artwork backdrop so it visually reads as its own Game Bar */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={theme.backdrop}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.22]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `linear-gradient(90deg, rgba(13,11,20,0.96) 0%, rgba(13,11,20,0.82) 55%, ${theme.washRgba} 100%)`,
+          }}
+        />
+
+        <div className="relative z-10 mx-auto max-w-[1600px] px-3.5 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-2.5 py-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 shrink-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-11 sm:w-11">
                 {game.logoUrl ? (
@@ -44,10 +65,10 @@ export default async function GameLayout({
                   <img
                     src={game.logoUrl}
                     alt={game.name}
-                    className="h-full w-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
+                    className="h-full w-full object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
                   />
                 ) : (
-                  <span className="font-mono text-xs font-black text-[#C4B5FD]">
+                  <span className="font-mono text-xs font-black text-white">
                     {game.shortName || game.name.slice(0, 3).toUpperCase()}
                   </span>
                 )}
@@ -57,10 +78,13 @@ export default async function GameLayout({
                   <span
                     aria-hidden="true"
                     className="inline-block h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: 'var(--game-accent)' }}
+                    style={{ backgroundColor: gameAccent }}
                   />
-                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#C4B5FD] uppercase">
-                    {game.regionFocus === 'IN' ? 'India' : game.regionFocus}
+                  <span
+                    className="font-mono text-[9px] font-bold tracking-[0.18em] uppercase"
+                    style={{ color: gameAccent }}
+                  >
+                    {game.regionFocus === 'IN' ? 'India' : game.regionFocus} Hub
                   </span>
                 </div>
                 <p className="truncate font-heading text-lg font-black tracking-tight text-white uppercase sm:text-xl">
@@ -69,7 +93,9 @@ export default async function GameLayout({
               </div>
             </div>
 
-            <GameTabs gameSlug={gameSlug} />
+            <div className="rounded-xl border border-white/[0.08] bg-black/45 p-1 backdrop-blur-sm">
+              <GameTabs gameSlug={gameSlug} />
+            </div>
           </div>
         </div>
       </section>

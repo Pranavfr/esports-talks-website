@@ -32,10 +32,12 @@ function EdgeCrestIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   )
 }
 import { Media } from '@/components/ui/Media'
+import { ShareButton } from '@/components/ui/ShareButton'
 import { getGameCardTheme } from '@/lib/game-theme'
 import { playerProfileHref } from '@/lib/player-profile'
 import { tournamentProfileHref } from '@/lib/profile-hrefs'
 import type { GameComparisonResult } from '@/lib/compare-metrics'
+import type { ComputedHonoursScore } from '@/lib/compare-honours'
 
 export interface ComparePlayerCardData {
   id: string
@@ -49,6 +51,7 @@ export interface ComparePlayerCardData {
   podiums: number
   mvps: number
   awardsCount: number
+  weighted: ComputedHonoursScore
   topEvents: Array<{
     id: string
     tournamentName: string
@@ -63,6 +66,7 @@ export interface ComparePlayerCardData {
     tournamentName?: string | null
     year?: string | number | null
     tournamentLogoUrl?: string | null
+    tierLabel?: string
   }>
 }
 
@@ -90,6 +94,68 @@ function polygonPoints(cx: number, cy: number, maxR: number, ratios: number[]) {
     .join(' ')
 }
 
+const ORG_BRAND_COLORS: Array<[RegExp, string]> = [
+  [/godlike|gdl/i, '#F5C84B'],
+  [/soul|s8ul/i, '#38BDF8'],
+  [/xspark|txs/i, '#EF4444'],
+  [/revenant|rnt/i, '#F43F5E'],
+  [/entity/i, '#F97316'],
+  [/orangutan|og/i, '#FB923C'],
+  [/blind/i, '#A78BFA'],
+  [/global esports|ge\b/i, '#22D3EE'],
+  [/reckoning|rge/i, '#34D399'],
+  [/medal/i, '#FBBF24'],
+  [/liquid/i, '#3B82F6'],
+  [/faze/i, '#EF4444'],
+  [/fnatic/i, '#F97316'],
+  [/navi|natus vincere/i, '#FACC15'],
+  [/vitality/i, '#FDE047'],
+  [/g2/i, '#EF4444'],
+  [/sentinels/i, '#F43F5E'],
+  [/paper rex|prx/i, '#EC4899'],
+  [/t1\b/i, '#E11D48'],
+  [/gen\.?g/i, '#EAB308'],
+  [/cloud9|c9/i, '#38BDF8'],
+  [/falcons/i, '#10B981'],
+  [/spirit/i, '#E4E4E7'],
+  [/mibr/i, '#3B82F6'],
+  [/furia/i, '#A1A1AA'],
+  [/heretics/i, '#F97316'],
+  [/loud/i, '#22C55E'],
+  [/nrg/i, '#F43F5E'],
+  [/tsm/i, '#E4E4E7'],
+]
+
+const FALLBACK_PALETTE = ['#F5C84B', '#38BDF8', '#34D399', '#F43F5E', '#FB923C', '#A78BFA']
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '')
+  if (clean.length !== 6) return `rgba(196,181,253,${alpha})`
+  const r = Number.parseInt(clean.slice(0, 2), 16)
+  const g = Number.parseInt(clean.slice(2, 4), 16)
+  const b = Number.parseInt(clean.slice(4, 6), 16)
+  return `rgba(${r},${g},${b},${alpha})`
+}
+
+function resolvePlayerColor(orgName?: string | null, seed = '', avoid?: string): string {
+  const clean = (orgName ?? '').trim()
+  if (clean) {
+    for (const [re, color] of ORG_BRAND_COLORS) {
+      if (re.test(clean) && color !== avoid) return color
+    }
+  }
+  let hash = 0
+  const key = `${clean}-${seed}`
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0
+  }
+  for (let offset = 0; offset < FALLBACK_PALETTE.length; offset++) {
+    const pick = FALLBACK_PALETTE[(hash + offset) % FALLBACK_PALETTE.length]!
+    if (pick !== avoid) return pick
+  }
+  return '#38BDF8'
+}
+
 export function CompareShowcaseClient({
   gameSlug,
   gameName,
@@ -99,6 +165,8 @@ export function CompareShowcaseClient({
   comparison,
 }: CompareShowcaseClientProps) {
   const theme = getGameCardTheme(gameSlug)
+  const colorA = resolvePlayerColor(playerA.teamName, playerA.ign)
+  const colorB = resolvePlayerColor(playerB.teamName, playerB.ign, colorA)
 
   const totalScore =
     comparison.scoreA + comparison.scoreB > 0
@@ -129,11 +197,11 @@ export function CompareShowcaseClient({
     }
   }
 
-  // Deep automatic verdict
-  const trophyScoreA = playerA.titles * 3 + playerA.podiums + playerA.awardsCount
-  const trophyScoreB = playerB.titles * 3 + playerB.podiums + playerB.awardsCount
+  // Real Tier-Weighted Honours Algorithm (S=3x, A=2x, B=1x, C=0.5x; Titles heavily prioritized)
+  const trophyScoreA = playerA.weighted.totalScore
+  const trophyScoreB = playerB.weighted.totalScore
   const trophyLeader =
-    trophyScoreA === trophyScoreB ? 'Deadlock' : trophyScoreA > trophyScoreB ? playerA.ign : playerB.ign
+    trophyScoreA === trophyScoreB ? 'Even' : trophyScoreA > trophyScoreB ? playerA.ign : playerB.ign
 
   const winnerHonoursSide: 'a' | 'b' | 'tie' =
     trophyScoreA === trophyScoreB ? 'tie' : trophyScoreA > trophyScoreB ? 'a' : 'b'
@@ -176,8 +244,7 @@ export function CompareShowcaseClient({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background:
-              'radial-gradient(ellipse 55% 65% at 15% 30%, rgba(196,181,253,0.22), transparent 70%), radial-gradient(ellipse 55% 65% at 85% 30%, rgba(56,189,248,0.22), transparent 70%), linear-gradient(180deg, rgba(9,9,14,0.45) 0%, rgba(9,9,14,0.92) 72%, #09090E 100%)',
+            background: `radial-gradient(ellipse 55% 65% at 15% 30%, ${hexToRgba(colorA, 0.24)}, transparent 70%), radial-gradient(ellipse 55% 65% at 85% 30%, ${hexToRgba(colorB, 0.24)}, transparent 70%), linear-gradient(180deg, rgba(9,9,14,0.45) 0%, rgba(9,9,14,0.92) 72%, #09090E 100%)`,
           }}
         />
         {/* Subtle Tactical Dot Grid */}
@@ -223,26 +290,22 @@ export function CompareShowcaseClient({
               href={playerProfileHref(gameSlug, playerA.slug)}
               className="group relative flex h-full w-full items-end gap-4 p-5 sm:p-7"
             >
-              {/* Huge Atmospheric Left Portrait */}
+              {/* Huge Frameless Left Portrait (Directly on Stage Background) */}
               <div className="relative h-52 w-36 shrink-0 overflow-hidden sm:h-64 sm:w-48">
                 <Media
                   src={playerA.photoUrl}
                   alt={playerA.ign}
                   fallbackText={playerA.ign}
                   className="h-full w-full bg-transparent"
-                  imgClassName="h-full w-full object-cover object-top drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] transition duration-500 group-hover:scale-105"
+                  imgClassName="h-full w-full object-cover object-top drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)] transition duration-500 group-hover:scale-105"
                   rounded="none"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#09090E] to-transparent"
                 />
               </div>
 
               <div className="min-w-0 flex-1 pb-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#C4B5FD]" aria-hidden="true" />
-                  <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#C4B5FD] uppercase">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colorA }} aria-hidden="true" />
+                  <span className="font-mono text-[10px] font-bold tracking-[0.18em] uppercase" style={{ color: colorA }}>
                     {playerA.role || 'Pro Player'}
                   </span>
                   {comparison.overallWinner === 'a' && (
@@ -269,19 +332,19 @@ export function CompareShowcaseClient({
                   </span>
                 </div>
 
-                {/* Quick Honours Tiles */}
-                <div className="mt-4 grid max-w-[260px] grid-cols-3 gap-1.5 font-mono">
-                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
-                    <p className="text-sm font-black text-amber-300 tabular-nums">{playerA.titles}</p>
-                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Titles</p>
+                {/* Bigger Honours Tiles (Titles prioritized) */}
+                <div className="mt-4 grid max-w-[300px] grid-cols-3 gap-2 font-mono">
+                  <div className="rounded-xl border border-amber-400/25 bg-white/[0.04] px-2.5 py-2 text-center">
+                    <p className="text-lg font-black text-amber-300 tabular-nums sm:text-xl">{playerA.titles}</p>
+                    <p className="text-[9px] font-bold tracking-wider text-zinc-300 uppercase">Titles</p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
-                    <p className="text-sm font-black text-white tabular-nums">{playerA.podiums}</p>
-                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Top 3</p>
+                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-2.5 py-2 text-center">
+                    <p className="text-lg font-black text-white tabular-nums sm:text-xl">{playerA.podiums}</p>
+                    <p className="text-[9px] font-bold tracking-wider text-zinc-300 uppercase">Top 3</p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
-                    <p className="text-sm font-black text-[#C4B5FD] tabular-nums">{playerA.awardsCount}</p>
-                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Awards</p>
+                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-2.5 py-2 text-center">
+                    <p className="text-lg font-black text-[#C4B5FD] tabular-nums sm:text-xl">{playerA.awardsCount}</p>
+                    <p className="text-[9px] font-bold tracking-wider text-zinc-300 uppercase">Awards</p>
                   </div>
                 </div>
               </div>
@@ -315,19 +378,15 @@ export function CompareShowcaseClient({
               href={playerProfileHref(gameSlug, playerB.slug)}
               className="group relative flex h-full w-full flex-row-reverse items-end gap-4 p-5 text-right sm:p-7"
             >
-              {/* Huge Atmospheric Right Portrait */}
+              {/* Huge Frameless Right Portrait (Directly on Stage Background) */}
               <div className="relative h-52 w-36 shrink-0 overflow-hidden sm:h-64 sm:w-48">
                 <Media
                   src={playerB.photoUrl}
                   alt={playerB.ign}
                   fallbackText={playerB.ign}
                   className="h-full w-full bg-transparent"
-                  imgClassName="h-full w-full object-cover object-top drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] transition duration-500 group-hover:scale-105"
+                  imgClassName="h-full w-full object-cover object-top drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)] transition duration-500 group-hover:scale-105"
                   rounded="none"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#09090E] to-transparent"
                 />
               </div>
 
@@ -339,10 +398,10 @@ export function CompareShowcaseClient({
                       Edge
                     </span>
                   )}
-                  <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-sky-300 uppercase">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.18em] uppercase" style={{ color: colorB }}>
                     {playerB.role || 'Pro Player'}
                   </span>
-                  <span className="h-2 w-2 rounded-full bg-sky-400" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colorB }} aria-hidden="true" />
                 </div>
                 <h2 className="mt-1.5 truncate font-heading text-3xl font-black leading-none tracking-tight text-white uppercase group-hover:text-sky-200 sm:text-4xl lg:text-5xl">
                   {playerB.ign}
@@ -361,19 +420,19 @@ export function CompareShowcaseClient({
                   )}
                 </div>
 
-                {/* Quick Honours Tiles */}
-                <div className="mt-4 ml-auto grid max-w-[260px] grid-cols-3 gap-1.5 font-mono">
-                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
-                    <p className="text-sm font-black text-amber-300 tabular-nums">{playerB.titles}</p>
-                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Titles</p>
+                {/* Bigger Honours Tiles (Titles prioritized) */}
+                <div className="mt-4 ml-auto grid max-w-[300px] grid-cols-3 gap-2 font-mono">
+                  <div className="rounded-xl border border-amber-400/25 bg-white/[0.04] px-2.5 py-2 text-center">
+                    <p className="text-lg font-black text-amber-300 tabular-nums sm:text-xl">{playerB.titles}</p>
+                    <p className="text-[9px] font-bold tracking-wider text-zinc-300 uppercase">Titles</p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
-                    <p className="text-sm font-black text-white tabular-nums">{playerB.podiums}</p>
-                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Top 3</p>
+                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-2.5 py-2 text-center">
+                    <p className="text-lg font-black text-white tabular-nums sm:text-xl">{playerB.podiums}</p>
+                    <p className="text-[9px] font-bold tracking-wider text-zinc-300 uppercase">Top 3</p>
                   </div>
-                  <div className="rounded-lg border border-white/[0.08] bg-black/50 px-2 py-1.5 text-center">
-                    <p className="text-sm font-black text-sky-300 tabular-nums">{playerB.awardsCount}</p>
-                    <p className="text-[8px] font-bold text-zinc-400 uppercase">Awards</p>
+                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-2.5 py-2 text-center">
+                    <p className="text-lg font-black text-sky-300 tabular-nums sm:text-xl">{playerB.awardsCount}</p>
+                    <p className="text-[9px] font-bold tracking-wider text-zinc-300 uppercase">Awards</p>
                   </div>
                 </div>
               </div>
@@ -390,12 +449,12 @@ export function CompareShowcaseClient({
           </div>
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.07]">
             <div
-              className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#C4B5FD] transition-all duration-700"
-              style={{ width: `${shareA}%` }}
+              className="h-full transition-all duration-700"
+              style={{ width: `${shareA}%`, backgroundColor: colorA }}
             />
             <div
-              className="h-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-700"
-              style={{ width: `${shareB}%` }}
+              className="h-full transition-all duration-700"
+              style={{ width: `${shareB}%`, backgroundColor: colorB }}
             />
           </div>
         </div>
@@ -460,18 +519,18 @@ export function CompareShowcaseClient({
                     </g>
                   )
                 })}
-                {/* Player A Polygon (Violet) */}
+                {/* Player A Polygon (Dynamic Org Color) */}
                 <polygon
                   points={polygonPoints(cx, cy, maxR, radarA)}
-                  fill="rgba(196,181,253,0.24)"
-                  stroke="#C4B5FD"
+                  fill={hexToRgba(colorA, 0.25)}
+                  stroke={colorA}
                   strokeWidth="2"
                 />
-                {/* Player B Polygon (Sky) */}
+                {/* Player B Polygon (Dynamic Org Color) */}
                 <polygon
                   points={polygonPoints(cx, cy, maxR, radarB)}
-                  fill="rgba(56,189,248,0.22)"
-                  stroke="#38BDF8"
+                  fill={hexToRgba(colorB, 0.22)}
+                  stroke={colorB}
                   strokeWidth="2"
                 />
               </svg>
@@ -641,12 +700,9 @@ export function CompareShowcaseClient({
                   <h3 className="font-heading text-lg font-black text-white uppercase">
                     {player.ign}
                   </h3>
-                  {isHonoursWinner && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-200 uppercase">
-                      <EdgeCrestIcon className="h-3.5 w-3.5" />
-                      Winner
-                    </span>
-                  )}
+                  <span className="rounded-md border border-white/[0.1] bg-[#16161D] px-2 py-0.5 font-mono text-[10px] font-black text-zinc-200 tabular-nums">
+                    {player.weighted.totalScore.toLocaleString()} PTS
+                  </span>
                 </div>
               </div>
               <div className="flex items-center gap-2 font-mono text-[10px] font-bold tabular-nums">
@@ -758,7 +814,7 @@ export function CompareShowcaseClient({
                           {ach.title}
                         </p>
                         <p className="truncate font-mono text-[9px] text-[#9CA3AF]">
-                          {[ach.tournamentName, ach.year].filter(Boolean).join(' · ') || 'Award'}
+                          {[ach.tierLabel, ach.tournamentName, ach.year].filter(Boolean).join(' · ') || 'Award'}
                         </p>
                       </div>
                     </div>
@@ -769,6 +825,88 @@ export function CompareShowcaseClient({
           </div>
           )
         })}
+      </section>
+
+      {/* ================================================================= */}
+      {/* METHODOLOGY: HOW PLAYERS ARE COMPARED                             */}
+      {/* ================================================================= */}
+      <section
+        aria-label="How players are compared"
+        className="rounded-2xl border border-white/[0.08] bg-[#0D0D12] p-5 text-white sm:p-6"
+      >
+        <div className="border-b border-white/[0.07] pb-3.5">
+          <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#9CA3AF] uppercase">
+            Transparent Algorithm
+          </p>
+          <h2 className="mt-0.5 font-heading text-lg font-black text-white uppercase sm:text-xl">
+            How Players Are Compared
+          </h2>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#9CA3AF]">
+            Raw counts alone can mislead — winning an international S-Tier championship is weighted far higher than a minor event. Every comparison combines <span className="font-semibold text-white">game-specific in-game stats</span> with a <span className="font-semibold text-white">tier-weighted Honours Score</span> where titles carry the highest priority.
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="rounded-xl border border-white/[0.07] bg-[#13131A] p-4">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-[#C4B5FD] uppercase">
+              1. Tournament Tier Multipliers
+            </p>
+            <ul className="mt-2.5 space-y-1.5 font-mono text-xs text-zinc-300">
+              <li className="flex justify-between"><span>S-Tier / Global / Major</span><strong className="text-amber-300">3.0×</strong></li>
+              <li className="flex justify-between"><span>A-Tier / Official League</span><strong className="text-white">2.0×</strong></li>
+              <li className="flex justify-between"><span>B-Tier / Invitational</span><strong className="text-zinc-200">1.0×</strong></li>
+              <li className="flex justify-between"><span>C-Tier / Qualifier</span><strong className="text-zinc-400">0.5×</strong></li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-white/[0.07] bg-[#13131A] p-4">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+              2. Placement Base Points
+            </p>
+            <ul className="mt-2.5 space-y-1.5 font-mono text-xs text-zinc-300">
+              <li className="flex justify-between"><span>1st Place (Title)</span><strong className="text-amber-300">100 pts × tier</strong></li>
+              <li className="flex justify-between"><span>2nd Place</span><strong className="text-zinc-200">45 pts × tier</strong></li>
+              <li className="flex justify-between"><span>3rd Place</span><strong className="text-orange-300">25 pts × tier</strong></li>
+              <li className="flex justify-between"><span>4th–8th Finish</span><strong className="text-zinc-400">10 pts × tier</strong></li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-white/[0.07] bg-[#13131A] p-4">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
+              3. Individual Award Points
+            </p>
+            <ul className="mt-2.5 space-y-1.5 font-mono text-xs text-zinc-300">
+              <li className="flex justify-between"><span>FMVP / Tournament MVP</span><strong className="text-emerald-400">35 pts × tier</strong></li>
+              <li className="flex justify-between"><span>Best Fragger / IGL / Role</span><strong className="text-white">20 pts × tier</strong></li>
+              <li className="flex justify-between"><span>Other / Recognition</span><strong className="text-zinc-400">10 pts × tier</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Live Calculation Breakdown + Bottom Share Action */}
+        <div className="mt-4 flex flex-col gap-3 border-t border-white/[0.07] pt-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            {[
+              { p: playerA, color: colorA },
+              { p: playerB, color: colorB },
+            ].map(({ p, color }) => (
+              <div key={`calc-${p.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#0B0B0F] px-4 py-3 font-mono text-[11px] tabular-nums">
+                <span className="font-black uppercase" style={{ color }}>{p.ign}</span>
+                <span className="text-zinc-400">
+                  Placements <strong className="text-white">{p.weighted.placementScore}</strong> + Awards{' '}
+                  <strong className="text-white">{p.weighted.awardScore}</strong> ={' '}
+                  <strong className="text-amber-300">{p.weighted.totalScore.toLocaleString()} PTS</strong>
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="shrink-0">
+            <ShareButton
+              title={`${playerA.ign} vs ${playerB.ign} — ${gameName} Comparison`}
+              size="md"
+            />
+          </div>
+        </div>
       </section>
     </div>
   )

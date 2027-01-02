@@ -14,20 +14,37 @@ import {
 } from '@/components/compare/CompareShowcaseClient'
 import { getGameCardTheme } from '@/lib/game-theme'
 import { buildGameComparison } from '@/lib/compare-metrics'
+import { computeWeightedHonoursScore, resolveTierMultiplier } from '@/lib/compare-honours'
 
 export const revalidate = 300
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ game: string }>
+  searchParams: Promise<{ a?: string; b?: string }>
 }): Promise<Metadata> {
   const { game } = await params
+  const { a, b } = await searchParams
   const shell = await cachedShellData()
   const gameObj = shell.games.find((g) => g.slug === game)
+  const gameLabel = gameObj?.shortName || game.toUpperCase()
+
+  if (a && b) {
+    const labelA = a.replace(/-/g, ' ').toUpperCase()
+    const labelB = b.replace(/-/g, ' ').toUpperCase()
+    return buildPageMetadata({
+      title: `${labelA} vs ${labelB} — ${gameLabel} Player Comparison`,
+      description: `Compare ${labelA} vs ${labelB} in ${gameLabel}: tactical radar chart, head-to-head stats, tournament titles, and tier-weighted honours.`,
+      path: `/${game}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
+      image: gameObj?.bannerUrl || gameObj?.logoUrl,
+    })
+  }
+
   return buildPageMetadata({
-    title: `Compare ${game.toUpperCase()} Players`,
-    description: `Visual side-by-side head-to-head comparison poster of ${game.toUpperCase()} players with radar chart, tournament honours, and achievements.`,
+    title: `Compare ${gameLabel} Players`,
+    description: `Visual side-by-side head-to-head comparison poster of ${gameLabel} players with radar chart, tournament honours, and achievements.`,
     path: `/${game}/compare`,
     image: gameObj?.bannerUrl || gameObj?.logoUrl,
   })
@@ -44,7 +61,13 @@ function buildCardData(
   const mvps = tStats.reduce((sum, s) => sum + (s.mvps || 0), 0)
   const topEvents = [...tStats]
     .filter((s) => s.teamPlacement != null)
-    .sort((a, b) => (a.teamPlacement ?? 999) - (b.teamPlacement ?? 999))
+    .sort((a, b) => {
+      const pDiff = (a.teamPlacement ?? 999) - (b.teamPlacement ?? 999)
+      if (pDiff !== 0) return pDiff
+      const tA = resolveTierMultiplier(a.tournamentTier, a.tournamentName).multiplier
+      const tB = resolveTierMultiplier(b.tournamentTier, b.tournamentName).multiplier
+      return tB - tA
+    })
     .slice(0, 4)
     .map((ev) => ({
       id: ev.id,
@@ -56,17 +79,37 @@ function buildCardData(
       elims: ev.elims ?? 0,
     }))
   const topAwards = [...achievements]
-    .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0))
+    .sort((a, b) => {
+      const tA = resolveTierMultiplier(null, a.tournamentName || a.title).multiplier
+      const tB = resolveTierMultiplier(null, b.tournamentName || b.title).multiplier
+      if (tB !== tA) return tB - tA
+      return (Number(b.year) || 0) - (Number(a.year) || 0)
+    })
     .slice(0, 6)
     .map((ach) => {
       const extra = ach as typeof ach & { tournamentLogoUrl?: string | null }
+      const tierInfo = resolveTierMultiplier(null, ach.tournamentName || ach.title)
       return {
         title: ach.title,
         tournamentName: ach.tournamentName ?? null,
         year: ach.year ?? null,
         tournamentLogoUrl: extra.tournamentLogoUrl ?? null,
+        tierLabel: tierInfo.label,
       }
     })
+
+  const weighted = computeWeightedHonoursScore(
+    tStats.map((s) => ({
+      teamPlacement: s.teamPlacement ?? null,
+      tournamentTier: s.tournamentTier,
+      tournamentName: s.tournamentName,
+    })),
+    achievements.map((a) => ({
+      title: a.title,
+      category: a.category ?? null,
+      tournamentName: a.tournamentName ?? null,
+    }))
+  )
 
   return {
     id: base.id,
@@ -80,6 +123,7 @@ function buildCardData(
     podiums,
     mvps,
     awardsCount: achievements.length,
+    weighted,
     topEvents,
     topAwards,
   }
