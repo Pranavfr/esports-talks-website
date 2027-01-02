@@ -334,48 +334,65 @@ export async function getMyActivityData(actor: AdminActor) {
       )
     : eq(reviewQueue.submittedByEmail, cleanEmail)
 
-  const [logs, submissions] = await Promise.all([
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  const sevenDaysAgoDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+
+  const [logs, submissions, [logCounts], reviewStatusCounts] = await Promise.all([
     db
-      .select()
+      .select({
+        id: auditLogs.id,
+        actorEmail: auditLogs.actorEmail,
+        action: auditLogs.action,
+        entityType: auditLogs.entityType,
+        entityId: auditLogs.entityId,
+        createdAt: auditLogs.createdAt,
+      })
       .from(auditLogs)
       .where(logWhere)
       .orderBy(desc(auditLogs.createdAt))
-      .limit(300),
+      .limit(10),
     db
       .select()
       .from(reviewQueue)
       .where(reviewWhere)
       .orderBy(desc(reviewQueue.createdAt))
-      .limit(200),
+      .limit(10),
+    db
+      .select({
+        totalActions: sql<number>`count(*)`,
+        actionsToday: sql<number>`sum(case when ${auditLogs.createdAt} >= ${startOfToday.toISOString()} then 1 else 0 end)`,
+        actionsLast7d: sql<number>`sum(case when ${auditLogs.createdAt} >= ${sevenDaysAgoDate.toISOString()} then 1 else 0 end)`,
+      })
+      .from(auditLogs)
+      .where(logWhere),
+    db
+      .select({
+        status: reviewQueue.status,
+        cnt: sql<number>`count(*)`,
+      })
+      .from(reviewQueue)
+      .where(reviewWhere)
+      .groupBy(reviewQueue.status),
   ])
 
-  const now = Date.now()
-  const startOfToday = new Date()
-  startOfToday.setHours(0, 0, 0, 0)
-  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
-
-  const actionsToday = logs.filter(
-    (l) => new Date(l.createdAt).getTime() >= startOfToday.getTime()
-  ).length
-  const actionsLast7d = logs.filter(
-    (l) => new Date(l.createdAt).getTime() >= sevenDaysAgo
-  ).length
-
-  const pendingReviews = submissions.filter((s) => s.status === 'pending').length
-  const returnedNeedsAttention = submissions.filter(
-    (s) => s.status === 'returned' || s.status === 'rejected'
-  ).length
-  const approvedReviews = submissions.filter(
-    (s) => s.status === 'approved'
-  ).length
+  let pendingReviews = 0
+  let returnedNeedsAttention = 0
+  let approvedReviews = 0
+  for (const row of reviewStatusCounts) {
+    const c = Number(row.cnt) || 0
+    if (row.status === 'pending') pendingReviews += c
+    else if (row.status === 'returned' || row.status === 'rejected') returnedNeedsAttention += c
+    else if (row.status === 'approved') approvedReviews += c
+  }
 
   return {
     logs,
     submissions,
     stats: {
-      totalActions: logs.length,
-      actionsToday,
-      actionsLast7d,
+      totalActions: Number(logCounts?.totalActions) || 0,
+      actionsToday: Number(logCounts?.actionsToday) || 0,
+      actionsLast7d: Number(logCounts?.actionsLast7d) || 0,
       pendingReviews,
       returnedNeedsAttention,
       approvedReviews,

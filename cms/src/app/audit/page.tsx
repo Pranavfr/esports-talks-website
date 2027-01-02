@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
+import { desc } from 'drizzle-orm'
 import {
+  auditLogs,
+  getDb,
   hasPermission,
-  listAuditLogs,
-  listReviewQueue,
+  isDatabaseConfigured,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { AuditLogsClient } from '@/components/audit-logs-client'
@@ -21,45 +23,34 @@ export default async function CmsAuditPage() {
     )
   }
 
-  const [logs, reviews] = await Promise.all([
-    listAuditLogs(actor, 150),
-    hasPermission(actor, 'review_queue')
-      ? listReviewQueue(actor).catch(() => [])
-      : Promise.resolve([]),
-  ])
-
-  const reviewMap = new Map(reviews.map((r) => [r.id, r]))
-
-  const enrichedLogs = logs.map((log) => {
-    if (log.entityType !== 'review_queue' || !log.entityId) return log
-    const rev = reviewMap.get(log.entityId)
-    if (!rev) return log
-    const existingAfter =
-      (log.afterData as Record<string, unknown> | null) ?? {}
-    return {
-      ...log,
-      afterData: {
-        ...existingAfter,
-        reviewStatus: rev.status,
-        sourceUrl: rev.sourceUrl,
-        payload: existingAfter.payload ?? rev.payload,
-      },
-    }
-  })
+  // Lightweight metadata only — beforeData/afterData/payload are fetched on demand when clicking Diff
+  const logs = isDatabaseConfigured()
+    ? await getDb()
+        .select({
+          id: auditLogs.id,
+          actorEmail: auditLogs.actorEmail,
+          action: auditLogs.action,
+          entityType: auditLogs.entityType,
+          entityId: auditLogs.entityId,
+          createdAt: auditLogs.createdAt,
+        })
+        .from(auditLogs)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(250)
+    : []
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-6">
+      <div className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
         <h1 className="font-display text-2xl font-bold text-[#F4F1FA]">
           Audit Logs
         </h1>
         <p className="mt-1 text-xs text-[#9A96A8]">
-          Every CMS create, edit, org switch, and stat verification is logged
-          automatically.
+          Every CMS create, edit, MCP command, org switch, and stat verification is logged. Field diffs load on demand when you click Diff.
         </p>
       </div>
 
-      <AuditLogsClient logs={enrichedLogs} />
+      <AuditLogsClient logs={logs} />
     </div>
   )
 }

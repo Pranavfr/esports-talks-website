@@ -33,6 +33,13 @@ interface OpsOverview {
     pendingPermissionRequests: number
     unactivatedInvites: number
     editsToday: number
+    edits7d: number
+    edits30d: number
+    editsTotalAllTime: number
+    mcpCalls1d: number
+    mcpCalls7d: number
+    mcpCalls30d: number
+    mcpCallsTotal: number
     neglectedGames: number
     twoFactorEnabled: number
     twoFactorMissingAdmins: number
@@ -42,6 +49,39 @@ interface OpsOverview {
     mcpNotConnectedCount: number
     alertsCount: number
   }
+  operationsBreakdown: {
+    creates30d: number
+    updates30d: number
+    deletes30d: number
+    reviews30d: number
+    mcp30d: number
+  }
+  dailyActivity: {
+    date: string
+    label: string
+    total: number
+    cms: number
+    mcp: number
+    creates: number
+    deletes: number
+  }[]
+  contentGrowth: {
+    label: string
+    today: number
+    d7: number
+    d30: number
+    total: number
+  }[]
+  entityBreakdown: {
+    entityType: string
+    count30d: number
+    countTotal: number
+  }[]
+  topActions: {
+    action: string
+    count: number
+    isMcp: boolean
+  }[]
   alerts: {
     id: string
     severity: 'critical' | 'warning' | 'info'
@@ -121,7 +161,7 @@ interface OpsOverview {
     entityTotal: number
     health: 'healthy' | 'low' | 'neglected'
   }[]
-  recentAuditDiffs: {
+  recentAuditEvents: {
     id: string
     actorEmail: string
     actorName: string
@@ -129,7 +169,6 @@ interface OpsOverview {
     entityType: string
     entityId: string | null
     createdAt: string | null
-    changes: { field: string; before: string; after: string }[]
     canRevert: boolean
   }[]
   canMutate: boolean
@@ -170,6 +209,51 @@ export function OpsCommandCenter() {
   const [auditSearch, setAuditSearch] = useState('')
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [loadedDiffs, setLoadedDiffs] = useState<
+    Record<string, { field: string; before: string; after: string }[]>
+  >({})
+  const [loadingDiffId, setLoadingDiffId] = useState<string | null>(null)
+
+  async function loadAuditEventDiff(auditId: string) {
+    if (loadedDiffs[auditId]) return
+    setLoadingDiffId(auditId)
+    try {
+      const res = await fetch(`/api/audit/diff?id=${encodeURIComponent(auditId)}`, {
+        cache: 'no-store',
+      })
+      const json = (await res.json().catch(() => ({}))) as {
+        log?: {
+          beforeData?: Record<string, unknown> | null
+          afterData?: Record<string, unknown> | null
+        }
+      }
+      if (!res.ok || !json.log) return
+      const before = json.log.beforeData ?? null
+      const after = json.log.afterData ?? null
+      const changes: { field: string; before: string; after: string }[] = []
+      const keys = new Set([
+        ...(before ? Object.keys(before) : []),
+        ...(after ? Object.keys(after) : []),
+      ])
+      for (const key of keys) {
+        if (['passwordHash', 'inviteToken', 'updatedAt', 'createdAt'].includes(key)) continue
+        const bv = before ? before[key] : undefined
+        const av = after ? after[key] : undefined
+        const bs = bv === undefined ? '—' : typeof bv === 'object' ? JSON.stringify(bv) : String(bv)
+        const as = av === undefined ? '—' : typeof av === 'object' ? JSON.stringify(av) : String(av)
+        if (bs !== as && changes.length < 15) {
+          changes.push({
+            field: key,
+            before: bs.length > 100 ? `${bs.slice(0, 97)}…` : bs,
+            after: as.length > 100 ? `${as.slice(0, 97)}…` : as,
+          })
+        }
+      }
+      setLoadedDiffs((prev) => ({ ...prev, [auditId]: changes }))
+    } finally {
+      setLoadingDiffId(null)
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -258,8 +342,8 @@ export function OpsCommandCenter() {
   const filteredAudits = useMemo(() => {
     if (!data) return []
     const q = auditSearch.trim().toLowerCase()
-    if (!q) return data.recentAuditDiffs
-    return data.recentAuditDiffs.filter(
+    if (!q) return data.recentAuditEvents
+    return data.recentAuditEvents.filter(
       (a) =>
         a.actorName.toLowerCase().includes(q) ||
         a.actorEmail.toLowerCase().includes(q) ||
@@ -338,8 +422,15 @@ export function OpsCommandCenter() {
         {/* 7-Card KPI Pulse Strip */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {[
-            { label: 'Active (7d)', value: `${data.kpis.active7d}/${data.kpis.totalContributors}`, tone: 'text-emerald-300', icon: Users },
-            { label: 'Edits (24h)', value: String(data.kpis.editsToday), tone: 'text-[#C4A8FF]', icon: Activity },
+            { label: 'Active (7d)', value: `${data.kpis.active7d}/${data.kpis.totalContributors}`, sub: 'Contributors', tone: 'text-emerald-300', icon: Users },
+            { label: 'Edits (24h)', value: String(data.kpis.editsToday), sub: `7d: ${data.kpis.edits7d} · 30d: ${data.kpis.edits30d}`, tone: 'text-[#C4A8FF]', icon: Activity },
+            {
+              label: 'MCP Calls (30d)',
+              value: String(data.kpis.mcpCalls30d),
+              sub: `24h: ${data.kpis.mcpCalls1d} · 7d: ${data.kpis.mcpCalls7d}`,
+              tone: 'text-sky-300',
+              icon: Sparkles,
+            },
             {
               label: 'MCP Connected',
               value: `${data.kpis.mcpConnectedCount}/${data.kpis.mcpConnectedCount + data.kpis.mcpKeyUnusedCount + data.kpis.mcpNotConnectedCount}`,
@@ -351,7 +442,7 @@ export function OpsCommandCenter() {
                 data.kpis.mcpKeyUnusedCount + data.kpis.mcpNotConnectedCount > 0
                   ? 'text-amber-300'
                   : 'text-emerald-300',
-              icon: Sparkles,
+              icon: KeyRound,
             },
             {
               label: 'Pending Queue',
@@ -366,12 +457,6 @@ export function OpsCommandCenter() {
               sub: data.kpis.lockedAccounts > 0 ? `${data.kpis.lockedAccounts} locked` : `${data.kpis.twoFactorMissingAdmins} admin missing`,
               tone: data.kpis.lockedAccounts > 0 || data.kpis.twoFactorMissingAdmins > 0 ? 'text-rose-300' : 'text-emerald-300',
               icon: ShieldCheck,
-            },
-            {
-              label: 'Invites Pending',
-              value: String(data.kpis.unactivatedInvites),
-              tone: data.kpis.unactivatedInvites > 0 ? 'text-amber-300' : 'text-emerald-300',
-              icon: KeyRound,
             },
             {
               label: 'Neglected Games',
@@ -449,9 +534,218 @@ export function OpsCommandCenter() {
         })}
       </div>
 
-      {/* TAB 1: OVERVIEW & FUNNEL */}
+      {/* TAB 1: EXECUTIVE ANALYTICS, CHARTS & FUNNEL */}
       {tab === 'overview' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          {/* 14-Day Velocity Bar Chart + Operations Breakdown */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6 lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">
+                    14-Day Activity Velocity (CMS vs MCP)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#9A96A8]">
+                    Actual daily logged actions across all CMS editors and AI MCP bridges ({data.kpis.editsTotalAllTime.toLocaleString()} all-time).
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-slate-300">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#7C3AED]" /> CMS Direct
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-slate-300">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-sky-400" /> MCP / AI
+                  </span>
+                </div>
+              </div>
+
+              {(() => {
+                const maxDay = Math.max(1, ...data.dailyActivity.map((d) => d.total))
+                return (
+                  <div className="mt-6 flex h-48 items-end gap-1.5 sm:gap-2.5">
+                    {data.dailyActivity.map((d) => {
+                      const cmsH = Math.round((d.cms / maxDay) * 100)
+                      const mcpH = Math.round((d.mcp / maxDay) * 100)
+                      return (
+                        <div
+                          key={d.date}
+                          title={`${d.label}: ${d.total} total (${d.cms} CMS, ${d.mcp} MCP, ${d.creates} creates, ${d.deletes} deletes)`}
+                          className="group flex flex-1 flex-col items-center gap-1.5"
+                        >
+                          <span className="font-mono text-[9.5px] font-bold text-slate-400 opacity-0 transition group-hover:opacity-100">
+                            {d.total}
+                          </span>
+                          <div className="flex h-36 w-full flex-col justify-end overflow-hidden rounded-t-md bg-[#16161F]">
+                            {d.mcp > 0 && (
+                              <div
+                                className="w-full bg-sky-400 transition-all"
+                                style={{ height: `${Math.max(3, mcpH)}%` }}
+                              />
+                            )}
+                            {d.cms > 0 && (
+                              <div
+                                className="w-full bg-[#7C3AED] transition-all"
+                                style={{ height: `${Math.max(3, cmsH)}%` }}
+                              />
+                            )}
+                          </div>
+                          <span className="font-mono text-[9px] text-slate-500">
+                            {d.label.split(' ')[1] ?? d.label}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )
+              })()}
+            </section>
+
+            {/* Operations Breakdown (30d) */}
+            <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6 lg:col-span-4">
+              <h2 className="font-display text-lg font-bold text-white">
+                Operations Breakdown (30d)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#9A96A8]">
+                {data.kpis.edits30d.toLocaleString()} total actions in last 30 days
+              </p>
+              <div className="mt-5 space-y-3.5">
+                {[
+                  { label: 'Creates & Additions', value: data.operationsBreakdown.creates30d, color: 'bg-emerald-400' },
+                  { label: 'Updates & Upserts', value: data.operationsBreakdown.updates30d, color: 'bg-[#7C3AED]' },
+                  { label: 'MCP / AI Commands', value: data.operationsBreakdown.mcp30d, color: 'bg-sky-400' },
+                  { label: 'Queue Reviews', value: data.operationsBreakdown.reviews30d, color: 'bg-amber-400' },
+                  { label: 'Deletes & Archives', value: data.operationsBreakdown.deletes30d, color: 'bg-rose-400' },
+                ].map((op) => {
+                  const maxOp = Math.max(1, data.kpis.edits30d)
+                  const pct = Math.min(100, Math.round((op.value / maxOp) * 100))
+                  return (
+                    <div key={op.label}>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-200">{op.label}</span>
+                        <span className="font-mono font-bold text-white tabular-nums">
+                          {op.value.toLocaleString()} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#0A0A0F]">
+                        <div className={`h-full rounded-full ${op.color}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* Content Growth Matrix (Today / 7d / 30d / Total) */}
+          <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Live Content Output (Today / Weekly / Monthly / Total)
+                </h2>
+                <p className="mt-0.5 text-xs text-[#9A96A8]">
+                  New records added across every EsportsTalks database collection.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+              {data.contentGrowth.map((cg) => (
+                <div key={cg.label} className="rounded-xl border border-[#24242F] bg-[#0A0A0F] p-3.5">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {cg.label}
+                  </p>
+                  <p className="mt-1.5 font-display text-2xl font-extrabold text-white tabular-nums">
+                    {cg.total.toLocaleString()}
+                  </p>
+                  <div className="mt-2 space-y-0.5 border-t border-[#24242F] pt-2 font-mono text-[10px] text-slate-400">
+                    <div className="flex justify-between">
+                      <span>Today</span>
+                      <span className="font-bold text-emerald-300">+{cg.today}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>7 Days</span>
+                      <span className="font-bold text-[#C4B5FD]">+{cg.d7}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>30 Days</span>
+                      <span className="font-bold text-sky-300">+{cg.d30}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Entity Breakdown + Top MCP/CMS Actions */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
+              <h2 className="font-display text-lg font-bold text-white">
+                Activity by Entity Type (30d)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#9A96A8]">
+                Which database areas receive the most editorial &amp; MCP updates.
+              </p>
+              <div className="mt-4 space-y-2.5">
+                {data.entityBreakdown.map((ent) => {
+                  const maxE = Math.max(1, data.entityBreakdown[0]?.count30d ?? 1)
+                  const pct = Math.min(100, Math.round((ent.count30d / maxE) * 100))
+                  return (
+                    <div key={ent.entityType}>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="font-mono font-semibold text-slate-200">{ent.entityType}</span>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          <strong className="text-white">{ent.count30d.toLocaleString()}</strong> (30d) · {ent.countTotal.toLocaleString()} all
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#0A0A0F]">
+                        <div className="h-full rounded-full bg-[#7C3AED]" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
+              <h2 className="font-display text-lg font-bold text-white">
+                Top CMS &amp; MCP Actions (30d)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#9A96A8]">
+                Most frequently executed operations and AI bridge tools.
+              </p>
+              <div className="mt-4 space-y-2.5">
+                {data.topActions.map((act) => {
+                  const maxA = Math.max(1, data.topActions[0]?.count ?? 1)
+                  const pct = Math.min(100, Math.round((act.count / maxA) * 100))
+                  return (
+                    <div key={act.action}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 truncate font-mono font-semibold text-slate-200">
+                          {act.isMcp && (
+                            <span className="rounded bg-sky-500/20 px-1.5 py-0.2 text-[9px] font-bold text-sky-300">
+                              MCP
+                            </span>
+                          )}
+                          <span className="truncate">{act.action}</span>
+                        </span>
+                        <span className="shrink-0 font-mono font-bold text-white tabular-nums">
+                          {act.count.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#0A0A0F]">
+                        <div
+                          className={`h-full rounded-full ${act.isMcp ? 'bg-sky-400' : 'bg-emerald-400'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Onboarding Funnel */}
           <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-6">
             <h2 className="font-display text-lg font-bold text-white">
@@ -526,6 +820,7 @@ export function OpsCommandCenter() {
               )}
             </div>
           </section>
+          </div>
         </div>
       )}
 
@@ -935,7 +1230,7 @@ export function OpsCommandCenter() {
         <section className="rounded-2xl border border-[#24242F] bg-[#0F0F15] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#9A96A8]">
-              Field-by-field Before → After changes with 1-click Super Admin rollback.
+              Recent audit events (field diffs load on demand when you click Inspect Diff).
             </p>
             <input
               type="search"
@@ -946,7 +1241,10 @@ export function OpsCommandCenter() {
             />
           </div>
           <div className="space-y-2.5">
-            {filteredAudits.map((a) => (
+            {filteredAudits.map((a) => {
+              const changes = loadedDiffs[a.id]
+              const isLoadingThis = loadingDiffId === a.id
+              return (
               <div key={a.id} className="rounded-xl border border-[#2B2348] bg-[#0A0A0F] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -957,42 +1255,57 @@ export function OpsCommandCenter() {
                     <span className="text-[#7D7499]">{a.entityType}</span>
                     <span className="text-[11px] text-[#7D7499]">{timeAgo(a.createdAt)}</span>
                   </div>
-                  {data.isSuperAdmin && a.canRevert && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={busyId === `rv-${a.id}`}
-                      onClick={() =>
-                        runAction(
-                          `rv-${a.id}`,
-                          { action: 'revert_audit', auditLogId: a.id },
-                          `Reverted ${a.entityType} snapshot.`
-                        )
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+                      disabled={isLoadingThis}
+                      onClick={() => void loadAuditEventDiff(a.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#8B5CF6] hover:text-white disabled:opacity-50"
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      Revert
+                      {isLoadingThis ? 'Loading…' : changes ? 'Diff Loaded' : 'Inspect Diff'}
                     </button>
-                  )}
+                    {data.isSuperAdmin && a.canRevert && (
+                      <button
+                        type="button"
+                        disabled={busyId === `rv-${a.id}`}
+                        onClick={() =>
+                          runAction(
+                            `rv-${a.id}`,
+                            { action: 'revert_audit', auditLogId: a.id },
+                            `Reverted ${a.entityType} snapshot.`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Revert
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {a.changes.length > 0 && (
+                {changes && (
                   <div className="mt-2.5 space-y-1 border-t border-[#2B2348]/80 pt-2 text-[11px]">
-                    {a.changes.map((ch) => (
-                      <div key={ch.field} className="flex flex-wrap items-center gap-2 font-mono">
-                        <span className="text-[#9A96A8]">{ch.field}:</span>
-                        <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-200 line-through">
-                          {ch.before}
-                        </span>
-                        <span className="text-[#7D7499]">→</span>
-                        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-200">
-                          {ch.after}
-                        </span>
-                      </div>
-                    ))}
+                    {changes.length === 0 ? (
+                      <p className="text-slate-500">No field-level diff recorded for this event.</p>
+                    ) : (
+                      changes.map((ch) => (
+                        <div key={ch.field} className="flex flex-wrap items-center gap-2 font-mono">
+                          <span className="text-[#9A96A8]">{ch.field}:</span>
+                          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-200 line-through">
+                            {ch.before}
+                          </span>
+                          <span className="text-[#7D7499]">→</span>
+                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-200">
+                            {ch.after}
+                          </span>
+                        </div>
+                      ))
+                    )}
                   </div>
                 )}
               </div>
-            ))}
+              )
+            })}
           </div>
         </section>
       )}

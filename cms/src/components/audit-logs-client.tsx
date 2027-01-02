@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Eye, Search } from 'lucide-react'
+import { Download, Eye, Loader2, Search } from 'lucide-react'
 import { ModalDialog } from '@/components/ui/modal-dialog'
 import { formatIstDateTime } from '@/lib/date-format'
 
@@ -25,7 +25,34 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all')
   const [referenceNow, setReferenceNow] = useState(0)
   const [inspectLog, setInspectLog] = useState<AuditLogRow | null>(null)
+  const [diffLoading, setDiffLoading] = useState(false)
+  const [diffError, setDiffError] = useState<string | null>(null)
   const [pageSize, setPageSize] = useState<number>(25)
+
+  async function openDiff(log: AuditLogRow) {
+    setInspectLog(log)
+    setDiffError(null)
+    if (log.beforeData !== undefined || log.afterData !== undefined) return
+    setDiffLoading(true)
+    try {
+      const res = await fetch(`/api/audit/diff?id=${encodeURIComponent(log.id)}`, {
+        cache: 'no-store',
+      })
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string
+        log?: AuditLogRow
+      }
+      if (!res.ok || !data.log) {
+        setDiffError(data.error || 'Failed to load diff')
+        return
+      }
+      setInspectLog(data.log)
+    } catch {
+      setDiffError('Network error loading diff')
+    } finally {
+      setDiffLoading(false)
+    }
+  }
 
   const actors = useMemo(() => {
     const set = new Set<string>()
@@ -88,6 +115,42 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
     [filtered, pageSize]
   )
 
+  const summary = useMemo(() => {
+    let creates = 0
+    let updates = 0
+    let deletes = 0
+    let mcp = 0
+    for (const l of filtered) {
+      const a = l.action.toLowerCase()
+      if (a.includes('mcp') || a.startsWith('ai_')) mcp++
+      if (a.includes('create') || a.includes('add')) creates++
+      else if (a.includes('delete') || a.includes('archive') || a.includes('remove')) deletes++
+      else if (a.includes('update') || a.includes('upsert') || a.includes('save') || a.includes('edit')) updates++
+    }
+    return { total: filtered.length, creates, updates, deletes, mcp }
+  }, [filtered])
+
+  function exportCsv() {
+    const header = ['Timestamp', 'Actor', 'Action', 'Entity Type', 'Entity ID']
+    const rows = filtered.map((l) => [
+      new Date(l.createdAt).toISOString(),
+      l.actorEmail,
+      l.action,
+      l.entityType,
+      l.entityId ?? '',
+    ])
+    const csv = [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const hasFilters =
     Boolean(search.trim()) ||
     actorFilter !== 'all' ||
@@ -98,8 +161,59 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
 
   return (
     <div className="space-y-4">
+      {/* Summary KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {[
+          { label: 'Matching Logs', value: summary.total, cls: 'text-white' },
+          { label: 'Creates', value: summary.creates, cls: 'text-emerald-300' },
+          { label: 'Updates', value: summary.updates, cls: 'text-sky-300' },
+          { label: 'Deletes / Archives', value: summary.deletes, cls: 'text-rose-300' },
+          { label: 'MCP / AI Calls', value: summary.mcp, cls: 'text-[#C4B5FD]' },
+        ].map((k) => (
+          <div key={k.label} className="rounded-xl border border-[#24242F] bg-[#0F0F15] p-3.5">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              {k.label}
+            </p>
+            <p className={`mt-1 font-display text-xl font-extrabold tabular-nums ${k.cls}`}>
+              {k.value}
+            </p>
+          </div>
+        ))}
+      </div>
+
       {/* All-Type Filters Toolbar */}
       <div className="space-y-3 rounded-xl border border-[#24242F] bg-[#0F0F15] p-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Quick Filters:
+          </span>
+          {(
+            [
+              ['Today', () => { setDateRange('today'); setReferenceNow(Date.now()) }],
+              ['Last 7 Days', () => { setDateRange('7d'); setReferenceNow(Date.now()) }],
+              ['Deletes & Archives', () => setActionCategory('delete')],
+              ['Review Actions', () => setActionCategory('review')],
+              ['MCP / AI', () => setSearch('mcp')],
+            ] as const
+          ).map(([lbl, fn]) => (
+            <button
+              key={lbl}
+              type="button"
+              onClick={fn}
+              className="rounded-md border border-[#24242F] bg-[#16161F] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-[#6B2CD9] hover:text-white"
+            >
+              {lbl}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#2E2E3D] bg-[#16161F] px-3 py-1 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+          >
+            <Download className="h-3 w-3" />
+            Export CSV
+          </button>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1 max-w-md">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A8]" />
@@ -266,18 +380,14 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
                     {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {log.beforeData || log.afterData ? (
-                      <button
-                        type="button"
-                        onClick={() => setInspectLog(log)}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
-                      >
-                        <Eye className="h-3 w-3" />
-                        <span>Diff</span>
-                      </button>
-                    ) : (
-                      <span className="text-[11px] text-[#7E749E]">—</span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => void openDiff(log)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
+                    >
+                      <Eye className="h-3 w-3" />
+                      <span>Diff</span>
+                    </button>
                   </td>
                 </tr>
               ))
@@ -320,7 +430,16 @@ export function AuditLogsClient({ logs }: { logs: AuditLogRow[] }) {
           </button>
         }
       >
-        {inspectLog && (() => {
+        {inspectLog && diffLoading ? (
+          <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-400">
+            <Loader2 className="h-4 w-4 animate-spin text-[#A78BFA]" />
+            Loading field diff from database...
+          </div>
+        ) : inspectLog && diffError ? (
+          <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200">
+            {diffError}
+          </div>
+        ) : inspectLog && (() => {
           const beforeObj =
             (inspectLog.beforeData as Record<string, unknown> | null) ?? {}
           const rawAfter =

@@ -152,6 +152,22 @@ export function MyActivityClient({
   const [referenceNow, setReferenceNow] = useState(0)
   const [logPageSize, setLogPageSize] = useState(25)
   const [inspectLog, setInspectLog] = useState<ActivityLogEntry | null>(null)
+  const [logDiffLoading, setLogDiffLoading] = useState(false)
+
+  async function openLogDiff(log: ActivityLogEntry) {
+    setInspectLog(log)
+    if (log.beforeData !== undefined || log.afterData !== undefined) return
+    setLogDiffLoading(true)
+    try {
+      const res = await fetch(`/api/audit/diff?id=${encodeURIComponent(log.id)}`, {
+        cache: 'no-store',
+      })
+      const json = (await res.json().catch(() => ({}))) as { log?: ActivityLogEntry }
+      if (res.ok && json.log) setInspectLog(json.log)
+    } finally {
+      setLogDiffLoading(false)
+    }
+  }
 
   // Submissions Filters & Inspection
   const [subStatusFilter, setSubStatusFilter] = useState<'all' | 'returned' | 'pending' | 'approved' | 'withdrawn'>('all')
@@ -712,7 +728,7 @@ export function MyActivityClient({
                           {log.beforeData || log.afterData ? (
                             <button
                               type="button"
-                              onClick={() => setInspectLog(log)}
+                              onClick={() => void openLogDiff(log)}
                               className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#24242F] bg-[#0A0A0F] px-2.5 text-[11px] font-semibold text-[#C4B5FD] hover:border-[#6B2CD9] hover:text-white"
                             >
                               <Eye className="h-3 w-3" />
@@ -861,7 +877,11 @@ export function MyActivityClient({
           </button>
         }
       >
-        {inspectLog &&
+        {inspectLog && logDiffLoading ? (
+          <p className="py-8 text-center text-xs text-slate-400">
+            Loading action details...
+          </p>
+        ) : inspectLog &&
           (() => {
             const beforeObj =
               (inspectLog.beforeData as Record<string, unknown> | null) ?? {}
