@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { and, desc, eq, gte, inArray } from 'drizzle-orm'
+import { and, eq, gte, inArray } from 'drizzle-orm'
 import {
   adminUsers,
   auditLogs,
@@ -12,6 +12,7 @@ import {
   hasPermission,
   isDatabaseConfigured,
   isGameScopedRole,
+  listReviewQueue,
   reviewQueue,
   ROLE_DESCRIPTIONS,
 } from '@esportstalks/backend'
@@ -42,7 +43,7 @@ export default async function CmsDashboardPage() {
 
     if (isDatabaseConfigured()) {
       const db = getDb()
-      const [[uRow], myQueue, myAudits, unreadRows, assignedRows, allPendingQ, pendingApps] =
+      const [[uRow], myQueue, myAudits, unreadRows, assignedRows, reviewItems, pendingApps] =
         await Promise.all([
           db
             .select({ publicName: adminUsers.publicName, totpEnabled: adminUsers.totpEnabled })
@@ -67,13 +68,7 @@ export default async function CmsDashboardPage() {
                 .from(games)
                 .where(inArray(games.id, actor.assignedGameIds))
             : Promise.resolve([]),
-          canReview
-            ? db
-                .select({ id: reviewQueue.id })
-                .from(reviewQueue)
-                .where(eq(reviewQueue.status, 'pending'))
-                .orderBy(desc(reviewQueue.createdAt))
-            : Promise.resolve([]),
+          canReview ? listReviewQueue(actor) : Promise.resolve([]),
           hasPermission(actor, 'manage_applications')
             ? db
                 .select({ id: contributorApplications.id })
@@ -93,7 +88,7 @@ export default async function CmsDashboardPage() {
         edits7d: myAudits.length,
       }
       queueCounts = {
-        pendingReviews: allPendingQ.length,
+        pendingReviews: reviewItems.filter((item) => item.status === 'pending').length,
         pendingApplications: pendingApps.length,
       }
     }

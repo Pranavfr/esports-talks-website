@@ -263,15 +263,10 @@ export default async function HomePage() {
       (a, b) => ((b.standings?.length ?? 0) > 0 ? 1 : 0) - ((a.standings?.length ?? 0) > 0 ? 1 : 0)
     )[0] ?? null
 
-  const leadDetail = leadTournament?.slug
-    ? await cachedTournamentDetail(leadTournament.gameSlug, leadTournament.slug)
-    : null
-
   // Player lookups (including real portraits!)
   const neededPlayerIds = Array.from(
     new Set([
       ...playerRankings.slice(0, 10).map((p) => p.playerId),
-      ...(leadDetail?.playerStats ?? []).map((ps) => ps.playerId),
     ])
   )
   const briefPlayers = await cachedPlayersBriefByIds(neededPlayerIds)
@@ -282,54 +277,21 @@ export default async function HomePage() {
     if (pl.photoUrl) playerPhotoById.set(pl.id, pl.photoUrl)
   }
 
-  // Top Fraggers
-  const liveFraggerMap = new Map<
-    string,
-    { playerId: string; playerSlug: string; ign: string; teamName: string | null; value: number; meta: string }
-  >()
-  if (leadDetail?.playerStats?.length) {
-    for (const ps of leadDetail.playerStats) {
-      const prev = liveFraggerMap.get(ps.playerId)
-      if (prev) prev.value += ps.elims ?? 0
-      else {
-        liveFraggerMap.set(ps.playerId, {
-          playerId: ps.playerId,
-          playerSlug: ps.playerSlug ?? '',
-          ign: ps.playerIgn,
-          teamName: ps.teamTag ?? playerTeamById.get(ps.playerId) ?? null,
-          value: ps.elims ?? 0,
-          meta: `${ps.matchesPlayed ?? 1}m`,
-        })
-      }
+  const topPlayers = playerRankings.slice(0, 6).map((p) => {
+    const tn = playerTeamById.get(p.playerId) ?? null
+    return {
+      rank: p.rank,
+      playerId: p.playerId,
+      playerSlug: p.playerSlug,
+      ign: p.playerIgn,
+      teamName: tn,
+      value: p.points,
+      meta: `${p.eventsCount}ev`,
+      logoUrl: resolveLogo(tn),
+      photoUrl: playerPhotoById.get(p.playerId) ?? null,
     }
-  }
-  const hasLiveFraggers = liveFraggerMap.size > 0
-  const topPlayers = hasLiveFraggers
-    ? Array.from(liveFraggerMap.values())
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 6)
-      .map((p, idx) => ({
-        ...p,
-        rank: idx + 1,
-        logoUrl: resolveLogo(p.teamName),
-        photoUrl: playerPhotoById.get(p.playerId) ?? null,
-      }))
-    : playerRankings.slice(0, 6).map((p) => {
-      const tn = playerTeamById.get(p.playerId) ?? null
-      return {
-        rank: p.rank,
-        playerId: p.playerId,
-        playerSlug: p.playerSlug,
-        ign: p.playerIgn,
-        teamName: tn,
-        value: p.points,
-        meta: `${p.eventsCount}ev`,
-        logoUrl: resolveLogo(tn),
-        photoUrl: playerPhotoById.get(p.playerId) ?? null,
-      }
-    })
+  })
 
-  const topMvp = topPlayers[0] ?? null
   const topTeams = rankings.slice(0, 5).map((r) => ({
     rank: r.rank,
     teamId: r.teamId,
@@ -1647,7 +1609,7 @@ export default async function HomePage() {
                 <div className="relative z-10 flex items-center justify-between border-b border-white/[0.08] bg-black/25 px-4 py-3">
                   <div>
                     <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300/90 uppercase">
-                      {defaultGameSlug.toUpperCase()} · {hasLiveFraggers ? 'Event Kills' : 'Player Index'}
+                      {defaultGameSlug.toUpperCase()} · Player Index
                     </p>
                     <h2 className="mt-0.5 font-heading text-base font-black tracking-tight text-white uppercase">
                       Top Players

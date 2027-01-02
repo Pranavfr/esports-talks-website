@@ -7,6 +7,7 @@ import { GameCard } from '@/components/home/GameCard'
 
 export function GamesDirectoryClient({ games }: { games: GameData[] }) {
   const [query, setQuery] = useState('')
+  const [visibleCount, setVisibleCount] = useState(24)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -60,11 +61,24 @@ export function GamesDirectoryClient({ games }: { games: GameData[] }) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-          {filtered.map((game) => (
-            <GameCard key={game.id} game={game} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {filtered.slice(0, visibleCount).map((game) => (
+              <GameCard key={game.id} game={game} />
+            ))}
+          </div>
+          {visibleCount < filtered.length && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((count) => count + 24)}
+                className="rounded-xl border border-white/[0.12] bg-[#15151A] px-5 py-2.5 text-xs font-bold text-white transition hover:border-[#C4B5FD]/40 hover:bg-white/[0.08]"
+              >
+                Load {Math.min(24, filtered.length - visibleCount)} more games
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

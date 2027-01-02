@@ -6175,11 +6175,22 @@ export async function listReviewQueue(actor: AdminActor) {
   assertPermission(actor, 'review_queue')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
-  const rows = await db
-    .select()
-    .from(reviewQueue)
-    .orderBy(desc(reviewQueue.createdAt))
-    .limit(100)
+  const [pendingRows, recentResolvedRows] = await Promise.all([
+    db
+      .select()
+      .from(reviewQueue)
+      .where(eq(reviewQueue.status, 'pending'))
+      .orderBy(desc(reviewQueue.createdAt)),
+    db
+      .select()
+      .from(reviewQueue)
+      .where(ne(reviewQueue.status, 'pending'))
+      .orderBy(desc(reviewQueue.createdAt))
+      .limit(100),
+  ])
+  const rows = [...pendingRows, ...recentResolvedRows].sort(
+    (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+  )
 
   if (!isGameScopedRole(actor.role) || actor.allGamesAccess) {
     return rows
