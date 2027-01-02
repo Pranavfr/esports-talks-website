@@ -56,8 +56,10 @@ export function Media({
     (surface === 'auto' && /(?:^|[-_/])dark(?:mode)?(?:[-_./]|$)/i.test(src))
   const bgClass = isDarkLogo ? 'bg-[#111115]' : 'bg-[#15151A]'
 
+  const isPositioned = /\b(?:absolute|fixed|sticky)\b/.test(className)
+
   return (
-    <div className={`relative overflow-hidden ${bgClass} ${roundClass} ${className}`}>
+    <div className={`${isPositioned ? '' : 'relative '}overflow-hidden ${bgClass} ${roundClass} ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -66,7 +68,7 @@ export function Media({
         fetchPriority={priority ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
         onError={() => setFailedSrc(src)}
-        className={`max-h-full max-w-full ${imgClassName}`}
+        className={`block ${imgClassName}`}
       />
     </div>
   )

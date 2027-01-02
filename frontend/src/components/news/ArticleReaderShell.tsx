@@ -62,8 +62,8 @@ export function ArticleReaderShell({
             alt={title}
             fallbackText={category}
             priority
-            className="aspect-[16/8] w-full"
-            imgClassName="h-full w-full object-cover"
+            className="aspect-[16/9] w-full sm:aspect-[16/8]"
+            imgClassName="h-full w-full object-cover object-center"
             rounded="none"
           />
         </div>
