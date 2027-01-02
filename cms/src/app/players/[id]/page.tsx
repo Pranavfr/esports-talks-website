@@ -3,7 +3,7 @@ import Link from 'next/link'
 import {
   canAccessGame,
   getPlayerFullById,
-  listOrgsWithDetails,
+  listOrgsCompact,
   listTournamentsFull,
   hasPermission,
 } from '@esportstalks/backend'
@@ -31,7 +31,7 @@ export default async function CmsPlayerDetailPage({
   const { id } = await params
   const [player, orgs, tournaments] = await Promise.all([
     getPlayerFullById(id),
-    listOrgsWithDetails(),
+    listOrgsCompact(),
     listTournamentsFull(),
   ])
   if (!player) notFound()

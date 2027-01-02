@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import {
   listCreatorsAll,
-  listOrgsWithDetails,
+  listOrgsCompact,
   listGamesAll,
   hasPermission,
 } from '@esportstalks/backend'
@@ -35,7 +35,7 @@ export default async function CmsCreatorsPage({
 
   const [creators, orgs, games] = await Promise.all([
     listCreatorsAll(),
-    listOrgsWithDetails(),
+    listOrgsCompact(),
     listGamesAll(),
   ])
 

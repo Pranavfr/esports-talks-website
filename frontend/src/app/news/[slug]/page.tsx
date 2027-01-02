@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Calendar, Clock, User } from 'lucide-react'
+import { Calendar, Clock, Eye, User } from 'lucide-react'
 import { cachedArticleBySlug, cachedPublishedArticles } from '@/lib/cache'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { ShareButton } from '@/components/ui/ShareButton'
@@ -140,6 +140,12 @@ export default async function ArticleDetailPage({
             <Clock className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
             {readTime}
           </span>
+          {(article.viewCount ?? 0) > 0 && (
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs">
+              <Eye className="h-3.5 w-3.5 text-[#C4A8FF]" aria-hidden="true" />
+              {(article.viewCount ?? 0).toLocaleString()} reads
+            </span>
+          )}
           <ShareButton title={article.title} text={article.excerpt} size="sm" className="ml-auto" />
         </div>
       </header>
@@ -150,6 +156,7 @@ export default async function ArticleDetailPage({
 
         <div className="[&_.prose-esports]:text-[17px] [&_.prose-esports]:leading-8 sm:[&_.prose-esports]:text-[18px]">
           <ArticleReaderShell
+            slug={article.slug}
             content={article.contentMarkdown}
             coverImageUrl={article.coverImageUrl}
             title={article.title}

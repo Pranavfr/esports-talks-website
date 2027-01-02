@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -5,6 +6,68 @@ interface MarkdownBodyProps {
   content: string
   className?: string
   theme?: 'light' | 'dark'
+}
+
+const HIGHLIGHT_STYLES: Record<string, string> = {
+  gold: 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/35',
+  emerald: 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/35',
+  rose: 'bg-rose-400/20 text-rose-200 ring-1 ring-rose-400/35',
+  purple: 'bg-[#8E5CF6]/25 text-[#DDD6FE] ring-1 ring-[#8E5CF6]/45',
+  sky: 'bg-sky-400/20 text-sky-200 ring-1 ring-sky-400/35',
+}
+
+const HIGHLIGHT_LIGHT_STYLES: Record<string, string> = {
+  gold: 'bg-amber-100 text-amber-900 ring-1 ring-amber-300',
+  emerald: 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300',
+  rose: 'bg-rose-100 text-rose-900 ring-1 ring-rose-300',
+  purple: 'bg-purple-100 text-purple-900 ring-1 ring-purple-300',
+  sky: 'bg-sky-100 text-sky-900 ring-1 ring-sky-300',
+}
+
+function renderHighlightedText(text: string, isDark: boolean): ReactNode {
+  const rx = /==(?:\[(gold|emerald|rose|purple|sky)\])?([^=\n]+?)==/gi
+  if (!rx.test(text)) return text
+  rx.lastIndex = 0
+  const parts: ReactNode[] = []
+  let lastIdx = 0
+  let match: RegExpExecArray | null
+  let k = 0
+  while ((match = rx.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      parts.push(text.slice(lastIdx, match.index))
+    }
+    const colorKey = (match[1] || 'gold').toLowerCase()
+    const styleMap = isDark ? HIGHLIGHT_STYLES : HIGHLIGHT_LIGHT_STYLES
+    parts.push(
+      <mark
+        key={`hl-${k++}`}
+        className={`mx-0.5 inline rounded-md px-1.5 py-0.5 font-semibold ${
+          styleMap[colorKey] ?? styleMap.gold
+        }`}
+      >
+        {match[2]}
+      </mark>
+    )
+    lastIdx = rx.lastIndex
+  }
+  if (lastIdx < text.length) parts.push(text.slice(lastIdx))
+  return parts
+}
+
+function transformChildren(children: ReactNode, isDark: boolean): ReactNode {
+  if (typeof children === 'string') {
+    return renderHighlightedText(children, isDark)
+  }
+  if (Array.isArray(children)) {
+    return children.map((ch, idx) =>
+      typeof ch === 'string' ? (
+        <span key={idx}>{renderHighlightedText(ch, isDark)}</span>
+      ) : (
+        ch
+      )
+    )
+  }
+  return children
 }
 
 export function MarkdownBody({
@@ -51,8 +114,18 @@ export function MarkdownBody({
           ),
           p: ({ children }) => (
             <p className={`leading-8 ${isDark ? 'text-[#E8E2F5]' : 'text-[#1E1633]'}`}>
-              {children}
+              {transformChildren(children, isDark)}
             </p>
+          ),
+          strong: ({ children }) => (
+            <strong className={`font-bold ${isDark ? 'text-white' : 'text-[#2A1556]'}`}>
+              {transformChildren(children, isDark)}
+            </strong>
+          ),
+          em: ({ children }) => (
+            <em className={`italic ${isDark ? 'text-[#DDD6FE]' : 'text-[#5B2FA3]'}`}>
+              {transformChildren(children, isDark)}
+            </em>
           ),
           ul: ({ children }) => (
             <ul
@@ -72,7 +145,7 @@ export function MarkdownBody({
               {children}
             </ol>
           ),
-          li: ({ children }) => <li className="leading-8">{children}</li>,
+          li: ({ children }) => <li className="leading-8">{transformChildren(children, isDark)}</li>,
           blockquote: ({ children }) => (
             <blockquote
               className={`rounded-r-xl border-l-4 border-[#8E5CF6] px-4 py-3 italic ${

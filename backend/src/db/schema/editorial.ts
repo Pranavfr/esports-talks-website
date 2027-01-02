@@ -24,6 +24,7 @@ export const articles = sqliteTable('articles', {
   authorName: text('author_name').notNull().default('EsportsTalks Desk'),
   isEditorsPick: integer('is_editors_pick', { mode: 'boolean' }).notNull().default(false),
   status: text('status').notNull().default('published'), // draft | pending_review | scheduled | published
+  viewCount: integer('view_count').notNull().default(0),
   publishedAt: isoTimestamp('published_at')
     .notNull()
     .$defaultFn(defaultNow),

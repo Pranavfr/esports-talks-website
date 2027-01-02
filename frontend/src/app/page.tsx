@@ -966,7 +966,7 @@ export default async function HomePage() {
                         <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.webp"
                           alt=""
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-40"
+                          className="pointer-events-none absolute inset-0 h-full w-full min-h-full min-w-full object-cover object-center opacity-40"
                         />
                         <div
                           aria-hidden="true"
@@ -1106,7 +1106,7 @@ export default async function HomePage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img loading="lazy" decoding="async" src="/home-map-studio-bg.webp"
                     alt="Erangel 8K tactical map"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
+                    className="pointer-events-none absolute inset-0 h-full w-full min-h-full min-w-full object-cover object-center opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060B] via-[#06120F]/65 to-transparent" />
                   <div className="relative z-10">
@@ -1192,7 +1192,7 @@ export default async function HomePage() {
                     <img loading="lazy" decoding="async" src="/home-predictions-art.webp"
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                      className="pointer-events-none absolute inset-0 h-full w-full min-h-full min-w-full object-cover object-center opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
                     <div className="relative z-10">
@@ -1210,7 +1210,7 @@ export default async function HomePage() {
                     <img loading="lazy" decoding="async" src="/home-contributor-art.webp"
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                      className="pointer-events-none absolute inset-0 h-full w-full min-h-full min-w-full object-cover object-center opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0B10]/90 via-[#0B0B10]/55 to-transparent" />
                     <div className="relative z-10">
@@ -1289,7 +1289,7 @@ export default async function HomePage() {
                         src={sc.bannerUrl}
                         alt=""
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition duration-500 group-hover/sc:scale-105 group-hover/sc:opacity-90"
+                        className="pointer-events-none absolute inset-0 h-full w-full min-h-full min-w-full object-cover object-center opacity-75 transition duration-500 group-hover/sc:scale-105 group-hover/sc:opacity-90"
                       />
                     )}
                     <div
@@ -1608,7 +1608,7 @@ export default async function HomePage() {
                 <img loading="lazy" decoding="async" src="/home-bgmi-card-bg.webp"
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition duration-500 group-hover/bgmi:scale-105 group-hover/bgmi:opacity-90"
+                  className="pointer-events-none absolute inset-0 h-full w-full min-h-full min-w-full object-cover object-center opacity-75 transition duration-500 group-hover/bgmi:scale-105 group-hover/bgmi:opacity-90"
                 />
                 <div
                   aria-hidden="true"
@@ -1871,13 +1871,15 @@ export default async function HomePage() {
                   {leadArticle && (
                     <Link
                       href={`/news/${leadArticle.slug}`}
-                      className="group relative flex min-h-[195px] flex-col justify-end overflow-hidden rounded-xl border border-white/[0.09] bg-[#09090D] sm:min-h-[320px]"
+                      className="group relative flex aspect-[16/10] w-full flex-col justify-end overflow-hidden rounded-xl border border-white/[0.09] bg-[#09090D] sm:aspect-auto sm:h-full sm:min-h-[340px]"
                     >
                       {leadArticle.coverImageUrl && (
                         <Media
                           src={leadArticle.coverImageUrl}
                           alt={leadArticle.title}
-                          className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
+                          rounded="none"
+                          className="pointer-events-none !absolute inset-0 h-full w-full"
+                          imgClassName="h-full w-full object-cover object-center opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
                         />
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/55 to-transparent" />
@@ -1907,7 +1909,9 @@ export default async function HomePage() {
                             <Media
                               src={a.coverImageUrl}
                               alt={a.title}
-                              className="h-full w-full object-cover opacity-85 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
+                              rounded="none"
+                              className="h-full w-full"
+                              imgClassName="h-full w-full object-cover object-center opacity-85 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center">

@@ -5846,6 +5846,7 @@ export async function listArticlesAll(gameSlug?: string) {
     authorName: a.authorName,
     isEditorsPick: a.isEditorsPick,
     status: a.status,
+    viewCount: a.viewCount ?? 0,
     publishedAt: a.publishedAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   }))
@@ -6171,22 +6172,34 @@ export async function savePageWithRbac(
   return { slug: cleanSlug, isPublished: finalPublished }
 }
 
-export async function listReviewQueue(actor: AdminActor) {
+export async function listReviewQueue(
+  actor: AdminActor,
+  options?: { pendingLimit?: number; resolvedLimit?: number }
+) {
   assertPermission(actor, 'review_queue')
   if (!isDatabaseConfigured()) return []
   const db = getDb()
+  const pendingLimit = options?.pendingLimit
+  const resolvedLimit = options?.resolvedLimit ?? 30
   const [pendingRows, recentResolvedRows] = await Promise.all([
-    db
-      .select()
-      .from(reviewQueue)
-      .where(eq(reviewQueue.status, 'pending'))
-      .orderBy(desc(reviewQueue.createdAt)),
+    pendingLimit
+      ? db
+          .select()
+          .from(reviewQueue)
+          .where(eq(reviewQueue.status, 'pending'))
+          .orderBy(desc(reviewQueue.createdAt))
+          .limit(pendingLimit)
+      : db
+          .select()
+          .from(reviewQueue)
+          .where(eq(reviewQueue.status, 'pending'))
+          .orderBy(desc(reviewQueue.createdAt)),
     db
       .select()
       .from(reviewQueue)
       .where(ne(reviewQueue.status, 'pending'))
       .orderBy(desc(reviewQueue.createdAt))
-      .limit(100),
+      .limit(resolvedLimit),
   ])
   const rows = [...pendingRows, ...recentResolvedRows].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
@@ -6263,6 +6276,72 @@ export async function processReviewQueueItem(
         throw new Error(
           `Unsupported delete request entity type: ${item.entityType}. Delete manually as Super Admin.`
         )
+      }
+    } else if (item.entityType === 'article' && !item.entityId) {
+      const p = (item.payload ?? {}) as Record<string, unknown>
+      const rawTitle = typeof p.title === 'string' && p.title.trim() ? p.title.trim() : 'Esports Update'
+      let slug =
+        typeof p.slug === 'string' && p.slug.trim()
+          ? p.slug.trim().toLowerCase()
+          : rawTitle
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-+|-+$/g, '')
+              .slice(0, 72) || `article-${Date.now()}`
+      const [dup] = await db
+        .select({ id: articles.id })
+        .from(articles)
+        .where(eq(articles.slug, slug))
+        .limit(1)
+      if (dup) slug = `${slug}-${Date.now().toString().slice(-4)}`
+
+      const payloadAuthor =
+        typeof p.authorName === 'string' && p.authorName.trim()
+          ? p.authorName.trim()
+          : 'EsportsTalks AI Desk'
+      const [inserted] = await db
+        .insert(articles)
+        .values({
+          slug,
+          title: rawTitle,
+          excerpt:
+            typeof p.excerpt === 'string' && p.excerpt.trim()
+              ? p.excerpt.trim()
+              : rawTitle,
+          contentMarkdown:
+            typeof p.contentMarkdown === 'string' && p.contentMarkdown.trim()
+              ? p.contentMarkdown
+              : rawTitle,
+          coverImageUrl:
+            typeof p.coverImageUrl === 'string' && p.coverImageUrl.trim()
+              ? p.coverImageUrl.trim()
+              : null,
+          category:
+            typeof p.category === 'string' && p.category.trim()
+              ? p.category.trim()
+              : 'Esports News',
+          tags: Array.isArray(p.tags) ? p.tags.map(String) : ['Esports'],
+          gameId:
+            typeof p.gameId === 'string' && p.gameId.trim()
+              ? p.gameId.trim()
+              : null,
+          tournamentId:
+            typeof p.tournamentId === 'string' && p.tournamentId.trim()
+              ? p.tournamentId.trim()
+              : null,
+          authorName: payloadAuthor,
+          isEditorsPick: Boolean(p.isEditorsPick),
+          status: 'published',
+          publishedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning()
+      if (inserted) {
+        executionResult = inserted
+        await db
+          .update(reviewQueue)
+          .set({ entityId: inserted.id })
+          .where(eq(reviewQueue.id, item.id))
       }
     } else if (item.entityType === 'article' && item.entityId) {
       // Preserve the original creator's attribution on approval (never attribute to the reviewer).

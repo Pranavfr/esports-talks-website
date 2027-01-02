@@ -1,8 +1,12 @@
 import { redirect } from 'next/navigation'
+import { eq, sql } from 'drizzle-orm'
 import {
+  getDb,
   hasPermission,
+  isDatabaseConfigured,
   listCommunitySubmissions,
   listReviewQueue,
+  reviewQueue,
 } from '@esportstalks/backend'
 import { getCmsActor } from '@/lib/auth'
 import { ReviewsManager } from '@/components/reviews-manager'
@@ -23,10 +27,19 @@ export default async function CmsReviewsPage() {
     )
   }
 
-  const [items, communityItems] = await Promise.all([
-    listReviewQueue(actor),
+  // Load first 40 pending + 20 resolved items initially; deeper pages load on scroll
+  const [items, communityItems, pendingCountRows] = await Promise.all([
+    listReviewQueue(actor, { pendingLimit: 40, resolvedLimit: 20 }),
     listCommunitySubmissions(actor),
+    isDatabaseConfigured()
+      ? getDb()
+          .select({ cnt: sql<number>`count(*)` })
+          .from(reviewQueue)
+          .where(eq(reviewQueue.status, 'pending'))
+      : Promise.resolve([{ cnt: 0 }]),
   ])
+
+  const totalPendingInDb = Number(pendingCountRows[0]?.cnt) || items.filter((i) => i.status === 'pending').length
 
   return (
     <div className="space-y-6">
@@ -45,6 +58,7 @@ export default async function CmsReviewsPage() {
       <CommunitySubmissionsReviewer initialItems={communityItems} />
       <ReviewsManager
         initialItems={items}
+        totalPendingInDb={totalPendingInDb}
         canDelete={hasPermission(actor, 'hard_delete')}
       />
     </div>

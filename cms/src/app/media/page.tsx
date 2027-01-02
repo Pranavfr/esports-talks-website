@@ -21,7 +21,7 @@ export default async function CmsMediaPage() {
     )
   }
 
-  const assets = await listMediaAssets(120)
+  const assets = await listMediaAssets(36)
   const provider = getMediaStorageProvider()
   const providerLabel =
     provider === 'r2'

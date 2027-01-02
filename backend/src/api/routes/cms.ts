@@ -2243,6 +2243,13 @@ cmsApi.post('/sync-news-automation', async (c) => {
       maxItems: body.maxItems,
       sourceIds: body.sourceIds,
     })
+    if (result.publishedDirectly > 0) {
+      await triggerFrontendRevalidate([
+        '/',
+        '/news',
+        ...result.published.map((a) => `/news/${a.slug}`),
+      ])
+    }
     return c.json({ ok: true, ...result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to run news & patch notes automation'
