@@ -55,13 +55,96 @@ interface SiteFooterProps {
   games: GameData[]
 }
 
+const CORE_FOOTER_COLUMNS = [
+  {
+    title: 'Company',
+    links: [
+      { label: 'About Us', href: '/about' },
+      { label: 'Our Platform', href: '/our-platform' },
+      { label: 'Contact Us', href: '/contact' },
+      { label: 'Partnerships', href: '/contact#partnerships' },
+    ],
+  },
+  {
+    title: 'Resources',
+    links: [
+      { label: 'Data Methodology', href: '/data-methodology' },
+      { label: 'Data Requests', href: '/data-requests' },
+      { label: 'Community Guidelines', href: '/community-guidelines' },
+      { label: "Pick'em Rules", href: '/predictions/rules' },
+      { label: 'All Games', href: '/games' },
+      { label: 'Submit Missing Data', href: '/submit' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Third-Party Disclaimer', href: '/third-party-disclaimer' },
+    ],
+  },
+  {
+    title: 'Connect',
+    links: [
+      { label: 'Business Inquiries', href: '/contact#business-inquiries' },
+      { label: 'Media Inquiries', href: '/contact#media-inquiries' },
+      { label: 'Contribute', href: '/contribute' },
+    ],
+  },
+] as const
+
+function getDefaultFooterColumns(defaultGameSlug: string) {
+  return [
+    {
+      title: 'Database & Tools',
+      links: [
+        { label: 'Organizations', href: '/orgs' },
+        { label: 'Teams & Rosters', href: `/${defaultGameSlug}/teams` },
+        { label: 'Players Index', href: '/players' },
+        { label: '8K Map Studio', href: '/bgmi/maps' },
+        { label: 'Game Codex', href: '/codex' },
+      ],
+    },
+    {
+      title: 'Competitive',
+      links: [
+        { label: 'Matchday Live', href: '/live' },
+        { label: 'Tournaments & Brackets', href: '/tournaments' },
+        { label: 'Esports World Cup', href: '/ewc' },
+        { label: 'Power Rankings', href: '/rankings' },
+        { label: 'Rostermania Wire', href: '/transfers' },
+        { label: "Predictions", href: '/predictions' },
+      ],
+    },
+    {
+      title: 'Editorial & Creators',
+      links: [
+        { label: 'Latest Newsroom', href: '/news' },
+        { label: 'Creators Directory', href: '/creators' },
+        { label: 'Streamers', href: '/creators?category=streamer' },
+        { label: 'Casters & Analysts', href: '/creators?category=caster' },
+        { label: 'Compare Pros', href: '/compare' },
+      ],
+    },
+    {
+      title: 'Community',
+      links: [
+        { label: 'Contributors', href: '/contributors' },
+        { label: 'Esports Glossary', href: '/glossary' },
+      ],
+    },
+  ]
+}
+
 export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
   const footerNav = navItems.filter((n) => n.location === 'footer' && n.isVisible)
   const columns = settings.footerColumns ?? []
+  const flagshipSlugs = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'pubgm', 'free-fire', 'mlbb']
   const defaultGameSlug =
     games.find((g) => g.slug === 'bgmi')?.slug ?? games[0]?.slug ?? 'bgmi'
-
-  const flagshipSlugs = ['bgmi', 'valorant', 'cs2', 'lol', 'dota2', 'pubgm', 'free-fire', 'mlbb']
+  const supplementalColumns =
+    columns.length > 0 ? columns : getDefaultFooterColumns(defaultGameSlug)
   const quickGames = flagshipSlugs
     .map((slug) => games.find((g) => g.slug === slug))
     .filter((g): g is GameData => Boolean(g))
@@ -118,49 +201,36 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
           )}
         </div>
 
-        {/* Middle Row: Crisp Matte Link Matrix */}
         <div className="grid grid-cols-2 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
-              Database &amp; Tools
-            </p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link prefetch={false} href="/games" className="text-[#A1A1AA] transition hover:text-white">
-                  All Games
-                </Link>
-              </li>
-              <li>
-                <Link prefetch={false} href="/orgs" className="text-[#A1A1AA] transition hover:text-white">
-                  Organizations
-                </Link>
-              </li>
-              <li>
-                <Link prefetch={false} href={`/${defaultGameSlug}/teams`} className="text-[#A1A1AA] transition hover:text-white">
-                  Teams &amp; Rosters
-                </Link>
-              </li>
-              <li>
-                <Link prefetch={false} href="/players" className="text-[#A1A1AA] transition hover:text-white">
-                  Players Index
-                </Link>
-              </li>
-              <li>
-                <Link prefetch={false} href="/bgmi/maps" className="text-[#A1A1AA] transition hover:text-white">
-                  8K Map Studio
-                </Link>
-              </li>
-              <li>
-                <Link prefetch={false} href="/codex" className="text-[#A1A1AA] transition hover:text-white">
-                  Game Codex
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {CORE_FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
+                {column.title}
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      prefetch={false}
+                      href={link.href}
+                      className="text-[#A1A1AA] transition hover:text-white"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
 
-          {columns.length > 0 ? (
-            <>
-              {columns.map((col, idx) => (
+        {(supplementalColumns.length > 0 || footerNav.length > 0) && (
+          <details className="border-t border-white/[0.07] py-5">
+            <summary className="cursor-pointer list-none text-xs font-semibold text-[#9CA3AF] transition hover:text-white [&::-webkit-details-marker]:hidden">
+              Explore more EsportsTalks pages
+            </summary>
+            <div className="grid grid-cols-2 gap-8 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+              {supplementalColumns.map((col, idx) => (
                 <div key={`${col.title}-${idx}`}>
                   <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
                     {col.title}
@@ -168,7 +238,11 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   <ul className="mt-4 space-y-2.5 text-sm">
                     {col.links.map((link, lIdx) => (
                       <li key={`${link.href}-${lIdx}`}>
-                        <Link prefetch={false} href={link.href} className="text-[#A1A1AA] transition hover:text-white">
+                        <Link
+                          prefetch={false}
+                          href={link.href}
+                          className="text-[#A1A1AA] transition hover:text-white"
+                        >
                           {link.label}
                         </Link>
                       </li>
@@ -184,7 +258,11 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   <ul className="mt-4 space-y-2.5 text-sm">
                     {footerNav.map((item) => (
                       <li key={item.id}>
-                        <Link prefetch={false} href={item.href} className="text-[#A1A1AA] transition hover:text-white">
+                        <Link
+                          prefetch={false}
+                          href={item.href}
+                          className="text-[#A1A1AA] transition hover:text-white"
+                        >
                           {item.label}
                         </Link>
                       </li>
@@ -192,122 +270,9 @@ export function SiteFooter({ settings, navItems, games }: SiteFooterProps) {
                   </ul>
                 </div>
               )}
-            </>
-          ) : (
-            <>
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
-                  Competitive
-                </p>
-                <ul className="mt-4 space-y-2.5 text-sm">
-                  <li>
-                    <Link prefetch={false} href="/live" className="text-[#A1A1AA] transition hover:text-white">
-                      Matchday Live
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/tournaments" className="text-[#A1A1AA] transition hover:text-white">
-                      Tournaments &amp; Brackets
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/ewc" className="text-[#A1A1AA] transition hover:text-white">
-                      Esports World Cup
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/rankings" className="text-[#A1A1AA] transition hover:text-white">
-                      Power Rankings
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/transfers" className="text-[#A1A1AA] transition hover:text-white">
-                      Rostermania Wire
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/predictions" className="text-[#A1A1AA] transition hover:text-white">
-                      Predictions
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
-                  Editorial &amp; Creators
-                </p>
-                <ul className="mt-4 space-y-2.5 text-sm">
-                  <li>
-                    <Link prefetch={false} href="/news" className="text-[#A1A1AA] transition hover:text-white">
-                      Latest Newsroom
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/creators" className="text-[#A1A1AA] transition hover:text-white">
-                      Creators Directory
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/creators?category=streamer" className="text-[#A1A1AA] transition hover:text-white">
-                      Streamers
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/creators?category=caster" className="text-[#A1A1AA] transition hover:text-white">
-                      Casters &amp; Analysts
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/compare" className="text-[#A1A1AA] transition hover:text-white">
-                      Compare Pros
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.2em] text-[#71717A] uppercase">
-                  Community
-                </p>
-                <ul className="mt-4 space-y-2.5 text-sm">
-                  <li>
-                    <Link prefetch={false} href="/contributors" className="text-[#A1A1AA] transition hover:text-white">
-                      Contributors
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/glossary" className="text-[#A1A1AA] transition hover:text-white">
-                      Esports Glossary
-                    </Link>
-                  </li>
-                  <li>
-                    <Link prefetch={false} href="/submit" className="text-[#A1A1AA] transition hover:text-white">
-                      Submit Missing Data
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      prefetch={false}
-                      href="/contribute"
-                      className="inline-flex items-center gap-1 font-semibold text-white transition hover:text-amber-300"
-                    >
-                      Become a Contributor
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </li>
-                  {footerNav.map((item) => (
-                    <li key={item.id}>
-                      <Link prefetch={false} href={item.href} className="text-[#A1A1AA] transition hover:text-white">
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          )}
-        </div>
+            </div>
+          </details>
+        )}
 
         {/* Bottom Legal & Detailed Social Bar */}
         <div className="flex flex-col items-start justify-between gap-4 border-t border-white/[0.07] pt-6 text-xs text-[#71717A] lg:flex-row lg:items-center">

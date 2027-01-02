@@ -116,7 +116,10 @@ export function ContactPartnershipsView() {
       </div>
 
       {/* HERO WITH SPONSOR ILLUSTRATION */}
-      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8">
+      <header
+        id="partnerships"
+        className="relative scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115] p-6 text-white shadow-2xl sm:p-8"
+      >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#8E5CF6]/20 blur-3xl"
@@ -205,7 +208,10 @@ export function ContactPartnershipsView() {
 
       {/* OTHER CONTACT DESKS */}
       <section aria-label="Direct contact channels" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+        <div
+          id="business-inquiries"
+          className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white"
+        >
           <Award className="h-5 w-5 text-amber-300" aria-hidden="true" />
           <h3 className="mt-3 font-heading text-base font-extrabold text-white">
             Sponsorships &amp; Ads
@@ -221,7 +227,10 @@ export function ContactPartnershipsView() {
           </a>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white">
+        <div
+          id="media-inquiries"
+          className="scroll-mt-24 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 text-white"
+        >
           <Newspaper className="h-5 w-5 text-[#C4A8FF]" aria-hidden="true" />
           <h3 className="mt-3 font-heading text-base font-extrabold text-white">
             Editorial &amp; Press Releases

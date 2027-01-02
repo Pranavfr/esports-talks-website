@@ -24,7 +24,8 @@ export async function generateMetadata({
   if (PRIVACY_SLUGS.has(lower)) {
     return {
       title: 'Privacy Policy & Data Rules',
-      description: 'EsportsTalks privacy policy, no-API notice, and anti-scraping data protection rules.',
+      description:
+        'EsportsTalks privacy policy, authorized data integrations, and anti-scraping data protection rules.',
     }
   }
   if (ABOUT_SLUGS.has(lower)) {

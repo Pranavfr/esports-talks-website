@@ -16,7 +16,7 @@ const DATA_PROTECTION_PILLARS = [
   {
     icon: Ban,
     title: 'No Public API Provided',
-    body: 'EsportsTalks does not provide, license, or expose any public or private API for third-party apps, bots, or external databases.',
+    body: 'EsportsTalks does not expose a public API for third-party apps, bots, or external databases. This does not prevent us from using external game APIs when their providers authorize it.',
     accent: 'text-rose-300 border-rose-400/30 bg-rose-500/10',
   },
   {
@@ -46,6 +46,7 @@ const POLICY_SECTIONS = [
     paragraphs: [
       'All structured esports data, match logs, player statistics, organization profiles, power rankings, rostermania timelines, game codex entries, graphics, and editorial articles published on EsportsTalks are proprietary compiled works owned or licensed by EsportsTalks.',
       'We do NOT provide any public API. You may not use our data directly in third-party websites, mobile apps, Discord bots, AI training datasets, betting feeds, or commercial products without prior written authorization from EsportsTalks.',
+      'These restrictions govern access to EsportsTalks itself. They are separate from our use of external publisher, platform, or organizer APIs, which happens only when access is authorized and the provider terms permit the intended use.',
       'Automated scraping, crawling, data mining, spidering, or sending continuous automated requests to any EsportsTalks route or endpoint is strictly prohibited. Our infrastructure enforces automated bot detection and rate limiting; circumvention attempts are logged and may result in permanent blocks and legal action.',
     ],
   },

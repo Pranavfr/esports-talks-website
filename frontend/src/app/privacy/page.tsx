@@ -4,7 +4,7 @@ import { PrivacyPolicyView } from '@/components/legal/PrivacyPolicyView'
 export const metadata: Metadata = {
   title: 'Privacy Policy & Data Rules',
   description:
-    'EsportsTalks privacy policy, strict no-API notice, and anti-scraping data protection rules.',
+    'EsportsTalks privacy policy, authorized data integrations, and anti-scraping data protection rules.',
 }
 
 export default function PrivacyPage() {
