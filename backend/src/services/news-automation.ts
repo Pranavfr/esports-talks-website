@@ -1,0 +1,557 @@
+import { desc, eq } from 'drizzle-orm'
+import { getDb, isDatabaseConfigured } from '../db/client'
+import { articles, auditLogs, reviewQueue } from '../db/schema/editorial'
+import { games } from '../db/schema/esports'
+
+export interface NewsSourceSpec {
+  id: string
+  name: string
+  kind: 'steam_news' | 'rss'
+  url: string
+  defaultCategory: 'Patch Notes' | 'Esports News'
+  gameHints: string[]
+  steamAppId?: number
+}
+
+export const TOP_ESPORTS_NEWS_SOURCES: NewsSourceSpec[] = [
+  // Official Steam Patch Notes (JSON API — reliable, zero scraping blocks)
+  {
+    id: 'steam-cs2',
+    name: 'Counter-Strike 2 Official Updates',
+    kind: 'steam_news',
+    steamAppId: 730,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=730&count=4&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['cs2', 'counter-strike-2', 'counter-strike'],
+  },
+  {
+    id: 'steam-dota2',
+    name: 'Dota 2 Official Updates',
+    kind: 'steam_news',
+    steamAppId: 570,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=570&count=4&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['dota-2', 'dota2', 'dota'],
+  },
+  {
+    id: 'steam-marvel-rivals',
+    name: 'Marvel Rivals Official Updates',
+    kind: 'steam_news',
+    steamAppId: 2767030,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2767030&count=3&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['marvel-rivals', 'rivals'],
+  },
+  {
+    id: 'steam-apex',
+    name: 'Apex Legends Official Updates',
+    kind: 'steam_news',
+    steamAppId: 1172470,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1172470&count=3&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['apex-legends', 'apex'],
+  },
+  {
+    id: 'steam-r6',
+    name: 'Rainbow Six Siege Official Updates',
+    kind: 'steam_news',
+    steamAppId: 359550,
+    url: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=359550&count=3&maxlength=3500&feeds=steam_community_announcements',
+    defaultCategory: 'Patch Notes',
+    gameHints: ['rainbow-six-siege', 'r6', 'siege'],
+  },
+  // Top Global & India Esports RSS Feeds
+  {
+    id: 'rss-hltv',
+    name: 'HLTV.org News',
+    kind: 'rss',
+    url: 'https://www.hltv.org/rss/news',
+    defaultCategory: 'Esports News',
+    gameHints: ['cs2', 'counter-strike-2'],
+  },
+  {
+    id: 'rss-dotesports',
+    name: 'Dot Esports',
+    kind: 'rss',
+    url: 'https://dotesports.com/feed',
+    defaultCategory: 'Esports News',
+    gameHints: [],
+  },
+  {
+    id: 'rss-esportsinsider',
+    name: 'Esports Insider',
+    kind: 'rss',
+    url: 'https://esportsinsider.com/feed',
+    defaultCategory: 'Esports News',
+    gameHints: [],
+  },
+  {
+    id: 'rss-dexerto',
+    name: 'Dexerto Esports',
+    kind: 'rss',
+    url: 'https://www.dexerto.com/esports/feed/',
+    defaultCategory: 'Esports News',
+    gameHints: [],
+  },
+  {
+    id: 'rss-talkesport',
+    name: 'TalkEsport',
+    kind: 'rss',
+    url: 'https://www.talkesport.com/feed/',
+    defaultCategory: 'Esports News',
+    gameHints: [],
+  },
+  {
+    id: 'rss-insidesport',
+    name: 'InsideSport Esports (India)',
+    kind: 'rss',
+    url: 'https://www.insidesport.in/esports/feed/',
+    defaultCategory: 'Esports News',
+    gameHints: ['bgmi', 'valorant'],
+  },
+]
+
+interface RawFeedItem {
+  sourceId: string
+  sourceName: string
+  title: string
+  url: string
+  rawContent: string
+  publishedAt: string | null
+  defaultCategory: 'Patch Notes' | 'Esports News'
+  gameHints: string[]
+}
+
+interface GeneratedArticleDraft {
+  title: string
+  slug: string
+  excerpt: string
+  contentMarkdown: string
+  category: 'Patch Notes' | 'Esports News' | 'Rostermania'
+  tags: string[]
+  detectedGameKeyword: string | null
+}
+
+function stripHtmlAndBbcode(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\[\/?[a-z0-9*=\-_]+(?:\s+[^\]]*)?\]/gi, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function extractXmlTag(block: string, tag: string): string {
+  const rx = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i')
+  const m = block.match(rx)
+  return m?.[1] ? stripHtmlAndBbcode(m[1]) : ''
+}
+
+function extractAtomLink(block: string): string {
+  const m = block.match(/<link[^>]+href=["']([^"']+)["'][^>]*\/?>/i)
+  return m?.[1]?.trim() ?? ''
+}
+
+function toSlug(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 72) || `news-${Date.now()}`
+  )
+}
+
+async function fetchSourceItems(source: NewsSourceSpec): Promise<RawFeedItem[]> {
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 9000)
+    const res = await fetch(source.url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'EsportsTalksBot/1.0 (+https://esportstalks.com)',
+        Accept: source.kind === 'steam_news' ? 'application/json' : 'application/rss+xml, application/xml, text/xml',
+      },
+    })
+    clearTimeout(timer)
+    if (!res.ok) return []
+
+    if (source.kind === 'steam_news') {
+      const json = (await res.json()) as {
+        appnews?: {
+          newsitems?: {
+            title?: string
+            url?: string
+            contents?: string
+            date?: number
+          }[]
+        }
+      }
+      const items = json.appnews?.newsitems ?? []
+      return items
+        .filter((it) => it.title && it.url)
+        .slice(0, 3)
+        .map((it) => ({
+          sourceId: source.id,
+          sourceName: source.name,
+          title: stripHtmlAndBbcode(it.title!),
+          url: it.url!.trim(),
+          rawContent: stripHtmlAndBbcode(it.contents ?? '').slice(0, 3200),
+          publishedAt: it.date ? new Date(it.date * 1000).toISOString() : null,
+          defaultCategory: source.defaultCategory,
+          gameHints: source.gameHints,
+        }))
+    }
+
+    const xml = await res.text()
+    const itemBlocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) ?? []
+    const out: RawFeedItem[] = []
+    for (const blk of itemBlocks.slice(0, 4)) {
+      const title = extractXmlTag(blk, 'title')
+      const link = extractXmlTag(blk, 'link') || extractAtomLink(blk)
+      const descText =
+        extractXmlTag(blk, 'content:encoded') ||
+        extractXmlTag(blk, 'description') ||
+        extractXmlTag(blk, 'summary') ||
+        extractXmlTag(blk, 'content')
+      const pubDate = extractXmlTag(blk, 'pubDate') || extractXmlTag(blk, 'published') || extractXmlTag(blk, 'updated')
+      if (!title || !link || !/^https?:\/\//i.test(link)) continue
+      out.push({
+        sourceId: source.id,
+        sourceName: source.name,
+        title,
+        url: link,
+        rawContent: descText.slice(0, 3200),
+        publishedAt: pubDate || null,
+        defaultCategory: /patch|update|notes|nerf|buff|hotfix/i.test(title)
+          ? 'Patch Notes'
+          : source.defaultCategory,
+        gameHints: source.gameHints,
+      })
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
+async function rewriteWithFreeLlm(item: RawFeedItem): Promise<{
+  draft: GeneratedArticleDraft
+  provider: string
+} | null> {
+  const prompt = [
+    'You are an esports journalist for EsportsTalks.',
+    'Rewrite the source update below into original, clean, plain-language EsportsTalks markdown.',
+    'Rules:',
+    '- Never copy sentences verbatim; summarize clearly with bullet points for key changes, buffs/nerfs, dates, or roster moves.',
+    '- Do NOT invent any stats, dates, or facts not present in the source.',
+    '- Return STRICT JSON only (no markdown fences) with keys:',
+    '  {"title": string (max 110 chars), "excerpt": string (max 220 chars), "contentMarkdown": string (200-600 words, well-structured with ## headings & bullets), "category": "Patch Notes" | "Esports News" | "Rostermania", "tags": string[] (2-5 short tags), "detectedGameKeyword": string | null (e.g. "bgmi", "cs2", "valorant", "dota-2", "lol", "apex-legends", "marvel-rivals", "r6", "fortnite", "mlbb", "free-fire", or null)}',
+    '',
+    `Source: ${item.sourceName}`,
+    `Default Category: ${item.defaultCategory}`,
+    `Source URL: ${item.url}`,
+    `Original Title: ${item.title}`,
+    `Original Content: ${item.rawContent || item.title}`,
+  ].join('\n')
+
+  const geminiKey = process.env.GEMINI_API_KEY?.trim()
+  const groqKey = process.env.GROQ_API_KEY?.trim()
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim()
+  const openAiKey = process.env.OPENAI_API_KEY?.trim()
+
+  const parseDraft = (rawText: string): GeneratedArticleDraft | null => {
+    const cleaned = rawText
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```$/i, '')
+      .trim()
+    const start = cleaned.indexOf('{')
+    const end = cleaned.lastIndexOf('}')
+    if (start === -1 || end === -1) return null
+    try {
+      const obj = JSON.parse(cleaned.slice(start, end + 1)) as Partial<GeneratedArticleDraft>
+      if (!obj.title || !obj.contentMarkdown) return null
+      const cat =
+        obj.category === 'Patch Notes' || obj.category === 'Rostermania'
+          ? obj.category
+          : 'Esports News'
+      return {
+        title: String(obj.title).slice(0, 120),
+        slug: toSlug(String(obj.title)),
+        excerpt: String(obj.excerpt || obj.title).slice(0, 240),
+        contentMarkdown: `${String(obj.contentMarkdown).trim()}\n\n---\n*Source: [${item.sourceName}](${item.url})*`,
+        category: cat,
+        tags: Array.isArray(obj.tags) ? obj.tags.slice(0, 5).map(String) : ['Esports'],
+        detectedGameKeyword:
+          typeof obj.detectedGameKeyword === 'string' ? obj.detectedGameKeyword.toLowerCase() : null,
+      }
+    } catch {
+      return null
+    }
+  }
+
+  // 1. Google Gemini Free Tier (Recommended)
+  if (geminiKey) {
+    try {
+      const model = process.env.NEWS_GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.3,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      )
+      if (res.ok) {
+        const json = (await res.json()) as {
+          candidates?: { content?: { parts?: { text?: string }[] } }[]
+        }
+        const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
+        const draft = parseDraft(text)
+        if (draft) return { draft, provider: `gemini:${model}` }
+      }
+    } catch {
+      // fall through to next provider
+    }
+  }
+
+  // OpenAI-compatible helper for Groq / OpenRouter / OpenAI
+  const callOpenAiCompatible = async (
+    endpoint: string,
+    apiKey: string,
+    model: string,
+    extraHeaders?: Record<string, string>
+  ): Promise<GeneratedArticleDraft | null> => {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+          ...(extraHeaders ?? {}),
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      })
+      if (!res.ok) return null
+      const json = (await res.json()) as {
+        choices?: { message?: { content?: string } }[]
+      }
+      const text = json.choices?.[0]?.message?.content ?? ''
+      return parseDraft(text)
+    } catch {
+      return null
+    }
+  }
+
+  // 2. Groq Free Tier (Llama 3.3 70B)
+  if (groqKey) {
+    const model = process.env.NEWS_GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile'
+    const draft = await callOpenAiCompatible(
+      'https://api.groq.com/openai/v1/chat/completions',
+      groqKey,
+      model
+    )
+    if (draft) return { draft, provider: `groq:${model}` }
+  }
+
+  // 3. OpenRouter Free Tier
+  if (openRouterKey) {
+    const model =
+      process.env.NEWS_OPENROUTER_MODEL?.trim() || 'meta-llama/llama-3.3-70b-instruct:free'
+    const draft = await callOpenAiCompatible(
+      'https://openrouter.ai/api/v1/chat/completions',
+      openRouterKey,
+      model,
+      { 'HTTP-Referer': 'https://esportstalks.com', 'X-Title': 'EsportsTalks News Bot' }
+    )
+    if (draft) return { draft, provider: `openrouter:${model}` }
+  }
+
+  // 4. OpenAI (optional paid fallback)
+  if (openAiKey) {
+    const model = process.env.NEWS_OPENAI_MODEL?.trim() || 'gpt-4o-mini'
+    const draft = await callOpenAiCompatible(
+      'https://api.openai.com/v1/chat/completions',
+      openAiKey,
+      model
+    )
+    if (draft) return { draft, provider: `openai:${model}` }
+  }
+
+  return null
+}
+
+export async function runNewsAndPatchNotesAutomation(options?: {
+  maxItems?: number
+  sourceIds?: string[]
+}) {
+  if (!isDatabaseConfigured()) {
+    throw new Error('Database not configured')
+  }
+
+  const hasAnyLlmKey = Boolean(
+    process.env.GEMINI_API_KEY?.trim() ||
+      process.env.GROQ_API_KEY?.trim() ||
+      process.env.OPENROUTER_API_KEY?.trim() ||
+      process.env.OPENAI_API_KEY?.trim()
+  )
+  if (!hasAnyLlmKey) {
+    throw new Error(
+      'No LLM API key configured. Set GEMINI_API_KEY (recommended free), GROQ_API_KEY, OPENROUTER_API_KEY, or OPENAI_API_KEY.'
+    )
+  }
+
+  const maxItems = Math.min(Math.max(1, options?.maxItems ?? 5), 12)
+  const sources = options?.sourceIds?.length
+    ? TOP_ESPORTS_NEWS_SOURCES.filter((s) => options.sourceIds!.includes(s.id))
+    : TOP_ESPORTS_NEWS_SOURCES
+
+  const db = getDb()
+
+  // Load existing slugs & sourceUrls for zero-token deduplication
+  const [existingArticles, existingReviews, gameRows] = await Promise.all([
+    db.select({ slug: articles.slug, title: articles.title }).from(articles),
+    db
+      .select({ sourceUrl: reviewQueue.sourceUrl, payload: reviewQueue.payload })
+      .from(reviewQueue)
+      .where(eq(reviewQueue.entityType, 'article'))
+      .orderBy(desc(reviewQueue.createdAt))
+      .limit(300),
+    db
+      .select({ id: games.id, slug: games.slug, name: games.name, shortName: games.shortName })
+      .from(games),
+  ])
+
+  const seenUrls = new Set<string>()
+  const seenSlugs = new Set<string>(existingArticles.map((a) => a.slug.toLowerCase()))
+  for (const r of existingReviews) {
+    if (r.sourceUrl) seenUrls.add(r.sourceUrl.trim().toLowerCase())
+    const p = (r.payload ?? {}) as Record<string, unknown>
+    if (typeof p.slug === 'string') seenSlugs.add(p.slug.toLowerCase())
+    if (typeof p.sourceUrl === 'string') seenUrls.add(p.sourceUrl.trim().toLowerCase())
+  }
+
+  const resolveGameId = (hints: string[], text: string): string | null => {
+    const hay = `${hints.join(' ')} ${text}`.toLowerCase()
+    for (const h of hints) {
+      const match = gameRows.find(
+        (g) => g.slug.toLowerCase() === h || g.shortName.toLowerCase() === h
+      )
+      if (match) return match.id
+    }
+    for (const g of gameRows) {
+      if (
+        hay.includes(g.slug.toLowerCase()) ||
+        hay.includes(g.name.toLowerCase()) ||
+        (g.shortName.length >= 3 && hay.includes(g.shortName.toLowerCase()))
+      ) {
+        return g.id
+      }
+    }
+    return null
+  }
+
+  // Fetch all feeds in parallel
+  const feedResults = await Promise.all(sources.map((s) => fetchSourceItems(s)))
+  const candidates = feedResults
+    .flat()
+    .filter((item) => {
+      const normUrl = item.url.trim().toLowerCase()
+      const approxSlug = toSlug(item.title)
+      return !seenUrls.has(normUrl) && !seenSlugs.has(approxSlug)
+    })
+    .slice(0, maxItems)
+
+  const queued: { title: string; source: string; category: string; provider: string; url: string }[] = []
+  let failed = 0
+
+  for (const item of candidates) {
+    const rewritten = await rewriteWithFreeLlm(item)
+    if (!rewritten) {
+      failed++
+      continue
+    }
+    const { draft, provider } = rewritten
+    if (seenSlugs.has(draft.slug.toLowerCase())) {
+      draft.slug = `${draft.slug}-${Date.now().toString().slice(-4)}`
+    }
+    seenSlugs.add(draft.slug.toLowerCase())
+    seenUrls.add(item.url.trim().toLowerCase())
+
+    const hints = [
+      ...item.gameHints,
+      ...(draft.detectedGameKeyword ? [draft.detectedGameKeyword] : []),
+    ]
+    const gameId = resolveGameId(hints, `${draft.title} ${draft.tags.join(' ')}`)
+
+    await db.insert(reviewQueue).values({
+      submittedById: null,
+      submittedByEmail: 'news-bot@esportstalks.in',
+      entityType: 'article',
+      entityId: null,
+      action: 'create',
+      sourceUrl: item.url,
+      status: 'pending',
+      payload: {
+        title: draft.title,
+        slug: draft.slug,
+        excerpt: draft.excerpt,
+        contentMarkdown: draft.contentMarkdown,
+        category: draft.category,
+        tags: draft.tags,
+        gameId,
+        authorName: 'EsportsTalks AI Desk',
+        status: 'published',
+        sourceUrl: item.url,
+        generatedBy: provider,
+      },
+    })
+
+    queued.push({
+      title: draft.title,
+      source: item.sourceName,
+      category: draft.category,
+      provider,
+      url: item.url,
+    })
+  }
+
+  if (queued.length > 0) {
+    await db.insert(auditLogs).values({
+      actorEmail: 'news-bot@esportstalks.in',
+      action: 'mcp:auto_ingest_news_patch_notes',
+      entityType: 'review_queue',
+      afterData: {
+        queuedCount: queued.length,
+        sourcesChecked: sources.length,
+        titles: queued.map((q) => q.title),
+      },
+    })
+  }
+
+  return {
+    sourcesChecked: sources.length,
+    candidatesFound: candidates.length,
+    queuedForReview: queued.length,
+    failed,
+    queued,
+  }
+}

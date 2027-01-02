@@ -2220,3 +2220,32 @@ cmsApi.post('/sync-creator-audience', async (c) => {
     return c.json({ error: msg }, errStatus(msg))
   }
 })
+
+cmsApi.post('/sync-news-automation', async (c) => {
+  const isCron = isValidCronSecret(c)
+  if (!isCron) {
+    const actor = await requireActor(c)
+    if (!actor) return c.json({ error: 'Unauthorized' }, 401)
+    try {
+      assertPermission(actor, 'manage_articles')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Forbidden'
+      return c.json({ error: msg }, errStatus(msg))
+    }
+  }
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      maxItems?: number
+      sourceIds?: string[]
+    }
+    const { runNewsAndPatchNotesAutomation } = await import('../../services/news-automation')
+    const result = await runNewsAndPatchNotesAutomation({
+      maxItems: body.maxItems,
+      sourceIds: body.sourceIds,
+    })
+    return c.json({ ok: true, ...result })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to run news & patch notes automation'
+    return c.json({ error: msg }, errStatus(msg))
+  }
+})
