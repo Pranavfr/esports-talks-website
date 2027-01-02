@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { Award, Flame, Medal, ShieldCheck, Trophy } from 'lucide-react'
+import { Award, Download, Flame, Medal, ShieldCheck, Trophy } from 'lucide-react'
 
 function EdgeCrestIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   return (
@@ -167,6 +168,214 @@ export function CompareShowcaseClient({
   const theme = getGameCardTheme(gameSlug)
   const colorA = resolvePlayerColor(playerA.teamName, playerA.ign)
   const colorB = resolvePlayerColor(playerB.teamName, playerB.ign, colorA)
+  const [downloading, setDownloading] = useState(false)
+
+  function downloadComparisonPoster() {
+    if (downloading) return
+    setDownloading(true)
+    try {
+      const W = 1200
+      const H = 720
+      const canvas = document.createElement('canvas')
+      canvas.width = W
+      canvas.height = H
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+
+      // Matte obsidian canvas
+      ctx.fillStyle = '#09090E'
+      ctx.fillRect(0, 0, W, H)
+
+      // Dual org-color radial corner glows
+      const gA = ctx.createRadialGradient(220, 170, 20, 220, 170, 420)
+      gA.addColorStop(0, hexToRgba(colorA, 0.28))
+      gA.addColorStop(1, 'rgba(9,9,14,0)')
+      ctx.fillStyle = gA
+      ctx.fillRect(0, 0, W, H)
+
+      const gB = ctx.createRadialGradient(W - 220, 170, 20, W - 220, 170, 420)
+      gB.addColorStop(0, hexToRgba(colorB, 0.28))
+      gB.addColorStop(1, 'rgba(9,9,14,0)')
+      ctx.fillStyle = gB
+      ctx.fillRect(0, 0, W, H)
+
+      // Header bar
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'
+      ctx.fillRect(0, 0, W, 56)
+      ctx.fillStyle = 'rgba(255,255,255,0.1)'
+      ctx.fillRect(0, 56, W, 1)
+
+      ctx.font = 'bold 14px monospace'
+      ctx.fillStyle = theme.accentHex
+      ctx.textAlign = 'left'
+      ctx.fillText(`${gameName.toUpperCase()}  ·  HEAD-TO-HEAD COMPARISON`, 40, 34)
+      ctx.fillStyle = '#FFFFFF'
+      ctx.textAlign = 'right'
+      ctx.font = '900 16px sans-serif'
+      ctx.fillText('ESPORTSTALKS', W - 40, 34)
+
+      // Player A & B names + orgs
+      ctx.textAlign = 'left'
+      ctx.fillStyle = colorA
+      ctx.font = 'bold 13px monospace'
+      ctx.fillText((playerA.role || 'PRO PLAYER').toUpperCase(), 48, 118)
+      ctx.fillStyle = '#FFFFFF'
+      ctx.font = '900 44px sans-serif'
+      ctx.fillText(playerA.ign.toUpperCase().slice(0, 16), 48, 164)
+      ctx.fillStyle = '#A1A1AA'
+      ctx.font = 'bold 14px monospace'
+      ctx.fillText((playerA.teamName || 'FREE AGENT').toUpperCase(), 48, 190)
+
+      ctx.textAlign = 'right'
+      ctx.fillStyle = colorB
+      ctx.font = 'bold 13px monospace'
+      ctx.fillText((playerB.role || 'PRO PLAYER').toUpperCase(), W - 48, 118)
+      ctx.fillStyle = '#FFFFFF'
+      ctx.font = '900 44px sans-serif'
+      ctx.fillText(playerB.ign.toUpperCase().slice(0, 16), W - 48, 164)
+      ctx.fillStyle = '#A1A1AA'
+      ctx.font = 'bold 14px monospace'
+      ctx.fillText((playerB.teamName || 'FREE AGENT').toUpperCase(), W - 48, 190)
+
+      // Center VS + Stats Won Score
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#15151E'
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.roundRect(W / 2 - 44, 102, 88, 64, 14)
+      ctx.fill()
+      ctx.stroke()
+      ctx.fillStyle = '#FFFFFF'
+      ctx.font = '900 26px sans-serif'
+      ctx.fillText('VS', W / 2, 143)
+
+      ctx.fillStyle = '#D4D4D8'
+      ctx.font = '900 20px monospace'
+      ctx.fillText(`${winsA}  –  ${winsB}`, W / 2, 196)
+      ctx.fillStyle = '#71717A'
+      ctx.font = 'bold 10px monospace'
+      ctx.fillText('STATS WON', W / 2, 212)
+
+      // Honours summary row
+      const drawTile = (x: number, y: number, w: number, label: string, val: string, valColor: string) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.04)'
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.roundRect(x, y, w, 54, 10)
+        ctx.fill()
+        ctx.stroke()
+        ctx.textAlign = 'center'
+        ctx.fillStyle = valColor
+        ctx.font = '900 20px monospace'
+        ctx.fillText(val, x + w / 2, y + 28)
+        ctx.fillStyle = '#9CA3AF'
+        ctx.font = 'bold 10px monospace'
+        ctx.fillText(label, x + w / 2, y + 44)
+      }
+
+      drawTile(48, 216, 88, 'TITLES', String(playerA.titles), '#FDE68A')
+      drawTile(146, 216, 88, 'TOP 3', String(playerA.podiums), '#FFFFFF')
+      drawTile(244, 216, 88, 'AWARDS', String(playerA.awardsCount), colorA)
+      drawTile(342, 216, 118, 'HONOURS PTS', String(playerA.weighted.totalScore), '#F5C84B')
+
+      drawTile(W - 460, 216, 118, 'HONOURS PTS', String(playerB.weighted.totalScore), '#F5C84B')
+      drawTile(W - 332, 216, 88, 'AWARDS', String(playerB.awardsCount), colorB)
+      drawTile(W - 234, 216, 88, 'TOP 3', String(playerB.podiums), '#FFFFFF')
+      drawTile(W - 136, 216, 88, 'TITLES', String(playerB.titles), '#FDE68A')
+
+      // Overall power share meter
+      const barY = 296
+      const barW = W - 96
+      ctx.textAlign = 'left'
+      ctx.fillStyle = colorA
+      ctx.font = 'bold 11px monospace'
+      ctx.fillText(`${playerA.ign.toUpperCase()} · ${shareA}%`, 48, barY - 8)
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#71717A'
+      ctx.fillText('OVERALL POWER SHARE', W / 2, barY - 8)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = colorB
+      ctx.fillText(`${shareB}% · ${playerB.ign.toUpperCase()}`, W - 48, barY - 8)
+
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'
+      ctx.fillRect(48, barY, barW, 12)
+      ctx.fillStyle = colorA
+      ctx.fillRect(48, barY, Math.round((barW * shareA) / 100), 12)
+      ctx.fillStyle = colorB
+      ctx.fillRect(48 + Math.round((barW * shareA) / 100), barY, barW - Math.round((barW * shareA) / 100), 12)
+
+      // Stat bars
+      const rows = comparison.rows.slice(0, 7)
+      let rowY = 342
+      const halfW = (W - 116) / 2
+      for (const r of rows) {
+        const mx = Math.max(1, r.valA, r.valB)
+        const pA = r.hasData
+          ? r.higherIsBetter
+            ? Math.max(0.06, r.valA / mx)
+            : r.valA > 0
+              ? Math.max(0.12, Math.min(r.valA || mx, r.valB || mx) / r.valA)
+              : 0
+          : 0
+        const pB = r.hasData
+          ? r.higherIsBetter
+            ? Math.max(0.06, r.valB / mx)
+            : r.valB > 0
+              ? Math.max(0.12, Math.min(r.valA || mx, r.valB || mx) / r.valB)
+              : 0
+          : 0
+
+        ctx.textAlign = 'left'
+        ctx.fillStyle = r.winner === 'a' ? colorA : '#A1A1AA'
+        ctx.font = r.winner === 'a' ? '900 16px monospace' : '600 15px monospace'
+        ctx.fillText(r.displayA, 48, rowY)
+
+        ctx.textAlign = 'center'
+        ctx.fillStyle = '#D4D4D8'
+        ctx.font = 'bold 12px monospace'
+        ctx.fillText(r.label.toUpperCase(), W / 2, rowY)
+
+        ctx.textAlign = 'right'
+        ctx.fillStyle = r.winner === 'b' ? colorB : '#A1A1AA'
+        ctx.font = r.winner === 'b' ? '900 16px monospace' : '600 15px monospace'
+        ctx.fillText(r.displayB, W - 48, rowY)
+
+        const bY = rowY + 8
+        ctx.fillStyle = 'rgba(255,255,255,0.07)'
+        ctx.fillRect(48, bY, halfW, 8)
+        ctx.fillRect(48 + halfW + 20, bY, halfW, 8)
+
+        ctx.fillStyle = r.winner === 'a' ? colorA : hexToRgba(colorA, 0.35)
+        const fA = Math.round(halfW * pA)
+        ctx.fillRect(48 + halfW - fA, bY, fA, 8)
+
+        ctx.fillStyle = r.winner === 'b' ? colorB : hexToRgba(colorB, 0.35)
+        ctx.fillRect(48 + halfW + 20, bY, Math.round(halfW * pB), 8)
+
+        rowY += 46
+      }
+
+      // Footer
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'
+      ctx.fillRect(0, H - 44, W, 1)
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#71717A'
+      ctx.font = 'bold 11px monospace'
+      ctx.fillText('VERIFIED ESPORTSTALKS DATABASE  ·  TIER-WEIGHTED HONOURS (S=3x  A=2x  B=1x)', 40, H - 18)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = '#A1A1AA'
+      ctx.fillText(`esportstalks.com/${gameSlug}/compare`, W - 40, H - 18)
+
+      const link = document.createElement('a')
+      link.download = `${gameSlug}-${playerA.slug}-vs-${playerB.slug}.png`
+      link.href = canvas.toDataURL('image/png')
+      link.click()
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   const totalScore =
     comparison.scoreA + comparison.scoreB > 0
@@ -900,7 +1109,16 @@ export function CompareShowcaseClient({
               </div>
             ))}
           </div>
-          <div className="shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={downloadComparisonPoster}
+              disabled={downloading}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.14] bg-white px-4 font-mono text-xs font-black text-[#07060B] uppercase transition hover:bg-zinc-200 disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              {downloading ? 'Exporting…' : 'Download PNG'}
+            </button>
             <ShareButton
               title={`${playerA.ign} vs ${playerB.ign} — ${gameName} Comparison`}
               size="md"

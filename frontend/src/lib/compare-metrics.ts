@@ -58,6 +58,9 @@ const BR_SLUGS = new Set([
   'fortnite',
   'fn',
   'naraka',
+  'new-state-mobile',
+  'pubg-new-state',
+  'blood-strike',
 ])
 
 const MOBA_SLUGS = new Set([
@@ -93,6 +96,11 @@ const FPS_SLUGS = new Set([
   'cf',
   'standoff-2',
   'so2',
+  'marvel-rivals',
+  'fragpunk',
+  'the-finals',
+  'csgo',
+  'r6s',
 ])
 
 export function getCompareGenre(gameSlug: string): CompareGenre {
