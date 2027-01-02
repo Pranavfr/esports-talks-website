@@ -17,6 +17,7 @@ const FALLBACK_NAV = [
   { id: 'tournaments', label: 'Tournaments', href: '/tournaments' },
   { id: 'orgs', label: 'Orgs', href: '/orgs' },
   { id: 'players', label: 'Players', href: '/players' },
+  { id: 'creators', label: 'Creators', href: '/creators' },
   { id: 'rankings', label: 'Rankings', href: '/rankings' },
   { id: 'rostermania', label: 'Rostermania', href: '/transfers' },
   { id: 'news', label: 'News', href: '/news' },
@@ -76,6 +77,7 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     { id: 'mvp-tournaments', label: 'Tournaments', href: '/tournaments' },
     { id: 'mvp-orgs', label: 'Orgs', href: '/orgs' },
     { id: 'mvp-players', label: 'Players', href: '/players' },
+    { id: 'mvp-creators', label: 'Creators', href: '/creators' },
     { id: 'mvp-codex', label: 'Codex', href: '/codex' },
     { id: 'mvp-rostermania', label: 'Rostermania', href: '/transfers' },
     { id: 'mvp-predictions', label: 'Predictions', href: '/predictions' },
@@ -91,14 +93,22 @@ export function SiteHeader({ settings, navItems, gameSlugs }: SiteHeaderProps) {
     })
   for (const req of requiredMvpLinks) {
     if (!mergedLinks.some((item) => item.href.toLowerCase() === req.href)) {
-      mergedLinks.push({
+      const entry = {
         ...req,
         location: 'header' as const,
         badgeText: null,
         sortOrder: mergedLinks.length,
         isVisible: true,
         openInNewTab: false,
-      })
+      }
+      if (req.href === '/creators') {
+        const playersIdx = mergedLinks.findIndex((item) => item.href.toLowerCase() === '/players')
+        if (playersIdx !== -1) {
+          mergedLinks.splice(playersIdx + 1, 0, entry)
+          continue
+        }
+      }
+      mergedLinks.push(entry)
     }
   }
 
