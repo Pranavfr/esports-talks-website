@@ -20,7 +20,7 @@ export interface InformationPageContent {
 
 export function InformationPage({ content }: { content: InformationPageContent }) {
   return (
-    <article className="relative z-0 mx-auto max-w-[1080px] space-y-6 px-4 py-8 sm:px-6 sm:py-12">
+    <article className="relative z-0 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageBackdrop src="/Moody Purple Esports Arena Background.webp" />
 
       <div className="[&_a]:text-[#C4A8FF] [&_span]:text-white/80">
