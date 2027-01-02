@@ -74,8 +74,12 @@ function normalizeCountry(raw?: string | null): string {
   if (s === 'se' || s === 'sweden') return 'sweden'
   if (s === 'dk' || s === 'denmark') return 'denmark'
   if (s === 'ua' || s === 'ukraine') return 'ukraine'
-  if (s === 'ru' || s === 'russia') return 'russia'
-  if (s === 'tr' || s === 'turkey' || s === 'türkiye') return 'turkey'
+  if (s === 'ru' || s === 'russia' || s === 'russian federation') return 'russia'
+  if (s === 'kz' || s === 'kazakhstan') return 'kazakhstan'
+  if (s === 'by' || s === 'belarus') return 'belarus'
+  if (s === 'uz' || s === 'uzbekistan') return 'uzbekistan'
+  if (s === 'mn' || s === 'mongolia') return 'mongolia'
+  if (s === 'tr' || s === 'turkey' || s === 'türkiye' || s === 'turkiye') return 'turkey'
   if (s === 'sa' || s === 'saudi arabia') return 'saudi arabia'
   if (s === 'ae' || s === 'uae' || s === 'united arab emirates') return 'united arab emirates'
   if (s === 'au' || s === 'australia') return 'australia'
@@ -98,10 +102,32 @@ interface MobileWorldMapProps {
 // Radial scatter offsets so multiple org logos inside a single country stay legible
 const PIN_OFFSETS: Array<[number, number]> = [
   [0, 0],
-  [4.0, -3.8],
-  [-4.0, 3.6],
-  [3.6, 3.8],
+  [5.2, -3.4],
+  [-5.2, 3.2],
+  [4.8, 3.6],
 ]
+
+// Larger visual spread for huge landmasses (Russia, Canada, USA, China, Brazil, India)
+const WIDE_PIN_OFFSETS: Array<[number, number]> = [
+  [-6, 0],
+  [0, -3.6],
+  [6, 1.2],
+  [2.5, 4.2],
+]
+
+const MAJOR_COUNTRIES = new Set([
+  'russia',
+  'united states of america',
+  'canada',
+  'india',
+  'china',
+  'brazil',
+  'south korea',
+  'indonesia',
+  'germany',
+  'france',
+  'united kingdom',
+])
 
 export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
   const [selected, setSelected] = useState<{
@@ -141,7 +167,7 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
     return arcs
   }, [regions])
 
-  // Plot org logo pins PER COUNTRY (up to 4 logos for top countries, 24 pins total)
+  // Plot org logo pins PER COUNTRY (2+ per country, 3-4 for bigger countries, up to 64 total)
   const countryPins = useMemo(() => {
     const pins: Array<{
       id: string
@@ -154,33 +180,75 @@ export function MobileWorldMap({ regions, allEntities }: MobileWorldMapProps) {
     }> = []
 
     const rankedCountries = COUNTRY_PATHS.map((c) => {
-      const items = entitiesByCountry.get(normalizeCountry(c.name)) ?? []
-      return { country: c, items }
+      const normName = normalizeCountry(c.name)
+      const items = entitiesByCountry.get(normName) ?? []
+      return { country: c, normName, items }
     })
       .filter((x) => x.items.length > 0)
       .sort((a, b) => b.items.length - a.items.length)
 
-    for (const { country, items } of rankedCountries) {
-      if (pins.length >= 24) break
+    // Pass 1: Ensure every country gets up to 2 logos first (so USA, Canada, Russia, etc. are never starved)
+    const remainingByCountry: Array<{
+      country: (typeof COUNTRY_PATHS)[number]
+      normName: string
+      items: GlobeEntityItem[]
+      extraPicks: GlobeEntityItem[]
+      baseX: number
+      baseY: number
+    }> = []
+
+    for (const { country, normName, items } of rankedCountries) {
+      if (pins.length >= 64) break
       const baseX = (country.cx / MAP_WIDTH) * 100
       const baseY = (country.cy / MAP_HEIGHT) * 100
-      if (baseX < 4 || baseX > 96 || baseY < 6 || baseY > 94) continue
+      if (baseX < 2 || baseX > 98 || baseY < 4 || baseY > 96) continue
 
       const withLogos = items.filter((i) => Boolean(i.logoUrl))
-      const maxForCountry = items.length >= 15 ? 4 : items.length >= 5 ? 3 : items.length >= 2 ? 2 : 1
-      const picks = (withLogos.length > 0 ? withLogos : items).slice(0, maxForCountry)
+      const pool = withLogos.length > 0 ? withLogos : items
+      const isMajor = MAJOR_COUNTRIES.has(normName)
+      const maxForCountry = isMajor
+        ? Math.min(4, Math.max(2, pool.length))
+        : pool.length >= 5
+          ? 3
+          : Math.min(2, pool.length)
+      const offsets = isMajor ? WIDE_PIN_OFFSETS : PIN_OFFSETS
 
-      picks.forEach((org, idx) => {
-        if (pins.length >= 24) return
-        const [ox, oy] = PIN_OFFSETS[idx] ?? [0, 0]
+      const initialPicks = pool.slice(0, Math.min(2, maxForCountry))
+      initialPicks.forEach((org, idx) => {
+        if (pins.length >= 64) return
+        const [ox, oy] = offsets[idx] ?? [0, 0]
         pins.push({
           id: `${country.key}-${org.id}`,
           countryName: country.name,
           org,
           items,
-          xPct: Math.max(5, Math.min(95, baseX + ox)),
-          yPct: Math.max(8, Math.min(92, baseY + oy)),
+          xPct: Math.max(4, Math.min(96, baseX + ox)),
+          yPct: Math.max(6, Math.min(94, baseY + oy)),
           isPrimary: idx === 0,
+        })
+      })
+
+      const extraPicks = pool.slice(initialPicks.length, maxForCountry)
+      if (extraPicks.length > 0) {
+        remainingByCountry.push({ country, normName, items, extraPicks, baseX, baseY })
+      }
+    }
+
+    // Pass 2: Add 3rd & 4th logos for bigger countries
+    for (const { country, normName, items, extraPicks, baseX, baseY } of remainingByCountry) {
+      if (pins.length >= 64) break
+      const offsets = MAJOR_COUNTRIES.has(normName) ? WIDE_PIN_OFFSETS : PIN_OFFSETS
+      extraPicks.forEach((org, idx) => {
+        if (pins.length >= 64) return
+        const [ox, oy] = offsets[idx + 2] ?? [0, 0]
+        pins.push({
+          id: `${country.key}-${org.id}`,
+          countryName: country.name,
+          org,
+          items,
+          xPct: Math.max(4, Math.min(96, baseX + ox)),
+          yPct: Math.max(6, Math.min(94, baseY + oy)),
+          isPrimary: false,
         })
       })
     }

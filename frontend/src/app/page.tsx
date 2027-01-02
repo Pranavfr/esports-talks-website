@@ -1704,14 +1704,20 @@ export default async function HomePage() {
                             <LogoMark name={p.teamName || p.ign} logoUrl={p.logoUrl} size="md" />
                           )}
                           <div className="min-w-0">
-                            <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{p.ign}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-[13px] font-bold text-white group-hover:text-amber-200">{p.ign}</p>
+                              {p.logoUrl && (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={p.logoUrl}
+                                  alt={p.teamName || ''}
+                                  className="h-4 w-4 shrink-0 object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] sm:h-[18px] sm:w-[18px]"
+                                />
+                              )}
+                            </div>
                             {p.teamName && (
-                              <p className="flex items-center gap-1 truncate font-mono text-[9px] text-[#9CA3AF]">
-                                {p.photoUrl && p.logoUrl && (
-                                  /* eslint-disable-next-line @next/next/no-img-element */
-                                  <img src={p.logoUrl} alt="" className="h-3 w-3 rounded-[2px] bg-white/95 object-contain p-[1px]" />
-                                )}
-                                <span>{p.teamName}</span>
+                              <p className="truncate font-mono text-[9px] text-[#9CA3AF]">
+                                {p.teamName}
                               </p>
                             )}
                           </div>
