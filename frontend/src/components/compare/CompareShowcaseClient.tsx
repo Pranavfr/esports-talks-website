@@ -1,7 +1,36 @@
 'use client'
 
 import Link from 'next/link'
-import { Award, Crown, Flame, Medal, ShieldCheck, Trophy } from 'lucide-react'
+import { Award, Flame, Medal, ShieldCheck, Trophy } from 'lucide-react'
+
+function EdgeCrestIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="et-edge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M12 2L21 9.5L17.5 21H6.5L3 9.5L12 2Z"
+        fill="url(#et-edge-grad)"
+        fillOpacity="0.22"
+        stroke="url(#et-edge-grad)"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 14L12 10.2L15.5 14M9.5 17L12 14.3L14.5 17"
+        fill="none"
+        stroke="#FDE68A"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 import { Media } from '@/components/ui/Media'
 import { getGameCardTheme } from '@/lib/game-theme'
 import { playerProfileHref } from '@/lib/player-profile'
@@ -106,12 +135,20 @@ export function CompareShowcaseClient({
   const trophyLeader =
     trophyScoreA === trophyScoreB ? 'Deadlock' : trophyScoreA > trophyScoreB ? playerA.ign : playerB.ign
 
-  const statLeader =
-    comparison.overallWinner === 'a'
-      ? playerA.ign
-      : comparison.overallWinner === 'b'
-        ? playerB.ign
-        : 'Even'
+  const winnerHonoursSide: 'a' | 'b' | 'tie' =
+    trophyScoreA === trophyScoreB ? 'tie' : trophyScoreA > trophyScoreB ? 'a' : 'b'
+  const awardsWinnerSide: 'a' | 'b' | 'tie' =
+    playerA.awardsCount === playerB.awardsCount
+      ? 'tie'
+      : playerA.awardsCount > playerB.awardsCount
+        ? 'a'
+        : 'b'
+  const titlesWinnerSide: 'a' | 'b' | 'tie' =
+    playerA.titles === playerB.titles
+      ? 'tie'
+      : playerA.titles > playerB.titles
+        ? 'a'
+        : 'b'
 
   const cx = 160
   const cy = 140
@@ -187,7 +224,7 @@ export function CompareShowcaseClient({
               className="group relative flex h-full w-full items-end gap-4 p-5 sm:p-7"
             >
               {/* Huge Atmospheric Left Portrait */}
-              <div className="relative h-44 w-32 shrink-0 overflow-hidden sm:h-56 sm:w-44">
+              <div className="relative h-52 w-36 shrink-0 overflow-hidden sm:h-64 sm:w-48">
                 <Media
                   src={playerA.photoUrl}
                   alt={playerA.ign}
@@ -209,8 +246,8 @@ export function CompareShowcaseClient({
                     {playerA.role || 'Pro Player'}
                   </span>
                   {comparison.overallWinner === 'a' && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-300 uppercase">
-                      <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-200 uppercase shadow-[0_0_16px_rgba(245,158,11,0.2)]">
+                      <EdgeCrestIcon className="h-3.5 w-3.5" />
                       Edge
                     </span>
                   )}
@@ -218,16 +255,16 @@ export function CompareShowcaseClient({
                 <h2 className="mt-1.5 truncate font-heading text-3xl font-black leading-none tracking-tight text-white uppercase group-hover:text-[#DDD6FE] sm:text-4xl lg:text-5xl">
                   {playerA.ign}
                 </h2>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2.5 flex items-center gap-2.5">
                   {playerA.orgLogoUrl && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={playerA.orgLogoUrl}
                       alt=""
-                      className="h-5 w-5 shrink-0 object-contain"
+                      className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] sm:h-8 sm:w-8"
                     />
                   )}
-                  <span className="truncate font-mono text-xs font-bold text-zinc-300 uppercase">
+                  <span className="truncate font-mono text-xs font-bold text-zinc-200 uppercase">
                     {playerA.teamName ?? 'Free Agent'}
                   </span>
                 </div>
@@ -260,11 +297,14 @@ export function CompareShowcaseClient({
                   VS
                 </span>
               </div>
-              <div className="rounded-lg border border-white/[0.1] bg-black/60 px-2.5 py-1 font-mono text-[10px] font-black tabular-nums">
-                <span className="text-[#C4B5FD]">{winsA}</span>
-                <span className="mx-1.5 text-zinc-500">–</span>
-                <span className="text-sky-300">{winsB}</span>
+              <div className="rounded-xl border border-white/[0.14] bg-black/75 px-3.5 py-1.5 font-mono text-lg font-black tabular-nums shadow-lg sm:text-xl">
+                <span className={winsA > winsB ? 'text-[#C4B5FD]' : 'text-zinc-400'}>{winsA}</span>
+                <span className="mx-2 text-zinc-500">–</span>
+                <span className={winsB > winsA ? 'text-sky-300' : 'text-zinc-400'}>{winsB}</span>
               </div>
+              <span className="font-mono text-[8px] font-bold tracking-[0.18em] text-zinc-500 uppercase">
+                Stats Won
+              </span>
             </div>
             <div aria-hidden="true" className="hidden h-full w-px bg-gradient-to-b from-transparent via-white/20 to-transparent md:block" />
           </div>
@@ -276,7 +316,7 @@ export function CompareShowcaseClient({
               className="group relative flex h-full w-full flex-row-reverse items-end gap-4 p-5 text-right sm:p-7"
             >
               {/* Huge Atmospheric Right Portrait */}
-              <div className="relative h-44 w-32 shrink-0 overflow-hidden sm:h-56 sm:w-44">
+              <div className="relative h-52 w-36 shrink-0 overflow-hidden sm:h-64 sm:w-48">
                 <Media
                   src={playerB.photoUrl}
                   alt={playerB.ign}
@@ -294,8 +334,8 @@ export function CompareShowcaseClient({
               <div className="min-w-0 flex-1 pb-2">
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {comparison.overallWinner === 'b' && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-300 uppercase">
-                      <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-200 uppercase shadow-[0_0_16px_rgba(245,158,11,0.2)]">
+                      <EdgeCrestIcon className="h-3.5 w-3.5" />
                       Edge
                     </span>
                   )}
@@ -307,8 +347,8 @@ export function CompareShowcaseClient({
                 <h2 className="mt-1.5 truncate font-heading text-3xl font-black leading-none tracking-tight text-white uppercase group-hover:text-sky-200 sm:text-4xl lg:text-5xl">
                   {playerB.ign}
                 </h2>
-                <div className="mt-2 flex items-center justify-end gap-2">
-                  <span className="truncate font-mono text-xs font-bold text-zinc-300 uppercase">
+                <div className="mt-2.5 flex items-center justify-end gap-2.5">
+                  <span className="truncate font-mono text-xs font-bold text-zinc-200 uppercase">
                     {playerB.teamName ?? 'Free Agent'}
                   </span>
                   {playerB.orgLogoUrl && (
@@ -316,7 +356,7 @@ export function CompareShowcaseClient({
                     <img
                       src={playerB.orgLogoUrl}
                       alt=""
-                      className="h-5 w-5 shrink-0 object-contain"
+                      className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] sm:h-8 sm:w-8"
                     />
                   )}
                 </div>
@@ -436,22 +476,46 @@ export function CompareShowcaseClient({
                 />
               </svg>
 
-              {/* Quick Verdict Strip */}
+              {/* Quick Verdict Strip with Winner Accent Glow */}
               <div className="grid w-full grid-cols-2 gap-2 border-t border-white/[0.08] pt-3">
-                <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-center">
-                  <p className="font-mono text-[8px] font-bold tracking-wider text-zinc-400 uppercase">
-                    Stat Edge
+                <div
+                  className={`rounded-xl border px-3 py-2.5 text-center ${
+                    comparison.overallWinner === 'a'
+                      ? 'border-[#C4B5FD]/45 bg-[#C4B5FD]/[0.1]'
+                      : comparison.overallWinner === 'b'
+                        ? 'border-sky-400/45 bg-sky-400/[0.1]'
+                        : 'border-white/[0.08] bg-white/[0.03]'
+                  }`}
+                >
+                  <p className="font-mono text-[8px] font-bold tracking-wider text-zinc-300 uppercase">
+                    Tactical Stat Leader
                   </p>
-                  <p className="mt-0.5 truncate font-heading text-xs font-black text-white uppercase">
-                    {statLeader}
+                  <p className="mt-1 flex items-center justify-center gap-1 truncate font-heading text-xs font-black text-white uppercase">
+                    {comparison.overallWinner !== 'tie' && <EdgeCrestIcon className="h-3.5 w-3.5 shrink-0" />}
+                    <span>
+                      {comparison.overallWinner === 'a'
+                        ? playerA.ign
+                        : comparison.overallWinner === 'b'
+                          ? playerB.ign
+                          : 'Even'}
+                    </span>
                   </p>
                 </div>
-                <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-center">
-                  <p className="font-mono text-[8px] font-bold tracking-wider text-zinc-400 uppercase">
-                    Honours Edge
+                <div
+                  className={`rounded-xl border px-3 py-2.5 text-center ${
+                    winnerHonoursSide === 'a'
+                      ? 'border-[#C4B5FD]/45 bg-[#C4B5FD]/[0.1]'
+                      : winnerHonoursSide === 'b'
+                        ? 'border-sky-400/45 bg-sky-400/[0.1]'
+                        : 'border-white/[0.08] bg-white/[0.03]'
+                  }`}
+                >
+                  <p className="font-mono text-[8px] font-bold tracking-wider text-zinc-300 uppercase">
+                    Honours Leader
                   </p>
-                  <p className="mt-0.5 truncate font-heading text-xs font-black text-amber-300 uppercase">
-                    {trophyLeader}
+                  <p className="mt-1 flex items-center justify-center gap-1 truncate font-heading text-xs font-black text-amber-200 uppercase">
+                    {winnerHonoursSide !== 'tie' && <EdgeCrestIcon className="h-3.5 w-3.5 shrink-0" />}
+                    <span>{trophyLeader}</span>
                   </p>
                 </div>
               </div>
@@ -540,29 +604,69 @@ export function CompareShowcaseClient({
       {/* ================================================================= */}
       <section aria-label="Tournament achievements comparison" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {[
-          { player: playerA, accent: 'text-[#C4B5FD]', border: 'border-t-[#C4B5FD]/65' },
-          { player: playerB, accent: 'text-sky-300', border: 'border-t-sky-400/65' },
-        ].map(({ player, accent, border }) => (
+          {
+            side: 'a' as const,
+            player: playerA,
+            other: playerB,
+            accent: 'text-[#C4B5FD]',
+            border: 'border-t-[#C4B5FD]/65',
+            winBorder: 'border-[#C4B5FD]/55 shadow-[0_0_32px_-12px_rgba(196,181,253,0.45)] bg-gradient-to-b from-[#C4B5FD]/[0.07] to-[#101014]',
+          },
+          {
+            side: 'b' as const,
+            player: playerB,
+            other: playerA,
+            accent: 'text-sky-300',
+            border: 'border-t-sky-400/65',
+            winBorder: 'border-sky-400/55 shadow-[0_0_32px_-12px_rgba(56,189,248,0.45)] bg-gradient-to-b from-sky-400/[0.07] to-[#101014]',
+          },
+        ].map(({ side, player, other, accent, border, winBorder }) => {
+          const isHonoursWinner = winnerHonoursSide === side
+          const isAwardsWinner = awardsWinnerSide === side
+          const isTitlesWinner = titlesWinnerSide === side
+          return (
           <div
             key={`honours-${player.id}`}
-            className={`overflow-hidden rounded-2xl border border-t-2 border-white/[0.09] bg-[#101014] p-5 ${border}`}
+            className={`overflow-hidden rounded-2xl border border-t-2 p-5 transition ${
+              isHonoursWinner ? winBorder : `border-white/[0.09] bg-[#101014]`
+            } ${border}`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3.5">
               <div>
                 <p className={`flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.16em] uppercase ${accent}`}>
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   Tournament &amp; Individual Honours
                 </p>
-                <h3 className="mt-0.5 font-heading text-lg font-black text-white uppercase">
-                  {player.ign}
-                </h3>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                  <h3 className="font-heading text-lg font-black text-white uppercase">
+                    {player.ign}
+                  </h3>
+                  {isHonoursWinner && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-black text-amber-200 uppercase">
+                      <EdgeCrestIcon className="h-3.5 w-3.5" />
+                      Winner
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-2 font-mono text-[10px] font-bold tabular-nums">
-                <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-amber-300">
-                  {player.titles} × #1
+                <span
+                  className={`rounded-md border px-2 py-1 ${
+                    isTitlesWinner
+                      ? 'border-amber-400/50 bg-amber-400/20 text-amber-200'
+                      : 'border-white/[0.09] bg-[#16161D] text-zinc-400'
+                  }`}
+                >
+                  {player.titles} vs {other.titles} #1
                 </span>
-                <span className="rounded-md border border-white/[0.1] bg-[#16161D] px-2 py-1 text-zinc-200">
-                  {player.awardsCount} Awards
+                <span
+                  className={`rounded-md border px-2 py-1 ${
+                    isAwardsWinner
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
+                      : 'border-white/[0.09] bg-[#16161D] text-zinc-400'
+                  }`}
+                >
+                  {player.awardsCount} vs {other.awardsCount} Awards
                 </span>
               </div>
             </div>
@@ -663,7 +767,8 @@ export function CompareShowcaseClient({
               )}
             </div>
           </div>
-        ))}
+          )
+        })}
       </section>
     </div>
   )
