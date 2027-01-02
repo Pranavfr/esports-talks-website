@@ -7,7 +7,6 @@ import {
   cachedPlayersList,
   cachedShellData,
 } from '@/lib/cache'
-import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { PlayerCompareForm } from '@/components/compare/PlayerCompareForm'
 import {
   CompareShowcaseClient,
@@ -127,15 +126,6 @@ export default async function GameComparePage({
   return (
     <div className="min-h-screen w-full bg-[#07060B] pb-16 text-white">
       <div className="mx-auto w-full max-w-[1600px] space-y-6 px-3.5 pt-4 sm:px-6 sm:pt-5 lg:px-8">
-        <div className="[&_a]:text-[#C4B5FD] [&_a:hover]:text-white [&_span]:text-[#9CA3AF]">
-          <Breadcrumbs
-            items={[
-              { label: 'Compare Pros', href: '/compare' },
-              { label: gameName },
-            ]}
-          />
-        </div>
-
         {/* GAME-THEMED HERO + SELECTORS (overflow-visible so player dropdowns never clip!) */}
         <header
           className={`relative z-30 overflow-visible rounded-2xl border border-t-2 border-white/[0.09] bg-[#0B0B10] p-5 text-white sm:p-7 ${theme.topRailClass}`}
