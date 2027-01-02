@@ -1,6 +1,6 @@
 import { desc, eq } from 'drizzle-orm'
 import { getDb, isDatabaseConfigured } from '../db/client'
-import { articles, auditLogs, reviewQueue } from '../db/schema/editorial'
+import { adminUsers, articles, auditLogs, reviewQueue } from '../db/schema/editorial'
 import { games } from '../db/schema/esports'
 import { isR2Configured, uploadMediaBuffer } from '../storage/r2'
 
@@ -267,12 +267,17 @@ async function rewriteWithFreeLlm(item: RawFeedItem): Promise<{
     'You are a senior esports journalist for EsportsTalks — known for "Esports, explained simply".',
     'Rewrite the source update below into an engaging, original, easy-to-read EsportsTalks article in clean Markdown.',
     '',
-    'Editorial Style & Pre-Written Guidelines:',
+    'Editorial Style, Visual Highlights & Formatting Guidelines:',
     '- Hook: Open with 1–2 punchy sentences explaining what happened and why fans or players should care right now.',
+    '- Rich Character & Color Formatting (USE THESE ACTIVELY so reading feels vibrant and scannable):',
+    '  * Use **bold** for key player names, orgs, weapons, and patch numbers.',
+    '  * Use *italics* for emphasis, quotes, or meta commentary.',
+    '  * Use colored highlights for standout stats & facts: ==[emerald]buffs, wins, +stats==, ==[rose]nerfs, losses, penalties==, ==[gold]prize pools, trophies, MVP awards==, ==[purple]teams, orgs, tournaments==, ==[sky]dates, patch versions, schedules==.',
+    '  * Use > blockquote callouts for a standout "TL;DR" or "Pro Tip / Meta Impact" box.',
     '- Plain-Language Clarity: Briefly explain competitive terms, formats, or meta impact so both hardcore fans and newcomers understand immediately.',
-    '- Structure: Use clear Markdown headings (`## What Changed` / `## Key Details` / `## Why It Matters`) and scannable bullet points for patch buffs/nerfs, map tweaks, roster moves, or prize splits.',
+    '- Structure: Use clear Markdown headings (`## What Changed` / `## Key Details` / `## Why It Matters`) and scannable bullet points.',
     '- Precision: Keep exact numbers, dates, teams, players, weapons, maps, and prize pools from the source. NEVER invent stats, quotes, or facts not in the source.',
-    '- Originality & Tone: Never copy sentences verbatim. Zero clickbait, zero generic AI filler ("In the ever-evolving world of esports..."), and stay concise (250–550 words).',
+    '- Originality & Tone: Never copy sentences verbatim. Zero clickbait, zero generic AI filler, and stay concise (250–550 words).',
     '- Return STRICT JSON only (no markdown fences) with keys:',
     '  {"title": string (sharp SEO headline, max 110 chars), "excerpt": string (1-2 sentence summary hook, max 220 chars), "contentMarkdown": string, "category": "Patch Notes" | "Esports News" | "Rostermania", "tags": string[] (2-5 short tags), "detectedGameKeyword": string | null (e.g. "bgmi", "cs2", "valorant", "dota-2", "lol", "apex-legends", "marvel-rivals", "r6", "fortnite", "mlbb", "free-fire", or null)}',
     '',
@@ -584,6 +589,24 @@ export async function runNewsAndPatchNotesAutomation(options?: {
 
   const db = getDb()
 
+  // Check if news-bot@esportstalks.in is in Approval Mode or Direct Publish Mode (default: Direct Publish)
+  const [botAccount] = await db
+    .select({
+      role: adminUsers.role,
+      requireApproval: adminUsers.requireApproval,
+      canPublishDirectly: adminUsers.canPublishDirectly,
+    })
+    .from(adminUsers)
+    .where(eq(adminUsers.email, 'news-bot@esportstalks.in'))
+    .limit(1)
+
+  const mustQueueForReview = Boolean(
+    botAccount &&
+      (botAccount.requireApproval ||
+        botAccount.role === 'contributor' ||
+        !botAccount.canPublishDirectly)
+  )
+
   // Load existing slugs & sourceUrls for zero-token deduplication
   const [existingArticles, existingReviews, gameRows] = await Promise.all([
     db.select({ slug: articles.slug, title: articles.title }).from(articles),
@@ -644,6 +667,7 @@ export async function runNewsAndPatchNotesAutomation(options?: {
     })
     .slice(0, maxItems)
 
+  const publishedDirect: { id: string; slug: string; title: string; source: string; category: string; provider: string; url: string }[] = []
   const queued: { title: string; source: string; category: string; provider: string; url: string }[] = []
   let failed = 0
 
@@ -686,58 +710,108 @@ export async function runNewsAndPatchNotesAutomation(options?: {
       }
     }
 
-    await db.insert(reviewQueue).values({
-      submittedById: null,
-      submittedByEmail: 'news-bot@esportstalks.in',
-      entityType: 'article',
-      entityId: null,
-      action: 'create',
-      sourceUrl: item.url,
-      status: 'pending',
-      payload: {
-        title: draft.title,
-        slug: draft.slug,
-        excerpt: draft.excerpt,
-        contentMarkdown: draft.contentMarkdown,
-        coverImageUrl,
-        category: draft.category,
-        tags: draft.tags,
-        gameId,
-        authorName: 'EsportsTalks AI Desk',
-        status: 'published',
-        sourceUrl: item.url,
-        generatedBy: provider,
-        imageProvider,
-      },
-    })
+    // Include inline visual inside the article body when we have a cover image and no inline image yet
+    const bodyWithVisual =
+      coverImageUrl && !draft.contentMarkdown.includes('![')
+        ? draft.contentMarkdown.replace(
+            /\n---\n\*Source:/,
+            `\n\n![${draft.title}](${coverImageUrl})\n\n---\n*Source:`
+          )
+        : draft.contentMarkdown
 
-    queued.push({
-      title: draft.title,
-      source: item.sourceName,
-      category: draft.category,
-      provider,
-      url: item.url,
-    })
+    if (mustQueueForReview) {
+      await db.insert(reviewQueue).values({
+        submittedById: null,
+        submittedByEmail: 'news-bot@esportstalks.in',
+        entityType: 'article',
+        entityId: null,
+        action: 'create',
+        sourceUrl: item.url,
+        status: 'pending',
+        payload: {
+          title: draft.title,
+          slug: draft.slug,
+          excerpt: draft.excerpt,
+          contentMarkdown: bodyWithVisual,
+          coverImageUrl,
+          category: draft.category,
+          tags: draft.tags,
+          gameId,
+          authorName: 'EsportsTalks AI Desk',
+          status: 'published',
+          sourceUrl: item.url,
+          generatedBy: provider,
+          imageProvider,
+        },
+      })
+
+      queued.push({
+        title: draft.title,
+        source: item.sourceName,
+        category: draft.category,
+        provider,
+        url: item.url,
+      })
+    } else {
+      const nowDate = new Date()
+      const [inserted] = await db
+        .insert(articles)
+        .values({
+          slug: draft.slug,
+          title: draft.title,
+          excerpt: draft.excerpt,
+          contentMarkdown: bodyWithVisual,
+          coverImageUrl,
+          category: draft.category,
+          tags: draft.tags,
+          gameId,
+          authorName: 'EsportsTalks AI Desk',
+          isEditorsPick: false,
+          status: 'published',
+          publishedAt: nowDate,
+          updatedAt: nowDate,
+        })
+        .returning({ id: articles.id, slug: articles.slug })
+
+      if (inserted) {
+        publishedDirect.push({
+          id: inserted.id,
+          slug: inserted.slug,
+          title: draft.title,
+          source: item.sourceName,
+          category: draft.category,
+          provider,
+          url: item.url,
+        })
+      }
+    }
   }
 
-  if (queued.length > 0) {
+  if (publishedDirect.length > 0 || queued.length > 0) {
     await db.insert(auditLogs).values({
       actorEmail: 'news-bot@esportstalks.in',
-      action: 'mcp:auto_ingest_news_patch_notes',
-      entityType: 'review_queue',
+      action:
+        publishedDirect.length > 0
+          ? 'mcp:auto_publish_news_patch_notes'
+          : 'mcp:auto_ingest_news_patch_notes',
+      entityType: publishedDirect.length > 0 ? 'article' : 'review_queue',
       afterData: {
+        publishedDirectCount: publishedDirect.length,
         queuedCount: queued.length,
         sourcesChecked: sources.length,
-        titles: queued.map((q) => q.title),
+        titles: [...publishedDirect, ...queued].map((q) => q.title),
       },
     })
   }
 
   return {
+    mode: mustQueueForReview ? 'review_queue' : 'direct_publish',
     sourcesChecked: sources.length,
     candidatesFound: candidates.length,
+    publishedDirectly: publishedDirect.length,
     queuedForReview: queued.length,
     failed,
+    published: publishedDirect,
     queued,
   }
 }
